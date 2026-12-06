@@ -38,7 +38,7 @@
    - The car head unit creates, resizes, and destroys the `Surface` independently of `MainActivity`. `SurfaceCallback` must safely initialize `MapRenderer` / `MapLibre` on `onSurfaceAvailable`, handle `onSurfaceChanged(width, height)`, and tear down GL resources on `onSurfaceDestroyed` to avoid `EGL_BAD_SURFACE` crashes.
    - Use `SurfaceContainer.dpi` to scale map symbols and text legibly across compact dashboard screens and widescreen head units.
 5. **Android Cleartext HTTP & Local/Tailscale Endpoints:**
-   - Android blocks unencrypted `http://` requests by default (`CLEARTEXT communication not permitted`). If testing against a local/LAN OGC server (e.g., `pygeoapi` on Proxmox/Ubuntu), add a `network_security_config.xml` allowing cleartext for private RFC1918 / Tailscale (`100.64.0.0/10`) ranges or terminate TLS.
+   - Android blocks unencrypted `http://` requests by default (`CLEARTEXT communication not permitted`). The app now keeps cleartext disabled by default and allows only emulator loopback (`localhost`, `10.0.2.2`). Use HTTPS for LAN/Tailscale OGC servers; add a narrowly scoped exact development hostname only when necessary.
 6. **EDR Rate-Limiting While Driving:**
    - Firing an HTTP EDR `position` request on every 1 Hz GPS tick will flood the server and drain battery. Throttle automatic vehicle EDR queries by distance moved (e.g., `>= 500 meters`) or manual action-strip trigger.
 7. **Device-Specific Considerations (S22 Ultra, Pixel XL, Regular Pixel):**
@@ -47,8 +47,47 @@
 
 ---
 
-## 4. Next Steps for External Coding Agents
-- [ ] Add Gradle Wrapper (`gradlew`, `gradle/wrapper/gradle-wrapper.properties`, `gradle-wrapper.jar`) or run `gradle wrapper` locally.
-- [ ] Wire full `CoverageJSON` response parsing (`domain.axes`, `ranges.{param}.values`) in `OgcEdrClient.kt` so identified values render with units in both the Compose card and Android Auto `NavigationTemplate` travel/info strip.
-- [ ] Connect `MapLibre` offscreen/external `Surface` rendering inside `GeoCarAppService.kt` (`SurfaceCallback`) using MapLibre's `Surface` / custom `MapRenderer` binding.
-- [ ] Add dynamic OGC `/collections` discovery UI so endpoints, tile matrix sets, and EDR parameters can be switched without recompiling.
+## 4. Verified Status & Next Steps for External Coding Agents
+
+- [x] Add the Gradle 8.9 wrapper, AndroidX Gradle settings, VS Code tasks, and
+  Conda JDK 17 / Android SDK 35 setup.
+- [x] Verify `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and
+  `:app:assembleDebug`; the debug APK is
+  `app/build/outputs/apk/debug/app-debug.apk`.
+- [x] Parse `CoverageJSON` axes, parameter units, range arrays, and missing
+  values in `OgcEdrClient.kt`.
+- [x] Implement the Android Auto `CarMapRenderer` surface / `Presentation`
+  lifecycle and stable-area layout; runtime validation on an actual car host is
+  still required.
+- [x] Expose offline-region management and network/cache diagnostics in the
+  phone UI. The offline sheet opened on emulator; region downloading and
+  offline rendering have not been tested.
+- [x] Add OGC `/collections` discovery and layer-management UI. Collection
+  discovery succeeded on emulator; map application of a configured layer still
+  needs end-to-end verification.
+- [x] Add phone temporal playback/date-stamp UI and car playback/date-stamp
+  controls. Car behavior and phone/car state synchronization need Android Auto
+  host validation.
+- [x] Add Android Keystore-backed AES-GCM credential storage/UI and connect
+  origin-scoped credentials to OGC requests. Runtime credential use has not
+  been exercised on emulator.
+- [x] Add a non-exported location foreground service and connect it to the car
+  screen lifecycle. Validate service startup, notification, and location
+  behavior with an Android Auto host before relying on it.
+- [x] Integrate the home-screen widget with configurable basemap, bounded tile
+  fetching, heading, and range-ring rendering. Launcher runtime validation
+  remains outstanding.
+- [x] Run `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and
+  `:app:assembleDebug` successfully with JDK 17 / Android SDK 35.
+- [x] Install and launch the app on the Android 35 `GeoAuto_API_35` emulator;
+  open the Network & Cache and Offline Maps sheets and confirm OGC collection
+  discovery.
+
+The emulator smoke test fixed an initialization-order crash: initialize
+MapLibre with `MapLibre.getInstance(this)` before registering the shared OkHttp
+client with `HttpRequestUtil.setOkHttpClient(...)` in `GeoAutoApplication`.
+The demo EDR request returned HTTP 400 during smoke testing and the app surfaced
+the error; investigate the demo request if that endpoint is expected to work.
+OGC endpoint/layer configuration is currently in memory only. Do not claim
+Android Auto rendering, car playback, location-service behavior, offline-region
+downloads, or widget rendering were runtime-verified.

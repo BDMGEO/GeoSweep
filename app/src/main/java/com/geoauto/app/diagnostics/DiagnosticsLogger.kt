@@ -1,0 +1,65 @@
+package com.geoauto.app.diagnostics
+
+import java.net.URI
+import java.util.ArrayDeque
+
+data class HttpDiagnosticEvent(
+    val timestampMillis: Long,
+    val method: String,
+    val url: String,
+    val statusCode: Int?,
+    val durationMillis: Long
+)
+
+/**
+ * Metadata-only in-memory diagnostics. Headers, response bodies, and query values are
+ * deliberately never accepted or retained.
+ */
+class DiagnosticsLogger(private val capacity: Int = DEFAULT_CAPACITY) {
+    private val events = ArrayDeque<HttpDiagnosticEvent>()
+
+    init {
+        require(capacity > 0)
+    }
+
+    @Synchronized
+    fun record(
+        timestampMillis: Long,
+        method: String,
+        url: String,
+        statusCode: Int?,
+        durationMillis: Long
+    ) {
+        events.addLast(
+            HttpDiagnosticEvent(
+                timestampMillis = timestampMillis,
+                method = method.filter { it.isLetter() }.take(MAX_METHOD_LENGTH),
+                url = redactUrl(url),
+                statusCode = statusCode,
+                durationMillis = durationMillis.coerceAtLeast(0)
+            )
+        )
+        while (events.size > capacity) events.removeFirst()
+    }
+
+    @Synchronized
+    fun recentEvents(): List<HttpDiagnosticEvent> = events.toList()
+
+    @Synchronized
+    fun clear() = events.clear()
+
+    private fun redactUrl(rawUrl: String): String {
+        val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return REDACTED_URL
+        val scheme = uri.scheme ?: return REDACTED_URL
+        val host = uri.host ?: return REDACTED_URL
+        val port = if (uri.port >= 0) ":${uri.port}" else ""
+        val query = if (uri.rawQuery.isNullOrEmpty()) "" else "?[REDACTED]"
+        return "$scheme://$host$port$query"
+    }
+
+    companion object {
+        const val DEFAULT_CAPACITY = 50
+        private const val MAX_METHOD_LENGTH = 12
+        private const val REDACTED_URL = "[REDACTED URL]"
+    }
+}

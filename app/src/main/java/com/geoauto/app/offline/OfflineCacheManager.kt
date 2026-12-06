@@ -1,0 +1,484 @@
+package com.geoauto.app.offline
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import org.maplibre.android.offline.OfflineManager
+import org.maplibre.android.offline.OfflineRegion
+import org.maplibre.android.offline.OfflineRegionStatus
+import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import java.io.File
+import java.util.UUID
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.sqrt
+import kotlin.math.tan
+
+data class OfflineBounds(
+    val south: Double,
+    val west: Double,
+    val north: Double,
+    val east: Double
+) {
+    init {
+        require(south in -85.051129..85.051129 && north in -85.051129..85.051129 && south < north) {
+            "Bounds must have valid Web Mercator latitudes and south < north."
+        }
+        require(west in -180.0..180.0 && east in -180.0..180.0 && west < east) {
+            "Bounds must have west < east and cannot cross the antimeridian."
+        }
+    }
+
+    internal fun toMapLibreBounds(): LatLngBounds =
+        LatLngBounds.Builder()
+            .include(LatLng(north, west))
+            .include(LatLng(south, east))
+            .build()
+}
+
+data class OfflineRegionRequest(
+    val name: String,
+    val bounds: OfflineBounds,
+    val baseStyleJson: String,
+    val baseStyleUrl: String,
+    val cacheableLayers: List<MapLayerConfig> = emptyList(),
+    val minZoom: Double = 6.0,
+    val maxZoom: Double = 14.0,
+    val pixelRatio: Float = 1f,
+    /** Enables MapLibre's additional CJK glyph requests; the default keeps region downloads smaller. */
+    val includeIdeographs: Boolean = false
+) {
+    init {
+        require(name.isNotBlank()) { "Region name cannot be blank." }
+        require(minZoom >= 0.0 && maxZoom <= 18.0 && minZoom <= maxZoom) {
+            "Offline zoom range must be within 0..18."
+        }
+        require(pixelRatio > 0f) { "Pixel ratio must be greater than zero." }
+    }
+}
+
+data class OfflineCacheLimits(
+    val maxRegions: Int = 8,
+    val maxStoredBytes: Long = 256L * 1024L * 1024L,
+    val maxEstimatedTiles: Long = 20_000L,
+    val maxMapLibreTileCount: Long = 60_000L,
+    val estimatedBytesPerTile: Long = 24L * 1024L
+) {
+    init {
+        require(maxRegions > 0)
+        require(maxStoredBytes > 0)
+        require(maxEstimatedTiles > 0)
+        require(maxMapLibreTileCount > 0)
+        require(estimatedBytesPerTile > 0)
+    }
+}
+
+data class OfflineRegionSummary(
+    val id: Long,
+    val name: String,
+    val styleUrl: String? = null,
+    val completedResources: Long = 0L,
+    val requiredResources: Long = 0L,
+    val completedTiles: Long = 0L,
+    val completedBytes: Long = 0L,
+    val isComplete: Boolean = false,
+    val isActive: Boolean = false,
+    val error: String? = null
+) {
+    val progress: Float
+        get() = if (requiredResources <= 0L) 0f
+        else (completedResources.toFloat() / requiredResources).coerceIn(0f, 1f)
+}
+
+class OfflineCacheManager(
+    context: Context,
+    private val limits: OfflineCacheLimits = OfflineCacheLimits()
+) {
+    private val appContext = context.applicationContext
+    private val mutex = Mutex()
+    private val _regions = MutableStateFlow<List<OfflineRegionSummary>>(emptyList())
+    private val _lastError = MutableStateFlow<String?>(null)
+    private val _storageUsedBytes = MutableStateFlow(0L)
+    val regions: StateFlow<List<OfflineRegionSummary>> = _regions.asStateFlow()
+    val lastError: StateFlow<String?> = _lastError.asStateFlow()
+    /** Sum of MapLibre's per-region resource sizes; overlapping tiles can be counted more than once. */
+    val storageUsedBytes: StateFlow<Long> = _storageUsedBytes.asStateFlow()
+    val storageLimitBytes: Long get() = limits.maxStoredBytes
+    val regionLimit: Int get() = limits.maxRegions
+
+    private var offlineManager: OfflineManager? = null
+    private val nativeRegions = mutableMapOf<Long, OfflineRegion>()
+    private val observers = mutableMapOf<Long, OfflineRegion.OfflineRegionObserver>()
+    private val regionErrors = mutableMapOf<Long, String>()
+
+    suspend fun createRegion(request: OfflineRegionRequest): Long = mutex.withLock {
+        _lastError.value = null
+        val estimatedTilesPerSource = estimateTileCount(request.bounds, request.minZoom, request.maxZoom)
+        val sourceCount = withContext(Dispatchers.IO) {
+            val baseSources = JSONObject(request.baseStyleJson).optJSONObject("sources")
+                ?.let { sources ->
+                    val keys = sources.keys()
+                    var count = 0
+                    while (keys.hasNext()) {
+                        val source = sources.optJSONObject(keys.next())
+                        if (source?.has("url") == true || source?.has("tiles") == true) count++
+                    }
+                    count
+                } ?: 0
+            val offlineSources = request.cacheableLayers.count {
+                it.enabled && it.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
+            }
+            maxOf(1, baseSources + offlineSources).toLong()
+        }
+        val estimatedTiles = estimatedTilesPerSource * sourceCount
+        require(estimatedTiles <= limits.maxEstimatedTiles) {
+            "Region is too large: estimated $estimatedTiles tiles exceeds the ${limits.maxEstimatedTiles} tile limit."
+        }
+        val estimatedBytes = estimatedTiles * limits.estimatedBytesPerTile
+        require(estimatedBytes <= limits.maxStoredBytes) {
+            "Region exceeds the configured offline storage budget."
+        }
+
+        val styleName = "${UUID.randomUUID()}.json"
+        val styleFile = File(File(appContext.filesDir, STYLE_DIRECTORY), styleName)
+        val composedStyle = withContext(Dispatchers.IO) {
+            OfflineStyleComposer.compose(
+                baseStyleJson = request.baseStyleJson,
+                baseStyleUrl = request.baseStyleUrl,
+                cacheableLayers = request.cacheableLayers
+            ).also {
+                check(styleFile.parentFile?.mkdirs() == true || styleFile.parentFile?.isDirectory == true) {
+                    "Unable to create offline style directory."
+                }
+                styleFile.writeText(it, Charsets.UTF_8)
+            }
+        }
+        check(composedStyle.isNotBlank())
+
+        try {
+            withContext(Dispatchers.Main.immediate) {
+                val manager = manager()
+                val existingRegions = listOfflineRegions(manager)
+                existingRegions.forEach { listedRegion ->
+                    val region = nativeRegions[listedRegion.id] ?: listedRegion
+                    nativeRegions[region.id] = region
+                    installObserver(region)
+                }
+                val existingSummaries = existingRegions.map { readSummary(it) }
+                existingSummaries.filter { it.isActive }.forEach { summary ->
+                    nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                }
+                publish(existingSummaries)
+                val storedEstimate = existingRegions.sumOf { metadataLong(it, META_ESTIMATED_BYTES) }
+                require(existingRegions.size < limits.maxRegions) {
+                    "Offline region limit reached (${limits.maxRegions}). Delete a region before creating another."
+                }
+                require(storedEstimate + estimatedBytes <= limits.maxStoredBytes) {
+                    "Offline region storage budget reached. Delete an existing region to free space."
+                }
+                require(existingSummaries.sumOf { it.completedBytes } + estimatedBytes <= limits.maxStoredBytes) {
+                    "Offline storage budget reached. Delete an existing region to free space."
+                }
+                val existingTiles = existingRegions.sumOf { metadataLong(it, META_ESTIMATED_TILES) }
+                require(maxOf(existingTiles, existingSummaries.sumOf { it.completedTiles }) + estimatedTiles <= limits.maxEstimatedTiles) {
+                    "Offline tile budget reached. Delete an existing region to continue."
+                }
+
+                manager.setOfflineMapboxTileCountLimit(limits.maxMapLibreTileCount)
+                val definition = OfflineTilePyramidRegionDefinition(
+                    styleFile.toURI().toString(),
+                    request.bounds.toMapLibreBounds(),
+                    request.minZoom,
+                    request.maxZoom,
+                    request.pixelRatio,
+                    request.includeIdeographs
+                )
+                val metadata = JSONObject()
+                    .put(META_NAME, request.name.trim())
+                    .put(META_STYLE_FILE, styleFile.absolutePath)
+                    .put(META_ESTIMATED_TILES, estimatedTiles)
+                    .put(META_ESTIMATED_BYTES, estimatedBytes)
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
+                val region = createNativeRegion(manager, definition, metadata)
+                nativeRegions[region.id] = region
+                installObserver(region)
+                region.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                refreshOnMain(manager)
+                region.id
+            }
+        } catch (error: Throwable) {
+            withContext(Dispatchers.IO) { styleFile.delete() }
+            _lastError.value = error.message ?: "Offline region could not be created."
+            throw error
+        }
+    }
+
+    suspend fun refresh(): List<OfflineRegionSummary> = mutex.withLock {
+        withContext(Dispatchers.Main.immediate) {
+            refreshOnMain(manager())
+        }
+    }
+
+    suspend fun pause(regionId: Long) = mutex.withLock {
+        withContext(Dispatchers.Main.immediate) {
+            val region = requireRegion(regionId)
+            region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            refreshOnMain(manager())
+        }
+    }
+
+    suspend fun resume(regionId: Long) = mutex.withLock {
+        withContext(Dispatchers.Main.immediate) {
+            val region = requireRegion(regionId)
+            regionErrors.remove(regionId)
+            region.setDownloadState(OfflineRegion.STATE_ACTIVE)
+            refreshOnMain(manager())
+        }
+    }
+
+    suspend fun cancel(regionId: Long) = deleteRegion(regionId)
+
+    suspend fun deleteRegion(regionId: Long) = mutex.withLock {
+        withContext(Dispatchers.Main.immediate) {
+            val region = requireRegion(regionId)
+            val stylePath = metadataString(region, META_STYLE_FILE)
+            region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            deleteNativeRegion(region)
+            nativeRegions.remove(regionId)
+            observers.remove(regionId)
+            regionErrors.remove(regionId)
+            if (stylePath.isNotBlank()) File(stylePath).delete()
+            refreshOnMain(manager())
+        }
+    }
+
+    private fun manager(): OfflineManager =
+        offlineManager ?: OfflineManager.getInstance(appContext).also { offlineManager = it }
+
+    private suspend fun refreshOnMain(manager: OfflineManager): List<OfflineRegionSummary> {
+        val listedRegions = listOfflineRegions(manager)
+        val regions = listedRegions.map { listedRegion ->
+            val region = nativeRegions[listedRegion.id] ?: listedRegion
+            nativeRegions[region.id] = region
+            installObserver(region)
+            region
+        }
+        val summaries = regions.map { region -> readSummary(region) }
+        summaries.filter { it.isActive }.forEach { summary ->
+            nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_ACTIVE)
+        }
+        publish(summaries)
+        return summaries
+    }
+
+    private suspend fun readSummary(region: OfflineRegion): OfflineRegionSummary =
+        suspendCancellableCoroutine { continuation ->
+            region.getStatus(object : OfflineRegion.OfflineRegionStatusCallback {
+                override fun onStatus(status: OfflineRegionStatus?) {
+                    if (continuation.isActive) {
+                        if (status == null) {
+                            continuation.resume(summaryFromMetadata(region))
+                        } else {
+                            continuation.resume(summaryFromStatus(region, status))
+                        }
+                    }
+                }
+
+                override fun onError(error: String?) {
+                    if (continuation.isActive) continuation.resume(summaryFromMetadata(region))
+                }
+            })
+        }
+
+    private fun summaryFromStatus(region: OfflineRegion, status: OfflineRegionStatus) =
+        OfflineRegionSummary(
+            id = region.id,
+            name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
+            styleUrl = metadataString(region, META_STYLE_FILE)
+                .takeIf { it.isNotBlank() }
+                ?.let { File(it).toURI().toString() },
+            completedResources = status.completedResourceCount,
+            requiredResources = status.requiredResourceCount,
+            completedTiles = status.completedTileCount,
+            completedBytes = status.completedResourceSize,
+            isComplete = status.isComplete,
+            isActive = status.downloadState == OfflineRegion.STATE_ACTIVE,
+            error = regionErrors[region.id]
+        )
+
+    private fun summaryFromMetadata(region: OfflineRegion) =
+        OfflineRegionSummary(
+            id = region.id,
+            name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
+            styleUrl = metadataString(region, META_STYLE_FILE)
+                .takeIf { it.isNotBlank() }
+                ?.let { File(it).toURI().toString() },
+            error = regionErrors[region.id]
+        )
+
+    private fun publish(summaries: List<OfflineRegionSummary>) {
+        val completedBytes = summaries.sumOf { it.completedBytes }
+        _storageUsedBytes.value = completedBytes
+        if (completedBytes >= limits.maxStoredBytes) {
+            _lastError.value = "Offline storage budget reached; active downloads are being paused."
+            val boundedSummaries = summaries.map { summary ->
+                if (!summary.isActive) {
+                    summary
+                } else {
+                    nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    val message = "Paused at the configured offline storage limit."
+                    regionErrors[summary.id] = message
+                    summary.copy(isActive = false, error = message)
+                }
+            }
+            _regions.value = boundedSummaries.sortedBy { it.name.lowercase() }
+        } else {
+            _regions.value = summaries.sortedBy { it.name.lowercase() }
+        }
+    }
+
+    private fun installObserver(region: OfflineRegion) {
+        if (observers.containsKey(region.id)) return
+        val observer = object : OfflineRegion.OfflineRegionObserver {
+            override fun onStatusChanged(status: OfflineRegionStatus) {
+                val updated = _regions.value
+                    .filterNot { it.id == region.id }
+                    .plus(summaryFromStatus(region, status))
+                publish(updated)
+            }
+
+            override fun onError(error: org.maplibre.android.offline.OfflineRegionError) {
+                regionErrors[region.id] = error.message
+                _regions.value = _regions.value.map {
+                    if (it.id == region.id) it.copy(error = error.message) else it
+                }
+            }
+
+            override fun mapboxTileCountLimitExceeded(limit: Long) {
+                val message = "MapLibre offline tile limit reached ($limit)."
+                regionErrors[region.id] = message
+                region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                _regions.value = _regions.value.map {
+                    if (it.id == region.id) it.copy(isActive = false, error = message) else it
+                }
+            }
+        }
+        observers[region.id] = observer
+        region.setObserver(observer)
+    }
+
+    private suspend fun listOfflineRegions(manager: OfflineManager): List<OfflineRegion> =
+        suspendCancellableCoroutine { continuation ->
+            manager.listOfflineRegions(object : OfflineManager.ListOfflineRegionsCallback {
+                override fun onList(offlineRegions: Array<OfflineRegion>?) {
+                    if (continuation.isActive) continuation.resume(offlineRegions?.toList().orEmpty())
+                }
+
+                override fun onError(error: String) {
+                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException(error))
+                }
+            })
+        }
+
+    private suspend fun createNativeRegion(
+        manager: OfflineManager,
+        definition: OfflineTilePyramidRegionDefinition,
+        metadata: ByteArray
+    ): OfflineRegion = suspendCancellableCoroutine { continuation ->
+        manager.createOfflineRegion(
+            definition,
+            metadata,
+            object : OfflineManager.CreateOfflineRegionCallback {
+                override fun onCreate(offlineRegion: OfflineRegion) {
+                    if (continuation.isActive) {
+                        continuation.resume(offlineRegion)
+                    } else {
+                        offlineRegion.delete(object : OfflineRegion.OfflineRegionDeleteCallback {
+                            override fun onDelete() = Unit
+                            override fun onError(error: String) = Unit
+                        })
+                    }
+                }
+
+                override fun onError(error: String) {
+                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException(error))
+                }
+            }
+        )
+    }
+
+    private suspend fun deleteNativeRegion(region: OfflineRegion) =
+        suspendCancellableCoroutine<Unit> { continuation ->
+            region.delete(object : OfflineRegion.OfflineRegionDeleteCallback {
+                override fun onDelete() {
+                    if (continuation.isActive) continuation.resume(Unit)
+                }
+
+                override fun onError(error: String) {
+                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException(error))
+                }
+            })
+        }
+
+    private fun requireRegion(regionId: Long): OfflineRegion =
+        nativeRegions[regionId] ?: error("Offline region $regionId was not found. Refresh the region list.")
+
+    private fun metadataString(region: OfflineRegion, key: String): String =
+        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optString(key).takeIf { it != "null" }.orEmpty() }
+            .getOrDefault("")
+
+    private fun metadataLong(region: OfflineRegion, key: String): Long =
+        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optLong(key, 0L) }.getOrDefault(0L)
+
+    private fun estimateTileCount(bounds: OfflineBounds, minZoom: Double, maxZoom: Double): Long {
+        var total = 0L
+        val firstZoom = floor(minZoom).toInt()
+        val lastZoom = ceil(maxZoom).toInt()
+        for (zoom in firstZoom..lastZoom) {
+            val tilesPerSide = 1L shl zoom
+            val westX = tileX(bounds.west, tilesPerSide)
+            val eastX = tileX(bounds.east, tilesPerSide)
+            val northY = tileY(bounds.north, tilesPerSide)
+            val southY = tileY(bounds.south, tilesPerSide)
+            total += (eastX - westX + 1L) * (southY - northY + 1L)
+        }
+        return total
+    }
+
+    private fun tileX(longitude: Double, tilesPerSide: Long): Long =
+        floor(((longitude + 180.0) / 360.0) * tilesPerSide)
+            .toLong()
+            .coerceIn(0L, tilesPerSide - 1L)
+
+    private fun tileY(latitude: Double, tilesPerSide: Long): Long {
+        val radians = Math.toRadians(latitude)
+        val tangent = tan(radians)
+        val asinh = ln(tangent + sqrt(tangent * tangent + 1.0))
+        val mercator = (1.0 - asinh / PI) / 2.0
+        return floor(mercator * tilesPerSide)
+            .toLong()
+            .coerceIn(0L, tilesPerSide - 1L)
+    }
+
+    companion object {
+        private const val STYLE_DIRECTORY = "offline_styles"
+        private const val META_NAME = "name"
+        private const val META_STYLE_FILE = "styleFile"
+        private const val META_ESTIMATED_TILES = "estimatedTiles"
+        private const val META_ESTIMATED_BYTES = "estimatedBytes"
+    }
+}

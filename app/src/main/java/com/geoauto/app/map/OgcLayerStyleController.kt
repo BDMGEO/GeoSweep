@@ -1,0 +1,154 @@
+package com.geoauto.app.map
+
+import com.geoauto.app.offline.MapLayerConfig
+import com.geoauto.app.offline.MapLayerType
+import com.geoauto.app.offline.VectorStyleLayerType
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.Layer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.TileSet
+import org.maplibre.android.style.sources.VectorSource
+
+class OgcLayerStyleController {
+    private var appliedLayers: List<MapLayerConfig> = emptyList()
+
+    fun apply(style: Style, layers: List<MapLayerConfig>) {
+        val previousEnabled = appliedLayers.filter { it.enabled }
+        val nextEnabled = layers.filter { it.enabled }
+        val orderChanged = previousEnabled.map { it.id } != nextEnabled.map { it.id }
+
+        if (orderChanged) {
+            previousEnabled.forEach { removeLayer(style, it) }
+            nextEnabled.forEach { addLayer(style, it) }
+        } else {
+            val nextById = layers.associateBy { it.id }
+            previousEnabled.forEach { old ->
+                val next = nextById[old.id]
+                if (next == null || !next.enabled || !hasSameSource(old, next)) {
+                    removeLayer(style, old)
+                }
+            }
+
+            nextEnabled.forEach { next ->
+                val old = appliedLayers.firstOrNull { it.id == next.id && it.enabled }
+                when {
+                    old == null || !hasSameSource(old, next) -> addLayer(style, next)
+                    old.opacity != next.opacity -> setOpacity(style, next)
+                }
+            }
+        }
+
+        appliedLayers = layers.toList()
+    }
+
+    fun reset() {
+        appliedLayers = emptyList()
+    }
+
+    private fun addLayer(style: Style, config: MapLayerConfig) {
+        val sourceId = sourceId(config.id)
+        val layerId = layerId(config.id)
+        val tileSet = TileSet("2.2.0", config.urlTemplate).apply {
+            minZoom = config.minZoom.toFloat()
+            maxZoom = config.maxZoom.toFloat()
+        }
+
+        when (config.type) {
+            MapLayerType.RASTER -> {
+                style.addSource(RasterSource(sourceId, tileSet, 256))
+                try {
+                    addStyleLayer(style, RasterLayer(layerId, sourceId).apply {
+                        setProperties(PropertyFactory.rasterOpacity(config.opacity))
+                    })
+                } catch (error: RuntimeException) {
+                    style.removeSource(sourceId)
+                    throw error
+                }
+            }
+            MapLayerType.VECTOR -> {
+                style.addSource(VectorSource(sourceId, tileSet))
+                val vectorLayer = when (config.vectorStyleLayerType) {
+                    VectorStyleLayerType.LINE -> LineLayer(layerId, sourceId).apply {
+                        setSourceLayer(config.sourceLayer!!)
+                        setProperties(
+                            PropertyFactory.lineColor(VECTOR_COLOR),
+                            PropertyFactory.lineWidth(VECTOR_LINE_WIDTH),
+                            PropertyFactory.lineOpacity(config.opacity)
+                        )
+                    }
+                    VectorStyleLayerType.FILL -> FillLayer(layerId, sourceId).apply {
+                        setSourceLayer(config.sourceLayer!!)
+                        setProperties(
+                            PropertyFactory.fillColor(VECTOR_COLOR),
+                            PropertyFactory.fillOpacity(config.opacity)
+                        )
+                    }
+                    VectorStyleLayerType.CIRCLE -> CircleLayer(layerId, sourceId).apply {
+                        setSourceLayer(config.sourceLayer!!)
+                        setProperties(
+                            PropertyFactory.circleColor(VECTOR_COLOR),
+                            PropertyFactory.circleRadius(VECTOR_CIRCLE_RADIUS),
+                            PropertyFactory.circleOpacity(config.opacity)
+                        )
+                    }
+                }
+                try {
+                    addStyleLayer(style, vectorLayer)
+                } catch (error: RuntimeException) {
+                    style.removeSource(sourceId)
+                    throw error
+                }
+            }
+        }
+    }
+
+    private fun addStyleLayer(style: Style, layer: Layer) {
+        if (style.getLayer(SAFE_LAYER_ANCHOR_ID) != null) {
+            style.addLayerBelow(layer, SAFE_LAYER_ANCHOR_ID)
+        } else {
+            style.addLayer(layer)
+        }
+    }
+
+    private fun setOpacity(style: Style, config: MapLayerConfig) {
+        val layer = style.getLayer(layerId(config.id)) ?: return
+        when (layer) {
+            is RasterLayer -> layer.setProperties(PropertyFactory.rasterOpacity(config.opacity))
+            is LineLayer -> layer.setProperties(PropertyFactory.lineOpacity(config.opacity))
+            is FillLayer -> layer.setProperties(PropertyFactory.fillOpacity(config.opacity))
+            is CircleLayer -> layer.setProperties(PropertyFactory.circleOpacity(config.opacity))
+        }
+    }
+
+    private fun removeLayer(style: Style, config: MapLayerConfig) {
+        val styleLayerId = layerId(config.id)
+        val sourceId = sourceId(config.id)
+        if (style.getLayer(styleLayerId) != null) style.removeLayer(styleLayerId)
+        if (style.getSource(sourceId) != null) style.removeSource(sourceId)
+    }
+
+    private fun hasSameSource(first: MapLayerConfig, second: MapLayerConfig): Boolean =
+        first.urlTemplate == second.urlTemplate &&
+            first.type == second.type &&
+            first.sourceLayer == second.sourceLayer &&
+            first.vectorStyleLayerType == second.vectorStyleLayerType &&
+            first.minZoom == second.minZoom &&
+            first.maxZoom == second.maxZoom
+
+    private fun sourceId(id: String): String = "$LAYER_ID_PREFIX$id-source"
+
+    private fun layerId(id: String): String = "$LAYER_ID_PREFIX$id-layer"
+
+    private companion object {
+        const val LAYER_ID_PREFIX = "geoauto-user-"
+        const val SAFE_LAYER_ANCHOR_ID = "geoauto-range-rings-line"
+        const val VECTOR_COLOR = "#38BDF8"
+        const val VECTOR_LINE_WIDTH = 2.5f
+        const val VECTOR_CIRCLE_RADIUS = 5f
+    }
+}

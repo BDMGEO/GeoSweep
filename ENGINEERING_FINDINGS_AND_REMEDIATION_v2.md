@@ -4,6 +4,26 @@
 >
 > **Target Devices:** Samsung Galaxy S22 Ultra (One UI), Google Pixel 11 Pro XL, and standard Google Pixel series (6.1"–6.3" displays).
 
+> **Workspace verification update:** With the Conda JDK 17 / Android SDK 35
+> toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and
+> `:app:assembleDebug` pass. The current debug APK is
+> `app/build/outputs/apk/debug/app-debug.apk`. The app was installed and opened
+> on the Android 35 `GeoAuto_API_35` emulator; Network & Cache and Offline Maps
+> sheets opened, and OGC collection discovery succeeded. This does not verify
+> offline-region downloads, applying a discovered layer, credential use,
+> launcher widget rendering, or Android Auto host behavior.
+
+> **Implementation status:** The original findings below document the
+> assessment and target remediations, not a current list of unimplemented work.
+> Phone offline-region management, network/cache diagnostics, temporal/date
+> stamp controls, OGC discovery/layer management, Keystore-backed credential
+> storage, and the foreground location service have since been integrated.
+> Car playback/date-stamp controls and the widget are implemented but still
+> require host/launcher runtime validation. Remaining limitations include
+> in-memory OGC configuration, no end-to-end offline download verification, and
+> an HTTP 400 from the demo EDR request during emulator testing. See `AGENTS.md`
+> and `ARCHITECTURE_AND_NOTES.md` for the detailed handoff.
+
 ---
 
 ## 1. Consolidated Executive Summary Tables
@@ -44,7 +64,7 @@
 | ID | Area | Remaining Gap | Risk Level | Target Components | Summary of Decision & Remediation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **G-01** | Cross-Module Wiring | Standalone modules (`HomeScreenWidget-Module`, `LocationHeadingAndRangeRings-Module`) are unmerged from `GeoAutoMap` | High | Whole Project / `AppServicesContainer.kt` | Consolidate into one Gradle app with a canonical `LiveGeoState` and `AppServicesContainer` shared across Phone, Car, and Widget. |
-| **G-02** | Build System | Missing Gradle wrapper (`gradlew`, `gradle-wrapper.jar`) and unverified MapLibre dependency resolution on Conda JDK 17 | High | `gradle/`, `gradle.properties` | Generate Gradle 8.9 wrapper, set `org.gradle.jvmargs=-Xmx3g`, and verify `:app:compileDebugKotlin` against `mavenCentral()`. |
+| **G-02** | Build System | Wrapper and VS Code tasks are present and a Conda JDK 17 environment is installed; Android SDK package installation and compilation remain pending | Medium | `gradle/`, `gradle.properties`, `.vscode/` | Use the Gradle 8.9 wrapper and `android.useAndroidX=true`; install/accept Android SDK 35 packages, then verify `:app:assembleDebug`. |
 | **G-03** | OGC EDR | `OgcEdrClient` only parses `values.opt(0)` without `domain.axes`, units, or `null` sentinel handling | Medium–High | `OgcEdrClient.kt` | Implement full `CoverageJSON` parser reading `parameters.<key>.unit`, `domain.axes`, `null` -> `--`, and `datetime`/`z` params. |
 | **G-04** | Offline Cache | Runtime-added static OGC API - Tiles overlays are not baked into pre-existing MapLibre style offline regions | High | `OfflineCacheManager.kt` | Dynamically compose offline style JSON combining basemap + enabled `OFFLINE_CACHEABLE` OGC sources before calling `OfflineManager.createOfflineRegion()`. |
 | **G-05** | 6-Hour Playback | Missing server lag anchoring, non-uniform cadence handling, and HTTP 404/204 frame skipping | Medium–High | `TemporalPlaybackController.kt` | Anchor 6h window to `/collections/{id}` temporal extent when available, bound frame pool size, and skip missing frames gracefully. |
@@ -163,9 +183,10 @@ fun formatCrs84Point(lon: Double, lat: Double): String {
 * **Gap:** `GeoAutoMap-v1-draft.zip`, `HomeScreenWidget-Module`, and `LocationHeadingAndRangeRings-Module` currently exist as separate trees.
 * **Decision & Implementation:** Create `AppServicesContainer.kt` initialized from `GeoAutoApplication : Application()` holding singletons for `sharedHttpClient`, `networkMonitor`, `cacheStatsTracker`, `temporalPlaybackController`, `headingSensorFusion`, `offlineCacheManager`, and `liveGeoRepository`.
 
-### G-02: Gradle Wrapper & Conda JDK 17 Build Verification
-* **Gap:** No `gradlew` or `gradle/wrapper/gradle-wrapper.properties` in the draft archive.
-* **Decision & Implementation:** Run `gradle wrapper --gradle-version 8.9`, add `gradle.properties` (`org.gradle.jvmargs=-Xmx3g`, `android.useAndroidX=true`), and verify `./gradlew :app:compileDebugKotlin` under the Conda JDK 17 environment.
+### G-02: Gradle Wrapper & Build Verification
+* **Original gap:** The draft archive had no Gradle wrapper.
+* **Workspace setup:** Added the Gradle 8.9 wrapper, `gradle.properties` with `android.useAndroidX=true`, and VS Code build/install tasks.
+* **Verified:** OpenJDK 17 and Android SDK Platform 35 / Build-Tools 35.0.0 are installed and licensed in the `geoauto-android` Conda environment. `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and `:app:assembleDebug` pass. Emulator phone-UI smoke checks were performed; Android Auto host validation remains outstanding.
 
 ### G-03: Full `CoverageJSON` Parsing & Unit Metadata
 * **Gap:** `OgcEdrClient` currently reads only `ranges.<key>.values.opt(0)`.
@@ -228,7 +249,7 @@ private fun parseCoverageJsonDetailed(raw: String): String {
 
 ### D-01: Jetpack Glance API Mismatches (`GeoMapAppWidget.kt`)
 * **Root Cause:** In `androidx.glance:glance-appwidget:1.1.1`, `ImageProvider` does not have a `File` overload, and `androidx.glance.layout.Arrangement` does not define `spacedBy(...)`.
-* **Fix:** Decode the cached PNG to a `Bitmap` (keeping max dimensions <= `720x540` or JPEG/PNG under ~400 KB to stay safely below the 1 MB `RemoteViews` binder ceiling) and use explicit `Spacer` composables:
+* **Fix (applied and compile-verified):** Decode the cached PNG to a `Bitmap` (keeping max dimensions <= `720x540` or JPEG/PNG under ~400 KB to stay safely below the 1 MB `RemoteViews` binder ceiling), use `components.FilledButton`, resolve `GlanceAppWidgetManager` from `androidx.glance.appwidget`, and use explicit `Spacer` composables. `defaultWeight` is available only as a `RowScope`/`ColumnScope` member extension; Glance `Column` does not accept Compose's `verticalArrangement`:
 ```kotlin
 val bitmap = remember(snapshotFile.lastModified()) {
     if (snapshotFile.exists()) android.graphics.BitmapFactory.decodeFile(snapshotFile.absolutePath) else null
@@ -377,7 +398,12 @@ override fun onAppWidgetOptionsChanged(
 
 ---
 
-## 6. Master Consolidation & Gap-Closure Agent Prompt
+## 6. Historical Master Consolidation & Gap-Closure Agent Prompt
+
+> This is the original consolidation request and checklist, retained as
+> historical context. It is not a current work queue; see the workspace
+> verification update at the top and the project handoff documents for current
+> implementation status and outstanding runtime checks.
 
 ```markdown
 # Task: Consolidate GeoAutoMap Modules & Close All 44 Findings (F-01–F-24, G-01–G-10, D-01–D-10)

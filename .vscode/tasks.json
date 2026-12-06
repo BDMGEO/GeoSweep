@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Android: Build debug APK",
+      "type": "shell",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": [":app:assembleDebug"],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "JAVA_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\lib\\jvm",
+          "ANDROID_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
+          "ANDROID_SDK_ROOT": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
+          "PATH": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\cmdline-tools\\latest\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator;${env:PATH}"
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Android: Install debug APK",
+      "type": "process",
+      "command": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools\\adb.exe",
+      "args": [
+        "install",
+        "-r",
+        "${workspaceFolder}\\app\\build\\outputs\\apk\\debug\\app-debug.apk"
+      ],
+      "dependsOn": "Android: Build debug APK",
+      "options": {
+        "env": {
+          "JAVA_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\lib\\jvm",
+          "ANDROID_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
+          "ANDROID_SDK_ROOT": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
+          "PATH": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\cmdline-tools\\latest\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator;${env:PATH}"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}
+

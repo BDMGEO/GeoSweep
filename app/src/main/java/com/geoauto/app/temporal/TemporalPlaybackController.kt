@@ -1,0 +1,603 @@
+package com.geoauto.app.temporal
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeParseException
+
+private const val SIX_HOURS_SECONDS = 6L * 60L * 60L
+private const val MAX_TEMPORAL_FRAMES = 36
+
+/**
+ * Configuration for one time-enabled raster layer. The URL must use OGC tile order:
+ * `{z}/{y}/{x}` (matrix, row, column).
+ */
+data class TemporalLayerConfig(
+    val layerId: String,
+    val layerName: String,
+    val tileUrlTemplate: String,
+    val collectionId: String? = null,
+    val cadence: Duration = Duration.ofMinutes(10),
+    val maxFrames: Int = MAX_TEMPORAL_FRAMES,
+    val tileSize: Int = 256,
+    val opacity: Float = 1f,
+    val probeTile: TemporalTileCoordinate = TemporalTileCoordinate(0, 0, 0)
+) {
+    init {
+        require(layerId.isNotBlank()) { "layerId must not be blank" }
+        require(tileUrlTemplate.contains("{z}") &&
+            tileUrlTemplate.contains("{y}") &&
+            tileUrlTemplate.contains("{x}")) {
+            "OGC tile URL must contain {z}/{y}/{x} placeholders"
+        }
+        require(!cadence.isZero && !cadence.isNegative) { "cadence must be positive" }
+        require(tileSize > 0) { "tileSize must be positive" }
+        require(opacity in 0f..1f) { "opacity must be between 0 and 1" }
+    }
+
+    internal val boundedFrameCount: Int
+        get() = maxFrames.coerceIn(1, MAX_TEMPORAL_FRAMES)
+}
+
+data class TemporalTileCoordinate(val z: Int, val x: Int, val y: Int) {
+    init {
+        require(z >= 0 && x >= 0 && y >= 0) { "tile coordinates must be non-negative" }
+    }
+}
+
+data class TemporalExtent(
+    val start: Instant?,
+    val end: Instant?
+)
+
+data class TemporalFrame(
+    val timestamp: Instant,
+    val sourceId: String,
+    val rasterLayerId: String,
+    val tileUrlTemplate: String
+)
+
+data class TemporalRasterFrameSpec(
+    val sourceId: String,
+    val rasterLayerId: String,
+    val tileUrlTemplate: String,
+    val tileSize: Int
+)
+
+/**
+ * Implement with MapLibre Style operations: add a RasterSource and RasterLayer for each
+ * spec, update raster-opacity to swap frames, and remove the layer before its source.
+ * Calls are marshalled through [TemporalPlaybackController]'s map dispatcher.
+ */
+interface MapLibreTemporalLayerPort {
+    fun addRasterFrame(spec: TemporalRasterFrameSpec)
+    fun setRasterOpacity(rasterLayerId: String, opacity: Float)
+    fun removeRasterFrame(sourceId: String, rasterLayerId: String)
+}
+
+enum class FrameAvailability {
+    AVAILABLE,
+    MISSING,
+    FAILED
+}
+
+fun interface TemporalFramePreloader {
+    suspend fun preload(layer: TemporalLayerConfig, frame: TemporalFrame): FrameAvailability
+}
+
+enum class PlaybackSpeed(val multiplier: Float) {
+    ONE(1f),
+    TWO(2f),
+    FOUR(4f)
+}
+
+data class PlaybackState(
+    val isPlaying: Boolean = false,
+    val currentFrameIndex: Int = 0,
+    val timestamps: List<Instant> = emptyList(),
+    val playbackSpeed: PlaybackSpeed = PlaybackSpeed.ONE,
+    val loopPauseMs: Long = 700L,
+    val isBuffering: Boolean = false,
+    val framesLoaded: Int = 0,
+    val totalFrames: Int = 0,
+    val missingFrameIndices: Set<Int> = emptySet()
+) {
+    val currentTimestamp: Instant?
+        get() = timestamps.getOrNull(currentFrameIndex)
+
+    val loadProgress: Float
+        get() = if (totalFrames == 0) 0f else framesLoaded.toFloat() / totalFrames
+}
+
+/**
+ * Bounded 6-hour playback engine. It owns at most 36 RasterSource/RasterLayer pairs;
+ * frame changes only update raster opacity, so the active source is not torn down.
+ */
+class TemporalPlaybackController(
+    private val scope: CoroutineScope,
+    private val layerPort: MapLibreTemporalLayerPort,
+    private val preloader: TemporalFramePreloader,
+    private val mapDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val frameDurationMs: Long = 1_000L,
+    private val maxConcurrentPreloads: Int = 3
+) {
+    private val _state = MutableStateFlow(PlaybackState())
+    val state: StateFlow<PlaybackState> = _state.asStateFlow()
+
+    private val lock = Any()
+    private val availability = mutableMapOf<Int, FrameAvailability>()
+    private var layer: TemporalLayerConfig? = null
+    private var frames: List<TemporalFrame> = emptyList()
+    private var visibleFrameIndex: Int? = null
+    private var generation = 0L
+    private var preloadJob: Job? = null
+    private var playbackJob: Job? = null
+
+    /**
+     * Builds and installs a timeline. If observedTimestamps are supplied, their actual
+     * uneven spacing is preserved. Otherwise the server extent end anchors cadence-based
+     * frames; wall-clock time rounded down to cadence is the fallback.
+     */
+    suspend fun loadTimeline(
+        config: TemporalLayerConfig,
+        now: Instant = Instant.now(),
+        serverExtent: TemporalExtent? = null,
+        observedTimestamps: List<Instant> = emptyList()
+    ) {
+        val nextGeneration: Long
+        synchronized(lock) {
+            generation += 1
+            nextGeneration = generation
+            preloadJob?.cancel()
+            playbackJob?.cancel()
+            preloadJob = null
+            playbackJob = null
+        }
+
+        withContext(mapDispatcher) {
+            frames.forEach { layerPort.removeRasterFrame(it.sourceId, it.rasterLayerId) }
+        }
+
+        val timeline = generateTimeline(
+            now = now,
+            cadence = config.cadence,
+            maxFrames = config.boundedFrameCount,
+            serverExtent = serverExtent,
+            observedTimestamps = observedTimestamps
+        )
+        val installedFrames = timeline.map { timestamp ->
+            val safeLayerId = config.layerId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+            val frameId = "${safeLayerId}-${timestamp.epochSecond}-${timestamp.nano}"
+            TemporalFrame(
+                timestamp = timestamp,
+                sourceId = "$frameId-source",
+                rasterLayerId = "$frameId-layer",
+                tileUrlTemplate = TemporalTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
+            )
+        }
+
+        synchronized(lock) {
+            if (nextGeneration != generation) return
+            layer = config
+            frames = installedFrames
+            visibleFrameIndex = null
+            availability.clear()
+            _state.value = PlaybackState(
+                timestamps = timeline,
+                isBuffering = timeline.isNotEmpty(),
+                totalFrames = timeline.size
+            )
+        }
+
+        withContext(mapDispatcher) {
+            installedFrames.forEach { frame ->
+                layerPort.addRasterFrame(
+                    TemporalRasterFrameSpec(
+                        sourceId = frame.sourceId,
+                        rasterLayerId = frame.rasterLayerId,
+                        tileUrlTemplate = frame.tileUrlTemplate,
+                        tileSize = config.tileSize
+                    )
+                )
+                layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+            }
+        }
+
+        preloadJob = scope.launch {
+            val semaphore = Semaphore(maxConcurrentPreloads.coerceAtLeast(1))
+            coroutineScope {
+                installedFrames.forEachIndexed { index, frame ->
+                    async {
+                        semaphore.withPermit {
+                            val result = try {
+                                preloader.preload(config, frame)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                FrameAvailability.FAILED
+                            }
+                            onFramePreloaded(nextGeneration, index, result)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    suspend fun loadFromCollection(
+        config: TemporalLayerConfig,
+        extentClient: TemporalCollectionExtentClient,
+        now: Instant = Instant.now(),
+        observedTimestamps: List<Instant> = emptyList()
+    ) {
+        val extent = config.collectionId?.let { extentClient.fetch(it) }
+        loadTimeline(config, now, extent, observedTimestamps)
+    }
+
+    fun play() {
+        synchronized(lock) {
+            if (frames.isEmpty() || _state.value.isPlaying) return
+            _state.value = _state.value.copy(isPlaying = true)
+            playbackJob = scope.launch { playbackLoop() }
+        }
+    }
+
+    fun pause() {
+        synchronized(lock) {
+            _state.value = _state.value.copy(isPlaying = false)
+            playbackJob?.cancel()
+            playbackJob = null
+        }
+    }
+
+    fun seekTo(index: Int) {
+        val boundedIndex: Int
+        synchronized(lock) {
+            if (frames.isEmpty()) return
+            boundedIndex = index.coerceIn(0, frames.lastIndex)
+            _state.value = _state.value.copy(
+                currentFrameIndex = boundedIndex,
+                isBuffering = availability[boundedIndex] == null
+            )
+        }
+        scope.launch { activateIfAvailable(boundedIndex) }
+    }
+
+    fun setPlaybackSpeed(speed: PlaybackSpeed) {
+        _state.value = _state.value.copy(playbackSpeed = speed)
+    }
+
+    fun setLoopPause(loopPauseMs: Long) {
+        _state.value = _state.value.copy(loopPauseMs = loopPauseMs.coerceAtLeast(0L))
+    }
+
+    fun setOpacity(opacity: Float) {
+        val boundedOpacity = opacity.coerceIn(0f, 1f)
+        val active = synchronized(lock) {
+            layer = layer?.copy(opacity = boundedOpacity)
+            visibleFrameIndex
+        } ?: return
+        val activeFrame = synchronized(lock) { frames.getOrNull(active) } ?: return
+        scope.launch {
+            withContext(mapDispatcher) {
+                layerPort.setRasterOpacity(activeFrame.rasterLayerId, boundedOpacity)
+            }
+        }
+    }
+
+    suspend fun close() {
+        synchronized(lock) {
+            generation += 1
+            preloadJob?.cancel()
+            playbackJob?.cancel()
+            preloadJob = null
+            playbackJob = null
+        }
+        withContext(mapDispatcher) {
+            frames.forEach { layerPort.removeRasterFrame(it.sourceId, it.rasterLayerId) }
+        }
+        synchronized(lock) {
+            layer = null
+            frames = emptyList()
+            visibleFrameIndex = null
+            availability.clear()
+            _state.value = PlaybackState()
+        }
+    }
+
+    private suspend fun playbackLoop() {
+        while (_state.value.isPlaying) {
+            val current = _state.value
+            val currentFrames = synchronized(lock) { frames }
+            if (currentFrames.isEmpty()) {
+                pause()
+                return
+            }
+
+            val nextIndex = (current.currentFrameIndex + 1) % currentFrames.size
+            val status = synchronized(lock) { availability[nextIndex] }
+            if (status == null) {
+                _state.value = _state.value.copy(isBuffering = true)
+                delay(100L)
+                continue
+            }
+            if (status == FrameAvailability.AVAILABLE) {
+                _state.value = _state.value.copy(currentFrameIndex = nextIndex, isBuffering = false)
+                activateIfAvailable(nextIndex)
+                val duration = (frameDurationMs / current.playbackSpeed.multiplier).toLong().coerceAtLeast(1L)
+                if (nextIndex == currentFrames.lastIndex) {
+                    delay(duration)
+                    delay(_state.value.loopPauseMs)
+                } else {
+                    delay(duration)
+                }
+            } else {
+                synchronized(lock) {
+                    _state.value = _state.value.copy(
+                        currentFrameIndex = nextIndex,
+                        isBuffering = false
+                    )
+                }
+                if (nextIndex == currentFrames.lastIndex) delay(_state.value.loopPauseMs)
+            }
+        }
+    }
+
+    private suspend fun onFramePreloaded(
+        expectedGeneration: Long,
+        index: Int,
+        result: FrameAvailability
+    ) {
+        val shouldActivate: Boolean
+        synchronized(lock) {
+            if (generation != expectedGeneration || index !in frames.indices) return
+            availability[index] = result
+            val loadedCount = availability.values.count { it == FrameAvailability.AVAILABLE }
+            val missing = availability.filterValues { it == FrameAvailability.MISSING }.keys
+            val selectedStatus = availability[_state.value.currentFrameIndex]
+            _state.value = _state.value.copy(
+                framesLoaded = loadedCount,
+                missingFrameIndices = missing,
+                isBuffering = _state.value.isPlaying && selectedStatus == null
+            )
+            shouldActivate = result == FrameAvailability.AVAILABLE &&
+                _state.value.currentFrameIndex == index
+        }
+        if (shouldActivate) activateIfAvailable(index)
+    }
+
+    private suspend fun activateIfAvailable(index: Int) {
+        val config: TemporalLayerConfig
+        val frame: TemporalFrame
+        val previous: TemporalFrame?
+        synchronized(lock) {
+            if (availability[index] != FrameAvailability.AVAILABLE) return
+            config = layer ?: return
+            frame = frames.getOrNull(index) ?: return
+            previous = visibleFrameIndex?.let { frames.getOrNull(it) }
+            if (visibleFrameIndex == index) return
+            visibleFrameIndex = index
+        }
+        withContext(mapDispatcher) {
+            if (previous != null) layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
+            layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
+        }
+    }
+}
+
+/**
+ * Generates a rolling six-hour timeline. Explicit timestamps retain non-uniform cadence;
+ * otherwise frames are cadence-spaced and anchored at the server's latest extent end.
+ */
+fun generateTimeline(
+    now: Instant,
+    cadence: Duration,
+    maxFrames: Int = MAX_TEMPORAL_FRAMES,
+    serverExtent: TemporalExtent? = null,
+    observedTimestamps: List<Instant> = emptyList()
+): List<Instant> {
+    require(!cadence.isZero && !cadence.isNegative) { "cadence must be positive" }
+    val boundedCount = maxFrames.coerceIn(1, MAX_TEMPORAL_FRAMES)
+    val observedLatest = observedTimestamps.maxOrNull()
+    val end = serverExtent?.end ?: observedLatest ?: floorToCadence(now, cadence)
+    if (boundedCount == 1) return listOf(end)
+    val start = end.minusSeconds(SIX_HOURS_SECONDS)
+
+    if (observedTimestamps.isNotEmpty()) {
+        val timestamps = observedTimestamps.asSequence()
+            .filter { !it.isBefore(start) && !it.isAfter(end) }
+            .distinct()
+            .sorted()
+            .toList()
+            .takeLast(boundedCount)
+        if (timestamps.isNotEmpty()) return timestamps
+    }
+
+    val cadenceMillis = cadence.toMillis().coerceAtLeast(1L)
+    val windowMillis = SIX_HOURS_SECONDS * 1_000L
+    val estimatedCount = windowMillis / cadenceMillis + 1L
+    val candidates = mutableListOf<Instant>()
+    if (estimatedCount <= 10_000L) {
+        var cursor = end
+        while (!cursor.isBefore(start)) {
+            candidates.add(cursor)
+            cursor = cursor.minusMillis(cadenceMillis)
+        }
+        candidates.reverse()
+        if (candidates.firstOrNull() != start) candidates.add(0, start)
+    } else {
+        // Avoid allocating an unbounded list for accidentally sub-second cadences.
+        repeat(boundedCount) { index ->
+            val offset = windowMillis * index / (boundedCount - 1).coerceAtLeast(1)
+            candidates.add(start.plusMillis(offset))
+        }
+    }
+
+    if (candidates.size <= boundedCount) return candidates
+    return (0 until boundedCount).map { index ->
+        val sourceIndex = index.toLong() * (candidates.lastIndex) / (boundedCount - 1).coerceAtLeast(1)
+        candidates[sourceIndex.toInt()]
+    }
+}
+
+private fun floorToCadence(instant: Instant, cadence: Duration): Instant {
+    val millis = cadence.toMillis()
+    require(millis > 0) { "cadence must be at least one millisecond" }
+    val epochMillis = instant.toEpochMilli()
+    return Instant.ofEpochMilli(Math.floorDiv(epochMillis, millis) * millis)
+}
+
+/**
+ * Builds query parameters using OkHttp so ISO-8601 datetime punctuation is encoded.
+ * Existing datetime/f parameters are replaced; OGC `{z}/{y}/{x}` placeholders survive.
+ */
+object TemporalTileUrlBuilder {
+    fun build(template: String, timestamp: Instant): String {
+        val tokenMap = mapOf(
+            "{z}" to "__TEMPORAL_Z__",
+            "{y}" to "__TEMPORAL_Y__",
+            "{x}" to "__TEMPORAL_X__"
+        )
+        var protectedTemplate = template
+        tokenMap.forEach { (token, marker) -> protectedTemplate = protectedTemplate.replace(token, marker) }
+        val builder = protectedTemplate.toHttpUrl().newBuilder()
+            .removeAllQueryParameters("datetime")
+            .addQueryParameter("datetime", timestamp.toString())
+            .removeAllQueryParameters("f")
+            .addQueryParameter("f", "png")
+        var result = builder.build().toString()
+        tokenMap.forEach { (token, marker) -> result = result.replace(marker, token) }
+        return result
+    }
+}
+
+/**
+ * Queries `/collections/{id}?f=json` and extracts the newest temporal interval endpoint.
+ * Null/open interval ends are treated as unavailable, allowing the caller's fallback.
+ */
+class TemporalCollectionExtentClient(
+    private val baseUrl: String,
+    private val httpClient: OkHttpClient = OkHttpClient()
+) {
+    suspend fun fetch(collectionId: String): TemporalExtent? = withContext(Dispatchers.IO) {
+        runCatching {
+            val collectionUrl = baseUrl.toHttpUrl().newBuilder()
+                .addPathSegment("collections")
+                .addPathSegment(collectionId)
+                .addQueryParameter("f", "json")
+                .build()
+            val request = Request.Builder()
+                .url(collectionUrl)
+                .header("Accept", "application/json")
+                .header("X-GeoAuto-Layer-Id", "temporal-metadata")
+                .build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val body = response.body?.string() ?: return@use null
+                parseTemporalExtent(body)
+            }
+        }.getOrNull()
+    }
+}
+
+fun parseTemporalExtent(collectionJson: String): TemporalExtent? {
+    val root = JSONObject(collectionJson)
+    val interval = root.optJSONObject("extent")
+        ?.optJSONObject("temporal")
+        ?.optJSONArray("interval")
+        ?: return null
+
+    var earliest: Instant? = null
+    var latest: Instant? = null
+    for (index in 0 until interval.length()) {
+        val pair = interval.optJSONArray(index) ?: continue
+        val start = parseInstant(pair.optString(0))
+        val end = parseInstant(pair.optString(1))
+        if (start != null && (earliest == null || start.isBefore(earliest))) earliest = start
+        if (end != null && (latest == null || end.isAfter(latest))) latest = end
+    }
+    return if (earliest == null && latest == null) null else TemporalExtent(earliest, latest)
+}
+
+private fun parseInstant(value: String?): Instant? {
+    if (value.isNullOrBlank() || value.equals("null", ignoreCase = true)) return null
+    return try {
+        Instant.parse(value)
+    } catch (_: DateTimeParseException) {
+        try {
+            OffsetDateTime.parse(value).toInstant()
+        } catch (_: DateTimeParseException) {
+            try {
+                LocalDateTime.parse(value).toInstant(ZoneOffset.UTC)
+            } catch (_: DateTimeParseException) {
+                try {
+                    LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC)
+                } catch (_: DateTimeParseException) {
+                    null
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Optional endpoint probe. A caller can inject this as the controller preloader; MapLibre
+ * still owns viewport tile loading. HTTP 404 and 204 classify a timestamp as a skippable gap.
+ */
+class OkHttpTemporalFramePreloader(
+    private val httpClient: OkHttpClient = OkHttpClient()
+) : TemporalFramePreloader {
+    override suspend fun preload(
+        layer: TemporalLayerConfig,
+        frame: TemporalFrame
+    ): FrameAvailability = withContext(Dispatchers.IO) {
+        val url = frame.tileUrlTemplate
+            .replace("{z}", layer.probeTile.z.toString())
+            .replace("{y}", layer.probeTile.y.toString())
+            .replace("{x}", layer.probeTile.x.toString())
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "image/png, image/webp")
+            .header("X-GeoAuto-Layer-Id", "temporal-${layer.layerId}")
+            .get()
+            .build()
+        try {
+            httpClient.newCall(request).execute().use { response ->
+                when {
+                    response.code == 404 || response.code == 204 -> FrameAvailability.MISSING
+                    response.isSuccessful -> {
+                        response.body?.bytes()
+                        FrameAvailability.AVAILABLE
+                    }
+                    else -> FrameAvailability.FAILED
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            FrameAvailability.FAILED
+        }
+    }
+}

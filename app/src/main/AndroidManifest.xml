@@ -5,12 +5,16 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <!-- Required for Android Auto Navigation template surface rendering -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
 
     <application
+        android:name=".GeoAutoApplication"
         android:allowBackup="true"
         android:label="GeoAutoMap"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -36,6 +40,18 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".widget.GeoMapAppWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_geo_map_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/geo_map_widget_info" />
+        </receiver>
+
         <!-- Android Auto Entry Point -->
         <service
             android:name=".car.GeoCarAppService"
@@ -45,6 +61,11 @@
                 <category android:name="androidx.car.app.category.NAVIGATION" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".location.LocationForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
     </application>
 </manifest>

@@ -1,0 +1,177 @@
+package com.geoauto.app.networking
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.Cache
+import okhttp3.Interceptor
+import okhttp3.Response
+import java.util.Collections
+import java.util.LinkedHashMap
+
+enum class CachePolicy {
+    OFFLINE_CACHEABLE,
+    REALTIME_NETWORK_ONLY
+}
+
+data class LayerCacheStats(
+    val layerId: String,
+    val layerName: String,
+    val cachePolicy: CachePolicy,
+    val diskSizeMb: Double = 0.0,
+    val cachedTileCount: Long = 0L,
+    val sessionHits: Int = 0,
+    val sessionNetworkFetches: Int = 0,
+    val lastUpdatedEpochMs: Long = 0L
+) {
+    val hitRatePercent: Int
+        get() {
+            val total = sessionHits + sessionNetworkFetches
+            return if (total == 0) 0 else (sessionHits * 100) / total
+        }
+}
+
+data class CacheClearResult(
+    val success: Boolean,
+    val message: String
+)
+
+class CacheStatsTracker(context: Context) {
+    private val appContext = context.applicationContext
+    private val lock = Any()
+    private val perLayerBytes = Collections.synchronizedMap(LinkedHashMap<String, Long>())
+    private val perLayerTiles = Collections.synchronizedMap(LinkedHashMap<String, Long>())
+    private val stats = Collections.synchronizedMap(LinkedHashMap<String, LayerCacheStats>())
+    private val _state = MutableStateFlow<Map<String, LayerCacheStats>>(emptyMap())
+    val state: StateFlow<Map<String, LayerCacheStats>> = _state.asStateFlow()
+
+    fun registerLayer(
+        layerId: String,
+        layerName: String,
+        cachePolicy: CachePolicy
+    ) {
+        synchronized(lock) {
+            val old = stats[layerId]
+            stats[layerId] = LayerCacheStats(
+                layerId = layerId,
+                layerName = layerName,
+                cachePolicy = cachePolicy,
+                diskSizeMb = old?.diskSizeMb ?: 0.0,
+                cachedTileCount = old?.cachedTileCount ?: 0L,
+                sessionHits = old?.sessionHits ?: 0,
+                sessionNetworkFetches = old?.sessionNetworkFetches ?: 0,
+                lastUpdatedEpochMs = old?.lastUpdatedEpochMs ?: 0L
+            )
+            publishLocked()
+        }
+    }
+
+    fun recordResponse(
+        layerId: String,
+        response: Response,
+        success: Boolean
+    ) {
+        if (layerId.isBlank()) return
+        synchronized(lock) {
+            val old = stats[layerId] ?: LayerCacheStats(
+                layerId = layerId,
+                layerName = layerId,
+                cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
+            )
+            val isHit = response.cacheResponse != null
+            val bytes = response.body?.contentLength()?.coerceAtLeast(0L) ?: 0L
+            if (isHit) {
+                perLayerBytes[layerId] = (perLayerBytes[layerId] ?: 0L) + bytes
+                perLayerTiles[layerId] = (perLayerTiles[layerId] ?: 0L) + 1L
+            } else if (success) {
+                perLayerBytes[layerId] = (perLayerBytes[layerId] ?: 0L) + bytes
+                perLayerTiles[layerId] = (perLayerTiles[layerId] ?: 0L) + 1L
+            }
+            stats[layerId] = old.copy(
+                diskSizeMb = ((perLayerBytes[layerId] ?: 0L) / (1024.0 * 1024.0)),
+                cachedTileCount = perLayerTiles[layerId] ?: 0L,
+                sessionHits = old.sessionHits + if (isHit) 1 else 0,
+                sessionNetworkFetches = old.sessionNetworkFetches + if (!isHit) 1 else 0,
+                lastUpdatedEpochMs = System.currentTimeMillis()
+            )
+            publishLocked()
+        }
+    }
+
+    fun resetSessionCounters(layerId: String? = null) {
+        synchronized(lock) {
+            if (layerId == null) {
+                stats.replaceAll { _, value ->
+                    value.copy(
+                        sessionHits = 0,
+                        sessionNetworkFetches = 0,
+                        lastUpdatedEpochMs = System.currentTimeMillis()
+                    )
+                }
+            } else {
+                stats[layerId]?.let {
+                    stats[layerId] = it.copy(
+                        sessionHits = 0,
+                        sessionNetworkFetches = 0,
+                        lastUpdatedEpochMs = System.currentTimeMillis()
+                    )
+                }
+            }
+            publishLocked()
+        }
+    }
+
+    fun clearLayerCache(layerId: String): CacheClearResult {
+        resetSessionCounters(layerId)
+        // OkHttp exposes eviction only as a whole HTTP cache operation; URL-level eviction
+        // is not public API. Evicting it does not delete saved MapLibre offline regions.
+        val cache: Cache = SharedOkHttpFactory.sharedCache(appContext)
+        return try {
+            cache.evictAll()
+            synchronized(lock) {
+                perLayerBytes.remove(layerId)
+                perLayerTiles.remove(layerId)
+                stats[layerId]?.let {
+                    stats[layerId] = it.copy(
+                        diskSizeMb = 0.0,
+                        cachedTileCount = 0L,
+                        lastUpdatedEpochMs = System.currentTimeMillis()
+                    )
+                }
+                publishLocked()
+            }
+            CacheClearResult(
+                true,
+                "HTTP tile cache evicted; saved MapLibre offline regions were preserved"
+            )
+        } catch (error: Exception) {
+            CacheClearResult(false, "Unable to evict HTTP cache: ${error::class.java.simpleName}")
+        }
+    }
+
+    fun actualCacheSizeMb(cache: Cache): Double =
+        cache.size().coerceAtLeast(0L) / (1024.0 * 1024.0)
+
+    private fun publishLocked() {
+        _state.value = stats.toSortedMap().mapValues { it.value }
+    }
+}
+
+class CacheTrackingInterceptor(
+    private val tracker: CacheStatsTracker
+) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val layerId = request.header("X-GeoAuto-Layer-Id").orEmpty()
+        return try {
+            val response = chain.proceed(request)
+            if (layerId.isNotBlank()) {
+                tracker.recordResponse(layerId, response, response.isSuccessful)
+            }
+            response
+        } catch (error: Exception) {
+            throw error
+        }
+    }
+}

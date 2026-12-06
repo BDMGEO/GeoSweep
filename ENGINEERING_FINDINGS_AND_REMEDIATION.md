@@ -1,5 +1,13 @@
 # GeoAutoMap — Comprehensive Engineering Findings, Gap Assessment & Implementation Guide
 
+> **Workspace status:** This document records the original assessment and
+> remediation targets. The phone offline/diagnostics and temporal UI, OGC
+> discovery/layer UI, Keystore credential storage, location foreground service,
+> widget integration, and car playback/date-stamp UI have since been integrated.
+> Build/unit-test and Android 35 emulator smoke-test results, as well as items
+> still requiring host/device validation, are tracked in `AGENTS.md`,
+> `ARCHITECTURE_AND_NOTES.md`, and `ENGINEERING_FINDINGS_AND_REMEDIATION_v2.md`.
+
 ## 1. Executive Summary Table of All Findings (24 Findings)
 
 | ID | Category | Finding / Perceived Gap | Severity | Target Components | Summary of Remediation |
