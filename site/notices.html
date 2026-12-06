@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Open-Source Notices &amp; Attributions — GeoSweep</title>
+  <meta name="description" content="Open-source software libraries, Open Geospatial Consortium standards, and basemap and environmental data attributions used by GeoSweep." />
+  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/notices.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./">Home</a>
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/ogc-setup.html">OGC Setup</a>
+        <a href="./privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <article class="legal-shell">
+      <h1>Open-Source Notices &amp; Data Attributions</h1>
+      <p class="legal-meta">Verified against <code>app/build.gradle.kts</code> • Website: <a href="https://bdmgeo.github.io/GeoSweep/">https://bdmgeo.github.io/GeoSweep/</a> • Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
+      <p>GeoSweep is built on open OGC geospatial standards and open-source software libraries. The notices below list the runtime libraries compiled into the Android application and the data attributions that apply to supported basemap and environmental feeds.</p>
+
+      <div class="callout-info">
+        <strong>Notice Scope:</strong> Individual third-party library licenses below govern their respective components. Listing third-party dependencies here does not grant an open-source license to the GeoSweep application repository itself.
+      </div>
+
+      <h2>1. Software Dependencies &amp; Licenses</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Library / Component</th><th>Artifact &amp; Version</th><th>License / Terms</th><th>Purpose in GeoSweep</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>MapLibre Native for Android</strong></td>
+              <td><code>org.maplibre.gl:android-sdk:11.5.2</code></td>
+              <td>BSD-2-Clause</td>
+              <td>Native OpenGL map rendering, vector/raster tile layers, geodesic GeoJSON overlays, and offline region caching.</td>
+            </tr>
+            <tr>
+              <td><strong>AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle</strong></td>
+              <td>Compose BOM <code>2024.10.01</code>, <code>activity-compose:1.9.3</code>, <code>lifecycle-runtime-ktx:2.8.7</code>, <code>lifecycle-viewmodel-compose:2.8.7</code></td>
+              <td>Apache License 2.0</td>
+              <td>Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets.</td>
+            </tr>
+            <tr>
+              <td><strong>Android for Cars App Library</strong></td>
+              <td><code>androidx.car.app:app:1.4.0</code>, <code>androidx.car.app:app-projected:1.4.0</code></td>
+              <td>Apache License 2.0</td>
+              <td>Projected Android Auto <code>NavigationTemplate</code>, <code>SurfaceCallback</code>, and <code>ActionStrip</code> integration.</td>
+            </tr>
+            <tr>
+              <td><strong>Jetpack Glance</strong></td>
+              <td><code>androidx.glance:glance-appwidget:1.1.1</code>, <code>androidx.glance:glance-material3:1.1.1</code></td>
+              <td>Apache License 2.0</td>
+              <td>Resizable interactive Android home-screen <code>AppWidget</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>AndroidX WorkManager &amp; DataStore Preferences</strong></td>
+              <td><code>androidx.work:work-runtime-ktx:2.9.1</code>, <code>androidx.datastore:datastore-preferences:1.1.1</code></td>
+              <td>Apache License 2.0</td>
+              <td>Background widget snapshot scheduling and local configuration persistence.</td>
+            </tr>
+            <tr>
+              <td><strong>Google Play Services Location</strong></td>
+              <td><code>com.google.android.gms:play-services-location:21.3.0</code></td>
+              <td>Google Play Services / Android SDK Terms</td>
+              <td>Fused location provider client for on-device GPS coordinates, course-over-ground, and speed.</td>
+            </tr>
+            <tr>
+              <td><strong>OkHttp</strong></td>
+              <td><code>com.squareup.okhttp3:okhttp:4.12.0</code></td>
+              <td>Apache License 2.0</td>
+              <td>Shared HTTP/2 client, 250 MB tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors.</td>
+            </tr>
+            <tr>
+              <td><strong>Kotlin Coroutines</strong></td>
+              <td><code>org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0</code></td>
+              <td>Apache License 2.0</td>
+              <td>Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Open Geospatial Standards</h2>
+      <ul>
+        <li><strong>OGC API - Tiles:</strong> Supports <code>WebMercatorQuad</code> tile matrix sets with <code>{z}/{y}/{x}</code> URL template ordering.</li>
+        <li><strong>OGC API - Environmental Data Retrieval (EDR) (<code>OGC API - EDR</code>):</strong> Supports <code>CoverageJSON</code> position queries in <code>CRS84</code> using longitude-first <code>POINT(lon lat)</code> coordinates.</li>
+      </ul>
+
+      <h2>3. Basemap &amp; Environmental Feed Attributions</h2>
+      <p>Specific attributions apply depending on the basemap style, preset, or user-configured server active in GeoSweep:</p>
+      <ul>
+        <li><strong>Basemap Tiles:</strong> <code>© OpenFreeMap</code> · <code>© OpenStreetMap contributors</code> (ODbL), or your configured MapLibre style provider.</li>
+        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), NASA SatCORPS, Iowa Environmental Mesonet (IEM N0Q radar), and user-hosted <code>pygeoapi</code> or agency OGC services.</li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms &amp; Safety</a>
+        <a href="./notices.html" aria-current="page">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

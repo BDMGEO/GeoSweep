@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OGC Setup &amp; Data Feeds — GeoSweep Docs</title>
+  <meta name="description" content="Configure OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR), NASA SatCORPS raster presets, signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON in GeoSweep." />
+  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/docs/ogc-setup.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="OGC Setup &amp; Data Feeds — GeoSweep Docs" />
+  <meta property="og:description" content="Technical guide for OGC API - Tiles, OGC API - EDR (POINT(lon lat) &amp; f=json), SatCORPS freshness, Ed25519 catalog verification, and Keystore AES-GCM credentials." />
+  <meta property="og:url" content="https://bdmgeo.github.io/GeoSweep/docs/ogc-setup.html" />
+  <meta property="og:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="OGC Setup &amp; Data Feeds — GeoSweep Docs" />
+  <meta name="twitter:description" content="Configure OGC API - Tiles, OGC API - EDR, SatCORPS cloud presets, signed catalogs, and self-hosted pygeoapi in GeoSweep." />
+  <meta name="twitter:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="../"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../">Home</a>
+        <a href="../features.html">Features</a>
+        <a href="./index.html">Docs</a>
+        <a href="./ogc-setup.html" aria-current="page">OGC Setup</a>
+        <a href="../privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="doc-shell">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="../">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="./index.html">Docs</a>
+        <span aria-hidden="true">/</span>
+        <span>OGC Setup &amp; Data Feeds</span>
+      </nav>
+
+      <div class="doc-layout">
+        <aside class="doc-nav" aria-label="Documentation Navigation">
+          <div class="doc-nav-group">
+            <h2>Operator Guides</h2>
+            <ul>
+              <li><a href="./index.html">Docs Overview</a></li>
+              <li><a class="is-active" href="./ogc-setup.html" aria-current="page">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="../features.html">Features &amp; Status Matrix</a></li>
+            </ul>
+          </div>
+          <div class="doc-nav-group">
+            <h2>Policy &amp; Legal</h2>
+            <ul>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../terms.html">Terms &amp; Safety</a></li>
+              <li><a href="../notices.html">Open-Source Notices</a></li>
+            </ul>
+          </div>
+        </aside>
+
+        <article class="doc-article">
+          <div class="eyebrow"><span class="live-dot"></span>Open Geospatial Consortium Setup</div>
+          <h1>OGC API - Tiles, EDR, SatCORPS &amp; Catalog Setup</h1>
+          <p class="hero-lead">
+            Configure standard <strong>OGC API - Tiles</strong>, <strong>OGC API - Environmental Data Retrieval (EDR)</strong>,
+            NASA SatCORPS raster layers, signed Ed25519 catalog presets, and private <code class="tnum">pygeoapi</code> instances
+            in GeoSweep.
+          </p>
+
+          <section id="ogc-tiles">
+            <h2>OGC API - Tiles (<span class="tnum">WebMercatorQuad</span> <span class="tnum">{z}/{y}/{x}</span>)</h2>
+            <p>
+              Phone layer templates in <code class="tnum">MapLayerConfig</code> and <code class="tnum">OgcLayerManagerSheet</code>
+              validate strict OGC tile matrix ordering: <code class="tnum">{z}/{y}/{x}</code> (tileMatrix, tileRow, tileCol).
+              Both raster and vector tile layers are supported (vector layers also require a non-blank <code class="tnum">sourceLayer</code>
+              and a style primitive of <code class="tnum">line</code>, <code class="tnum">fill</code>, or <code class="tnum">circle</code>).
+            </p>
+            <pre class="code-panel tnum"># OGC API - Tiles template (WebMercatorQuad — tileMatrix / tileRow / tileCol)
+GET https://your-ogc-server.example/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}
+
+# Optional temporal parameter for time-enabled OGC tile collections
+GET https://your-ogc-server.example/collections/radar_reflectivity/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}</pre>
+            <div class="callout-info">
+              <strong>Tile order safeguard:</strong> <code class="tnum">MapLayerConfig</code> rejects templates where
+              <code class="tnum">{x}</code> precedes <code class="tnum">{y}</code> or <code class="tnum">{z}</code>.
+              Standard slippy <code class="tnum">{z}/{x}/{y}</code> basemap templates are handled separately by the Glance widget
+              snapshot renderer and the temporal radar playback path.
+            </div>
+          </section>
+
+          <section id="ogc-edr">
+            <h2>OGC API - EDR Position Identify (<span class="tnum">CRS84 POINT(lon lat)</span>)</h2>
+            <p>
+              Point identification in <code class="tnum">OgcEdrClient</code> and <code class="tnum">OgcCoordinateFormatter</code>
+              formats every Well-Known Text point query in <strong>CRS84</strong> longitude-first order:
+              <code class="tnum">POINT(lon lat)</code>.
+            </p>
+            <p>
+              Requests explicitly pass <code class="tnum">f=json</code> rather than <code class="tnum">f=CoverageJSON</code>.
+              Although GeoSweep parses the returned <code class="tnum">CoverageJSON</code> payload via <code class="tnum">CoverageJsonParser</code>
+              and formats telemetry in Metric or Imperial units via <code class="tnum">UnitConverter</code>, the configured
+              <code class="tnum">pygeoapi</code> demo server returns HTTP 400 (<code class="tnum">Invalid format requested</code>)
+              when <code class="tnum">f=CoverageJSON</code> is sent.
+            </p>
+            <pre class="code-panel tnum"># OGC API - EDR Position Query (CRS84 longitude-first, f=json)
+GET https://your-ogc-server.example/collections/icoads-sst/position?coords=POINT(-75.5602%2039.0707)&amp;f=json</pre>
+            <div class="notice-box">
+              <strong>Demo endpoint status:</strong> On the Android 35 <code class="tnum">GeoAuto_API_35</code> emulator,
+              the public <code class="tnum">demo.pygeoapi.io</code> <code class="tnum">icoads-sst/position</code> route returned
+              upstream HTTP 500 in direct browser checks (and intermittently returned multi-parameter <code class="tnum">SST</code>,
+              <code class="tnum">AIRT</code>, <code class="tnum">UWND</code>, and <code class="tnum">VWND</code> CoverageJSON at
+              <code class="tnum">39.0707, -75.5602</code>), while the alternate <code class="tnum">obs</code> collection returned
+              <code class="tnum">invalid provider type</code>. Treat live EDR identification as upstream-dependent unless pointed at a
+              validated <code class="tnum">pygeoapi</code> or agency EDR collection.
+            </div>
+          </section>
+
+          <section id="satcorps">
+            <h2>NASA SatCORPS <span class="tnum">cloud_eff_particle_size</span> Raster Preset</h2>
+            <p>
+              <code class="tnum">OgcLayerManagerSheet</code> includes a preconfigured SatCORPS
+              <code class="tnum">cloud_eff_particle_size</code> raster preset pointing at the
+              <code class="tnum">gcc_geo_leo_spatial</code> WebMercator <code class="tnum">{z}/{y}/{x}</code> route with URL-encoded
+              query values (<code class="tnum">style=raster/custom</code> and a 0–100 white-to-magenta palette).
+            </p>
+            <ul>
+              <li><strong>Dynamic freshness lookup:</strong> When the sheet opens, <code class="tnum">SatcorpsDataFreshnessClient</code> queries <code class="tnum">/api/datastores/gcc_geo_leo/freshness</code> under the <code class="tnum">/api/zarr</code> base path (documented in <code class="tnum">/api/zarr/docs</code>, separate from <code class="tnum">/api/data/docs</code>) so timestamps are never hardcoded.</li>
+              <li><strong>Emulator verification:</strong> On <code class="tnum">GeoAuto_API_35</code>, the freshness query succeeded (<code class="tnum">2026-12-06T16:00 UTC</code> observed in UI) and MapLibre rendered the SatCORPS raster layer; scientific data-value and legend validation remains open.</li>
+              <li><strong>Preset refresh note:</strong> Previously saved layers retain older URLs; remove an older saved SatCORPS layer and re-add the preset to exercise the current custom palette URL.</li>
+            </ul>
+          </section>
+
+          <section id="signed-catalog">
+            <h2>Signed Ed25519 OGC Catalog Presets</h2>
+            <p>
+              GeoSweep's catalog pipeline (<code class="tnum">CatalogRepository</code> and
+              <code class="tnum">Ed25519CatalogSignatureVerifier</code>) delivers curated OGC layer presets without bundling
+              extra third-party cryptography libraries:
+            </p>
+            <ul>
+              <li><strong>API 33+ platform verification:</strong> On Android 13+ (API 33+), <code class="tnum">Ed25519CatalogSignatureVerifier</code> uses the platform <code class="tnum">KeyFactory</code>/<code class="tnum">Signature</code> (<code class="tnum">Ed25519</code> with <code class="tnum">EdDSA</code> fallback) against <code class="tnum">BuildConfig.CATALOG_ED25519_PUBKEY_HEX</code> (injected via <code class="tnum">GEOSWEEP_CATALOG_PUBKEY_HEX</code>).</li>
+              <li><strong>Bounded conditional fetch:</strong> Remote catalog fetches use conditional HTTPS <code class="tnum">If-None-Match</code> ETag headers, enforce a 512 KiB payload cap, verify the detached Base64 <code class="tnum">.sig</code> file, and validate schema v2 and non-blank attributions.</li>
+              <li><strong>Fail-closed bundled fallback:</strong> On API 26–32 or when no public key is configured, GeoSweep skips remote fetches and loads the bundled schema-v2 <code class="tnum">app/src/main/assets/default_ogc_catalog.json</code> without a UTF-8 BOM (<code class="tnum">CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED</code>).</li>
+              <li><strong>Preset filtering:</strong> <code class="tnum">CatalogLayerMapper</code> exposes <em>Add preset</em> for OGC <code class="tnum">{z}/{y}/{x}</code> layers and marks <code class="tnum">ZXY</code> temporal feeds (<code class="tnum">iem-nexrad-n0q</code>, <code class="tnum">iem-goes-east-ir</code>) for the playback selector.</li>
+            </ul>
+            <p>
+              The repository signing utility (<code class="tnum">library/03-android-engineering/tools/sign_ogc_catalog.py</code>)
+              has been verified locally for <code class="tnum">keygen</code>, <code class="tnum">sign</code>, and
+              <code class="tnum">verify</code> against <code class="tnum">default_ogc_catalog.json</code>; live HTTPS remote catalog
+              retrieval with a configured public key remains unexercised.
+            </p>
+          </section>
+
+          <section id="self-hosted">
+            <h2>Self-Hosted <span class="tnum">pygeoapi</span>, Tailscale VPN &amp; Keystore Credentials</h2>
+            <p>
+              You can point GeoSweep at a self-hosted <code class="tnum">pygeoapi</code> instance over HTTPS or an encrypted
+              Tailscale VPN mesh (<code class="tnum">NetworkMonitor</code> detects active VPN transport in the HUD and diagnostics sheet).
+            </p>
+            <ul>
+              <li><strong>Scoped network security:</strong> GeoSweep never enables global cleartext HTTP. Cleartext exceptions in <code class="tnum">network_security_config.xml</code> are strictly scoped with <code class="tnum">includeSubdomains="false"</code> to numeric loopback (<code class="tnum">127.0.0.1</code>) and the Android emulator host bridge (<code class="tnum">10.0.2.2</code>).</li>
+              <li><strong>Android Keystore AES-GCM credentials:</strong> Optional API keys and Bearer tokens entered in <code class="tnum">OgcLayerManagerSheet</code> are encrypted locally by <code class="tnum">AndroidKeystoreOgcCredentialProvider</code> using Android Keystore AES-GCM and attached strictly to matching origins by <code class="tnum">OgcCredentialInterceptor</code>. Plaintext inputs are cleared from form memory after saving, and <code class="tnum">ogc_credentials.xml</code> is excluded from Android cloud and device backups.</li>
+              <li><strong>Verification note:</strong> Encrypted credential storage and force-stop persistence of applied OGC endpoint/layer settings were verified on API 35; sending credentials in an authenticated live request remains unverified because the public demo endpoint requires no authentication.</li>
+            </ul>
+          </section>
+
+          <section id="portable-config">
+            <h2>PortableConfig JSON Export &amp; Import</h2>
+            <p>
+              From the <em>About GeoSweep</em> sheet, <code class="tnum">PortableConfigCodec</code> (schema version 1) copies
+              and imports non-secret configuration JSON containing endpoints, layer presets, and <code class="tnum">METRIC</code> or
+              <code class="tnum">IMPERIAL</code> unit preferences. To prevent accidental credential leaks, the codec rejects any
+              URL containing <code class="tnum">userInfo</code>, query parameters, or fragments, and never exports stored tokens.
+            </p>
+            <pre class="code-panel tnum">{
+  "schemaVersion": 1,
+  "endpoints": [
+    {
+      "name": "Self-Hosted pygeoapi",
+      "url": "https://ogc.tailnet.example/master",
+      "collectionId": "surface_obs"
+    }
+  ],
+  "layerPresets": [
+    {
+      "name": "SatCORPS Cloud Effective Particle Size",
+      "enabled": true,
+      "opacity": 0.8
+    }
+  ],
+  "unitPreference": "IMPERIAL"
+}</pre>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="../features.html">Features</a>
+        <a href="./index.html">Docs</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../terms.html">Terms &amp; Safety</a>
+        <a href="../notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

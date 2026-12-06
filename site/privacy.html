@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — GeoSweep</title>
+  <meta name="description" content="How GeoSweep handles on-device GPS location, Android Keystore (AES-GCM) encrypted OGC credentials, opt-in drive tracks, and zero ad or analytics SDKs." />
+  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/privacy.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./">Home</a>
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/ogc-setup.html">OGC Setup</a>
+        <a href="./privacy.html" aria-current="page">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <article class="legal-shell">
+      <h1>GeoSweep Privacy Policy</h1>
+      <p class="legal-meta">Effective Date: December 2026 • Website: <a href="https://bdmgeo.github.io/GeoSweep/">https://bdmgeo.github.io/GeoSweep/</a> • Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
+      <p>GeoSweep ("the App") is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. GeoSweep is designed to keep your location and configuration under your control—with <strong>zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles</strong>.</p>
+
+      <div class="callout-info">
+        <strong>Local-First Summary:</strong> GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates stay on-device except for direct tile or <strong>OGC API - Environmental Data Retrieval (EDR)</strong> requests sent to endpoints you choose to use or configure.
+      </div>
+
+      <h2>1. Information the App Accesses</h2>
+      <ul>
+        <li><strong>Precise &amp; Approximate Location (GPS):</strong> Used strictly on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (<span class="tnum">1 mi, 2.5 mi, and 5 mi</span>), and—when you trigger <strong>Identify</strong>—query your configured <strong>OGC API - EDR</strong> endpoint at <code>POINT(lon lat)</code> in <code>CRS84</code>. Your coordinates are never sold or sent to GeoSweep-operated servers.</li>
+        <li><strong>Device Sensors (Rotation Vector / Compass):</strong> Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.</li>
+        <li><strong>Configuration &amp; Optional Private Credentials:</strong> Saved <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> endpoints, layer presets, unit preferences, and offline regions stay locally on your device. Applied endpoint and layer configurations, along with optional private OGC credentials (API keys or Bearer tokens), are encrypted locally using <strong>Android Keystore (AES-GCM)</strong>. Credentials are transmitted only to the matching HTTPS origin you configured.</li>
+        <li><strong>Sanitized Portable Config Export:</strong> When you export configuration via <strong>Copy Sanitized Config JSON</strong> in the About sheet or via Android's Storage Access Framework, the generated <code>PortableConfig</code> JSON strips stored credentials, authorization headers, and URL query parameters or fragments. Exported data is written only to your clipboard or the destination you explicitly choose.</li>
+        <li><strong>Diagnostics &amp; Optional Drive Track Logging:</strong> In-app HTTP and OGC EDR diagnostics stay in volatile memory unless you explicitly choose <strong>Copy Sanitized Diagnostics</strong>. Optional local <code>.geojsonl</code> drive track logging is <strong>off by default</strong>; if you opt in from <strong>Network &amp; Cache Diagnostics</strong>, track files are written only to app-private storage on your device, can be erased at any time in-app via <strong>"Delete all drive tracks"</strong>, and are excluded from Android cloud and device-transfer backups (<code>backup_rules.xml</code> and <code>data_extraction_rules.xml</code>) alongside encrypted credentials and OGC configuration stores.</li>
+      </ul>
+
+      <h2>2. Google Play Data Safety Alignment</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Data Type</th><th>Collected by GeoSweep?</th><th>Shared with Third Parties?</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Precise Location</td><td>Processed on-device (ephemeral); optional <code>.geojsonl</code> drive track logging is off by default</td><td>Sent only to user-configured OGC/tile servers when requested</td><td>Map centering, heading fusion, <span class="tnum">1 mi, 2.5 mi, and 5 mi</span> range rings, and OGC API - EDR queries</td></tr>
+            <tr><td>Personal Info / Contacts / Photos</td><td>No</td><td>No</td><td>Not accessed</td></tr>
+            <tr><td>Analytics / Advertising IDs</td><td>No</td><td>No</td><td>Zero ad, analytics, or tracking SDKs included</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>3. Data Retention &amp; Deletion</h2>
+      <p>GeoSweep does not operate cloud user accounts or store location history on GeoSweep-operated servers. You can remove optional local <code>.geojsonl</code> drive tracks directly inside the app using <strong>"Delete all drive tracks"</strong>, delete downloaded offline map regions in <strong>Offline Maps</strong>, or remove all local data—including tile caches, saved servers, and Keystore-encrypted credentials and configurations—at any time by clearing app storage in Android Settings or uninstalling GeoSweep.</p>
+
+      <h2>4. Third-Party &amp; User-Configured Servers</h2>
+      <p>When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, NASA SatCORPS, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as <code>pygeoapi</code>), those direct HTTP requests are governed by the respective server operator's privacy policy.</p>
+
+      <h2>5. Children's Privacy &amp; Contact</h2>
+      <p>GeoSweep is a general-audience geospatial utility and does not knowingly collect personal information from children under 13. Questions about this Privacy Policy may be directed to <a href="mailto:support@geosweep.app">support@geosweep.app</a>.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./privacy.html" aria-current="page">Privacy Policy</a>
+        <a href="./terms.html">Terms &amp; Safety</a>
+        <a href="./notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

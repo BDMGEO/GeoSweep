@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Terms of Use &amp; Safety Disclaimer — GeoSweep</title>
+  <meta name="description" content="Terms of use, driving safety rules, meteorological and Earth observation data latency disclaimers, and user-configured OGC server responsibilities for GeoSweep." />
+  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/terms.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./">Home</a>
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/ogc-setup.html">OGC Setup</a>
+        <a href="./privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <article class="legal-shell">
+      <h1>Terms of Use &amp; Safety Disclaimer</h1>
+      <p class="legal-meta">Effective Date: December 2026 • Website: <a href="https://bdmgeo.github.io/GeoSweep/">https://bdmgeo.github.io/GeoSweep/</a> • Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
+
+      <div class="notice-box">
+        <strong>Important Safety Notice:</strong> Never interact with your smartphone while driving. Weather radar, satellite cloud properties, and OGC environmental feeds may lag real-time conditions and are not a substitute for official government emergency warnings.
+      </div>
+
+      <h2>1. Driving Safety</h2>
+      <ul>
+        <li>Never configure OGC servers, manage layers, download offline maps, or interact with GeoSweep on your smartphone while operating a vehicle.</li>
+        <li>When using GeoSweep on <strong>Android Auto</strong>, obey all local traffic laws, keep your attention on the road, and use only brief, glanceable interactions when safe to do so.</li>
+        <li>GeoSweep is a passive geospatial visualization tool designed to coexist alongside active navigation apps without claiming turn-by-turn routing ownership, and it is not a certified aviation, marine, or emergency navigation instrument.</li>
+      </ul>
+
+      <h2>2. Meteorological &amp; Earth Observation Data Latency</h2>
+      <p>Real-time radar reflectivity, satellite composites, and <strong>OGC API - Environmental Data Retrieval (EDR)</strong> (<code>OGC API - EDR</code>) observations originate from third-party public, agency, or user-configured servers. Upstream feeds may experience transmission delays, missing temporal frames during 6-hour playback, server downtime, HTTP rate limiting, or spatial and temporal inaccuracies—even when a <code>LIVE</code> status indicator is shown. Never use GeoSweep as your sole source for life-safety decisions during severe weather; always rely on official National Weather Service (NWS / NOAA) or local emergency alerts.</p>
+
+      <h2>3. User-Configured Servers &amp; Attribution</h2>
+      <p>You are responsible for complying with the terms of service, rate limits, authentication rules, and attribution requirements of any <strong>OGC API - Tiles</strong>, <strong>OGC API - EDR</strong>, or basemap tile servers you add to GeoSweep. Client-side rate-limit cooldowns and optional catalog signature checks do not alter or replace upstream server terms.</p>
+
+      <h2>4. Warranty Disclaimer</h2>
+      <p>GeoSweep is provided on an "as is" and "as available" basis without warranties of any kind, express or implied, regarding uptime, data completeness, scientific accuracy, or fitness for a particular purpose.</p>
+
+      <div class="callout-info">
+        <strong>In-App Notice:</strong> GeoSweep presents a matching <strong>Safety &amp; Live Data Notice</strong> inside the app and in the <strong>About GeoSweep</strong> sheet. Questions regarding these terms may be sent to <a href="mailto:support@geosweep.app">support@geosweep.app</a>.
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html" aria-current="page">Terms &amp; Safety</a>
+        <a href="./notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

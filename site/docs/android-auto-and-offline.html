@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Android Auto &amp; Offline Maps — GeoSweep Docs</title>
+  <meta name="description" content="How GeoSweep coexists passively on Android Auto via NavigationTemplate, handles Coolwalk stableArea insets and Day/Night maps, and enforces offline layer caching policies." />
+  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/docs/android-auto-and-offline.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Android Auto &amp; Offline Maps — GeoSweep Docs" />
+  <meta property="og:description" content="Passive Android Auto NavigationTemplate coexistence, Coolwalk split-screen insets, offline MapLibre caching policies, and metered-network guardrails." />
+  <meta property="og:url" content="https://bdmgeo.github.io/GeoSweep/docs/android-auto-and-offline.html" />
+  <meta property="og:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Android Auto &amp; Offline Maps — GeoSweep Docs" />
+  <meta name="twitter:description" content="Android Auto passive overlay behavior, release host allowlist, offline region policy, and current verification status." />
+  <meta name="twitter:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="../"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../">Home</a>
+        <a href="../features.html">Features</a>
+        <a href="./index.html" aria-current="page">Docs</a>
+        <a href="./ogc-setup.html">OGC Setup</a>
+        <a href="../privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="doc-shell">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="../">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="./index.html">Docs</a>
+        <span aria-hidden="true">/</span>
+        <span>Android Auto &amp; Offline Maps</span>
+      </nav>
+
+      <div class="doc-layout">
+        <aside class="doc-nav" aria-label="Documentation Navigation">
+          <div class="doc-nav-group">
+            <h2>Operator Guides</h2>
+            <ul>
+              <li><a href="./index.html">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a class="is-active" href="./android-auto-and-offline.html" aria-current="page">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="../features.html">Features &amp; Status Matrix</a></li>
+            </ul>
+          </div>
+          <div class="doc-nav-group">
+            <h2>Policy &amp; Legal</h2>
+            <ul>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../terms.html">Terms &amp; Safety</a></li>
+              <li><a href="../notices.html">Open-Source Notices</a></li>
+            </ul>
+          </div>
+        </aside>
+
+        <article class="doc-article">
+          <div class="eyebrow"><span class="live-dot"></span>In-Vehicle &amp; Offline Architecture</div>
+          <h1>Android Auto Coexistence &amp; Offline Caching</h1>
+          <p class="hero-lead">
+            Design details for GeoSweep's projected Android Auto experience, Coolwalk split-screen viewport padding,
+            Day/Night basemap switching, offline layer caching rules, and current runtime verification boundaries.
+          </p>
+
+          <section id="passive-coexistence">
+            <h2>Passive Android Auto Coexistence (<span class="tnum">NavigationTemplate</span>)</h2>
+            <p>
+              GeoSweep implements projected Android Auto via Android for Cars App Library 1.4.0 in
+              <code class="tnum">GeoCarAppService</code> and <code class="tnum">GeoMapCarScreen</code>, rendering a MapLibre
+              Native <code class="tnum">MapView</code> inside a <code class="tnum">Presentation</code> backed by a
+              <code class="tnum">VirtualDisplay</code> (<code class="tnum">"GeoSweep"</code>) in <code class="tnum">CarMapRenderer</code>.
+            </p>
+            <ul>
+              <li><strong>No navigation focus takeover:</strong> <code class="tnum">GeoMapCarScreen</code> uses <code class="tnum">NavigationTemplate</code> for map surface rendering and <code class="tnum">RoutingInfo</code> telemetry readout, intentionally <strong>without</strong> calling <code class="tnum">NavigationManager.navigationStarted()</code>. Active turn-by-turn routes in Google Maps or Waze remain active.</li>
+              <li><strong>Invalidation decoupling:</strong> <code class="tnum">CarTemplateRenderKey</code> tracks only the EDR summary text, formatted coordinates, and playback play/pause boolean so continuous GPS movement updates the GL map canvas without triggering excessive <code class="tnum">Screen.invalidate()</code> rebuilds.</li>
+              <li><strong>Template &amp; map actions:</strong> The primary <code class="tnum">ActionStrip</code> exposes <em>Identify</em> (<code class="tnum">LiveGeoRepository.identifyCurrentPosition()</code>) and <em>Play/Pause 6h</em> (<code class="tnum">CarTimelineStampView</code> using <code class="tnum">GeoSweepCarPalette</code> and <code class="tnum">SixHourTimeline.isLive</code>). On Car App API level 2+, <code class="tnum">mapActionStrip</code> provides Zoom In, Zoom Out, and Recenter alongside touch scroll and pinch-to-scale callbacks.</li>
+              <li><strong>Foreground location lifecycle:</strong> When fine or coarse location permission is granted, <code class="tnum">GeoMapCarScreen.onStart</code> starts <code class="tnum">LocationForegroundService</code> (<code class="tnum">ic_stat_geosweep</code>, <code class="tnum">"GeoSweep Active"</code>) and stops it in <code class="tnum">onStop</code>/<code class="tnum">onDestroy</code>.</li>
+            </ul>
+          </section>
+
+          <section id="coolwalk-and-allowlist">
+            <h2>Coolwalk Split-Screen, Day/Night Basemaps &amp; Host Allowlist</h2>
+            <div class="grid-2">
+              <article class="card">
+                <h3><span class="tnum">stableArea</span> Insets &amp; Day/Night Styles</h3>
+                <p>
+                  <code class="tnum">SurfaceCallback.onStableAreaChanged</code> feeds <code class="tnum">calculateStableInsets</code>
+                  in <code class="tnum">CarMapRenderer</code> so MapLibre camera padding keeps the location puck, heading arrow,
+                  and <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> geodesic rings inside the unobstructed viewport across Coolwalk
+                  split-screen cards. Day/Night configuration selects <code class="tnum">openfreemap-liberty</code> (Day) or
+                  <code class="tnum">openfreemap-dark</code> (Night).
+                </p>
+              </article>
+
+              <article class="card">
+                <h3>Release Host Allowlist</h3>
+                <p>
+                  <code class="tnum">GeoCarAppService.createHostValidator()</code> calls <code class="tnum">CarHostValidators.create</code>:
+                  debuggable builds permit any car host for sideload or Desktop Head Unit (DHU) testing, whereas non-debuggable
+                  release builds (<code class="tnum">isDebuggable = false</code>) enforce
+                  <code class="tnum">androidx.car.app.R.array.hosts_allowlist_sample</code>.
+                </p>
+              </article>
+            </div>
+          </section>
+
+          <section id="offline-policy">
+            <h2>Offline Basemaps &amp; Static Layer Caching Policy</h2>
+            <p>
+              <code class="tnum">MapLayerConfig</code> separates persistent map assets from perishable real-time telemetry using
+              explicit <code class="tnum">CachePolicy</code> assignments:
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Policy</th>
+                    <th>Layer Types</th>
+                    <th>Behavior in GeoSweep</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code class="tnum">OFFLINE_CACHEABLE</code></td>
+                    <td>Basemaps (<code class="tnum">OpenFreeMap</code>) and static OGC reference layers</td>
+                    <td>Composed into MapLibre style v8 JSON by <code class="tnum">OfflineStyleComposer</code> (resolving relative glyphs, sprites, and source URLs) and downloaded into <code class="tnum">OfflineCacheManager</code> regions.</td>
+                  </tr>
+                  <tr>
+                    <td><code class="tnum">REALTIME_NETWORK_ONLY</code></td>
+                    <td>Live weather radar, satellite cloud streams, and EDR point identify requests</td>
+                    <td>Excluded from offline region downloads so stale storm frames are never misread as current weather; pauses cleanly when connectivity drops.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <h3>Storage Limits &amp; Metered-Network Guardrails</h3>
+            <ul>
+              <li><strong>Bounded offline quotas:</strong> <code class="tnum">OfflineCacheLimits</code> caps downloads at <strong>8 regions</strong>, <strong>256 MiB</strong> stored bytes, and <strong>20,000 estimated tiles</strong> per validation (zoom <code class="tnum">0..18</code>; CJK ideographs disabled by default to reduce footprint). <code class="tnum">OfflineMapsSheet</code> shifts the storage bar to amber at <code class="tnum">80%</code> and red above <code class="tnum">95%</code>.</li>
+              <li><strong>Metered connection awareness:</strong> <code class="tnum">NetworkMonitor</code> evaluates <code class="tnum">NET_CAPABILITY_NOT_METERED</code> in real time and surfaces explicit metered-network indicators in the top HUD pill and <code class="tnum">NetworkCacheDiagnosticsSheet</code> before large tile downloads or continuous streaming occur.</li>
+            </ul>
+          </section>
+
+          <section id="verification-status">
+            <h2>Honest Verification Status</h2>
+            <div class="notice-box">
+              <strong>Android Auto DHU status:</strong> Compilation, <code class="tnum">CarHostValidatorsTest</code>,
+              <code class="tnum">CarTemplateRenderKeyTest</code>, and <code class="tnum">aapt2</code> inspection of the signed
+              non-debuggable release APK (confirming <code class="tnum">hosts_allowlist_sample</code> packaging) all passed.
+              Although <code class="tnum">extras;google;auto</code> (DHU v2.0.0) is installed in the SDK, the
+              <code class="tnum">GeoAuto_API_35</code> emulator image ships only <code class="tnum">AndroidAutoStubPrebuilt</code>
+              (<code class="tnum">1.2.542030-stub</code>) without a head-unit server. Live DHU binding, car map rendering,
+              touch callbacks, and playback synchronization remain unverified until exercised on a Play-enabled emulator or physical Android Auto host.
+            </div>
+            <div class="notice-box">
+              <strong>Offline download status:</strong> On <code class="tnum">GeoAuto_API_35</code>,
+              <code class="tnum">OfflineMapsSheet</code> opened and created a region via the loopback style server, but download
+              progress remained at <code class="tnum">0 / 1</code> resources because MapLibre reported
+              <code class="tnum">Unable to resolve host "localhost": No address associated with hostname</code>. Updating the local
+              style server URL to numeric loopback (<code class="tnum">127.0.0.1</code> with its scoped
+              <code class="tnum">network_security_config.xml</code> exception) and verifying download, pause, resume, delete,
+              and offline rendering remain outstanding.
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="../features.html">Features</a>
+        <a href="./index.html">Docs</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../terms.html">Terms &amp; Safety</a>
+        <a href="../notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

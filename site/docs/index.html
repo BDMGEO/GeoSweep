@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documentation Hub — GeoSweep</title>
+  <meta name="description" content="Operator guides, OGC API setup, Android Auto coexistence, offline caching policies, privacy and safety policies, and engineering references for GeoSweep." />
+  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/docs/index.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Documentation Hub — GeoSweep" />
+  <meta property="og:description" content="Guides for configuring OGC API - Tiles, OGC API - EDR, SatCORPS presets, Android Auto coexistence, and offline basemaps in GeoSweep." />
+  <meta property="og:url" content="https://bdmgeo.github.io/GeoSweep/docs/index.html" />
+  <meta property="og:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Documentation Hub — GeoSweep" />
+  <meta name="twitter:description" content="Operator guides, policy documents, and GitHub engineering documentation for GeoSweep." />
+  <meta name="twitter:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="../"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../">Home</a>
+        <a href="../features.html">Features</a>
+        <a href="./index.html" aria-current="page">Docs</a>
+        <a href="./ogc-setup.html">OGC Setup</a>
+        <a href="../privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="doc-shell">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="../">Home</a>
+        <span aria-hidden="true">/</span>
+        <span>Docs</span>
+      </nav>
+
+      <div class="doc-layout">
+        <aside class="doc-nav" aria-label="Documentation Navigation">
+          <div class="doc-nav-group">
+            <h2>Operator Guides</h2>
+            <ul>
+              <li><a class="is-active" href="./index.html" aria-current="page">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="../features.html">Features &amp; Status Matrix</a></li>
+            </ul>
+          </div>
+          <div class="doc-nav-group">
+            <h2>Policy &amp; Legal</h2>
+            <ul>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../terms.html">Terms &amp; Safety</a></li>
+              <li><a href="../notices.html">Open-Source Notices</a></li>
+            </ul>
+          </div>
+        </aside>
+
+        <article class="doc-article">
+          <div class="eyebrow"><span class="live-dot"></span>GeoSweep Documentation Hub</div>
+          <h1>Operator Guides, Compliance &amp; Engineering Docs</h1>
+          <p class="hero-lead">
+            Reference documentation for configuring open OGC spatial services, understanding Android Auto passive coexistence
+            and offline region policies, and verifying current runtime boundaries on Android 8.0+ (API 26+).
+          </p>
+
+          <div class="callout-info">
+            <strong>Authoritative status tracking:</strong> Every capability described across these pages separates
+            runtime-verified features from unit-test-verified code and roadmap items. Check the
+            <a href="../features.html#capability-matrix">Protocol &amp; Capability Matrix</a> or the repository
+            implementation ledger before relying on an endpoint in the field.
+          </div>
+
+          <section>
+            <h2>User &amp; Operator Guides</h2>
+            <div class="grid-3">
+              <article class="card">
+                <h3><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></h3>
+                <p>
+                  Configure <strong>OGC API - Tiles</strong> (<code class="tnum">{z}/{y}/{x}</code>),
+                  <strong>OGC API - EDR</strong> (<code class="tnum">POINT(lon lat)</code> with <code class="tnum">f=json</code>),
+                  the NASA SatCORPS <code class="tnum">cloud_eff_particle_size</code> preset, signed Ed25519 catalogs,
+                  self-hosted <code class="tnum">pygeoapi</code> over Tailscale, and <code class="tnum">PortableConfig</code> JSON.
+                </p>
+              </article>
+
+              <article class="card">
+                <h3><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></h3>
+                <p>
+                  Understand passive <code class="tnum">NavigationTemplate</code> coexistence, Coolwalk <code class="tnum">stableArea</code>
+                  insets, Day/Night OpenFreeMap basemaps, release host allowlists, <code class="tnum">OFFLINE_CACHEABLE</code> vs
+                  <code class="tnum">REALTIME_NETWORK_ONLY</code> caching policies, and metered-network guardrails.
+                </p>
+              </article>
+
+              <article class="card">
+                <h3><a href="../features.html">Features &amp; Capabilities</a></h3>
+                <p>
+                  Deep dive into Smartphone, Android Auto, and Glance Widget surfaces, 6-hour IEM N0Q radar playback,
+                  WGS84 geodesic <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> range rings, Safe Mode recovery,
+                  and the protocol compatibility matrix.
+                </p>
+              </article>
+            </div>
+          </section>
+
+          <section>
+            <h2>Policy &amp; Compliance</h2>
+            <div class="grid-3">
+              <article class="card">
+                <h3><a href="../privacy.html">Privacy Policy</a></h3>
+                <p>
+                  On-device GPS processing, zero advertising or analytics SDKs, Keystore AES-GCM credential storage,
+                  and opt-in <code class="tnum">.geojsonl</code> drive track backup exclusions.
+                </p>
+              </article>
+
+              <article class="card">
+                <h3><a href="../terms.html">Terms &amp; Safety</a></h3>
+                <p>
+                  Situational awareness instrument disclosures, non-navigation operational scope on Android Auto,
+                  and <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> weather latency boundaries.
+                </p>
+              </article>
+
+              <article class="card">
+                <h3><a href="../notices.html">Open-Source Notices</a></h3>
+                <p>
+                  License disclosures for MapLibre Native 11.5.2 (BSD-2-Clause), AndroidX Jetpack Compose,
+                  Android for Cars App Library 1.4.0, Jetpack Glance 1.1.1, OkHttp 4.12.0, and Kotlin Coroutines 1.9.0.
+                </p>
+              </article>
+            </div>
+          </section>
+
+          <section>
+            <h2>Engineering &amp; Source Docs on GitHub</h2>
+            <p>
+              Maintained engineering specifications, architecture notes, and SDK build recipes live in the
+              <code class="tnum">BDMGEO/GeoSweep</code> repository under <code class="tnum">docs/</code>.
+            </p>
+            <div class="grid-2">
+              <article class="card">
+                <h3><a href="https://github.com/BDMGEO/GeoSweep/blob/main/docs/README.md">Repository Docs Index</a></h3>
+                <p>Entry point for GeoSweep architecture, component guides, and assessment history (<code class="tnum">docs/README.md</code>).</p>
+              </article>
+
+              <article class="card">
+                <h3><a href="https://github.com/BDMGEO/GeoSweep/blob/main/docs/architecture.md">System Architecture</a></h3>
+                <p>Package layout, <code class="tnum">LiveGeoRepository</code>, <code class="tnum">AppServicesContainer</code>, temporal playback, and car lifecycle (<code class="tnum">docs/architecture.md</code>).</p>
+              </article>
+
+              <article class="card">
+                <h3><a href="https://github.com/BDMGEO/GeoSweep/blob/main/docs/implementation-status.md">Implementation Status Ledger</a></h3>
+                <p>Exact build, unit test, lint, APK badging, and <code class="tnum">GeoAuto_API_35</code> runtime verification records (<code class="tnum">docs/implementation-status.md</code>).</p>
+              </article>
+
+              <article class="card">
+                <h3><a href="https://github.com/BDMGEO/GeoSweep/blob/main/docs/development.md">Development &amp; Release Setup</a></h3>
+                <p>JDK 17 / Android SDK 35 toolchain setup, Gradle tasks, and release signing configuration (<code class="tnum">docs/development.md</code>).</p>
+              </article>
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="../features.html">Features</a>
+        <a href="./index.html">Docs</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../terms.html">Terms &amp; Safety</a>
+        <a href="../notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
