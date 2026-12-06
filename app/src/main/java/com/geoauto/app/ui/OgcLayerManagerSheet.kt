@@ -38,12 +38,19 @@ import com.geoauto.app.data.OgcCoordinateFormatter
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCollection
 import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
+import com.geoauto.app.data.network.SatcorpsDataFreshnessClient
+import com.geoauto.app.data.network.formatSatcorpsTileTime
 import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.offline.VectorStyleLayerType
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 
 /**
  * Standalone OGC endpoint discovery and layer configuration sheet.
@@ -60,6 +67,7 @@ fun OgcLayerManagerSheet(
     onApply: (endpoint: String, layers: List<MapLayerConfig>) -> Unit,
     onDismiss: () -> Unit,
     credentialProvider: AndroidKeystoreOgcCredentialProvider? = null,
+    freshnessClient: SatcorpsDataFreshnessClient,
     discoveryClientFactory: (String) -> OgcEndpointDiscoveryClient = { endpoint ->
         OgcEndpointDiscoveryClient(baseUrl = endpoint)
     }
@@ -75,6 +83,11 @@ fun OgcLayerManagerSheet(
     var layerType by remember { mutableStateOf(MapLayerType.RASTER) }
     var sourceLayer by remember { mutableStateOf("") }
     var cachePolicy by remember { mutableStateOf(CachePolicy.OFFLINE_CACHEABLE) }
+    var satcorpsTime by remember { mutableStateOf("") }
+    var satcorpsTimeEdited by remember { mutableStateOf(false) }
+    var satcorpsError by remember { mutableStateOf<String?>(null) }
+    var satcorpsFreshnessMessage by remember { mutableStateOf("Checking latest available data time…") }
+    var isRefreshingSatcorpsTime by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
     var credentialValue by remember { mutableStateOf("") }
     var credentialMode by remember { mutableStateOf(CredentialMode.BEARER) }
@@ -83,10 +96,36 @@ fun OgcLayerManagerSheet(
     var hasStoredCredential by remember(credentialOrigin) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    suspend fun refreshSatcorpsLatestTime(forceUpdate: Boolean = false) {
+        isRefreshingSatcorpsTime = true
+        try {
+            freshnessClient.fetchLatestDataTime().fold(
+                onSuccess = { instant ->
+                    val latestTime = formatSatcorpsTileTime(instant)
+                    if (forceUpdate || !satcorpsTimeEdited) {
+                        satcorpsTime = latestTime
+                        satcorpsTimeEdited = false
+                    }
+                    satcorpsFreshnessMessage = "Latest available: $latestTime UTC"
+                },
+                onFailure = { error ->
+                    satcorpsFreshnessMessage =
+                        "Could not fetch latest time: ${error.message ?: "request failed"}. Enter a time manually."
+                }
+            )
+        } finally {
+            isRefreshingSatcorpsTime = false
+        }
+    }
+
     LaunchedEffect(credentialProvider, credentialOrigin) {
         hasStoredCredential = credentialOrigin?.let { origin ->
             credentialProvider?.hasCredentials(origin) == true
         } ?: false
+    }
+
+    LaunchedEffect(freshnessClient) {
+        refreshSatcorpsLatestTime()
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -233,6 +272,51 @@ fun OgcLayerManagerSheet(
                 Text(if (isDiscovering) "Discovering…" else "Discover collections")
             }
             discoveryError?.let { Text(it) }
+
+            Text("SatCORPS cloud product")
+            OutlinedTextField(
+                value = satcorpsTime,
+                onValueChange = {
+                    satcorpsTime = it
+                    satcorpsTimeEdited = true
+                    satcorpsError = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("UTC time (YYYY-MM-DDTHH:mm)") },
+                supportingText = {
+                    Text("NASA SatCORPS cloud effective particle size")
+                },
+                singleLine = true
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    satcorpsFreshnessMessage,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = {
+                        scope.launch { refreshSatcorpsLatestTime(forceUpdate = true) }
+                    },
+                    enabled = !isRefreshingSatcorpsTime
+                ) {
+                    Text(if (isRefreshingSatcorpsTime) "Checking…" else "Refresh latest")
+                }
+            }
+            Button(
+                onClick = {
+                    satcorpsError = runCatching {
+                        layers.add(createSatcorpsCloudParticleSizeLayer(layers, satcorpsTime))
+                        null
+                    }.getOrElse { it.message ?: "Invalid SatCORPS time." }
+                }
+            ) {
+                Text("Add cloud effective particle size")
+            }
+            satcorpsError?.let { Text(it) }
 
             collections.forEach { collection ->
                 Card(
@@ -503,4 +587,33 @@ private fun uniqueLayerId(collectionId: String, layers: List<MapLayerConfig>): S
     var suffix = 2
     while ("$base-$suffix" in existing) suffix++
     return "$base-$suffix"
+}
+
+internal fun createSatcorpsCloudParticleSizeLayer(
+    layers: List<MapLayerConfig>,
+    time: String
+): MapLayerConfig {
+    val timestamp = runCatching {
+        LocalDateTime.parse(
+            time,
+            DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm")
+                .withResolverStyle(ResolverStyle.STRICT)
+        )
+    }.getOrNull() ?: throw IllegalArgumentException("Enter a valid UTC time as YYYY-MM-DDTHH:mm.")
+    val encodedTime = formatSatcorpsTileTime(timestamp.toInstant(ZoneOffset.UTC))
+        .replace(":", "%3A")
+    val template = "https://satcorps.larc.nasa.gov/api/zarr/datasets/" +
+        "gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
+        "?variables=cloud_eff_particle_size&width=256&height=256&time=$encodedTime" +
+        "&colorscalerange=0%2C100&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff"
+    return MapLayerConfig(
+        id = uniqueLayerId("satcorps-cloud-eff-particle-size", layers),
+        name = "SatCORPS Cloud Effective Particle Size",
+        urlTemplate = template,
+        type = MapLayerType.RASTER,
+        cachePolicy = CachePolicy.OFFLINE_CACHEABLE,
+        minZoom = 0.0,
+        maxZoom = 22.0,
+        opacity = 0.8f
+    )
 }

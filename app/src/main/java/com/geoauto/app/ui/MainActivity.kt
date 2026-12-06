@@ -60,6 +60,7 @@ import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineMapsSheet
 import com.geoauto.app.offline.OfflineRegionRequest
 import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
+import com.geoauto.app.data.network.SatcorpsDataFreshnessClient
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
 import com.geoauto.app.temporal.PlaybackState
@@ -134,6 +135,9 @@ fun GeoMapPhoneScreen(
     val state by LiveGeoRepository.state.collectAsState()
     val networkStats by AppServicesContainer.networkMonitor.state.collectAsState()
     val cacheStats by AppServicesContainer.cacheStats.state.collectAsState()
+    val satcorpsFreshnessClient = remember {
+        SatcorpsDataFreshnessClient(httpClient = AppServicesContainer.httpClient)
+    }
     val isDarkTheme = isSystemInDarkTheme()
     val latestState = rememberUpdatedState(state)
     var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -604,6 +608,7 @@ fun GeoMapPhoneScreen(
                     )
                 },
                 onApply = LiveGeoRepository::configureOgcLayers,
+                freshnessClient = satcorpsFreshnessClient,
                 onDismiss = { showOgcLayerManager = false }
             )
         }

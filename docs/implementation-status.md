@@ -9,11 +9,11 @@ verification.
 
 | Area | Current implementation | Evidence and verification | Status |
 | --- | --- | --- | --- |
-| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 clean compile, 60-test unit suite, and debug assembly passed; APK produced | Build verified |
-| OGC map and identify | OGC tile layer configuration, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Emulator launch passed. Runtime DNS prevented network identify verification; the EDR format mismatch is fixed and covered by unit test (`f=json`) | Implemented; live endpoint verification needs network/DNS |
+| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 compile, 65-test unit suite, and debug assembly passed; APK produced | Build verified |
+| OGC map and identify | OGC tile layer configuration, SatCORPS cloud effective particle size raster preset, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Freshness service returned the latest time and a host-side tile request returned a 256x256 PNG. Emulator DNS prevented MapLibre in-app verification; EDR format fix is unit-tested (`f=json`) | Implemented; in-app network verification outstanding |
 | Network and cache diagnostics | Shared OkHttp, connectivity telemetry, cache statistics, phone diagnostics sheet | Diagnostics sheet opened on Android 35 emulator | UI smoke-tested; metrics need broader device testing |
 | Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | Offline Maps sheet and zero-region state opened on emulator | UI smoke-tested; DNS blocked download/rendering; pause/resume/delete not verified |
-| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Clean integration build passed 60 tests | Implemented; Android Auto host and full playback behavior not verified |
+| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Latest integration build passed 65 tests | Implemented; Android Auto host and full playback behavior not verified |
 | OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | Emulator app and OGC tile/style code launched; DNS blocked collection discovery and tile rendering | UI partially verified; applying a discovered layer end-to-end not verified |
 | Credentials/configuration | Android Keystore-backed AES-GCM credential storage; portable config codec; widget viewport DataStore | Unit tests cover AES-GCM, origin scoping, portable config, and OGC state. Runtime credential UI automation was blocked; endpoint/layer config is not process-persistent | Implemented; credential flow and persistence gaps remain |
 | Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings | Emulator simulated location, puck/rings, heading, and foreground service passed. Physical sensors/GNSS remain unverified | Emulator behavior verified; physical-device validation outstanding |
@@ -31,6 +31,19 @@ are covered by local unit tests. Collection discovery has succeeded against the
 configured demo service in an earlier emulator check. In the latest runtime
 pass, emulator DNS failed for the demo and tile hosts, so discovery and applying
 a discovered layer were not verified.
+
+The OGC layer manager now offers a SatCORPS `cloud_eff_particle_size` raster
+preset. It uses the supplied `gcc_geo_leo_spatial` WebMercator tile route,
+`{z}/{y}/{x}` order, and the supplied 0–100 white-to-magenta color scale. When
+the sheet opens, it requests the latest UTC data timestamp from
+`/api/datastores/gcc_geo_leo/freshness` under the `/api/zarr` base path; users
+can refresh it or enter a timestamp manually. A direct freshness request returned
+`latest_data_time=2026-12-06T01:00:00Z`; a tile request at that time returned
+HTTP 200 and a valid 256x256 PNG. URL/time handling is unit-tested. Emulator DNS
+still prevents verifying the in-app freshness request and MapLibre rendering.
+The [SatCORPS Zarr API docs](https://satcorps.larc.nasa.gov/api/zarr/docs)
+document the freshness service; the separately linked
+[data-products API docs](https://satcorps.larc.nasa.gov/api/data/docs) do not.
 
 The demo EDR identify request previously returned HTTP 400 because the app sent
 `f=CoverageJSON`; the demo collection requires `f=json`. The request builder now
@@ -78,12 +91,14 @@ Verified with the Conda JDK 17 / Android SDK 35 toolchain:
   and `:app:assembleDebug`
 - Clean integrated run:
   `:app:clean :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain`
+- After adding the SatCORPS preset:
+  `:app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain`
 - Install and launch on Android 35 `GeoAuto_API_35` emulator.
 - Open the Offline Maps sheet and observe its empty-region state.
 - Simulate location and heading; verify the puck/rings and foreground location
   service. Physical device GNSS and sensor accuracy remain unverified.
 
-The clean integrated run reported 15 suites / 60 tests with zero failures,
+The latest integrated run reported 16 suites / 65 tests with zero failures,
 errors, or skips. It produced the debug APK at
 [`app/build/outputs/apk/debug/app-debug.apk`](../app/build/outputs/apk/debug/app-debug.apk).
 

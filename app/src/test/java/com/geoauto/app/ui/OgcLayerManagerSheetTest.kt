@@ -2,8 +2,11 @@ package com.geoauto.app.ui
 
 import com.geoauto.app.data.network.OgcCollection
 import com.geoauto.app.data.network.OgcCollectionLink
+import com.geoauto.app.offline.CachePolicy
+import com.geoauto.app.offline.MapLayerType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class OgcLayerManagerSheetTest {
@@ -63,5 +66,38 @@ class OgcLayerManagerSheetTest {
             "https://example.test/ogc/collections/weather/tiles/WebMercatorQuad/{z}/{y}/{x}",
             inferTileTemplate(collection, "https://example.test/ogc")
         )
+    }
+
+    @Test
+    fun satcorpsCloudParticleLayerUsesEncodedQueryAndOgcTileOrder() {
+        val layer = createSatcorpsCloudParticleSizeLayer(
+            emptyList(),
+            "2026-12-05T19:00"
+        )
+
+        assertEquals(MapLayerType.RASTER, layer.type)
+        assertEquals(CachePolicy.OFFLINE_CACHEABLE, layer.cachePolicy)
+        assertEquals(
+            "https://satcorps.larc.nasa.gov/api/zarr/datasets/" +
+                "gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
+                "?variables=cloud_eff_particle_size&width=256&height=256" +
+                "&time=2026-12-05T19%3A00&colorscalerange=0%2C100" +
+                "&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff",
+            layer.urlTemplate
+        )
+    }
+
+    @Test
+    fun satcorpsCloudParticleLayerRejectsInvalidTimeAndAvoidsDuplicateIds() {
+        assertThrows(IllegalArgumentException::class.java) {
+            createSatcorpsCloudParticleSizeLayer(emptyList(), "not-a-time")
+        }
+
+        val first = createSatcorpsCloudParticleSizeLayer(emptyList(), "2026-12-05T19:00")
+        val duplicate = createSatcorpsCloudParticleSizeLayer(
+            listOf(first),
+            "2026-12-05T19:00"
+        )
+        assertEquals("${first.id}-2", duplicate.id)
     }
 }

@@ -26,8 +26,28 @@
   OpenJDK 17 and the Android SDK. See [docs/development.md](docs/development.md)
   for setup and build commands.
 - With that toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest`
-  (60 tests), and `:app:assembleDebug` have passed. The debug APK is written to
+  (65 tests), and `:app:assembleDebug` have passed. The debug APK is written to
   `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Manual emulator handoff
+
+For user-facing instructions to build, start the emulator, install the APK,
+and launch GeoSweep, see [START-EMULATOR.md](START-EMULATOR.md).
+
+To pass runtime results back to Copilot or a delegated agent, include:
+
+- The feature tested and exact UI steps, including any permissions granted.
+- Device serial, Android/API version, network state, and whether location was
+  simulated or from physical hardware.
+- Expected versus observed behavior, including the exact error text.
+- A screenshot attachment or a short, redacted `logcat` excerpt when useful.
+- Whether the result reproduced and any constraints (DNS, unavailable host,
+  launcher automation, or missing test credentials).
+
+Give an agent the active emulator serial if it should run ADB checks. If it
+cannot access the live device, attach or paste the observations and evidence;
+do not assume it can see the emulator UI. Never share credentials, tokens, or
+unredacted logs.
 
 ## Integration constraints
 
@@ -41,6 +61,15 @@
 - The configured pygeoapi demo EDR endpoint accepts `f=json`; requesting
   `f=CoverageJSON` returns HTTP 400 (`Invalid format requested`). Keep the
   request-format regression test when changing `OgcEdrClient`.
+- SatCORPS `cloud_eff_particle_size` is configured as a raster tile layer in
+  the OGC layer manager, using the supplied `gcc_geo_leo_spatial` endpoint,
+  `{z}/{y}/{x}` order, and URL-encoded query values. Preserve its tile-template
+  regression test when changing the preset. Fetch its latest timestamp from
+  `/api/datastores/gcc_geo_leo/freshness` under the `/api/zarr` base path; do
+  not hardcode a current data time. The `/api/zarr/docs` Swagger page documents
+  this service; `/api/data/docs` documents a separate data-products API. A
+  host-side request verified the freshness response and a 256x256 tile at its
+  reported latest time; emulator DNS still prevented MapLibre runtime rendering.
 - The Android 35 `GeoAuto_API_35` emulator launched the app and verified
   simulated location, heading/rings, and foreground location service. This is
   not physical GNSS/sensor validation. Emulator DNS failed for demo and tile
