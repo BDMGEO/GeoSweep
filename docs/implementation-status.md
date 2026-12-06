@@ -9,13 +9,13 @@ verification.
 
 | Area | Current implementation | Evidence and verification | Status |
 | --- | --- | --- | --- |
-| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 compile and debug assembly passed; 25 unit tests passed | Build verified |
+| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 clean compile, 59-test unit suite, and debug assembly passed; APK produced | Build verified |
 | OGC map and identify | OGC tile layer configuration, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Unit tests cover OGC formatting/parsing; demo EDR smoke request returned HTTP 400 and the app surfaced the error | Implemented; endpoint response needs investigation |
 | Network and cache diagnostics | Shared OkHttp, connectivity telemetry, cache statistics, phone diagnostics sheet | Diagnostics sheet opened on Android 35 emulator | UI smoke-tested; metrics need broader device testing |
 | Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | Offline Maps sheet opened on emulator | UI smoke-tested; download, resume/pause, delete, and offline rendering not verified |
-| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Unit tests and build passed; phone UI was opened | Implemented; Android Auto host and full playback behavior not verified |
+| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Baseline unit/build and phone UI checks passed; clean integration build passed 59 tests | Implemented; Android Auto host and full playback behavior not verified |
 | OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | Collection discovery succeeded on Android 35 emulator | Discovery verified; applying a discovered layer end-to-end not verified |
-| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; portable config codec | Credential UI/use was not exercised with a real credential; endpoint/layer config is in-memory | Implemented; runtime credential flow and persistence gaps remain |
+| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; portable config codec; widget viewport DataStore | Focused unit tests cover AES-GCM round-trip/tamper rejection, origin scoping, portable codec, and in-memory OGC config. Credential UI and Android Keystore behavior remain unexercised; endpoint/layer config is not process-persistent | Implemented; runtime credential flow and configuration-persistence gaps remain |
 | Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings | Source and unit-test coverage exist; physical-device behavior not recorded as verified | Implemented; device validation outstanding |
 | Android Auto | Car service, surface/presentation renderer, stable-area handling, playback/date stamp, foreground location service wiring | No Android Auto host/device runtime validation | Implemented; host validation outstanding |
 | Home-screen widget | Glance widget, persisted viewport, background snapshot worker, bounded tile rendering, heading/rings | Not validated in a launcher | Implemented; launcher validation outstanding |
@@ -70,13 +70,18 @@ behavior also requires an Android Auto host.
 
 ## Verification record
 
-Previously verified with the Conda JDK 17 / Android SDK 35 toolchain:
+Verified with the Conda JDK 17 / Android SDK 35 toolchain:
 
-- `:app:compileDebugKotlin`
-- `:app:testDebugUnitTest` — 25 tests
-- `:app:assembleDebug`
+- Baseline: `:app:compileDebugKotlin`, `:app:testDebugUnitTest` — 25 tests,
+  and `:app:assembleDebug`
+- Clean integrated run:
+  `:app:clean :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain`
 - Install and launch on Android 35 `GeoAuto_API_35` emulator.
 - Open Network & Cache and Offline Maps sheets; discover OGC collections.
+
+The clean integrated run reported 15 suites / 59 tests with zero failures,
+errors, or skips. It produced the debug APK at
+[`app/build/outputs/apk/debug/app-debug.apk`](../app/build/outputs/apk/debug/app-debug.apk).
 
 The emulator exposed an initialization-order requirement: call
 `MapLibre.getInstance(this)` before `HttpRequestUtil.setOkHttpClient(...)` in

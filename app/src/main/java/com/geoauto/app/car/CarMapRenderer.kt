@@ -48,7 +48,34 @@ import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 import java.time.Duration
 import kotlin.math.ln
-import kotlin.math.min
+
+internal data class StableInsets(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int
+)
+
+internal fun calculateStableInsets(
+    width: Int,
+    height: Int,
+    stableLeft: Int?,
+    stableTop: Int?,
+    stableRight: Int?,
+    stableBottom: Int?
+): StableInsets {
+    if (width <= 0 || height <= 0) return StableInsets(0, 0, 0, 0)
+    val left = stableLeft?.coerceIn(0, width) ?: 0
+    val top = stableTop?.coerceIn(0, height) ?: 0
+    val right = stableRight?.coerceIn(0, width) ?: 0
+    val bottom = stableBottom?.coerceIn(0, height) ?: 0
+    return StableInsets(
+        left = kotlin.math.min(left, width - right),
+        top = kotlin.math.min(top, height - bottom),
+        right = right,
+        bottom = bottom
+    )
+}
 
 internal class CarMapRenderer(private val context: Context) {
     private val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
@@ -80,17 +107,13 @@ internal class CarMapRenderer(private val context: Context) {
 
     fun onSurfaceAvailable(container: SurfaceContainer) {
         if (closed) {
-            releaseSurface(container.surface)
             return
         }
 
         val surface = container.surface
         if (surface == null || !surface.isValid) {
             destroyDisplay()
-            val previousSurface = hostSurface
             hostSurface = null
-            releaseSurface(previousSurface)
-            if (surface !== previousSurface) releaseSurface(surface)
             return
         }
 
@@ -129,11 +152,7 @@ internal class CarMapRenderer(private val context: Context) {
         val destroyedSurface = container.surface
         if (destroyedSurface == null || destroyedSurface === hostSurface) {
             destroyDisplay()
-            val previousSurface = hostSurface
             hostSurface = null
-            releaseSurface(previousSurface)
-        } else {
-            releaseSurface(destroyedSurface)
         }
     }
 
@@ -234,9 +253,7 @@ internal class CarMapRenderer(private val context: Context) {
         closed = true
         destroyDisplay()
         rendererScope.cancel()
-        val previousSurface = hostSurface
         hostSurface = null
-        releaseSurface(previousSurface)
     }
 
     private fun ensureDisplay() {
@@ -271,16 +288,13 @@ internal class CarMapRenderer(private val context: Context) {
 
     private fun replaceHostSurface(surface: Surface) {
         if (surface === hostSurface) return
-        val previousSurface = hostSurface
         try {
             virtualDisplay?.setSurface(surface)
             hostSurface = surface
-            releaseSurface(previousSurface)
         } catch (error: RuntimeException) {
             Log.w(TAG, "Unable to update the car map surface", error)
             destroyDisplay()
             hostSurface = surface
-            releaseSurface(previousSurface)
         }
     }
 
@@ -370,26 +384,27 @@ internal class CarMapRenderer(private val context: Context) {
         val height = surfaceHeight
         if (width <= 0 || height <= 0) return
 
-        val bounds = Rect(0, 0, width, height)
         val stable = stableArea?.let {
             Rect(it).apply {
-                if (!intersect(bounds)) setEmpty()
+                if (!intersect(Rect(0, 0, width, height))) setEmpty()
             }
         }?.takeUnless { it.isEmpty }
-        val left = stable?.left?.coerceIn(0, width) ?: 0
-        val top = stable?.top?.coerceIn(0, height) ?: 0
-        val right = stable?.let { (width - it.right).coerceIn(0, width) } ?: 0
-        val bottom = stable?.let { (height - it.bottom).coerceIn(0, height) } ?: 0
-        val safeLeft = min(left, width - right)
-        val safeTop = min(top, height - bottom)
+        val insets = calculateStableInsets(
+            width = width,
+            height = height,
+            stableLeft = stable?.left,
+            stableTop = stable?.top,
+            stableRight = stable?.let { width - it.right },
+            stableBottom = stable?.let { height - it.bottom }
+        )
 
-        map?.setPadding(safeLeft, safeTop, right, bottom)
+        map?.setPadding(insets.left, insets.top, insets.right, insets.bottom)
         timelineStamp?.let { stamp ->
             stamp.setSurfaceDpi(surfaceDpi)
             val margin = stamp.dp(12f)
             val params = stamp.layoutParams as? FrameLayout.LayoutParams ?: return@let
-            params.leftMargin = safeLeft + margin
-            params.bottomMargin = bottom + margin
+            params.leftMargin = insets.left + margin
+            params.bottomMargin = insets.bottom + margin
             stamp.layoutParams = params
         }
     }
@@ -531,14 +546,6 @@ internal class CarMapRenderer(private val context: Context) {
         override fun removeRasterFrame(sourceId: String, rasterLayerId: String) {
             runCatching { style.removeLayer(rasterLayerId) }
             runCatching { style.removeSource(sourceId) }
-        }
-    }
-
-    private fun releaseSurface(surface: Surface?) {
-        if (surface == null) return
-        try {
-            surface.release()
-        } catch (_: RuntimeException) {
         }
     }
 

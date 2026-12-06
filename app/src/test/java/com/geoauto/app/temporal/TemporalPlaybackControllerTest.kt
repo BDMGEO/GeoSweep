@@ -18,6 +18,31 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 class TemporalPlaybackControllerTest {
     @Test
+    fun fallbackEndIsFlooredToCadenceAndEndsAtSixHoursBeforeNow() {
+        val now = Instant.parse("2026-12-05T18:12:34Z")
+        val cadence = Duration.ofMinutes(15)
+
+        val timeline = generateTimeline(now = now, cadence = cadence)
+
+        assertEquals(Instant.parse("2026-12-05T18:00:00Z"), timeline.last())
+        assertEquals(Instant.parse("2026-12-05T12:00:00Z"), timeline.first())
+        assertEquals(25, timeline.size)
+    }
+
+    @Test
+    fun longCadenceProducesTheWindowEndpointsWithinThePoolLimit() {
+        val timeline = generateTimeline(
+            now = Instant.parse("2026-12-05T18:12:34Z"),
+            cadence = Duration.ofMinutes(30),
+            maxFrames = 36
+        )
+
+        assertEquals(13, timeline.size)
+        assertEquals(Instant.parse("2026-12-05T12:00:00Z"), timeline.first())
+        assertEquals(Instant.parse("2026-12-05T18:00:00Z"), timeline.last())
+    }
+
+    @Test
     fun serverExtentEndAnchorsTheSixHourWindow() {
         val serverEnd = Instant.parse("2026-12-05T17:47:00Z")
         val timeline = generateTimeline(
@@ -103,7 +128,15 @@ class TemporalPlaybackControllerTest {
                 now = timestamps.last(),
                 observedTimestamps = timestamps
             )
-            awaitCondition { controller.state.value.framesLoaded == 2 }
+            awaitCondition {
+                controller.state.value.framesLoaded == 2 &&
+                    controller.state.value.missingFrameIndices.contains(1)
+            }
+
+            controller.seekTo(1)
+            awaitCondition { controller.state.value.currentFrameIndex == 1 }
+            assertTrue(controller.state.value.missingFrameIndices.contains(1))
+            assertEquals(0f, port.opacities[frameLayerId(timestamps[1])] ?: 0f, 0f)
 
             controller.play()
             awaitCondition { controller.state.value.currentFrameIndex == 2 }

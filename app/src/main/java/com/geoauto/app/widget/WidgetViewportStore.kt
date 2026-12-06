@@ -58,8 +58,9 @@ object WidgetViewportStore {
 
     suspend fun updateCenter(context: Context, lat: Double, lon: Double, followGps: Boolean? = null) {
         context.widgetDataStore.edit { prefs ->
-            prefs[KEY_LAT] = lat.coerceIn(-85.0, 85.0)
-            prefs[KEY_LON] = ((lon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+            val (boundedLat, boundedLon) = normalizeCenter(lat, lon)
+            prefs[KEY_LAT] = boundedLat
+            prefs[KEY_LON] = boundedLon
             if (followGps != null) {
                 prefs[KEY_FOLLOW_GPS] = followGps
             }
@@ -81,7 +82,7 @@ object WidgetViewportStore {
     suspend fun adjustZoom(context: Context, delta: Int) {
         val current = get(context)
         context.widgetDataStore.edit { prefs ->
-            prefs[KEY_ZOOM] = (current.zoom + delta).coerceIn(2, 17)
+            prefs[KEY_ZOOM] = normalizeZoom(current.zoom + delta)
         }
     }
 
@@ -98,8 +99,7 @@ object WidgetViewportStore {
     suspend fun updateDimensions(context: Context, widthPx: Int, heightPx: Int): Boolean {
         var changed = false
         context.widgetDataStore.edit { prefs ->
-            val boundedWidth = widthPx.coerceIn(240, 720)
-            val boundedHeight = heightPx.coerceIn(180, 540)
+            val (boundedWidth, boundedHeight) = normalizeDimensions(widthPx, heightPx)
             changed = prefs[KEY_WIDTH_PX] != boundedWidth || prefs[KEY_HEIGHT_PX] != boundedHeight
             prefs[KEY_WIDTH_PX] = boundedWidth
             prefs[KEY_HEIGHT_PX] = boundedHeight
@@ -176,4 +176,19 @@ object WidgetViewportStore {
             "Credentials must not be embedded in the basemap URL"
         }
     }
+
+    internal fun normalizeCenter(lat: Double, lon: Double): Pair<Double, Double> {
+        require(lat.isFinite()) { "Latitude must be finite" }
+        val boundedLon = if (lon.isFinite()) {
+            ((lon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+        } else {
+            0.0
+        }
+        return lat.coerceIn(-85.0, 85.0) to boundedLon
+    }
+
+    internal fun normalizeZoom(zoom: Int): Int = zoom.coerceIn(2, 17)
+
+    internal fun normalizeDimensions(widthPx: Int, heightPx: Int): Pair<Int, Int> =
+        widthPx.coerceIn(240, 720) to heightPx.coerceIn(180, 540)
 }

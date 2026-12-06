@@ -39,9 +39,9 @@ import kotlin.math.tan
  */
 object WidgetSnapshotRenderer {
 
-    private const val TILE_SIZE = 256
+    internal const val TILE_SIZE = 256
     private const val MAX_CONCURRENT_TILE_REQUESTS = 6
-    private const val MAX_TILES_PER_RENDER = 36
+    internal const val MAX_TILES_PER_RENDER = 36
     private const val MAX_TILE_RESPONSE_BYTES = 1_048_576
     private const val MAX_TILE_DIMENSION_PX = 512
 
@@ -70,57 +70,25 @@ object WidgetSnapshotRenderer {
         val centerTileX = lonToTileX(viewport.longitude, zoom)
         val centerTileY = latToTileY(viewport.latitude, zoom)
 
-        val halfTilesX = (width / (2.0 * TILE_SIZE)) + 1.0
-        val halfTilesY = (height / (2.0 * TILE_SIZE)) + 1.0
-
-        val minTileX = floor(centerTileX - halfTilesX).toInt()
-        val maxTileX = floor(centerTileX + halfTilesX).toInt()
-        val minTileY = floor(centerTileY - halfTilesY).toInt()
-        val maxTileY = floor(centerTileY + halfTilesY).toInt()
-        val maxIndex = (1 shl zoom) - 1
-
         val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
             alpha = (0.65f * 255).toInt()
         }
 
-        data class TileRequest(
-            val destination: RectF,
-            val basemapUrl: String,
-            val overlayUrl: String?
-        )
         data class TileImages(
             val destination: RectF,
             val basemap: Bitmap?,
             val overlay: Bitmap?
         )
 
-        val tileRequests = buildList {
-            for (tx in minTileX..maxTileX) {
-                for (ty in minTileY..maxTileY) {
-                    if (ty < 0 || ty > maxIndex) continue
-                    val wrappedX = ((tx % (maxIndex + 1)) + (maxIndex + 1)) % (maxIndex + 1)
-
-                    val left = ((tx - centerTileX) * TILE_SIZE + width / 2.0).toFloat()
-                    val top = ((ty - centerTileY) * TILE_SIZE + height / 2.0).toFloat()
-                    val destRect = RectF(left, top, left + TILE_SIZE, top + TILE_SIZE)
-                    val baseUrl = formatTileUrl(
-                        viewport.basemapTileTemplateUrl,
-                        zoom,
-                        wrappedX,
-                        ty
-                    )
-                    val ogcTemplate = liveState.ogcTileTemplateUrl
-                    val overlayUrl = ogcTemplate.takeIf(String::isNotBlank)?.let {
-                        formatTileUrl(it, zoom, wrappedX, ty)
-                    }
-                    add(TileRequest(destRect, baseUrl, overlayUrl))
-                }
-            }
-        }.sortedBy { tile ->
-            val centerX = tile.destination.centerX() - width / 2f
-            val centerY = tile.destination.centerY() - height / 2f
-            centerX * centerX + centerY * centerY
-        }.take(MAX_TILES_PER_RENDER)
+        val tileRequests = buildTileRequestPlan(
+            width = width,
+            height = height,
+            longitude = viewport.longitude,
+            latitude = viewport.latitude,
+            zoom = zoom,
+            basemapTemplate = viewport.basemapTileTemplateUrl,
+            overlayTemplate = liveState.ogcTileTemplateUrl
+        )
 
         val semaphore = Semaphore(MAX_CONCURRENT_TILE_REQUESTS)
         val renderedTiles = coroutineScope {
@@ -134,7 +102,13 @@ object WidgetSnapshotRenderer {
                             fetchTileBitmap(url, viewport.userAgent, "widget-ogc-overlay")
                         }
                     }
-                    TileImages(tile.destination, basemap, overlay)
+                    val destination = RectF(
+                        tile.leftPx,
+                        tile.topPx,
+                        tile.leftPx + TILE_SIZE,
+                        tile.topPx + TILE_SIZE
+                    )
+                    TileImages(destination, basemap, overlay)
                 }
             }.awaitAll()
         }
@@ -191,6 +165,67 @@ object WidgetSnapshotRenderer {
             }
             bitmap.recycle()
         }
+    }
+
+    internal data class TileRequest(
+        val leftPx: Float,
+        val topPx: Float,
+        val basemapUrl: String,
+        val overlayUrl: String?
+    )
+
+    internal fun buildTileRequestPlan(
+        width: Int,
+        height: Int,
+        longitude: Double,
+        latitude: Double,
+        zoom: Int,
+        basemapTemplate: String,
+        overlayTemplate: String
+    ): List<TileRequest> {
+        val boundedZoom = zoom.coerceIn(2, 17)
+        val boundedWidth = width.coerceIn(240, 720)
+        val boundedHeight = height.coerceIn(180, 540)
+        val centerTileX = lonToTileX(longitude, boundedZoom)
+        val centerTileY = latToTileY(latitude, boundedZoom)
+        val halfTilesX = (boundedWidth / (2.0 * TILE_SIZE)) + 1.0
+        val halfTilesY = (boundedHeight / (2.0 * TILE_SIZE)) + 1.0
+        val minTileX = floor(centerTileX - halfTilesX).toInt()
+        val maxTileX = floor(centerTileX + halfTilesX).toInt()
+        val minTileY = floor(centerTileY - halfTilesY).toInt()
+        val maxTileY = floor(centerTileY + halfTilesY).toInt()
+        val maxIndex = (1 shl boundedZoom) - 1
+
+        return buildList {
+            for (tx in minTileX..maxTileX) {
+                for (ty in minTileY..maxTileY) {
+                    if (ty < 0 || ty > maxIndex) continue
+                    val wrappedX = ((tx % (maxIndex + 1)) + (maxIndex + 1)) % (maxIndex + 1)
+                    val left = ((tx - centerTileX) * TILE_SIZE + boundedWidth / 2.0).toFloat()
+                    val top = ((ty - centerTileY) * TILE_SIZE + boundedHeight / 2.0).toFloat()
+                    val overlayUrl = overlayTemplate.takeIf(String::isNotBlank)?.let {
+                        formatTileUrl(it, boundedZoom, wrappedX, ty)
+                    }
+                    add(
+                        TileRequest(
+                            leftPx = left,
+                            topPx = top,
+                            basemapUrl = formatTileUrl(
+                                basemapTemplate,
+                                boundedZoom,
+                                wrappedX,
+                                ty
+                            ),
+                            overlayUrl = overlayUrl
+                        )
+                    )
+                }
+            }
+        }.sortedBy { tile ->
+            val centerX = tile.leftPx + TILE_SIZE / 2f - boundedWidth / 2f
+            val centerY = tile.topPx + TILE_SIZE / 2f - boundedHeight / 2f
+            centerX * centerX + centerY * centerY
+        }.take(MAX_TILES_PER_RENDER)
     }
 
     private suspend fun fetchTileBitmap(

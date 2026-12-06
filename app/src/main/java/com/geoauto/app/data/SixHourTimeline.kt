@@ -14,4 +14,10 @@ object SixHourTimeline {
     }
 
     fun sixHoursBefore(end: Instant): Instant = end.minus(WINDOW)
+
+    fun isLive(latestFrame: Instant?, now: Instant, staleAfter: Duration): Boolean {
+        require(!staleAfter.isNegative) { "Stale threshold must not be negative" }
+        return latestFrame != null &&
+            Duration.between(latestFrame, now).compareTo(staleAfter) <= 0
+    }
 }

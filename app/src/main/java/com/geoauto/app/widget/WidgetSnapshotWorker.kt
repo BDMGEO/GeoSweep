@@ -44,7 +44,7 @@ class WidgetSnapshotWorker(
 
         fun schedulePeriodic(context: Context, intervalMinutes: Long = 15L) {
             val request = PeriodicWorkRequestBuilder<WidgetSnapshotWorker>(
-                intervalMinutes.coerceAtLeast(15L),
+                normalizePeriodicInterval(intervalMinutes),
                 TimeUnit.MINUTES
             ).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -53,5 +53,8 @@ class WidgetSnapshotWorker(
                 request
             )
         }
+
+        internal fun normalizePeriodicInterval(intervalMinutes: Long): Long =
+            intervalMinutes.coerceAtLeast(15L)
     }
 }

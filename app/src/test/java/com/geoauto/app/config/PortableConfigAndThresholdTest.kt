@@ -3,6 +3,10 @@ package com.geoauto.app.config
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import com.geoauto.app.data.LiveGeoRepository
+import com.geoauto.app.offline.CachePolicy
+import com.geoauto.app.offline.MapLayerConfig
+import com.geoauto.app.offline.MapLayerType
 
 class PortableConfigAndThresholdTest {
     @Test
@@ -27,6 +31,36 @@ class PortableConfigAndThresholdTest {
         assertThrows(IllegalArgumentException::class.java) {
             PortableConfigCodec.encode(config)
         }
+    }
+
+    @Test
+    fun portableConfigurationRejectsUnknownOrSecretFields() {
+        val json = """{"schemaVersion":1,"endpoints":[{"name":"Weather","url":"https://example.test/ogc","token":"secret"}],"layerPresets":[],"unitPreference":"METRIC"}"""
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.decode(json)
+        }
+    }
+
+    @Test
+    fun inMemoryOgcConfigurationRetainsAppliedEndpointAndLayers() {
+        val layers = listOf(
+            MapLayerConfig(
+                id = "wind",
+                name = "Wind",
+                urlTemplate = "https://example.test/tiles/{z}/{y}/{x}",
+                type = MapLayerType.RASTER,
+                sourceLayer = null,
+                opacity = 0.75f,
+                enabled = true,
+                cachePolicy = CachePolicy.OFFLINE_CACHEABLE
+            )
+        )
+
+        LiveGeoRepository.configureOgcLayers("https://example.test/ogc", layers)
+
+        val state = LiveGeoRepository.state.value
+        assertEquals("https://example.test/ogc", state.ogcBaseUrl)
+        assertEquals(layers, state.ogcLayers)
     }
 
     @Test

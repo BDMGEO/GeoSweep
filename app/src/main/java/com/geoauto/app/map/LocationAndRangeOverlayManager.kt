@@ -22,8 +22,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
  */
 class LocationAndRangeOverlayManager {
 
-    private var lastRingCenterLat: Double = Double.NaN
-    private var lastRingCenterLon: Double = Double.NaN
+    private val ringCache = RangeRingOverlayCache()
 
     fun installLayers(style: Style) {
         if (style.getImage(ICON_HEADING_ARROW) == null) {
@@ -105,8 +104,7 @@ class LocationAndRangeOverlayManager {
             )
         }
 
-        lastRingCenterLat = Double.NaN
-        lastRingCenterLon = Double.NaN
+        ringCache.invalidate()
     }
 
     fun updateLocationAndRings(
@@ -129,17 +127,21 @@ class LocationAndRangeOverlayManager {
         style.getLayer(LAYER_RING_LABELS)?.setProperties(PropertyFactory.visibility(ringVisibility))
         if (!showRings) return
 
-        val movedMeters = if (lastRingCenterLat.isNaN() || lastRingCenterLon.isNaN()) {
+        val movedMeters = if (!ringCache.hasCenter) {
             Float.MAX_VALUE
         } else {
             val results = FloatArray(1)
-            Location.distanceBetween(lastRingCenterLat, lastRingCenterLon, latitude, longitude, results)
+            Location.distanceBetween(
+                ringCache.centerLatitude,
+                ringCache.centerLongitude,
+                latitude,
+                longitude,
+                results
+            )
             results[0]
         }
 
-        if (movedMeters >= RING_REBUILD_DISTANCE_METERS) {
-            lastRingCenterLat = latitude
-            lastRingCenterLon = longitude
+        if (ringCache.shouldRebuild(latitude, longitude, movedMeters)) {
             style.getSourceAs<GeoJsonSource>(SRC_RINGS)?.setGeoJson(
                 RangeRingGeometryBuilder.buildRingsGeoJson(latitude, longitude)
             )
@@ -191,6 +193,5 @@ class LocationAndRangeOverlayManager {
         const val LAYER_USER_ARROW = "geoauto-user-arrow-symbol"
 
         const val ICON_HEADING_ARROW = "geoauto-heading-arrow-icon"
-        const val RING_REBUILD_DISTANCE_METERS = 25f
     }
 }

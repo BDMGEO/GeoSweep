@@ -1,7 +1,11 @@
 package com.geoauto.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.geoauto.app.temporal.TemporalTileUrlBuilder
+import java.time.Duration
 import java.time.Instant
 
 class OgcAndTimelineRegressionTest {
@@ -43,6 +47,31 @@ class OgcAndTimelineRegressionTest {
             1.0f,
             SixHourTimeline.progressFraction(end.plusSeconds(1), start, end),
             0.0001f
+        )
+    }
+
+    @Test
+    fun staleLagUsesAnInclusiveTenMinuteThreshold() {
+        val latest = Instant.parse("2026-12-05T17:50:00Z")
+        val threshold = Duration.ofMinutes(10)
+
+        assertTrue(SixHourTimeline.isLive(latest, latest.plusSeconds(600), threshold))
+        assertFalse(SixHourTimeline.isLive(latest, latest.plusSeconds(601), threshold))
+        assertFalse(SixHourTimeline.isLive(null, latest.plusSeconds(601), threshold))
+    }
+
+    @Test
+    fun temporalTileUrlUsesIsoDatetimeAndKeepsOgcPlaceholderOrder() {
+        val timestamp = Instant.parse("2026-12-05T17:47:12Z")
+
+        val url = TemporalTileUrlBuilder.build(
+            "https://example.test/tiles/{z}/{y}/{x}?datetime=old&f=json",
+            timestamp
+        )
+
+        assertEquals(
+            "https://example.test/tiles/{z}/{y}/{x}?datetime=2026-12-05T17%3A47%3A12Z&f=png",
+            url
         )
     }
 }

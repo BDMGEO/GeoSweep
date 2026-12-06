@@ -16,6 +16,13 @@
 > sheets opened, and OGC collection discovery succeeded. This does not verify
 > offline-region downloads, applying a discovered layer, credential use,
 > launcher widget rendering, or Android Auto host behavior.
+>
+> **Final clean integration result:** `:app:clean :app:compileDebugKotlin
+> :app:testDebugUnitTest :app:assembleDebug --console=plain` passed. The run
+> reported 15 suites / 59 tests with zero failures, errors, or skips and
+> produced `app/build/outputs/apk/debug/app-debug.apk`. This build result does
+> not add Android Auto host, launcher/widget, device-sensor, credential, or
+> offline-download runtime verification.
 
 > **Status note:** The findings below document the assessment and proposed
 > remediations, not a current list of unimplemented work.
@@ -191,7 +198,7 @@ fun formatCrs84Point(lon: Double, lat: Double): String {
 ### G-02: Gradle Wrapper & Build Verification
 * **Original gap:** The draft archive had no Gradle wrapper.
 * **Workspace setup:** Added the Gradle 8.9 wrapper, `gradle.properties` with `android.useAndroidX=true`, and VS Code build/install tasks.
-* **Verified:** OpenJDK 17 and Android SDK Platform 35 / Build-Tools 35.0.0 are installed and licensed in the `geoauto-android` Conda environment. `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and `:app:assembleDebug` pass. Emulator phone-UI smoke checks were performed; Android Auto host validation remains outstanding.
+* **Verified:** OpenJDK 17 and Android SDK Platform 35 / Build-Tools 35.0.0 were installed and licensed in the `geoauto-android` Conda environment. Baseline `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and `:app:assembleDebug` passed. The final clean run of `:app:clean :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain` passed 59 tests across 15 suites and produced the debug APK. Emulator phone-UI smoke checks were performed; Android Auto host validation remains outstanding.
 
 ### G-03: Full `CoverageJSON` Parsing & Unit Metadata
 * **Gap:** `OgcEdrClient` currently reads only `ranges.<key>.values.opt(0)`.

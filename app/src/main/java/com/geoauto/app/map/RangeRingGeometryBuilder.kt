@@ -120,6 +120,8 @@ object RangeRingGeometryBuilder {
         }
         require(bearingDeg.isFinite()) { "Bearing must be finite" }
 
+        if (distanceMeters == 0.0) return latDeg to lonDeg
+
         val angularDist = distanceMeters / EARTH_RADIUS_METERS
         val bearingRad = Math.toRadians(bearingDeg)
         val lat1 = Math.toRadians(latDeg)

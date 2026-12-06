@@ -29,11 +29,32 @@ class MapLayerConfigTest {
         }
     }
 
+    @Test
+    fun rejectsBlankNameInvalidIdProtocolZoomAndOpacity() {
+        assertThrows(IllegalArgumentException::class.java) {
+            MapLayerConfig("bad id", "Static", "https://tiles.example/{z}/{y}/{x}", MapLayerType.RASTER, cachePolicy = CachePolicy.OFFLINE_CACHEABLE)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            MapLayerConfig("static", "  ", "https://tiles.example/{z}/{y}/{x}", MapLayerType.RASTER, cachePolicy = CachePolicy.OFFLINE_CACHEABLE)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            MapLayerConfig("static", "Static", "ftp://tiles.example/{z}/{y}/{x}", MapLayerType.RASTER, cachePolicy = CachePolicy.OFFLINE_CACHEABLE)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            layer(maxZoom = 23.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            layer(opacity = 1.1f)
+        }
+    }
+
     private fun layer(
         urlTemplate: String = "https://tiles.example/tiles/{z}/{y}/{x}.png",
         minZoom: Double = 0.0,
+        maxZoom: Double = 22.0,
         type: MapLayerType = MapLayerType.RASTER,
-        sourceLayer: String? = null
+        sourceLayer: String? = null,
+        opacity: Float = 1f
     ) = MapLayerConfig(
         id = "static",
         name = "Static layer",
@@ -41,6 +62,8 @@ class MapLayerConfigTest {
         type = type,
         sourceLayer = sourceLayer,
         cachePolicy = CachePolicy.OFFLINE_CACHEABLE,
-        minZoom = minZoom
+        minZoom = minZoom,
+        maxZoom = maxZoom,
+        opacity = opacity
     )
 }

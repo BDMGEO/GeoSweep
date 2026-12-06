@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import com.geoauto.app.data.SixHourTimeline
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -74,8 +75,7 @@ fun TemporalDateStampOverlay(
     }
 
     val now = remember(clockTick) { Instant.now() }
-    val latestIsLive = latestTimestamp != null &&
-        Duration.between(latestTimestamp, now) <= staleAfter
+    val latestIsLive = SixHourTimeline.isLive(latestTimestamp, now, staleAfter)
     val progress = remember(timestamps, validFrameIndex) {
         timelineProgress(timestamps, validFrameIndex)
     }

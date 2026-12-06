@@ -445,33 +445,7 @@ class OfflineCacheManager(
         runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optLong(key, 0L) }.getOrDefault(0L)
 
     private fun estimateTileCount(bounds: OfflineBounds, minZoom: Double, maxZoom: Double): Long {
-        var total = 0L
-        val firstZoom = floor(minZoom).toInt()
-        val lastZoom = ceil(maxZoom).toInt()
-        for (zoom in firstZoom..lastZoom) {
-            val tilesPerSide = 1L shl zoom
-            val westX = tileX(bounds.west, tilesPerSide)
-            val eastX = tileX(bounds.east, tilesPerSide)
-            val northY = tileY(bounds.north, tilesPerSide)
-            val southY = tileY(bounds.south, tilesPerSide)
-            total += (eastX - westX + 1L) * (southY - northY + 1L)
-        }
-        return total
-    }
-
-    private fun tileX(longitude: Double, tilesPerSide: Long): Long =
-        floor(((longitude + 180.0) / 360.0) * tilesPerSide)
-            .toLong()
-            .coerceIn(0L, tilesPerSide - 1L)
-
-    private fun tileY(latitude: Double, tilesPerSide: Long): Long {
-        val radians = Math.toRadians(latitude)
-        val tangent = tan(radians)
-        val asinh = ln(tangent + sqrt(tangent * tangent + 1.0))
-        val mercator = (1.0 - asinh / PI) / 2.0
-        return floor(mercator * tilesPerSide)
-            .toLong()
-            .coerceIn(0L, tilesPerSide - 1L)
+        return estimateTileCount(bounds, floor(minZoom).toInt(), ceil(maxZoom).toInt())
     }
 
     companion object {
@@ -480,5 +454,37 @@ class OfflineCacheManager(
         private const val META_STYLE_FILE = "styleFile"
         private const val META_ESTIMATED_TILES = "estimatedTiles"
         private const val META_ESTIMATED_BYTES = "estimatedBytes"
+
+        internal fun estimateTileCount(
+            bounds: OfflineBounds,
+            minZoom: Int,
+            maxZoom: Int
+        ): Long {
+            var total = 0L
+            for (zoom in minZoom..maxZoom) {
+                val tilesPerSide = 1L shl zoom
+                val westX = tileX(bounds.west, tilesPerSide)
+                val eastX = tileX(bounds.east, tilesPerSide)
+                val northY = tileY(bounds.north, tilesPerSide)
+                val southY = tileY(bounds.south, tilesPerSide)
+                total += (eastX - westX + 1L) * (southY - northY + 1L)
+            }
+            return total
+        }
+
+        private fun tileX(longitude: Double, tilesPerSide: Long): Long =
+            floor(((longitude + 180.0) / 360.0) * tilesPerSide)
+                .toLong()
+                .coerceIn(0L, tilesPerSide - 1L)
+
+        private fun tileY(latitude: Double, tilesPerSide: Long): Long {
+            val radians = Math.toRadians(latitude)
+            val tangent = tan(radians)
+            val asinh = ln(tangent + sqrt(tangent * tangent + 1.0))
+            val mercator = (1.0 - asinh / PI) / 2.0
+            return floor(mercator * tilesPerSide)
+                .toLong()
+                .coerceIn(0L, tilesPerSide - 1L)
+        }
     }
 }

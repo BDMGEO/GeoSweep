@@ -285,9 +285,9 @@ private suspend fun persistWidgetDimensions(context: Context, options: Bundle): 
         ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
     val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 }
         ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180)
-    return WidgetViewportStore.updateDimensions(
-        context,
-        (widthDp * density).toInt(),
-        (heightDp * density).toInt()
-    )
+    val (widthPx, heightPx) = widgetDimensionsFromDp(widthDp, heightDp, density)
+    return WidgetViewportStore.updateDimensions(context, widthPx, heightPx)
 }
+
+internal fun widgetDimensionsFromDp(widthDp: Int, heightDp: Int, density: Float): Pair<Int, Int> =
+    ((widthDp * density).toInt()) to ((heightDp * density).toInt())

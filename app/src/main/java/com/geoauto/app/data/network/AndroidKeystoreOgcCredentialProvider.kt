@@ -16,10 +16,8 @@ import java.io.DataOutputStream
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import java.security.MessageDigest
-import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Stores one credential per HTTPS origin, encrypted with an Android Keystore AES key.
@@ -125,13 +123,11 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
     private fun encrypt(origin: String, credential: Credential): String {
         val plaintext = encode(credential)
         try {
-            val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, keystoreKey())
-            cipher.updateAAD(origin.toByteArray(StandardCharsets.UTF_8))
-            val ciphertext = cipher.doFinal(plaintext)
-            val record = ByteArray(cipher.iv.size + ciphertext.size)
-            System.arraycopy(cipher.iv, 0, record, 0, cipher.iv.size)
-            System.arraycopy(ciphertext, 0, record, cipher.iv.size, ciphertext.size)
+            val record = OgcCredentialAesGcmCodec.encrypt(
+                keystoreKey(),
+                origin,
+                plaintext
+            )
             return Base64.encodeToString(record, Base64.NO_WRAP)
         } finally {
             plaintext.fill(0)
@@ -140,13 +136,11 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
 
     private fun decrypt(origin: String, stored: String): Credential {
         val record = Base64.decode(stored, Base64.NO_WRAP)
-        require(record.size > GCM_IV_LENGTH + GCM_TAG_LENGTH_BYTES)
-        val iv = record.copyOfRange(0, GCM_IV_LENGTH)
-        val ciphertext = record.copyOfRange(GCM_IV_LENGTH, record.size)
-        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, keystoreKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-        cipher.updateAAD(origin.toByteArray(StandardCharsets.UTF_8))
-        val plaintext = cipher.doFinal(ciphertext)
+        val plaintext = OgcCredentialAesGcmCodec.decrypt(
+            keystoreKey(),
+            origin,
+            record
+        )
         return try {
             decode(plaintext)
         } finally {
@@ -258,11 +252,7 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
         private const val KEY_ALIAS = "geoauto_ogc_credentials_aes_gcm"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val HTTPS_SCHEME = "https"
-        private const val CIPHER_TRANSFORMATION = "AES/GCM/NoPadding"
         private const val AES_KEY_SIZE_BITS = 256
-        private const val GCM_IV_LENGTH = 12
-        private const val GCM_TAG_LENGTH_BITS = 128
-        private const val GCM_TAG_LENGTH_BYTES = GCM_TAG_LENGTH_BITS / 8
         private const val RECORD_VERSION = 1
         private const val MAX_CREDENTIAL_LENGTH = 8_192
         private const val BEARER_PREFIX_LENGTH = 7

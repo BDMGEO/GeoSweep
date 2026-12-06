@@ -11,6 +11,30 @@ import kotlin.math.cos
 /** Canvas renderer for the location puck and geodesic distance rings in map snapshots. */
 object WidgetLocationAndRingsDrawer {
 
+    internal data class RingDrawingInput(
+        val ringLabel: String,
+        val radiusPx: Float
+    )
+
+    internal fun buildRingDrawingInputs(
+        latitude: Double,
+        zoom: Int,
+        tileSizePx: Int = 256
+    ): List<RingDrawingInput> {
+        require(latitude.isFinite() && latitude in -90.0..90.0)
+        require(tileSizePx > 0)
+        val boundedZoom = zoom.coerceIn(0, MAX_SUPPORTED_ZOOM)
+        val latitudeRadians = Math.toRadians(latitude.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT))
+        val metersPerPixel =
+            (2.0 * PI * EARTH_EQUATORIAL_RADIUS_METERS * cos(latitudeRadians)) /
+                (tileSizePx.toDouble() * (1L shl boundedZoom))
+        return RangeRingGeometryBuilder.DEFAULT_RINGS.mapNotNull { ring ->
+            val radiusPx = (ring.meters / metersPerPixel).toFloat()
+            if (radiusPx < MIN_VISIBLE_RING_RADIUS_PX) null
+            else RingDrawingInput(ring.label, radiusPx)
+        }
+    }
+
     fun drawRingsAndLocationPuck(
         canvas: Canvas,
         centerPxX: Float,
@@ -24,12 +48,6 @@ object WidgetLocationAndRingsDrawer {
         require(headingDegrees.isFinite())
         require(tileSizePx > 0)
 
-        val boundedZoom = zoom.coerceIn(0, MAX_SUPPORTED_ZOOM)
-        val latitudeRadians = Math.toRadians(latitude.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT))
-        val metersPerPixel =
-            (2.0 * PI * EARTH_EQUATORIAL_RADIUS_METERS * cos(latitudeRadians)) /
-                (tileSizePx.toDouble() * (1L shl boundedZoom))
-
         val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(210, 56, 189, 248)
             style = Paint.Style.STROKE
@@ -42,11 +60,14 @@ object WidgetLocationAndRingsDrawer {
             setShadowLayer(3f, 0f, 1f, Color.BLACK)
         }
 
-        for (ring in RangeRingGeometryBuilder.DEFAULT_RINGS) {
-            val radiusPx = (ring.meters / metersPerPixel).toFloat()
-            if (radiusPx < MIN_VISIBLE_RING_RADIUS_PX) continue
-            canvas.drawCircle(centerPxX, centerPxY, radiusPx, ringPaint)
-            canvas.drawText(ring.label, centerPxX + 6f, centerPxY - radiusPx - 4f, labelPaint)
+        for (ring in buildRingDrawingInputs(latitude, zoom, tileSizePx)) {
+            canvas.drawCircle(centerPxX, centerPxY, ring.radiusPx, ringPaint)
+            canvas.drawText(
+                ring.ringLabel,
+                centerPxX + 6f,
+                centerPxY - ring.radiusPx - 4f,
+                labelPaint
+            )
         }
 
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
