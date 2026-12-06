@@ -1,0 +1,161 @@
+package com.geoauto.app.temporal
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+
+class IemRadarTimelineTest {
+    @Test
+    fun timestampsFloorToFiveMinuteUtcBoundaries() {
+        assertEquals(
+            Instant.parse("2026-12-05T12:30:00Z"),
+            IemRadarTimeline.floorToFiveMinutes(Instant.parse("2026-12-05T12:34:59.999Z"))
+        )
+        assertEquals(
+            Instant.parse("2026-12-05T12:35:00Z"),
+            IemRadarTimeline.floorToFiveMinutes(Instant.parse("2026-12-05T12:35:00Z"))
+        )
+    }
+
+    @Test
+    fun liveEndAppliesSafetyOffsetBeforeFlooring() {
+        assertEquals(
+            Instant.parse("2026-12-05T12:30:00Z"),
+            IemRadarTimeline.liveEnd(Instant.parse("2026-12-05T12:34:59Z"))
+        )
+    }
+
+    @Test
+    fun selectableWindowProducesExpectedFiveMinuteFrameCounts() {
+        val end = Instant.parse("2026-12-05T18:00:00Z")
+
+        assertEquals(24, IemRadarTimeline.range(end, Duration.ofHours(2)).size)
+        val sixHours = IemRadarTimeline.range(end, Duration.ofHours(6))
+        assertEquals(72, sixHours.size)
+        assertEquals(end, sixHours.last())
+        assertEquals(end.minus(Duration.ofHours(6)).plus(Duration.ofMinutes(5)), sixHours.first())
+        assertTrue(sixHours.all { it.epochSecond % Duration.ofMinutes(5).seconds == 0L })
+    }
+
+    @Test
+    fun archiveWindowDoesNotGenerateFramesBeforeJanuary2012() {
+        val frames = IemRadarTimeline.range(
+            Instant.parse("2012-01-01T00:10:00Z"),
+            Duration.ofHours(1)
+        )
+
+        assertEquals(listOf(
+            Instant.parse("2012-01-01T00:05:00Z"),
+            Instant.parse("2012-01-01T00:10:00Z")
+        ), frames)
+    }
+
+    @Test
+    fun wmsUrlIncludesRequiredParametersAndPreservesMapLibreBboxToken() {
+        val timestamp = Instant.parse("2026-12-05T12:34:59Z")
+        val url = IemRadarWmsUrlBuilder.build(timestamp = timestamp)
+        val parsed = url.replace("{bbox-epsg-3857}", "0,0,1,1").toHttpUrl()
+
+        assertTrue(url.contains("BBOX={bbox-epsg-3857}"))
+        assertEquals("WMS", parsed.queryParameter("SERVICE"))
+        assertEquals("1.1.1", parsed.queryParameter("VERSION"))
+        assertEquals("GetMap", parsed.queryParameter("REQUEST"))
+        assertEquals("image/png", parsed.queryParameter("FORMAT"))
+        assertEquals("true", parsed.queryParameter("TRANSPARENT"))
+        assertEquals("nexrad-n0q-wmst", parsed.queryParameter("LAYERS"))
+        assertEquals("EPSG:3857", parsed.queryParameter("SRS"))
+        assertEquals("256", parsed.queryParameter("WIDTH"))
+        assertEquals("256", parsed.queryParameter("HEIGHT"))
+        assertEquals("2026-12-05T12:30:00Z", parsed.queryParameter("TIME"))
+    }
+
+    @Test
+    fun liveRefreshAddsAndRemovesOnlyFramesOutsideTheWindow() = runBlocking {
+        val firstWindow = (0L..2L).map { Instant.parse("2026-12-05T12:00:00Z").plusSeconds(it * 300) }
+        val nextWindow = firstWindow.drop(1) + firstWindow.last().plusSeconds(300)
+        val port = RecordingRadarPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+        val config = TemporalLayerConfig(
+            layerId = "iem-n0q",
+            layerName = "IEM N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = 73,
+            opacity = 0.75f,
+            wmsTimeParameter = true
+        )
+
+        try {
+            controller.loadTimeline(config, observedTimestamps = firstWindow)
+            awaitCondition { controller.state.value.framesLoaded == 3 }
+            controller.seekTo(2)
+            val retainedLayer = radarLayerId(firstWindow.last())
+            awaitCondition { port.opacities[retainedLayer] == 0.75f }
+            val addedBeforeRefresh = port.added.size
+
+            controller.refreshTimeline(config, nextWindow)
+
+            awaitCondition {
+                controller.state.value.timestamps == nextWindow &&
+                    controller.state.value.framesLoaded == 3
+            }
+            assertEquals(addedBeforeRefresh + 1, port.added.size)
+            assertEquals(1, port.removed.size)
+            assertEquals(radarLayerId(firstWindow.first()), port.removed.single().second)
+            assertEquals(0.75f, port.opacities[retainedLayer] ?: 0f, 0f)
+            assertFalse(port.added.drop(addedBeforeRefresh).any { it.rasterLayerId == retainedLayer })
+            assertEquals(firstWindow.last(), controller.state.value.currentTimestamp)
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    private suspend fun awaitCondition(condition: () -> Boolean) {
+        withTimeout(3_000L) {
+            while (!condition()) delay(5L)
+        }
+    }
+
+    private fun radarLayerId(timestamp: Instant) =
+        "iem-n0q-${timestamp.epochSecond}-${timestamp.nano}-layer"
+
+    private class RecordingRadarPort : MapLibreTemporalLayerPort {
+        val added = CopyOnWriteArrayList<TemporalRasterFrameSpec>()
+        val removed = CopyOnWriteArrayList<Pair<String, String>>()
+        val opacities = ConcurrentHashMap<String, Float>()
+
+        override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
+            added += spec
+            opacities[spec.rasterLayerId] = 0f
+        }
+
+        override fun setRasterOpacity(rasterLayerId: String, opacity: Float) {
+            opacities[rasterLayerId] = opacity
+        }
+
+        override fun removeRasterFrame(sourceId: String, rasterLayerId: String) {
+            removed += sourceId to rasterLayerId
+            opacities.remove(rasterLayerId)
+        }
+    }
+}

@@ -134,8 +134,8 @@ data class PlaybackState(
 }
 
 /**
- * Bounded 6-hour playback engine. It owns at most 36 RasterSource/RasterLayer pairs;
- * frame changes only update raster opacity, so the active source is not torn down.
+ * Bounded playback engine. Standard timelines use at most 36 frames; five-minute
+ * radar windows can use up to 73. Frame changes only update opacity.
  */
 class TemporalPlaybackController(
     private val scope: CoroutineScope,
