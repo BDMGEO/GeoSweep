@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-label="GeoSweep Protocol Compatibility Matrix">
+  <defs>
+    <radialGradient id="bgGrad" cx="25%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#14243E"/>
+      <stop offset="100%" stop-color="#090F1A"/>
+    </radialGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F59E0B"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="580" fill="url(#bgGrad)"/>
+  <g stroke="#38BDF8" stroke-opacity="0.06" stroke-width="1">
+    <line x1="0" y1="0" x2="0" y2="580"/>
+    <line x1="64" y1="0" x2="64" y2="580"/>
+    <line x1="128" y1="0" x2="128" y2="580"/>
+    <line x1="192" y1="0" x2="192" y2="580"/>
+    <line x1="256" y1="0" x2="256" y2="580"/>
+    <line x1="320" y1="0" x2="320" y2="580"/>
+    <line x1="384" y1="0" x2="384" y2="580"/>
+    <line x1="448" y1="0" x2="448" y2="580"/>
+    <line x1="512" y1="0" x2="512" y2="580"/>
+    <line x1="576" y1="0" x2="576" y2="580"/>
+    <line x1="640" y1="0" x2="640" y2="580"/>
+    <line x1="704" y1="0" x2="704" y2="580"/>
+    <line x1="768" y1="0" x2="768" y2="580"/>
+    <line x1="832" y1="0" x2="832" y2="580"/>
+    <line x1="896" y1="0" x2="896" y2="580"/>
+    <line x1="960" y1="0" x2="960" y2="580"/>
+    <line x1="1024" y1="0" x2="1024" y2="580"/>
+    <line x1="1088" y1="0" x2="1088" y2="580"/>
+    <line x1="1152" y1="0" x2="1152" y2="580"/>
+    <line x1="0" y1="0" x2="1200" y2="0"/>
+    <line x1="0" y1="64" x2="1200" y2="64"/>
+    <line x1="0" y1="128" x2="1200" y2="128"/>
+    <line x1="0" y1="192" x2="1200" y2="192"/>
+    <line x1="0" y1="256" x2="1200" y2="256"/>
+    <line x1="0" y1="320" x2="1200" y2="320"/>
+    <line x1="0" y1="384" x2="1200" y2="384"/>
+    <line x1="0" y1="448" x2="1200" y2="448"/>
+    <line x1="0" y1="512" x2="1200" y2="512"/>
+    <line x1="0" y1="576" x2="1200" y2="576"/>
+  </g>
+  <text x="40" y="50" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="700">GeoSweep — Open Geospatial Protocol &amp; Server Compatibility</text>
+  <text x="40" y="76" fill="#38BDF8" font-family="DejaVu Sans, sans-serif" font-size="14">Clear expectations for r/gis, r/selfhosted &amp; custom server operators (v1.0 vs v1.1)</text>
+  <rect x="40" y="102" width="1120" height="40" rx="8" fill="#1E293B"/>
+  <text x="60" y="127" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">PROTOCOL / FORMAT</text>
+  <text x="330" y="127" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">STATUS</text>
+  <text x="510" y="127" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">IMPLEMENTATION NOTES &amp; TESTED SERVERS</text>
+  <rect x="40" y="150" width="1120" height="46" rx="6" fill="#0F172A" fill-opacity="0.92"/>
+  <text x="60" y="178" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">OGC API - Tiles</text>
+  <rect x="326" y="160" width="142" height="26" rx="12" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-width="1.2"/>
+  <text x="342" y="177" fill="#10B981" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">v1.0 NATIVE</text>
+  <text x="510" y="178" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">WebMercatorQuad ({z}/{y}/{x}) • pygeoapi, GeoServer, pg_tileserv</text>
+  <rect x="40" y="202" width="1120" height="46" rx="6" fill="#131F35" fill-opacity="0.92"/>
+  <text x="60" y="230" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">OGC API - EDR</text>
+  <rect x="326" y="212" width="142" height="26" rx="12" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-width="1.2"/>
+  <text x="342" y="229" fill="#10B981" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">v1.0 NATIVE</text>
+  <text x="510" y="230" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">/position &amp; /corridor • CoverageJSON • Strictly CRS84 POINT(lon lat)</text>
+  <rect x="40" y="254" width="1120" height="46" rx="6" fill="#0F172A" fill-opacity="0.92"/>
+  <text x="60" y="282" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">PMTiles (v3)</text>
+  <rect x="326" y="264" width="142" height="26" rx="12" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-width="1.2"/>
+  <text x="342" y="281" fill="#10B981" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">v1.0 NATIVE</text>
+  <text x="510" y="282" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">MapLibre 11.7+ pmtiles:// • Single-file offline &amp; S3/CDN basemaps</text>
+  <rect x="40" y="306" width="1120" height="46" rx="6" fill="#131F35" fill-opacity="0.92"/>
+  <text x="60" y="334" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">GeoJSON / OGC Features</text>
+  <rect x="326" y="316" width="142" height="26" rx="12" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-width="1.2"/>
+  <text x="342" y="333" fill="#10B981" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">v1.0 NATIVE</text>
+  <text x="510" y="334" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">Live warning polygons &amp; local on-device geofencing</text>
+  <rect x="40" y="358" width="1120" height="46" rx="6" fill="#0F172A" fill-opacity="0.92"/>
+  <text x="60" y="386" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">STAC API + COG (TiTiler)</text>
+  <rect x="326" y="368" width="142" height="26" rx="12" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="342" y="385" fill="#38BDF8" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">v1.1 ROADMAP</text>
+  <text x="510" y="386" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">Viewport search + dynamic colormap &amp; band-math raster tiles</text>
+  <rect x="40" y="410" width="1120" height="46" rx="6" fill="#131F35" fill-opacity="0.92"/>
+  <text x="60" y="438" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">FlatGeobuf (.fgb)</text>
+  <rect x="326" y="420" width="142" height="26" rx="12" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="342" y="437" fill="#38BDF8" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">v1.1 ROADMAP</text>
+  <text x="510" y="438" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">HTTP range-request bbox streaming for large vector datasets</text>
+  <rect x="40" y="462" width="1120" height="46" rx="6" fill="#0F172A" fill-opacity="0.92"/>
+  <text x="60" y="490" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">WMS 1.3.0 / WMTS</text>
+  <rect x="326" y="472" width="142" height="26" rx="12" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="342" y="489" fill="#F59E0B" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">PARTIAL</text>
+  <text x="510" y="490" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">Supported via XYZ/WebMercator tile template &amp; GetLegendGraphic</text>
+  <rect x="40" y="514" width="1120" height="46" rx="6" fill="#131F35" fill-opacity="0.92"/>
+  <text x="60" y="542" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="700">Proprietary Esri REST</text>
+  <rect x="326" y="524" width="142" height="26" rx="12" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-width="1.2"/>
+  <text x="342" y="541" fill="#EF4444" font-family="DejaVu Sans, sans-serif" font-size="11.5" font-weight="700">NOT PLANNED</text>
+  <text x="510" y="542" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">Use open OGC API or GeoJSON export bridge instead</text>
+</svg>

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "noaa-mrms-convective-v1",
+  "name": "NOAA MRMS + GOES-East Convective Stack",
+  "description": "6-hour radar reflectivity with GOES-East IR clouds, NWS warning polygons, and explicit dBZ color ramp.",
+  "author": "GeoSweep Community",
+  "license": "CC0-1.0",
+  "layers": [
+    {
+      "id": "mrms-reflectivity",
+      "name": "MRMS Base Reflectivity",
+      "protocol": "OGC_TILES",
+      "urlTemplate": "https://demo.pygeoapi.io/master/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}",
+      "cachePolicy": "REALTIME_NETWORK_ONLY",
+      "temporalCadenceMinutes": 10,
+      "opacity": 0.72,
+      "attribution": "NOAA / NSSL MRMS",
+      "legend": {
+        "units": "dBZ",
+        "stops": [
+          {
+            "value": 20,
+            "hexColor": "#4ADE80",
+            "label": "Light Rain"
+          },
+          {
+            "value": 35,
+            "hexColor": "#FACC15",
+            "label": "Moderate"
+          },
+          {
+            "value": 45,
+            "hexColor": "#F97316",
+            "label": "Heavy"
+          },
+          {
+            "value": 55,
+            "hexColor": "#EF4444",
+            "label": "Severe Core"
+          },
+          {
+            "value": 65,
+            "hexColor": "#B91C1C",
+            "label": "Hail / Extreme"
+          }
+        ]
+      }
+    }
+  ],
+  "edrEndpoint": {
+    "baseUrl": "https://demo.pygeoapi.io/master",
+    "collectionId": "icoads-sst",
+    "defaultParameters": [
+      "SST"
+    ],
+    "defaultVerticalLevelZ": "surface"
+  }
+}

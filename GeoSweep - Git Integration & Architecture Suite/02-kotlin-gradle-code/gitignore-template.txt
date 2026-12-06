@@ -1,0 +1,30 @@
+# Gradle & Android Build Artifacts
+.gradle/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# IDE & Local Environment
+.idea/
+*.iml
+.vscode/
+local.properties
+
+# Secrets, Signing Keys & Private OGC Credentials (NEVER COMMIT)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+google-services.json
+*.secret.json
+private_ogc_endpoints.json
+
+# OS Junk
+.DS_Store
+Thumbs.db

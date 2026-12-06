@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" width="1000" height="480" role="img" aria-label="GeoSweep GeoRecipe 1-Tap Preset Card">
+  <defs>
+    <radialGradient id="bgGrad" cx="25%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#14243E"/>
+      <stop offset="100%" stop-color="#090F1A"/>
+    </radialGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F59E0B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="480" fill="url(#bgGrad)"/>
+  <g stroke="#38BDF8" stroke-opacity="0.06" stroke-width="1">
+    <line x1="0" y1="0" x2="0" y2="480"/>
+    <line x1="64" y1="0" x2="64" y2="480"/>
+    <line x1="128" y1="0" x2="128" y2="480"/>
+    <line x1="192" y1="0" x2="192" y2="480"/>
+    <line x1="256" y1="0" x2="256" y2="480"/>
+    <line x1="320" y1="0" x2="320" y2="480"/>
+    <line x1="384" y1="0" x2="384" y2="480"/>
+    <line x1="448" y1="0" x2="448" y2="480"/>
+    <line x1="512" y1="0" x2="512" y2="480"/>
+    <line x1="576" y1="0" x2="576" y2="480"/>
+    <line x1="640" y1="0" x2="640" y2="480"/>
+    <line x1="704" y1="0" x2="704" y2="480"/>
+    <line x1="768" y1="0" x2="768" y2="480"/>
+    <line x1="832" y1="0" x2="832" y2="480"/>
+    <line x1="896" y1="0" x2="896" y2="480"/>
+    <line x1="960" y1="0" x2="960" y2="480"/>
+    <line x1="0" y1="0" x2="1000" y2="0"/>
+    <line x1="0" y1="64" x2="1000" y2="64"/>
+    <line x1="0" y1="128" x2="1000" y2="128"/>
+    <line x1="0" y1="192" x2="1000" y2="192"/>
+    <line x1="0" y1="256" x2="1000" y2="256"/>
+    <line x1="0" y1="320" x2="1000" y2="320"/>
+    <line x1="0" y1="384" x2="1000" y2="384"/>
+    <line x1="0" y1="448" x2="1000" y2="448"/>
+  </g>
+  <rect x="30" y="30" width="940" height="420" rx="18" fill="#0F172A" fill-opacity="0.95" stroke="#38BDF8" stroke-width="2"/>
+  <text x="62" y="80" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="700">GeoRecipe — 1-Tap Preset Sharing</text>
+  <text x="62" y="108" fill="#38BDF8" font-family="DejaVu Sans, sans-serif" font-size="14.5">Share complete OGC layer stacks, legends &amp; range rings via QR or deep link (zero secrets)</text>
+  <text x="62" y="162" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Preset Name:</text>
+  <text x="205" y="162" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">NOAA MRMS + GOES-East Convective Stack</text>
+  <text x="62" y="198" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Layers (3):</text>
+  <text x="205" y="198" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">1. MRMS Reflectivity (10m temporal) • 2. GOES IR • 3. NWS Polygons</text>
+  <text x="62" y="234" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">EDR Endpoint:</text>
+  <text x="205" y="234" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">pygeoapi /collections/hrrr-surface/corridor (CRS84)</text>
+  <text x="62" y="270" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Legend Stops:</text>
+  <text x="205" y="270" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">20 dBZ (#4ADE80) → 40 dBZ (#FACC15) → 55+ dBZ (#EF4444)</text>
+  <text x="62" y="306" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Deep Link:</text>
+  <text x="205" y="306" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">geosweep://import?url=https://geosweep.app/presets/mrms.json</text>
+  <text x="62" y="342" fill="#F8FAFC" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700">Security:</text>
+  <text x="205" y="342" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="13">API keys &amp; Bearer tokens automatically stripped before export</text>
+  <rect x="62.0" y="378" width="93.3" height="22" fill="#4ADE80"/>
+  <rect x="155.3" y="378" width="93.3" height="22" fill="#16A34A"/>
+  <rect x="248.7" y="378" width="93.3" height="22" fill="#FACC15"/>
+  <rect x="342.0" y="378" width="93.3" height="22" fill="#F97316"/>
+  <rect x="435.3" y="378" width="93.3" height="22" fill="#EF4444"/>
+  <rect x="528.7" y="378" width="93.3" height="22" fill="#B91C1C"/>
+  <text x="62" y="416" fill="#94A3B8" font-family="DejaVu Sans, sans-serif" font-size="11.5">15 dBZ          25 dBZ          35 dBZ          45 dBZ          55 dBZ          65+ dBZ</text>
+  <rect x="721" y="134" width="228" height="228" rx="14" fill="#FFFFFF"/>
+  <rect x="735.0" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="748.3" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="761.7" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="775.0" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="815.0" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="855.0" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="881.7" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="895.0" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="908.3" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="921.7" y="148.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="161.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="161.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="828.3" y="161.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="161.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="921.7" y="161.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="174.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="761.7" y="174.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="174.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="174.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="895.0" y="174.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="921.7" y="174.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="188.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="188.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="815.0" y="188.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="855.0" y="188.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="188.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="921.7" y="188.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="748.3" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="761.7" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="775.0" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="828.3" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="881.7" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="895.0" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="908.3" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="921.7" y="201.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="228.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="775.0" y="228.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="815.0" y="228.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="855.0" y="228.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="895.0" y="228.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="748.3" y="241.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="241.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="828.3" y="241.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="241.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="908.3" y="241.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="268.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="775.0" y="268.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="815.0" y="268.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="855.0" y="268.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="895.0" y="268.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="748.3" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="761.7" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="775.0" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="828.3" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="908.3" y="281.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="294.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="294.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="308.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="761.7" y="308.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="308.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="815.0" y="308.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="855.0" y="308.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="895.0" y="308.0" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="321.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="321.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="828.3" y="321.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="868.3" y="321.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="908.3" y="321.3" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="735.0" y="334.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="748.3" y="334.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="761.7" y="334.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="775.0" y="334.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <rect x="788.3" y="334.7" width="12.5" height="12.5" fill="#090F1A"/>
+  <text x="735" y="392" fill="#38BDF8" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700">Scan to Import in GeoSweep</text>
+</svg>

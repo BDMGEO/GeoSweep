@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ==============================================================================
+  GeoSweep — Consolidated Android Strings Resource (res/values/strings.xml)
+  ==============================================================================
+  AGENT INTEGRATION NOTES:
+  1. app_name is overridden per buildType in app/build.gradle.kts via resValue():
+       - release: "GeoSweep"
+       - debug:   "GeoSweep Dev" (for side-by-side installs on S22 Ultra / Pixel)
+     Keep the fallback here for tooling/previewers, or remove if Gradle flags a
+     duplicate resource warning with resValue().
+  2. Follow GeoSweep Editorial Style Guide conventions:
+       - Always camelCase "GeoSweep" (never "Geosweep" or "Geo Sweep").
+       - Use concise, scannable instrument-grade microcopy.
+       - Android Auto CarToast strings MUST be readable in under 2 seconds.
+  3. All format placeholders (%1$s, %2$.1f, etc.) use positional indices so
+     future translations (en-CA, de-DE, fr-FR, ja-JP) can reorder arguments safely.
+  ==============================================================================
+-->
+<resources>
+
+    <!-- ==================== 1. BRAND & APP IDENTITY ==================== -->
+    <string name="app_name_fallback">GeoSweep</string>
+    <string name="app_tagline">Real-time Earth observation on your phone, home screen, and dash.</string>
+
+    <!-- ==================== 2. MAP HUD & STATUS PILLS ==================== -->
+    <string name="status_live">LIVE</string>
+    <string name="status_stale_format">STALE (%1$s)</string>
+    <string name="status_offline_cached">Offline • Cached Map</string>
+    <string name="status_buffering">Buffering frames…</string>
+    <string name="gps_acquiring">Acquiring GPS fix…</string>
+    <string name="gps_readout_format">%1$.5f, %2$.5f • %3$.0f°</string>
+    <string name="range_rings_label">Range Rings: 1 / 2.5 / 5 mi</string>
+
+    <!-- ==================== 3. 6-HOUR TEMPORAL PLAYBACK ==================== -->
+    <string name="playback_play">Play 6h</string>
+    <string name="playback_pause">Pause 6h</string>
+    <string name="playback_axis_start">-6h</string>
+    <string name="playback_axis_now">Now</string>
+    <string name="playback_speed_format">%1$dx</string>
+    <string name="playback_swipe_curtain_toggle">Compare Swipe Curtain</string>
+
+    <!-- ==================== 4. OGC API - EDR & PROVENANCE ==================== -->
+    <string name="edr_identify_prompt">Tap map or press Identify for OGC EDR telemetry</string>
+    <string name="edr_identify_button">Identify Here</string>
+    <string name="edr_corridor_button">Corridor Ahead</string>
+    <string name="edr_querying_format">Querying OGC EDR @ %1$.4f, %2$.4f…</string>
+    <string name="edr_error_timeout">EDR timeout — tap to retry</string>
+    <string name="edr_error_offline">Offline — live OGC EDR unavailable</string>
+    <string name="edr_vertical_level_label">Vertical Level (Z)</string>
+    <string name="provenance_sheet_title">Layer &amp; Pixel Provenance</string>
+    <string name="provenance_copy_dd">Copy WGS84 DD</string>
+    <string name="provenance_copy_dms">Copy DMS</string>
+    <string name="provenance_copy_wkt">Copy OGC WKT</string>
+    <string name="provenance_copied_toast">Copied to clipboard: %1$s</string>
+
+    <!-- ==================== 5. LOCAL GEOFENCE ALERTS (ZERO CLOUD) ==================== -->
+    <string name="geofence_inside_format">Inside %1$s</string>
+    <string name="geofence_ahead_format">%1$s %2$.1f mi ahead (%3$03.0f°)</string>
+
+    <!-- ==================== 6. OFFLINE MAPS & DIAGNOSTICS ==================== -->
+    <string name="offline_maps_title">Offline Maps &amp; PMTiles</string>
+    <string name="offline_download_viewport">Download Current Viewport</string>
+    <string name="offline_storage_used_format">Storage Used: %1$.1f MB</string>
+    <string name="diagnostics_title">Network &amp; Cache Diagnostics</string>
+    <string name="diagnostics_copy_summary">Copy Sanitized Diagnostics</string>
+    <string name="diagnostics_metered_warning">Metered cellular network — prefetch paused</string>
+
+    <!-- ==================== 7. GEORECIPE PRESET SHARING ==================== -->
+    <string name="recipe_share_title">Share GeoRecipe Preset</string>
+    <string name="recipe_share_sanitized_note">API keys and Bearer tokens are stripped automatically before sharing.</string>
+    <string name="recipe_import_success_format">Imported GeoRecipe: %1$s</string>
+    <string name="recipe_import_error">Could not import GeoRecipe — check URL or JSON schema.</string>
+
+    <!-- ==================== 8. ANDROID AUTO (CONCISE DRIVER COPY) ==================== -->
+    <string name="auto_action_identify">Identify</string>
+    <string name="auto_action_play_6h">Play 6h</string>
+    <string name="auto_action_pause_6h">Pause 6h</string>
+    <string name="auto_action_recenter">Recenter</string>
+    <string name="auto_offline_toast">Offline Mode — Cached Map Active</string>
+
+    <!-- ==================== 9. FOREGROUND LOCATION SERVICE ==================== -->
+    <string name="notif_channel_location_name">Live Map &amp; Android Auto GPS</string>
+    <string name="notif_channel_location_desc">Keeps live GPS position, heading, and range rings updated while driving.</string>
+    <string name="notif_location_title">GeoSweep Active</string>
+    <string name="notif_location_body">Updating live position and range rings on device.</string>
+
+    <!-- ==================== 10. FIRST-RUN SAFETY & LATENCY MODAL ==================== -->
+    <string name="safety_modal_title">Driving Safety &amp; Data Latency Notice</string>
+    <string name="safety_modal_body">Do not interact with your phone while driving; obey all local traffic laws and use Android Auto controls only when safe.\n\nWeather radar, satellite imagery, and OGC environmental feeds may lag real-time conditions. GeoSweep is an informational geospatial viewer and is not a substitute for official NOAA/NWS emergency warnings.</string>
+    <string name="safety_modal_accept">I Understand</string>
+
+    <!-- ==================== 11. ABOUT & OPEN-SOURCE ATTRIBUTION ==================== -->
+    <string name="about_title">About GeoSweep</string>
+    <string name="about_attribution_body">GeoSweep — Real-Time Earth Observation.\n\nPowered by MapLibre Native for Android (BSD-2-Clause License).\nBuilt on open geospatial standards: OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR), and PMTiles.\n\nAdditional open-source libraries: OkHttp (Apache 2.0), Kotlinx Coroutines &amp; Serialization (Apache 2.0), AndroidX Jetpack Compose, Glance, and Car App Library (Apache 2.0).\n\nBasemap and environmental data attributions apply per user-configured server (e.g., © OpenStreetMap contributors, NOAA/NWS, NASA Earthdata).</string>
+
+    <!-- ==================== 12. ACCESSIBILITY CONTENT DESCRIPTIONS ==================== -->
+    <string name="cd_recenter_gps">Recenter map on current GPS location</string>
+    <string name="cd_open_layers">Open map layers and opacity manager</string>
+    <string name="cd_open_offline">Open offline maps and PMTiles manager</string>
+    <string name="cd_open_diagnostics">Open network and cache diagnostics</string>
+    <string name="cd_playback_toggle">Toggle 6-hour radar and satellite playback</string>
+    <string name="cd_timeline_scrubber">6-hour temporal playback timeline scrubber</string>
+
+</resources>
