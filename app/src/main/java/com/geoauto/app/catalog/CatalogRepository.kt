@@ -1,0 +1,197 @@
+﻿package com.geoauto.app.catalog
+
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+enum class CatalogSource {
+    REMOTE_VERIFIED,
+    LOCAL_CACHE_NOT_MODIFIED,
+    LOCAL_CACHE_FALLBACK,
+    BUNDLED_ASSET_FALLBACK,
+}
+
+data class CatalogLoadResult(
+    val catalog: OgcCatalogDocument,
+    val source: CatalogSource,
+    val diagnosticCode: String,
+)
+
+/** Strict org.json parser/validator for schemaVersion 2 catalogs. */
+object OgcCatalogParser {
+    const val SUPPORTED_SCHEMA_VERSION = 2
+
+    fun parseAndValidate(rawJson: String): OgcCatalogDocument {
+        val root = JSONObject(rawJson)
+        val schemaVersion = root.getInt("schemaVersion")
+        require(schemaVersion == SUPPORTED_SCHEMA_VERSION) {
+            "Unsupported catalog schemaVersion: $schemaVersion"
+        }
+        val vp = root.getJSONObject("defaultViewport")
+        val basemaps = root.getJSONArray("basemaps").objects().map { it.toBasemap() }
+        val layers = root.getJSONArray("layers").objects().map { it.toLayer() }
+        val edr = root.optJSONArray("edrEndpoints")?.objects()?.map { it.toEdr() }.orEmpty()
+        require(basemaps.isNotEmpty()) { "Catalog must declare at least one basemap" }
+        require(layers.isNotEmpty()) { "Catalog must declare at least one layer" }
+        require(basemaps.all { it.attribution.isNotBlank() }) { "Basemap missing attribution" }
+        require(layers.all { it.attribution.isNotBlank() }) { "Layer missing attribution" }
+        require(edr.all { it.attribution.isNotBlank() }) { "EDR endpoint missing attribution" }
+        return OgcCatalogDocument(
+            schemaVersion = schemaVersion,
+            catalogVersion = root.getString("catalogVersion"),
+            generatedAtUtc = root.getString("generatedAtUtc"),
+            defaultViewport = CatalogViewport(
+                vp.getDouble("lat"), vp.getDouble("lon"), vp.getDouble("zoom"),
+            ),
+            basemaps = basemaps,
+            layers = layers,
+            edrEndpoints = edr,
+        )
+    }
+
+    private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
+
+    private fun JSONObject.str(key: String): String? =
+        if (has(key) && !isNull(key)) getString(key) else null
+
+    private fun JSONObject.toBasemap() = CatalogBasemap(
+        id = getString("id"),
+        title = getString("title"),
+        theme = getString("theme"),
+        styleUrl = getString("styleUrl"),
+        attribution = str("attribution").orEmpty(),
+        offlineCacheable = optBoolean("offlineCacheable", true),
+    )
+
+    private fun JSONObject.toLayer(): CatalogLayer {
+        val legendObj = optJSONObject("legend")
+        val rate = optJSONObject("rateLimitPolicy")
+        return CatalogLayer(
+            id = getString("id"),
+            title = getString("title"),
+            protocol = getString("protocol"),
+            tileUrlTemplate = str("tileUrlTemplate"),
+            baseCollectionUrl = str("baseCollectionUrl"),
+            tileMatrixSet = optString("tileMatrixSet", "WebMercatorQuad"),
+            tileIndexOrder = optString("tileIndexOrder", "ZYX"),
+            temporalCadenceMinutes = if (has("temporalCadenceMinutes") && !isNull("temporalCadenceMinutes")) {
+                getInt("temporalCadenceMinutes")
+            } else {
+                null
+            },
+            maxPlaybackHours = optInt("maxPlaybackHours", 6),
+            defaultOpacity = optDouble("defaultOpacity", 0.75).toFloat(),
+            enabledByDefault = optBoolean("enabledByDefault", false),
+            offlineCacheable = optBoolean("offlineCacheable", false),
+            attribution = str("attribution").orEmpty(),
+            legend = legendObj?.let { l ->
+                CatalogLegend(
+                    unit = l.getString("unit"),
+                    stops = l.getJSONArray("stops").objects().map {
+                        CatalogColorStop(it.getDouble("value"), it.getString("color"))
+                    },
+                )
+            },
+            rateLimitPolicy = rate?.let {
+                CatalogRateLimitPolicy(
+                    maxRequestsPerSecond = it.optInt("maxRequestsPerSecond", 4),
+                    concurrencyCap = it.optInt("concurrencyCap", 4),
+                )
+            } ?: CatalogRateLimitPolicy(),
+        )
+    }
+
+    private fun JSONObject.toEdr() = CatalogEdrEndpoint(
+        id = getString("id"),
+        title = getString("title"),
+        baseCollectionUrl = getString("baseCollectionUrl"),
+        crs = optString("crs", "CRS84"),
+        format = optString("format", "json"),
+        attribution = str("attribution").orEmpty(),
+    )
+}
+
+/**
+ * Offline-first remote catalog resolver (UNWIRED).
+ *
+ * Remote fetch with conditional GET, detached-signature verification, strict validation,
+ * then fallback to verified disk cache, then the bundled JSON supplied by the caller.
+ * Remote URLs must be https.
+ */
+class CatalogRepository(
+    private val httpClient: OkHttpClient,
+    private val cacheDir: File,
+    private val signatureVerifier: CatalogSignatureVerifier,
+    private val readBundledAssetJson: () -> String,
+    private val remoteCatalogUrl: String = DEFAULT_REMOTE_CATALOG_URL,
+    private val remoteSignatureUrl: String = DEFAULT_REMOTE_SIGNATURE_URL,
+) {
+    private val cachedCatalogFile = File(cacheDir, "cached_catalog_v1.json")
+    private val cachedEtagFile = File(cacheDir, "cached_catalog_v1.etag")
+
+    fun resolveCatalog(): CatalogLoadResult {
+        runCatching { fetchAndVerifyRemote() }.getOrNull()?.let { return it }
+
+        loadCachedCatalog()?.let { cached ->
+            return CatalogLoadResult(
+                cached, CatalogSource.LOCAL_CACHE_FALLBACK, "CATALOG_REMOTE_FAILED_USED_CACHE",
+            )
+        }
+        return CatalogLoadResult(
+            OgcCatalogParser.parseAndValidate(readBundledAssetJson()),
+            CatalogSource.BUNDLED_ASSET_FALLBACK,
+            "CATALOG_USED_BUNDLED_ASSET",
+        )
+    }
+
+    private fun requireHttps(url: String) = url.toHttpUrl().also {
+        require(it.isHttps) { "Catalog URLs must use https: $url" }
+    }
+
+    private fun fetchAndVerifyRemote(): CatalogLoadResult? {
+        val catalogUrl = requireHttps(remoteCatalogUrl)
+        val sigUrl = requireHttps(remoteSignatureUrl)
+
+        val request = Request.Builder().url(catalogUrl).header("Accept", "application/json")
+        val etag = if (cachedEtagFile.exists()) cachedEtagFile.readText().trim() else ""
+        if (etag.isNotEmpty() && cachedCatalogFile.exists()) request.header("If-None-Match", etag)
+
+        httpClient.newCall(request.build()).execute().use { response ->
+            if (response.code == 304) {
+                val cached = loadCachedCatalog() ?: return null
+                return CatalogLoadResult(
+                    cached, CatalogSource.LOCAL_CACHE_NOT_MODIFIED, "CATALOG_HTTP_304_NOT_MODIFIED",
+                )
+            }
+            if (!response.isSuccessful) return null
+            val payload = response.body?.bytes() ?: return null
+            if (payload.size > MAX_CATALOG_BYTES) return null
+
+            val sig = httpClient.newCall(Request.Builder().url(sigUrl).build()).execute().use {
+                if (!it.isSuccessful) return null
+                it.body?.string()?.trim().orEmpty()
+            }
+            if (sig.isEmpty() || !signatureVerifier.verify(payload, sig)) return null
+
+            val parsed = OgcCatalogParser.parseAndValidate(payload.decodeToString())
+            cacheDir.mkdirs()
+            cachedCatalogFile.writeBytes(payload)
+            response.header("ETag")?.let { cachedEtagFile.writeText(it) }
+            return CatalogLoadResult(parsed, CatalogSource.REMOTE_VERIFIED, "CATALOG_REMOTE_VERIFIED_OK")
+        }
+    }
+
+    private fun loadCachedCatalog(): OgcCatalogDocument? {
+        if (!cachedCatalogFile.exists()) return null
+        return runCatching { OgcCatalogParser.parseAndValidate(cachedCatalogFile.readText()) }.getOrNull()
+    }
+
+    companion object {
+        const val MAX_CATALOG_BYTES = 512 * 1024
+        const val DEFAULT_REMOTE_CATALOG_URL = "https://geosweep.app/catalog/v1.json"
+        const val DEFAULT_REMOTE_SIGNATURE_URL = "https://geosweep.app/catalog/v1.json.sig"
+    }
+}

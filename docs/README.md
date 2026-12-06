@@ -13,6 +13,9 @@ app.
 | [Engineering findings](findings.md) | Consolidated findings and technical remediation context |
 | [Home-screen widget](components/home-screen-widget.md) | Current Glance widget design and validation notes |
 | [Location, heading, and range rings](components/location-heading-range-rings.md) | Sensor fusion and shared map overlays |
+| [OGC utilities](components/ogc-utilities.md) | Unwired antimeridian splitter, fair-use backoff interceptor, rotating GeoJSONL logger |
+| [Catalog and CI](components/catalog-and-ci.md) | Unwired signed-catalog code, GitHub Actions CI, Tink decision |
+| [Blockers pack review](components/blockers-pack-review.md) | Per-file verdicts for the integrated Git Integration suite; unwired safe-mode guard, host validator |
 | [Documentation maintenance](AGENTS.md) | Instructions for agents editing these pages |
 
 ## Documentation conventions

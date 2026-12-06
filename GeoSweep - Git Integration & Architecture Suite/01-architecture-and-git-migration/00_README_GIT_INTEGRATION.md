@@ -1,4 +1,4 @@
-# GeoSweep — Git Integration & Architecture Suite
+﻿# GeoSweep â€” Git Integration & Architecture Suite
 
 > **Reference only:** This suite assumes a proposed `app.geosweep` / API 36 / multi-module baseline that is not the checked-in app. Use [`../NEXT_AGENT_README.md`](../NEXT_AGENT_README.md) and the source-checked findings in `library/` before reusing snippets or plans.
 
@@ -15,13 +15,13 @@ This suite collects proposed architecture changes, Android Auto reviews, operati
 | Folder | Purpose | Key Deliverables |
 | :--- | :--- | :--- |
 | `01-architecture-and-git-migration/` | Top-level migration playbooks, Android Auto fixes, DI & lifecycle contracts, and multi-agent execution prompt | `00_README_GIT_INTEGRATION.md`, (moved to `library/03-android-engineering/proposals/`) `03_MULTI_AGENT_EXECUTION_PROMPT.md` |
-| `02-kotlin-gradle-code/` | Sample Gradle, Kotlin, and repo config files; validate before use | `settings.gradle.kts`, `libs.versions.toml`, `app-build.gradle.kts`, `gitignore-template.txt`, `GeoCarAppService.kt`, `SharedNetworkAndEdr.kt`, `MapViewLifecycleAndDI.kt`, `PmtilesAndGeoRecipe.kt` |
+| `../../library/03-android-engineering/proposals/reference-code/02-kotlin-gradle-code/` | Archived (non-buildable `.txt`) sample Gradle, Kotlin, and repo config files; validate before use | `settings.gradle.kts`, `libs.versions.toml`, `app-build.gradle.kts`, `gitignore-template.txt`, `GeoCarAppService.kt`, `SharedNetworkAndEdr.kt`, `MapViewLifecycleAndDI.kt`, `PmtilesAndGeoRecipe.kt` |
 
 ---
 
 ## Proposed Integration Sequence (Review Against Current App First)
 
-1. **Bootstrap Repo Hygiene First:** Copy `02-kotlin-gradle-code/gitignore-template.txt` to `.gitignore` before your first push so signing keys (`*.jks`, `keystore.properties`) and OGC test tokens never enter Git history.
+1. **Bootstrap Repo Hygiene First:** Copy `library/03-android-engineering/proposals/reference-code/02-kotlin-gradle-code/gitignore-template.txt` to `.gitignore` before your first push so signing keys (`*.jks`, `keystore.properties`) and OGC test tokens never enter Git history.
 2. **Apply Multi-Module Gradle & Version Catalog:** Drop in `settings.gradle.kts`, `gradle/libs.versions.toml`, and `app/build.gradle.kts` (`app.geosweep`, `.debug` suffix, `sideload` vs `play` product flavors, API 36, MapLibre `13.5.5`, Car App `1.7.0`).
 3. **Wire DI Seam & Lifecycle Fixes:** Replace singleton `object LiveGeoRepository` calls with `AppServicesContainer` (`MapViewLifecycleAndDI.kt`) and attach `DisposableEffect` lifecycle forwarding to every `MapView`.
 4. **Fix Android Auto Blockers:** Replace `GeoCarAppService.kt` with the flavor-gated `HostValidator`, `distinctUntilChanged` template invalidation, and compliant `NavigationTemplate` (no `RoutingInfo` misuse).
@@ -30,3 +30,4 @@ This suite collects proposed architecture changes, Android Auto reviews, operati
 7. **Keep Technical References Separate:** The checked-in `app/` source and root `docs/` remain canonical. This folder contains proposals and starter references, not the current application architecture.
 
 Note: roadmap specs and diagrams moved to `library/03-android-engineering/roadmap-specs/` and `architecture-diagrams/`.
+

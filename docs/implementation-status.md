@@ -149,3 +149,7 @@ complete; neither is evidence of a feature failure or runtime pass.
 These results are a recorded baseline, not evidence that every runtime path
 listed above works. See [development setup](development.md) for commands and
 [architecture](architecture.md) for system boundaries.
+
+## Git Integration suite integration
+
+The suite's reusable material was integrated as **new, unwired** source (no shared integration point, manifest, or Gradle file changed): ogc/ (antimeridian splitter, fair-use backoff interceptor, rotating GeoJSONL logger), catalog/ (signed catalog parser/repository, verifier interface only), diagnostics/CrashLoopSafeModeGuard, ui/SafeModeRecoveryScreen, and car/CarHostValidators. .github/workflows/android-ci.yml was added. Status: **build and unit-test verified** (:app:testDebugUnitTest 89 tests, 0 failures; :app:assembleDebug succeeded); **not wired and not runtime verified**. Tink was not adopted; the Keystore AES-GCM store stays. Production host validation and a production catalog signature verifier remain open. Details: [OGC utilities](components/ogc-utilities.md), [catalog and CI](components/catalog-and-ci.md), [blockers pack review](components/blockers-pack-review.md). Proposals and non-buildable reference code are under library/03-android-engineering/proposals/; roadmap specs and diagrams under library/03-android-engineering/.

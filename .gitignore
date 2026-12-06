@@ -16,3 +16,10 @@ captures/
 library/01-brand-and-icons/supercell-v2-suite/*.png
 library/04-website-and-github-pages/web-and-social-graphics/*.png
 library/06-marketing-and-promo/graphics/*.png
+
+# Catalog signing key material (never commit)
+*.pem
+offline-keys/
+keystore.properties
+*.jks
+*.keystore
