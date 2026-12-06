@@ -101,6 +101,9 @@ def build_stepped_supercell_layer(
     scale: float = 1.28,
     sweep_deg: float | None = None,
     global_alpha: float = 1.0,
+    rotation_deg: float = -34.0,
+    evolution_phase: float = 0.0,
+    clip_to_radar: bool = True,
 ) -> Image.Image:
     """Approved stepped NEXRAD supercell reflectivity layer."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -109,20 +112,98 @@ def build_stepped_supercell_layer(
     lx = (xx - storm_cx) / s
     ly = (yy - storm_cy) / s
 
-    ang = math.radians(-34.0)
+    ang = math.radians(rotation_deg)
     ca, sa = math.cos(ang), math.sin(ang)
     rx = lx * ca - ly * sa
     ry = lx * sa + ly * ca
 
-    f_core = 1.12 * np.exp(-((rx + 0.03) ** 2 / (2 * 0.115 ** 2) + (ry - 0.01) ** 2 / (2 * 0.095 ** 2)))
-    f_ffd = 0.78 * np.exp(-((rx - 0.16) ** 2 / (2 * 0.23 ** 2) + (ry + 0.06) ** 2 / (2 * 0.14 ** 2)))
-    f_shield = 0.52 * np.exp(-((rx - 0.18) ** 2 / (2 * 0.35 ** 2) + (ry + 0.03) ** 2 / (2 * 0.23 ** 2)))
-    f_hook = 0.72 * np.exp(-((rx + 0.18) ** 2 / (2 * 0.08 ** 2) + (ry - 0.16) ** 2 / (2 * 0.09 ** 2)))
-    f_hook_tip = 0.56 * np.exp(-((rx + 0.10) ** 2 / (2 * 0.068 ** 2) + (ry - 0.23) ** 2 / (2 * 0.058 ** 2)))
-    f_notch = 0.46 * np.exp(-((rx + 0.01) ** 2 / (2 * 0.068 ** 2) + (ry - 0.18) ** 2 / (2 * 0.068 ** 2)))
+    # Progress through a storm's life cycle instead of oscillating the whole
+    # echo: the core pulses, the leading flank spreads, and the rear hook and
+    # notch deform as precipitation develops. Progress zero is the baseline.
+    development = float(np.clip(evolution_phase, 0.0, 1.0))
+    core_pulse = math.sin(math.pi * development)
+    phase = 2.0 * math.pi * development
 
-    ripple = 0.035 * np.sin(rx * 16.0 + ry * 8.0) * np.cos(ry * 14.0 - rx * 6.0)
-    field = np.clip(f_core + f_ffd + f_shield + f_hook + f_hook_tip - f_notch + ripple, 0.0, 1.6)
+    core_x = 0.115 * (1.0 + 0.10 * core_pulse)
+    core_y = 0.095 * (1.0 - 0.08 * core_pulse)
+    f_core = (1.12 * (1.0 + 0.18 * core_pulse)
+              * np.exp(-0.5 * (((rx + 0.03 - 0.025 * development) / core_x) ** 2
+                               + ((ry - 0.01 + 0.015 * development) / core_y) ** 2)))
+
+    ffd_x = 0.23 * (1.0 + 0.30 * development)
+    ffd_y = 0.14 * (1.0 + 0.12 * development)
+    f_ffd = (0.78 * (1.0 + 0.12 * core_pulse)
+             * np.exp(-0.5 * (((rx - 0.16 - 0.07 * development) / ffd_x) ** 2
+                              + ((ry + 0.06 + 0.025 * development) / ffd_y) ** 2)))
+
+    shield_x = 0.35 * (1.0 + 0.24 * development)
+    shield_y = 0.23 * (1.0 + 0.16 * development)
+    f_shield = (0.52 * (1.0 + 0.08 * core_pulse)
+                * np.exp(-0.5 * (((rx - 0.18 + 0.06 * development) / shield_x) ** 2
+                                 + ((ry + 0.03 + 0.035 * development) / shield_y) ** 2)))
+
+    hook_x = 0.08 * (1.0 + 0.32 * development)
+    hook_y = 0.09 * (1.0 + 0.14 * development)
+    f_hook = (0.72 * (1.0 + 0.18 * core_pulse)
+              * np.exp(-0.5 * (((rx + 0.18 + 0.035 * development) / hook_x) ** 2
+                               + ((ry - 0.16 - 0.05 * development) / hook_y) ** 2)))
+    tip_x = 0.068 * (1.0 + 0.22 * development)
+    tip_y = 0.058 * (1.0 + 0.18 * development)
+    f_hook_tip = (0.56 * (1.0 + 0.20 * core_pulse)
+                  * np.exp(-0.5 * (((rx + 0.10 + 0.045 * development) / tip_x) ** 2
+                                   + ((ry - 0.23 - 0.07 * development) / tip_y) ** 2)))
+    notch_x = 0.068 * (1.0 + 0.35 * development)
+    notch_y = 0.068 * (1.0 + 0.20 * development)
+    f_notch = (0.46 * (1.0 + 0.22 * development)
+               * np.exp(-0.5 * (((rx + 0.01 + 0.035 * development) / notch_x) ** 2
+                                + ((ry - 0.18 - 0.045 * development) / notch_y) ** 2)))
+
+    # Embedded cells pulse along the leading edge as the storm advances.
+    cell_a_x = 0.34 + 0.10 * development
+    cell_a_y = -0.03 - 0.06 * development
+    cell_a = (0.62 * development
+              * np.exp(-0.5 * (((rx - cell_a_x) / 0.09) ** 2
+                               + ((ry - cell_a_y) / 0.075) ** 2)))
+    cell_b_x = -0.29 + 0.12 * development
+    cell_b_y = 0.22 + 0.04 * development
+    cell_b = (0.42 * development
+              * np.exp(-0.5 * (((rx - cell_b_x) / 0.075) ** 2
+                               + ((ry - cell_b_y) / 0.065) ** 2)))
+
+    main_echo = (f_core + f_ffd + f_shield + f_hook + f_hook_tip
+                 + cell_a + cell_b - f_notch)
+    dissipation = float(np.clip((development - 0.30) / 0.35, 0.0, 1.0))
+    dissipation = dissipation * dissipation * (3.0 - 2.0 * dissipation)
+    fragment_ramp = float(np.clip((development - 0.32) / 0.22, 0.0, 1.0))
+    fragment_ramp = fragment_ramp * fragment_ramp * (3.0 - 2.0 * fragment_ramp)
+    fragment_decay = float(np.clip((development - 0.82) / 0.18, 0.0, 1.0))
+    fragment_decay = fragment_decay * fragment_decay * (3.0 - 2.0 * fragment_decay)
+    fragment_strength = fragment_ramp * (1.0 - fragment_decay)
+    fragment_size = 1.0 - 0.48 * dissipation
+
+    # As the broad echo breaks apart, smaller convective returns separate,
+    # drift forward, and shrink. They are zero in the baseline frame.
+    fragment_a = (0.74 * fragment_strength
+                  * np.exp(-0.5 * (((rx - (0.25 + 0.45 * development)) / (0.052 * fragment_size)) ** 2
+                                   + ((ry + 0.12 + 0.18 * development) / (0.048 * fragment_size)) ** 2)))
+    fragment_b = (0.62 * fragment_strength
+                  * np.exp(-0.5 * (((rx + 0.10 + 0.20 * development) / (0.046 * fragment_size)) ** 2
+                                   + ((ry - 0.28 - 0.35 * development) / (0.042 * fragment_size)) ** 2)))
+    fragment_c = (0.48 * fragment_strength
+                  * np.exp(-0.5 * (((rx + 0.25 + 0.30 * development) / (0.038 * fragment_size)) ** 2
+                                   + ((ry + 0.25 + 0.20 * development) / (0.035 * fragment_size)) ** 2)))
+
+    texture = (0.035 * np.sin(rx * 16.0 + ry * 8.0 + phase)
+               * np.cos(ry * 14.0 - rx * 6.0 - phase * 0.7)
+               + 0.075 * development
+               * np.sin(rx * 31.0 + ry * 19.0 + phase * 1.3)
+               * np.cos(ry * 27.0 - rx * 22.0 - phase))
+    breakup_holes = (0.30 * dissipation
+                     * np.maximum(0.0, np.sin(rx * 22.0 + phase)
+                                  * np.cos(ry * 19.0 - phase * 0.8)))
+    field = np.clip(main_echo * (1.0 - 0.88 * dissipation)
+                    + fragment_a + fragment_b + fragment_c
+                    + texture - breakup_holes, 0.0, 1.6)
 
     bands = [
         (0.22, 74, 222, 128, 195),   # Bright Light Green
@@ -157,7 +238,11 @@ def build_stepped_supercell_layer(
         boost = 1.0 + 0.18 * np.exp(-lag / 55.0)
 
     dist_center = np.sqrt((xx - radar_cx) ** 2 + (yy - radar_cy) ** 2)
-    radial_mask = np.clip((outer_r * 0.99 - dist_center) / max(3.0, outer_r * 0.025), 0.0, 1.0)
+    if clip_to_radar:
+        radial_mask = np.clip((outer_r * 0.99 - dist_center) / max(3.0, outer_r * 0.025), 0.0, 1.0)
+    else:
+        edge_distance = np.minimum.reduce([xx, yy, w - 1 - xx, h - 1 - yy])
+        radial_mask = np.clip(edge_distance / 10.0, 0.0, 1.0)
 
     rgba[:, :, :3] = np.clip(rgba[:, :, :3] * boost[:, :, None], 0, 255)
     rgba[:, :, 3] = np.clip(rgba[:, :, 3] * radial_mask * global_alpha, 0, 255)
@@ -188,6 +273,9 @@ def render_supercell_v2(
     storm_alpha: float = 1.0,
     pulse_phase: float = 0.0,
     apply_sweep_boost: bool = False,
+    storm_rotation_deg: float = -34.0,
+    storm_evolution_phase: float = 0.0,
+    clip_storm_to_radar: bool = True,
 ) -> Image.Image:
     w, h = base_img.size
     img = base_img.copy()
@@ -197,6 +285,9 @@ def render_supercell_v2(
         scale=storm_scale,
         sweep_deg=sweep_deg if apply_sweep_boost else None,
         global_alpha=storm_alpha,
+        rotation_deg=storm_rotation_deg,
+        evolution_phase=storm_evolution_phase,
+        clip_to_radar=clip_storm_to_radar,
     )
     img = Image.alpha_composite(img, storm_layer)
 
@@ -479,40 +570,46 @@ def main():
     bg_a = make_radial_bg(R, R)
     rings_a = build_static_rings_layer(R, R, R / 2, R / 2, r_a)
 
-    # Larger stepped supercell enters from 9:00 / lower-left and moves smoothly across to the right
-    start_x = R / 2 - r_a * 0.88
-    start_y = R / 2 + r_a * 0.32
-    end_x = R / 2 + r_a * 0.86
-    end_y = R / 2 - r_a * 0.10
+    # Start on the static icon, then advect the echo northeast and dissipate it
+    # completely to leave a clear radar display at the end of the sequence.
+    baseline_x = R / 2 - r_a * 0.44
+    baseline_y = R / 2 + r_a * 0.14
+    baseline_frame = icon_hi.resize((R, R), Image.LANCZOS).convert("RGB")
 
     frames_rgb = []
     frames_256 = []
-    sample_indices = [4, 16, 28, 40, 52, 64]
+    sample_indices = [round((args.frames - 1) * step / 5.0) for step in range(6)]
     sample_frames = []
 
     for i in range(args.frames):
-        t = i / float(args.frames)
-        sweep_deg = (t * 360.0) % 360.0
-        pointer_deg = pointer_bearing_at(t)
+        t = i / float(max(1, args.frames - 1))
+        sweep_deg = (68.0 + t * 360.0) % 360.0
+        pointer_deg = (pointer_bearing_at(t) - pointer_bearing_at(0.0)) % 360.0
 
-        sx = start_x + (end_x - start_x) * t
-        sy = start_y + (end_y - start_y) * t + math.sin(math.pi * t) * (r_a * 0.06)
-
-        if t < 0.12:
-            s_alpha = t / 0.12
-        elif t > 0.88:
-            s_alpha = (1.0 - t) / 0.12
-        else:
-            s_alpha = 1.0
+        travel = t ** 1.8
+        sx = baseline_x + r_a * 2.0 * travel
+        sy = baseline_y - r_a * 1.6 * travel
+        breakup = min(1.0, max(0.0, (t - 0.30) / 0.55))
+        breakup = breakup * breakup * (3.0 - 2.0 * breakup)
+        storm_scale = 1.28 + 0.12 * math.sin(math.pi * travel) - 0.68 * breakup
+        storm_rotation = -34.0
+        fade = min(1.0, max(0.0, (t - 0.92) / 0.08))
+        fade = fade * fade * (3.0 - 2.0 * fade)
+        storm_alpha = 1.0 - fade
 
         frame = render_supercell_v2(
             bg_a, rings_a, R / 2, R / 2, r_a,
             sweep_deg=sweep_deg, pointer_deg=pointer_deg,
             storm_cx=sx, storm_cy=sy,
-            storm_scale=1.22, storm_alpha=0.96 * s_alpha,
+            storm_scale=storm_scale, storm_alpha=storm_alpha,
             pulse_phase=t, apply_sweep_boost=True,
+            storm_rotation_deg=storm_rotation,
+            storm_evolution_phase=t,
+            clip_storm_to_radar=False,
         )
         rgb = frame.convert("RGB")
+        if t == 0.0:
+            rgb = baseline_frame.copy()
         frames_rgb.append(rgb)
         frames_256.append(rgb.resize((256, 256), Image.LANCZOS))
         if i in sample_indices:
