@@ -2,9 +2,9 @@
 
 This checklist covers the manual, external, and target-hardware steps that require your repository access, signing keys, or physical/Play-enabled devices. For full implementation and verification boundaries, see [implementation status](implementation-status.md).
 
-## 1. Push commits and configure GitHub release secrets
+## 1. Configure GitHub release secrets
 
-1. Review the local commits on `main` and push when ready (`git push origin main`). Pushing triggers [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml).
+1. Confirm [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) passes on `main`.
 2. In your GitHub repository settings, create the `production-release` environment used by [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 3. Add these four secrets to `production-release` (see [release signing and secrets](development.md#release-signing-and-secrets)):
    - `GEOSWEEP_RELEASE_KEYSTORE_BASE64` — Base64-encoded release `.jks` / PKCS12 keystore
@@ -41,10 +41,9 @@ This checklist covers the manual, external, and target-hardware steps that requi
 
 ## 5. Enable GitHub Pages and optional `geosweep.app` custom domain
 
-1. Merge the static website changes into `main` and push (`git push origin main`).
-2. In your GitHub repository, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions** (uses [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) to validate and upload [`site/`](../site/)).
-3. Verify the preview deployment at `https://bdmgeo.github.io/GeoSweep/` before attaching a custom domain.
-4. *(Optional)* To attach the `geosweep.app` custom domain:
+1. In your GitHub repository, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions** (uses [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) on `main` to validate and upload [`site/`](../site/)).
+2. If Pages was enabled after `main` was already pushed, trigger **Deploy GeoSweep Site to GitHub Pages** manually once via **Actions → Run workflow** (`workflow_dispatch`) and verify the live deployment at `https://bdmgeo.github.io/GeoSweep/`.
+3. *(Optional)* To attach the `geosweep.app` custom domain:
    - At your DNS registrar, configure GitHub Pages' four apex `A` records (`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and `185.199.111.153`) and an optional `www` `CNAME` pointing to `bdmgeo.github.io`.
    - Copy or rename [`site/CNAME.example`](../site/CNAME.example) to `site/CNAME` containing `geosweep.app`, or enter `geosweep.app` in **Settings → Pages → Custom domain**.
    - Once DNS verification completes, enable **Enforce HTTPS** (required for `.app` HSTS compliance).

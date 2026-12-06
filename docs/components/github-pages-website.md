@@ -1,6 +1,6 @@
 # GitHub Pages website (`site/`)
 
-**Status: static site structure, validator ([`tools/validate_site.py`](../../tools/validate_site.py)), and deployment workflow ([`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml)) implemented; live GitHub Pages deployment is pending merge to `main` and repository Pages configuration.**
+**Status: static site structure, validator ([`tools/validate_site.py`](../../tools/validate_site.py)), and deployment workflow ([`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml)) merged to `main` and locally validated; live GitHub Pages deployment is pending repository Pages configuration.**
 
 ## Directory layout and why `site/` is separate from `docs/`
 
@@ -44,4 +44,4 @@ When switching from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.ap
 
 - Implemented: `site/` asset/config structure, `tools/build_press_kit.py`, `site/press-kit.zip`, `tools/validate_site.py`, and `.github/workflows/deploy-pages.yml`.
 - Local verification: `python tools/validate_site.py` passed (`required_files=40`, `html_files=13`, `sitemap_urls=12`, `markdown_files=18`, `markdown_relative_links=227`, `errors=0`, including `site/press-kit.zip` CRC/contents check), and local `python -m http.server` smoke tests returned HTTP 200 across all 13 HTML pages, `press-kit.zip`, `styles.css`, `site.webmanifest`, `.well-known/assetlinks.json`, `robots.txt`, `sitemap.xml`, `og-image-1200x630.png`, and `site/assets/*`.
-- Outstanding: merge to `main`, enable GitHub Pages (**Settings → Pages → Source: GitHub Actions**), and verify the live workflow run and published URL.
+- Outstanding: enable GitHub Pages (**Settings → Pages → Source: GitHub Actions**), trigger `workflow_dispatch` if needed, and verify the live workflow run and published URL.
