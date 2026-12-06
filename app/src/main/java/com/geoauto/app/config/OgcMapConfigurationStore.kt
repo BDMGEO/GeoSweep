@@ -29,6 +29,11 @@ class OgcMapConfigurationStore(context: Context) {
         }.getOrNull()
     }
 
+    /** Removes the applied configuration so the app falls back to its defaults. */
+    suspend fun clear() {
+        appContext.ogcMapConfigDataStore.edit { it.remove(key) }
+    }
+
     suspend fun save(configuration: OgcMapConfiguration) {
         val plaintext = OgcMapConfigurationCodec.encode(configuration).toByteArray(StandardCharsets.UTF_8)
         val encrypted = Base64.encodeToString(encrypt(plaintext), Base64.NO_WRAP)

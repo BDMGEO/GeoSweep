@@ -152,4 +152,13 @@ listed above works. See [development setup](development.md) for commands and
 
 ## Git Integration suite integration
 
-The suite's reusable material was integrated as **new, unwired** source (no shared integration point, manifest, or Gradle file changed): ogc/ (antimeridian splitter, fair-use backoff interceptor, rotating GeoJSONL logger), catalog/ (signed catalog parser/repository, verifier interface only), diagnostics/CrashLoopSafeModeGuard, ui/SafeModeRecoveryScreen, and car/CarHostValidators. .github/workflows/android-ci.yml was added. Status: **build and unit-test verified** (:app:testDebugUnitTest 89 tests, 0 failures; :app:assembleDebug succeeded); **not wired and not runtime verified**. Tink was not adopted; the Keystore AES-GCM store stays. Production host validation and a production catalog signature verifier remain open. Details: [OGC utilities](components/ogc-utilities.md), [catalog and CI](components/catalog-and-ci.md), [blockers pack review](components/blockers-pack-review.md). Proposals and non-buildable reference code are under library/03-android-engineering/proposals/; roadmap specs and diagrams under library/03-android-engineering/.
+Reusable material from the suite was integrated. Build and unit-test verified (:app:testDebugUnitTest 89 tests, 0 failures; :app:assembleDebug succeeded). **Not runtime verified** on emulator, DHU, or device.
+
+**Wired into the app:**
+- FairUseBackoffInterceptor is added to the shared OkHttp client (SharedOkHttpFactory): HTTP 429/503 from a host triggers a local per-host cooldown honoring Retry-After (1-300 s, default 10 s).
+- GeoCarAppService.createHostValidator() now uses CarHostValidators.create: debuggable builds still allow all hosts; non-debuggable builds enforce the Android Auto allowlist (hosts_allowlist_sample). Not tested on a head unit; a release build has not been exercised.
+- BootHealth.recordStart runs in GeoAutoApplication.onCreate. MainActivity shows SafeModeRecoveryScreen after 3 starts within 10 s without a healthy mark (cleared after 5 s of stable run). Actions: clear live HTTP cache (offline maps untouched), reset applied OGC configuration (OgcMapConfigurationStore.clear()), copy recent diagnostics events to the clipboard, restart normally. A crash before MainActivity (for example inside AppServicesContainer.initialize) cannot show the screen.
+
+**Still not wired:** AntimeridianRingSplitter (not used by range rings), RotatingGeoJsonlLogger (writes location data to disk; privacy decision pending), catalog/ (no production signature verifier; JDK Ed25519 needs API 33+ and minSdk is 26). Tink was not adopted. .github/workflows/android-ci.yml exists but has not run on GitHub.
+
+Details: [OGC utilities](components/ogc-utilities.md), [catalog and CI](components/catalog-and-ci.md), [blockers pack review](components/blockers-pack-review.md). Proposals and non-buildable reference code are under library/03-android-engineering/proposals/.

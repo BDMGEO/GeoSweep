@@ -3,6 +3,7 @@ package com.geoauto.app.networking
 import android.content.Context
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
+import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
@@ -29,6 +30,7 @@ object SharedOkHttpFactory {
         sharedCache = cache
         val builder = OkHttpClient.Builder()
             .cache(cache)
+            .addInterceptor(FairUseBackoffInterceptor())
             .addInterceptor(TelemetryInterceptor(telemetry))
             .addNetworkInterceptor(OgcCredentialInterceptor(credentialProvider))
 

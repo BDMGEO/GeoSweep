@@ -93,6 +93,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.time.Duration
@@ -110,12 +111,44 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    GeoMapPhoneScreen(
-                        savedInstanceState = savedInstanceState,
-                        onMapViewCreated = { mapView = it },
-                        onMapViewDisposed = { if (mapView === it) mapView = null }
+                var safeMode by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(com.geoauto.app.diagnostics.BootHealth.safeMode)
+                }
+                if (safeMode) {
+                    SafeModeRecoveryScreen(
+                        onClearVolatileCache = {
+                            // Live HTTP cache only; offline map regions are not touched.
+                            runCatching { com.geoauto.app.networking.SharedOkHttpFactory.sharedCache(this@MainActivity).evictAll() }
+                        },
+                        onResetToDefaultCatalog = {
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                runCatching { com.geoauto.app.config.OgcMapConfigurationStore(this@MainActivity).clear() }
+                            }
+                        },
+                        onCopySanitizedDiagnostics = {
+                            val text = com.geoauto.app.AppServicesContainer.diagnosticsLogger.recentEvents()
+                                .joinToString("\n")
+                            val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("GeoSweep diagnostics", text))
+                        },
+                        onRestartNormally = {
+                            com.geoauto.app.diagnostics.BootHealth.markHealthy()
+                            safeMode = false
+                        }
                     )
+                } else {
+                    androidx.compose.runtime.LaunchedEffect(Unit) {
+                        // A stable run counts as healthy and clears the crash-loop counter.
+                        kotlinx.coroutines.delay(5_000)
+                        com.geoauto.app.diagnostics.BootHealth.markHealthy()
+                    }
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        GeoMapPhoneScreen(
+                            savedInstanceState = savedInstanceState,
+                            onMapViewCreated = { mapView = it },
+                            onMapViewDisposed = { if (mapView === it) mapView = null }
+                        )
+                    }
                 }
             }
         }
@@ -503,10 +536,10 @@ fun GeoMapPhoneScreen(
                 Text("Global playback layer", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { playbackLayer = TemporalPlaybackLayer.RADAR_LIVE }) {
-                        Text(if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) "• Live radar" else "Live radar")
+                        Text(if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) "â€¢ Live radar" else "Live radar")
                     }
                     TextButton(onClick = { playbackLayer = TemporalPlaybackLayer.OBSERVATIONS }) {
-                        Text(if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) "• Data" else "Data")
+                        Text(if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) "â€¢ Data" else "Data")
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -514,7 +547,7 @@ fun GeoMapPhoneScreen(
                         playbackLayer = TemporalPlaybackLayer.RADAR_HISTORICAL
                         showRadarDateTimePicker(context, radarHistoryEnd) { radarHistoryEnd = it }
                     }) {
-                        Text(if (playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL) "• Archive" else "Archive")
+                        Text(if (playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL) "â€¢ Archive" else "Archive")
                     }
                     if (playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL) {
                         TextButton(onClick = {
@@ -611,7 +644,7 @@ fun GeoMapPhoneScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "GPS: %.5f, %.5f (%.0f°)".format(
+                    text = "GPS: %.5f, %.5f (%.0fÂ°)".format(
                         state.latitude,
                         state.longitude,
                         state.fusedHeadingDegrees
@@ -628,9 +661,9 @@ fun GeoMapPhoneScreen(
                 }
                 Text(
                     text = "Network: ${networkStats.transport.name.lowercase()} " +
-                        "· ${if (networkStats.isMetered) "metered" else "unmetered"} " +
-                        "· ${networkStats.lastLatencyMs} ms " +
-                        "· Cache: $cacheHits/$cacheRequests hits",
+                        "Â· ${if (networkStats.isMetered) "metered" else "unmetered"} " +
+                        "Â· ${networkStats.lastLatencyMs} ms " +
+                        "Â· Cache: $cacheHits/$cacheRequests hits",
                     style = MaterialTheme.typography.labelSmall
                 )
                 if (temporalPlaybackState.isBuffering) {
@@ -862,8 +895,8 @@ private fun CoverageJson.toLegendReading(): LegendReading? {
             "km/h", "km h-1", "kmh" -> PhysicalUnit.KILOMETERS_PER_HOUR
             "mph", "mi/h" -> PhysicalUnit.MILES_PER_HOUR
             "k", "kelvin" -> PhysicalUnit.KELVIN
-            "c", "°c", "degc", "celsius", "degree_celsius" -> PhysicalUnit.CELSIUS
-            "f", "°f", "degf", "fahrenheit" -> PhysicalUnit.FAHRENHEIT
+            "c", "Â°c", "degc", "celsius", "degree_celsius" -> PhysicalUnit.CELSIUS
+            "f", "Â°f", "degf", "fahrenheit" -> PhysicalUnit.FAHRENHEIT
             else -> continue
         }
         if (numericValues.size < 2) continue
