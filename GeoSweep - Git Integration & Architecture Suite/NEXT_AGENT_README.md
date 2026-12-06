@@ -1,4 +1,4 @@
-﻿# Technical handoff materials for the next agent
+# Technical handoff materials for the next agent
 
 This folder retains non-branding architecture, implementation references, and proposal packs. It is not the current app source tree and none of its starter repos should be copied over the checked-in app without source review.
 
@@ -15,10 +15,8 @@ This folder retains non-branding architecture, implementation references, and pr
 | --- | --- | --- |
 | `01-architecture-and-git-migration/` | Android Auto, lifecycle, DI, Git hygiene, and execution guidance | Proposal material; verify against current app and current platform requirements. |
 | `../library/03-android-engineering/proposals/reference-code/` | Archived `.txt` snippets: 02-kotlin-gradle-code, starter-repo scaffold, blockers-pack widget/car/other sources | Reference only, non-buildable; see its README. |
-| `../docs/components/blockers-pack-review.md` | Per-file verdicts for the blockers pack, starter repo and code snippets | Reviewed. Unwired additions: `CrashLoopSafeModeGuard`, `SafeModeRecoveryScreen`, `CarHostValidators` (not compiled or run by that review). |
-| `geosweep-release-and-catalog-pack/` | Release/catalog examples and tests | Proposal material; verify signing, catalog trust, API, and policy assumptions. |
-| `geosweep-tink-security-pack/` | Tink/credential security examples | Proposal material; compare with the app's existing Keystore AES-GCM/DataStore implementation before changing storage. |
-| `sign_ogc_catalog.py` | Catalog signing utility | Retained as a technical reference; key management and verifier compatibility need review before use. |
+| `../docs/components/blockers-pack-review.md` | Per-file verdicts for the blockers pack, starter repo and code snippets | Maintained status in `docs/` (`CrashLoopSafeModeGuard`, `SafeModeRecoveryScreen`, `CarHostValidators`, `CatalogRepository`, `AntimeridianRingSplitter`, and `FairUseBackoffInterceptor` are wired; `RotatingGeoJsonlLogger` intentionally unwired). |
+| `../library/03-android-engineering/tools/sign_ogc_catalog.py` | Catalog signing utility | Maintained tooling under `library/03-android-engineering/tools/`. |
 | `../library/03-android-engineering/proposals/` | ADR addendum, starter-repo ADR, Android Auto and topology proposals | Historical, non-binding. |
 
 The duplicate nested `geosweep-git-integration-suite/` and the marketing/branding folder have been removed after reconciliation into `library/`. No source code has been moved into the app as part of this cleanup.

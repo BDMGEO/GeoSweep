@@ -24,7 +24,10 @@ The heading fusion uses the rotation-vector sensor for stationary/handheld
 orientation and GPS bearing for travel course, with mode selection and
 smoothing handled by the fusion component. Ring geometry represents 1 mile,
 2.5 miles, and 5 miles as geographic distances rather than fixed screen
-pixels. Keep mutable overlay state scoped to each map surface so simultaneous
+pixels, and splits rings crossing the ±180° antimeridian via
+[`AntimeridianRingSplitter`](../../app/src/main/java/com/geoauto/app/ogc/AntimeridianRingSplitter.kt)
+into continuous `MultiLineString` GeoJSON segments and split widget canvas
+paths. Keep mutable overlay state scoped to each map surface so simultaneous
 phone and car maps cannot interfere with each other.
 
 ## Validation

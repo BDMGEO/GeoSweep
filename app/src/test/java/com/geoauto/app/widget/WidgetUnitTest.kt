@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
 
 class WidgetUnitTest {
     @Test
@@ -81,5 +82,52 @@ class WidgetUnitTest {
         val bounded = WidgetViewportStore.normalizeDimensions(widthPx, heightPx)
         assertEquals(720, bounded.first)
         assertEquals(540, bounded.second)
+    }
+
+    @Test
+    fun projectedRingsNearAntimeridianRemainContinuousOnCanvas() {
+        val expectedInputs = WidgetLocationAndRingsDrawer.buildRingDrawingInputs(
+            latitude = 0.0,
+            zoom = 10,
+            tileSizePx = 256
+        )
+        assertEquals(3, expectedInputs.size)
+
+        for (centerLon in listOf(179.99, -179.99)) {
+            val projected = WidgetLocationAndRingsDrawer.buildProjectedRings(
+                centerPxX = 200f,
+                centerPxY = 200f,
+                latitude = 0.0,
+                longitude = centerLon,
+                zoom = 10,
+                tileSizePx = 256
+            )
+            assertEquals(3, projected.size)
+
+            projected.forEachIndexed { index, ring ->
+                val expectedRadius = expectedInputs[index].radiusPx
+                assertTrue(
+                    "Ring ${ring.ringLabel} should split at antimeridian",
+                    ring.segments.size >= 2
+                )
+                for (segment in ring.segments) {
+                    assertTrue(segment.points.size >= 2)
+                    segment.points.forEachIndexed { ptIdx, (x, y) ->
+                        val distFromCenter = hypot(x - 200f, y - 200f)
+                        assertEquals(expectedRadius, distFromCenter, 2.5f)
+                        if (ptIdx > 0) {
+                            val (prevX, prevY) = segment.points[ptIdx - 1]
+                            val stepPx = hypot(x - prevX, y - prevY)
+                            assertTrue(
+                                "Unexpected world-wrap jump ($stepPx px) in ${ring.ringLabel}",
+                                stepPx < 25f
+                            )
+                        }
+                    }
+                }
+                assertTrue(ring.labelX in 180f..230f)
+                assertTrue(ring.labelY < 200f)
+            }
+        }
     }
 }

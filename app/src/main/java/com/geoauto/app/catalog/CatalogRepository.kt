@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.catalog
+package com.geoauto.app.catalog
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -115,11 +115,13 @@ object OgcCatalogParser {
 }
 
 /**
- * Offline-first remote catalog resolver (UNWIRED).
+ * Offline-first remote catalog resolver.
  *
  * Remote fetch with conditional GET, detached-signature verification, strict validation,
  * then fallback to verified disk cache, then the bundled JSON supplied by the caller.
- * Remote URLs must be https.
+ * Remote URLs must be https. When signature verification is unsupported on the current
+ * device/build (e.g. API < 33 or no public key configured), remote and cached catalogs are
+ * skipped and the bundled asset fallback is returned directly.
  */
 class CatalogRepository(
     private val httpClient: OkHttpClient,
@@ -133,6 +135,14 @@ class CatalogRepository(
     private val cachedEtagFile = File(cacheDir, "cached_catalog_v1.etag")
 
     fun resolveCatalog(): CatalogLoadResult {
+        if (!signatureVerifier.isSupported) {
+            return CatalogLoadResult(
+                OgcCatalogParser.parseAndValidate(readBundledAssetJson()),
+                CatalogSource.BUNDLED_ASSET_FALLBACK,
+                "CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED",
+            )
+        }
+
         runCatching { fetchAndVerifyRemote() }.getOrNull()?.let { return it }
 
         loadCachedCatalog()?.let { cached ->

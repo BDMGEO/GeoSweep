@@ -1,6 +1,8 @@
 package com.geoauto.app
 
 import android.content.Context
+import com.geoauto.app.catalog.CatalogRepository
+import com.geoauto.app.catalog.Ed25519CatalogSignatureVerifier
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.networking.CacheStatsTracker
@@ -9,6 +11,7 @@ import com.geoauto.app.networking.NetworkTelemetryStore
 import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.offline.OfflineCacheManager
 import okhttp3.OkHttpClient
+import java.io.File
 
 object AppServicesContainer {
     @Volatile
@@ -25,6 +28,8 @@ object AppServicesContainer {
     lateinit var offlineCacheManager: OfflineCacheManager
         private set
     lateinit var credentialProvider: AndroidKeystoreOgcCredentialProvider
+        private set
+    lateinit var catalogRepository: CatalogRepository
         private set
     val diagnosticsLogger = DiagnosticsLogger()
 
@@ -44,6 +49,14 @@ object AppServicesContainer {
         )
         networkMonitor = NetworkMonitor(appContext, networkTelemetry).also { it.start() }
         offlineCacheManager = OfflineCacheManager(appContext)
+        catalogRepository = CatalogRepository(
+            httpClient = httpClient,
+            cacheDir = File(appContext.cacheDir, "ogc_catalog"),
+            signatureVerifier = Ed25519CatalogSignatureVerifier(BuildConfig.CATALOG_ED25519_PUBKEY_HEX),
+            readBundledAssetJson = {
+                appContext.assets.open("default_ogc_catalog.json").bufferedReader().use { it.readText() }
+            }
+        )
         initialized = true
     }
 }

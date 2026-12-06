@@ -13,9 +13,9 @@ app.
 | [Engineering findings](findings.md) | Consolidated findings and technical remediation context |
 | [Home-screen widget](components/home-screen-widget.md) | Current Glance widget design and validation notes |
 | [Location, heading, and range rings](components/location-heading-range-rings.md) | Sensor fusion and shared map overlays |
-| [OGC utilities](components/ogc-utilities.md) | Fair-use backoff interceptor (wired); unwired antimeridian splitter and rotating GeoJSONL logger |
-| [Catalog and CI](components/catalog-and-ci.md) | Unwired signed-catalog code, GitHub Actions CI, Tink decision |
-| [Blockers pack review](components/blockers-pack-review.md) | Per-file verdicts for the integrated Git Integration suite; safe-mode guard and host validator (wired) |
+| [OGC utilities](components/ogc-utilities.md) | Wired `AntimeridianRingSplitter` and `FairUseBackoffInterceptor`; intentionally unwired `RotatingGeoJsonlLogger` |
+| [Catalog and CI](components/catalog-and-ci.md) | Wired API 33+ Ed25519 catalog presets, release signing, and GitHub Actions CI/release workflows |
+| [Blockers pack review](components/blockers-pack-review.md) | Per-file verdicts for the integrated Git Integration suite; runtime-verified safe-mode guard and release host allowlist |
 | [Documentation maintenance](AGENTS.md) | Instructions for agents editing these pages |
 
 ## Documentation conventions

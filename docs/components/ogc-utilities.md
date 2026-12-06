@@ -1,18 +1,17 @@
-﻿# OGC utilities (standalone)
+# OGC utilities
 
-**Status: source-added, unwired, not build-verified, not runtime-verified.**
 Adapted from the Git Integration & Architecture Suite (`app.geosweep.ogc`) into
-`com.geoauto.app.ogc`. Nothing references them yet; no shared integration point
-or Gradle file was changed.
+`com.geoauto.app.ogc`.
 
-| Utility | Source | Purpose |
+| Utility | Source | Integration & verification |
 | --- | --- | --- |
-| `AntimeridianRingSplitter` (+ `LonLat`) | [source](../../app/src/main/java/com/geoauto/app/ogc/AntimeridianRingSplitter.kt) | Splits a ring's vertices at ±180° into continuous segments (MultiLineString). |
-| `FairUseBackoffInterceptor` | [source](../../app/src/main/java/com/geoauto/app/ogc/FairUseBackoffInterceptor.kt) | Per-host cooldown after HTTP 429/503 (`Retry-After`, 1–300 s, default 10 s) and server-clock skew from the `Date` header for staleness checks. Not yet added to `SharedOkHttpFactory`. |
-| `RotatingGeoJsonlLogger` | [source](../../app/src/main/java/com/geoauto/app/ogc/RotatingGeoJsonlLogger.kt) | RFC 8142 `.geojsonl` file writer with size rotation. Distinct from the in-memory, metadata-only `DiagnosticsLogger`. |
+| `AntimeridianRingSplitter` (+ `LonLat`) | [source](../../app/src/main/java/com/geoauto/app/ogc/AntimeridianRingSplitter.kt) | **Wired & unit-tested.** Used by [`RangeRingGeometryBuilder`](../../app/src/main/java/com/geoauto/app/map/RangeRingGeometryBuilder.kt) (`MultiLineString` GeoJSON) and [`WidgetLocationAndRingsDrawer`](../../app/src/main/java/com/geoauto/app/map/WidgetLocationAndRingsDrawer.kt) (`buildProjectedRings`). Unit tests cover rings centered at ±179.99°; not visually checked at ±180° on the emulator map. |
+| `FairUseBackoffInterceptor` | [source](../../app/src/main/java/com/geoauto/app/ogc/FairUseBackoffInterceptor.kt) | **Wired, unit-tested & runtime-verified.** Registered on [`SharedOkHttpFactory`](../../app/src/main/java/com/geoauto/app/networking/SharedOkHttpFactory.kt). On `GeoAuto_API_35` (`emulator-5554`), a temporary local `10.0.2.2` HTTP 429 (`Retry-After: 30`) triggered local cooldown on the second `"Discover collections"` tap with zero additional server hits. |
+| `RotatingGeoJsonlLogger` | [source](../../app/src/main/java/com/geoauto/app/ogc/RotatingGeoJsonlLogger.kt) | **Intentionally unwired (unit-tested only).** Left unwired pending a privacy decision so zero location tracks are written to disk. Distinct from the in-memory, metadata-only `DiagnosticsLogger`. |
 
-Tests: [OgcUtilitiesUnitTest.kt](../../app/src/test/java/com/geoauto/app/ogc/OgcUtilitiesUnitTest.kt)
-(uses a fake interceptor instead of MockWebServer, which the app lacks).
+Tests: [OgcUtilitiesUnitTest.kt](../../app/src/test/java/com/geoauto/app/ogc/OgcUtilitiesUnitTest.kt),
+[RangeRingGeometryBuilderTest.kt](../../app/src/test/java/com/geoauto/app/map/RangeRingGeometryBuilderTest.kt),
+and [WidgetUnitTest.kt](../../app/src/test/java/com/geoauto/app/widget/WidgetUnitTest.kt).
 
 ## Not integrated
 
@@ -22,6 +21,6 @@ pygeoapi rejects with HTTP 400 (`f=json` is required).
 
 ## Caveats
 
-- The suite's `splitAtAntimeridian` does not close rings or handle polar cases.
-- The interceptor's local cooldown synthesizes a 429 response without a network call.
-- The logger writes plain files; any wiring must consider privacy of location data.
+- `AntimeridianRingSplitter.splitAtAntimeridian` splits open/closed polylines at ±180° into `MultiLineString` segments rather than closed polygons; polar cap polygons remain out of scope.
+- `FairUseBackoffInterceptor`'s local cooldown synthesizes an HTTP 429 response without a network call until `Retry-After` expires (clamped to 1–300 s, default 10 s).
+- `RotatingGeoJsonlLogger` writes unencrypted `.geojsonl` files; before wiring it, require an opt-in toggle (off by default), an in-app disclosure, a delete-all action, and exclusion from Android backups.

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
@@ -12,7 +13,7 @@ import kotlin.math.sqrt
 
 class RangeRingGeometryBuilderTest {
     @Test
-    fun defaultRingPolygonsHaveExpectedGeodesicRadii() {
+    fun defaultRingMultiLineStringsHaveExpectedGeodesicRadii() {
         val centerLat = 47.0
         val centerLon = -122.0
         val features = JSONObject(
@@ -21,18 +22,19 @@ class RangeRingGeometryBuilderTest {
 
         assertEquals(3, features.length())
         RangeRingGeometryBuilder.DEFAULT_RINGS.forEachIndexed { index, ring ->
-            val polygon = features.getJSONObject(index)
-                .getJSONObject("geometry")
-                .getJSONArray("coordinates")
-                .getJSONArray(0)
-            assertEquals(73, polygon.length())
-            val first = polygon.getJSONArray(0)
-            val last = polygon.getJSONArray(polygon.length() - 1)
+            val geometry = features.getJSONObject(index).getJSONObject("geometry")
+            assertEquals("MultiLineString", geometry.getString("type"))
+            val segments = geometry.getJSONArray("coordinates")
+            assertEquals(1, segments.length())
+            val line = segments.getJSONArray(0)
+            assertEquals(73, line.length())
+            val first = line.getJSONArray(0)
+            val last = line.getJSONArray(line.length() - 1)
             assertEquals(first.getDouble(0), last.getDouble(0), 0.0)
             assertEquals(first.getDouble(1), last.getDouble(1), 0.0)
 
-            for (vertex in 0 until polygon.length() - 1) {
-                val coordinate = polygon.getJSONArray(vertex)
+            for (vertex in 0 until line.length() - 1) {
+                val coordinate = line.getJSONArray(vertex)
                 val lon = coordinate.getDouble(0)
                 val lat = coordinate.getDouble(1)
                 assertTrue(lon in -180.0..180.0)
@@ -47,23 +49,36 @@ class RangeRingGeometryBuilderTest {
         val centerLat = 82.0
         val centerLon = 179.8
         val rings = listOf(RangeRingSpec(100.0, "100 mi"))
-        val polygon = JSONObject(
+        val geometry = JSONObject(
             RangeRingGeometryBuilder.buildRingsGeoJson(centerLat, centerLon, rings)
-        ).getJSONArray("features").getJSONObject(0)
-            .getJSONObject("geometry").getJSONArray("coordinates").getJSONArray(0)
+        ).getJSONArray("features").getJSONObject(0).getJSONObject("geometry")
+        assertEquals("MultiLineString", geometry.getString("type"))
+        val segments = geometry.getJSONArray("coordinates")
+        assertTrue(segments.length() >= 2)
 
         var crossedAntimeridian = false
-        for (index in 0 until polygon.length() - 1) {
-            val point = polygon.getJSONArray(index)
-            val longitude = point.getDouble(0)
-            assertTrue(longitude in -180.0..180.0)
-            assertTrue(point.getDouble(1) in -90.0..90.0)
-            crossedAntimeridian = crossedAntimeridian || longitude < 0.0
-            assertEquals(
-                rings.single().meters,
-                haversineMeters(centerLat, centerLon, point.getDouble(1), longitude),
-                0.1
-            )
+        for (segmentIndex in 0 until segments.length()) {
+            val segment = segments.getJSONArray(segmentIndex)
+            assertTrue(segment.length() >= 2)
+            for (index in 0 until segment.length()) {
+                val point = segment.getJSONArray(index)
+                val longitude = point.getDouble(0)
+                val latitude = point.getDouble(1)
+                assertTrue(longitude in -180.0..180.0)
+                assertTrue(latitude in -90.0..90.0)
+                crossedAntimeridian = crossedAntimeridian || longitude < 0.0
+                if (abs(longitude) < 180.0) {
+                    assertEquals(
+                        rings.single().meters,
+                        haversineMeters(centerLat, centerLon, latitude, longitude),
+                        0.1
+                    )
+                }
+                if (index > 0) {
+                    val prevLon = segment.getJSONArray(index - 1).getDouble(0)
+                    assertTrue(abs(longitude - prevLon) <= 180.0)
+                }
+            }
         }
         assertTrue(crossedAntimeridian)
 
@@ -83,6 +98,47 @@ class RangeRingGeometryBuilderTest {
             ),
             0.1
         )
+    }
+
+    @Test
+    fun antimeridianCenteredRingsSplitCleanlyWithoutWorldWrapJumps() {
+        for (centerLon in listOf(179.99, -179.99)) {
+            val features = JSONObject(
+                RangeRingGeometryBuilder.buildRingsGeoJson(0.0, centerLon)
+            ).getJSONArray("features")
+            assertEquals(RangeRingGeometryBuilder.DEFAULT_RINGS.size, features.length())
+
+            for (ringIndex in 0 until features.length()) {
+                val geometry = features.getJSONObject(ringIndex).getJSONObject("geometry")
+                assertEquals("MultiLineString", geometry.getString("type"))
+                val segments = geometry.getJSONArray("coordinates")
+                assertTrue(
+                    "Expected ring $ringIndex at lon $centerLon to split at antimeridian",
+                    segments.length() >= 2
+                )
+
+                for (segIdx in 0 until segments.length()) {
+                    val segment = segments.getJSONArray(segIdx)
+                    assertTrue(segment.length() >= 2)
+                    for (i in 1 until segment.length()) {
+                        val prevLon = segment.getJSONArray(i - 1).getDouble(0)
+                        val curLon = segment.getJSONArray(i).getDouble(0)
+                        assertTrue(
+                            "Segment $segIdx jumped across antimeridian: $prevLon -> $curLon",
+                            abs(curLon - prevLon) <= 180.0
+                        )
+                    }
+                    if (segIdx > 0) {
+                        val prevEnd = segments.getJSONArray(segIdx - 1)
+                            .getJSONArray(segments.getJSONArray(segIdx - 1).length() - 1)
+                        val curStart = segment.getJSONArray(0)
+                        assertEquals(180.0, abs(prevEnd.getDouble(0)), 0.0001)
+                        assertEquals(-prevEnd.getDouble(0), curStart.getDouble(0), 0.0001)
+                        assertEquals(prevEnd.getDouble(1), curStart.getDouble(1), 0.0001)
+                    }
+                }
+            }
+        }
     }
 
     @Test

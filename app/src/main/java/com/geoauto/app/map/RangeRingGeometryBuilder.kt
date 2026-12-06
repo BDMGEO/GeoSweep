@@ -1,5 +1,7 @@
 package com.geoauto.app.map
 
+import com.geoauto.app.ogc.AntimeridianRingSplitter
+import com.geoauto.app.ogc.LonLat
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.asin
@@ -36,6 +38,20 @@ object RangeRingGeometryBuilder {
     private const val EARTH_RADIUS_METERS = 6_371_008.8
     private const val VERTEX_COUNT = 72
 
+    fun buildRingSegments(
+        centerLat: Double,
+        centerLon: Double,
+        ring: RangeRingSpec
+    ): List<List<LonLat>> {
+        validateCenter(centerLat, centerLon)
+        val vertices = (0..VERTEX_COUNT).map { i ->
+            val bearingDeg = (i % VERTEX_COUNT) * (360.0 / VERTEX_COUNT)
+            val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, bearingDeg)
+            LonLat(lon = lon, lat = lat)
+        }
+        return AntimeridianRingSplitter.splitAtAntimeridian(vertices)
+    }
+
     fun buildRingsGeoJson(
         centerLat: Double,
         centerLon: Double,
@@ -45,19 +61,22 @@ object RangeRingGeometryBuilder {
         val features = JSONArray()
 
         for (ring in rings) {
-            val outerRingCoords = JSONArray()
-            for (i in 0..VERTEX_COUNT) {
-                val bearingDeg = (i % VERTEX_COUNT) * (360.0 / VERTEX_COUNT)
-                val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, bearingDeg)
-                outerRingCoords.put(JSONArray().apply {
-                    put(lon)
-                    put(lat)
-                })
+            val segments = buildRingSegments(centerLat, centerLon, ring)
+            val multiLineCoords = JSONArray()
+            for (segment in segments) {
+                val segmentCoords = JSONArray()
+                for (vertex in segment) {
+                    segmentCoords.put(JSONArray().apply {
+                        put(vertex.lon)
+                        put(vertex.lat)
+                    })
+                }
+                multiLineCoords.put(segmentCoords)
             }
 
             val geometry = JSONObject().apply {
-                put("type", "Polygon")
-                put("coordinates", JSONArray().put(outerRingCoords))
+                put("type", "MultiLineString")
+                put("coordinates", multiLineCoords)
             }
             val properties = JSONObject().apply {
                 put("miles", ring.miles)

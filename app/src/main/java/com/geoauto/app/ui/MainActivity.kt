@@ -768,6 +768,7 @@ fun GeoMapPhoneScreen(
                     LiveGeoRepository.configureOgcLayers(endpoint, layers)
                 },
                 freshnessClient = satcorpsFreshnessClient,
+                catalogRepository = AppServicesContainer.catalogRepository,
                 onDismiss = { showOgcLayerManager = false }
             )
         }

@@ -23,8 +23,10 @@ offers compact and expanded layouts with viewport/map actions.
 
 The widget uses its own bitmap/Canvas rendering path to avoid OpenGL surface
 contention with the phone map and Android Auto renderer. OGC tiles retain
-`{z}/{y}/{x}` order. Keep tile work bounded and off the UI thread, and avoid
-passing large raw bitmap payloads through widget RemoteViews.
+`{z}/{y}/{x}` order, and `WidgetLocationAndRingsDrawer` projects antimeridian-split
+ring segments (`AntimeridianRingSplitter`) with world-wrap horizontal offsets.
+Keep tile work bounded and off the UI thread, and avoid passing large raw bitmap
+payloads through widget RemoteViews.
 
 ## Validation
 

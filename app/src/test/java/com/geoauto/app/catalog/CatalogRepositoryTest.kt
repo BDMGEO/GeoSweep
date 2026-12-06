@@ -1,5 +1,7 @@
-﻿package com.geoauto.app.catalog
+package com.geoauto.app.catalog
 
+import com.geoauto.app.offline.CachePolicy
+import com.geoauto.app.offline.MapLayerType
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -8,6 +10,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -202,5 +205,87 @@ class CatalogRepositoryTest {
         } finally {
             cache.deleteRecursively()
         }
+    }
+
+    @Test
+    fun ed25519VerifierVerifiesValidSignatureAndRejectsTamperedWrongKeyOrLowApi() {
+        val pair = pair()
+        val wrongPair = pair()
+        // X.509 SPKI DER for Ed25519 is 12-byte header + 32-byte raw public key.
+        val spki = pair.public.encoded
+        assertEquals(44, spki.size)
+        val pubHex = spki.copyOfRange(12, 44).joinToString("") { "%02x".format(it) }
+        val wrongHex = wrongPair.public.encoded.copyOfRange(12, 44).joinToString("") { "%02x".format(it) }
+
+        val payload = validJson.toByteArray()
+        val sig = sign(pair, payload)
+
+        val api33Verifier = Ed25519CatalogSignatureVerifier(pubHex) { 33 }
+        assertTrue(api33Verifier.isSupported)
+        assertNull(api33Verifier.unavailableReason)
+        assertTrue(api33Verifier.verify(payload, sig))
+        assertFalse(api33Verifier.verify(validJson.replace("NOAA", "TAMPERED").toByteArray(), sig))
+        assertFalse(api33Verifier.verify(payload, "not-valid-base64!!!"))
+        assertFalse(api33Verifier.verify(payload, ""))
+
+        val wrongKeyVerifier = Ed25519CatalogSignatureVerifier(wrongHex) { 33 }
+        assertFalse(wrongKeyVerifier.verify(payload, sig))
+
+        val blankKeyVerifier = Ed25519CatalogSignatureVerifier("") { 35 }
+        assertFalse(blankKeyVerifier.isSupported)
+        assertFalse(blankKeyVerifier.verify(payload, sig))
+
+        val api32Verifier = Ed25519CatalogSignatureVerifier(pubHex) { 32 }
+        assertFalse(api32Verifier.isSupported)
+        assertTrue(api32Verifier.unavailableReason!!.contains("33"))
+        assertFalse(api32Verifier.verify(payload, sig))
+    }
+
+    @Test
+    fun unsupportedVerifierSkipsRemoteFetchAndUsesBundledAsset() {
+        val cache = Files.createTempDirectory("catalog_api32").toFile()
+        try {
+            val seen = mutableListOf<okhttp3.Request>()
+            val repository = CatalogRepository(
+                httpClient = client(validJson, "sig", seen = seen),
+                cacheDir = cache,
+                signatureVerifier = Ed25519CatalogSignatureVerifier("") { 35 },
+                readBundledAssetJson = { validJson },
+                remoteCatalogUrl = "https://example.test/catalog/v1.json",
+                remoteSignatureUrl = "https://example.test/catalog/v1.json.sig",
+            )
+            val result = repository.resolveCatalog()
+            assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, result.source)
+            assertEquals("CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED", result.diagnosticCode)
+            assertTrue(seen.isEmpty())
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun bundledAssetParsesWithJsonEdrFormatAndMapsOgcTileLayerOnly() {
+        val assetFile = File("src/main/assets/default_ogc_catalog.json").takeIf(File::exists)
+            ?: File("app/src/main/assets/default_ogc_catalog.json")
+        assertTrue("Expected bundled asset at ${assetFile.path}", assetFile.exists())
+
+        val doc = OgcCatalogParser.parseAndValidate(assetFile.readText())
+        assertEquals(2, doc.schemaVersion)
+        assertEquals("json", doc.edrEndpoints.single().format)
+
+        val ogcLayer = doc.layers.first { it.id == "ogc-tiles-template-reference" }
+        val mapped = CatalogLayerMapper.toMapLayerConfig(ogcLayer, emptyList())!!
+        assertEquals(
+            "https://demo.pygeoapi.io/master/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}",
+            mapped.urlTemplate
+        )
+        assertEquals(MapLayerType.RASTER, mapped.type)
+        assertEquals(CachePolicy.OFFLINE_CACHEABLE, mapped.cachePolicy)
+
+        val duplicate = CatalogLayerMapper.toMapLayerConfig(ogcLayer, listOf(mapped))!!
+        assertEquals("${mapped.id}-2", duplicate.id)
+
+        val zxyLayer = doc.layers.first { it.id == "iem-nexrad-n0q" }
+        assertNull(CatalogLayerMapper.toMapLayerConfig(zxyLayer, emptyList()))
     }
 }

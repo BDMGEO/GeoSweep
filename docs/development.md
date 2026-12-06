@@ -99,3 +99,29 @@ an Android Auto host. Do not treat a successful phone build or emulator launch
 as car-host verification; see
 [`implementation status`](implementation-status.md) for all outstanding
 runtime checks.
+
+## Release signing and secrets
+
+Release builds in [`app/build.gradle.kts`](../app/build.gradle.kts) read signing
+settings from `keystore.properties` at the repository root (gitignored) or from
+environment variables when all four values are present:
+
+- `storeFile` / `GEOSWEEP_STORE_FILE`
+- `storePassword` / `GEOSWEEP_STORE_PASSWORD`
+- `keyAlias` / `GEOSWEEP_KEY_ALIAS`
+- `keyPassword` / `GEOSWEEP_KEY_PASSWORD`
+
+An optional 64-character hex Ed25519 catalog verification key can be supplied via
+Gradle property or environment variable `GEOSWEEP_CATALOG_PUBKEY_HEX` (defaults
+to empty, which falls back to the bundled catalog asset).
+
+The GitHub Actions release workflow
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) uses the
+`production-release` environment and expects four repository/environment secrets:
+
+- `GEOSWEEP_RELEASE_KEYSTORE_BASE64` — Base64-encoded release `.jks`/PKCS12 keystore
+- `GEOSWEEP_STORE_PASSWORD` — keystore password
+- `GEOSWEEP_KEY_ALIAS` — signing key alias
+- `GEOSWEEP_KEY_PASSWORD` — key password
+
+Never commit `*.jks`, `*.keystore`, `*.pem`, `offline-keys/`, or `keystore.properties`.

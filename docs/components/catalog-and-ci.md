@@ -1,58 +1,42 @@
-﻿# Signed catalog code and CI
+# Signed catalog, release signing, and CI
 
-**Status: source-added, unwired, not build-verified.** No Gradle task or test was run for
-this change; the coordinator builds. Nothing outside `com.geoauto.app.catalog` references it.
+**Status: wired, unit-tested, and release-APK verified; bundled fallback UI checked on `GeoAuto_API_35`; remote signed catalog fetch and GitHub Actions runs remain unexercised.**
 
-## Added source
+## Catalog components
 
 | Item | Location |
 | --- | --- |
 | Models | [CatalogModels.kt](../../app/src/main/java/com/geoauto/app/catalog/CatalogModels.kt) |
 | Repository + `OgcCatalogParser` | [CatalogRepository.kt](../../app/src/main/java/com/geoauto/app/catalog/CatalogRepository.kt) |
-| Verifier interface (no implementation) | [CatalogSignatureVerifier.kt](../../app/src/main/java/com/geoauto/app/catalog/CatalogSignatureVerifier.kt) |
+| Verifier interface + `Ed25519CatalogSignatureVerifier` | [CatalogSignatureVerifier.kt](../../app/src/main/java/com/geoauto/app/catalog/CatalogSignatureVerifier.kt) |
+| Preset mapper (`{z}/{y}/{x}` filter) | [CatalogLayerMapper.kt](../../app/src/main/java/com/geoauto/app/catalog/CatalogLayerMapper.kt) |
+| Bundled schema-v2 catalog asset | [default_ogc_catalog.json](../../app/src/main/assets/default_ogc_catalog.json) |
+| Service container & UI wiring | [AppServicesContainer.kt](../../app/src/main/java/com/geoauto/app/AppServicesContainer.kt), [OgcLayerManagerSheet.kt](../../app/src/main/java/com/geoauto/app/ui/OgcLayerManagerSheet.kt) |
 | Unit tests | [CatalogRepositoryTest.kt](../../app/src/test/java/com/geoauto/app/catalog/CatalogRepositoryTest.kt) |
 
-Differences from the suite's pack: parsed with `org.json` instead of kotlinx.serialization;
-no `OgcUrlBuilder` (remote URLs must simply be https); tests use an OkHttp interceptor
-instead of MockWebServer and a test-only JDK Ed25519 verifier; EDR `format` defaults to
-`json` because the pygeoapi demo rejects `f=CoverageJSON` (HTTP 400). No new dependencies.
-Behavior: conditional GET with ETag, detached-signature check, 512 KiB cap, strict schema 2 and
-attribution validation, fallback to cache then bundled JSON.
+Behavior:
+- `Ed25519CatalogSignatureVerifier` uses platform `KeyFactory`/`Signature` (`Ed25519` with `EdDSA` fallback) gated behind Android 13+ (`API 33+`), keeping `minSdk = 26` without external crypto dependencies.
+- `BuildConfig.CATALOG_ED25519_PUBKEY_HEX` is read from Gradle property or environment variable `GEOSWEEP_CATALOG_PUBKEY_HEX` (defaults to `""`).
+- When `signatureVerifier.isSupported` is `false` (API < 33 or blank/invalid public key), `CatalogRepository.resolveCatalog()` skips remote and cached catalogs and falls back directly to `app/src/main/assets/default_ogc_catalog.json` (`CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED`).
+- When supported, `CatalogRepository` performs conditional HTTPS GET (`If-None-Match` ETag), enforces a 512 KiB size cap, verifies the detached Base64 Ed25519 `.sig`, validates schema v2 and non-blank attribution, and falls back to verified disk cache or bundled asset.
+- `OgcLayerManagerSheet` displays an optional `"Catalog presets"` section alongside the preserved SatCORPS `cloud_eff_particle_size` preset (`/api/datastores/gcc_geo_leo/freshness`). `CatalogLayerMapper` only offers `"Add preset"` for OGC `{z}/{y}/{x}` layers; `ZXY` temporal layers display `"XYZ temporal (use playback selector)"`.
+- EDR `format` remains `json` (never `CoverageJSON`) because the pygeoapi demo rejects `f=CoverageJSON` with HTTP 400.
 
 ## Decisions
 
-- **Tink pack not integrated.** The app keeps its Android Keystore AES-GCM credential
-  storage; adding Tink would add a dependency and duplicate it. The pack contained only
-  Kotlin/Gradle sources (no notes) and was deleted from the suite folder.
-- **No production verifier.** JDK Ed25519 needs API 33+ but minSdk is 26. Choosing an
-  implementation (e.g. an API-gated JDK verifier plus a fallback) is a decision for wiring time.
-- **Catalog JSON is not an app asset.** Nothing was added to `app/src/main/assets`.
+- **Tink pack not integrated.** The app keeps its Android Keystore AES-GCM credential storage; adding Tink would duplicate it.
+- **API 33+ gated platform Ed25519.** Chosen instead of adding Tink or BouncyCastle; devices below API 33 or builds without `GEOSWEEP_CATALOG_PUBKEY_HEX` safely use the bundled asset.
+- **Bundled asset BOM stripped.** `app/src/main/assets/default_ogc_catalog.json` was copied from [default_ogc_catalog.schema-v2.json](../../library/03-android-engineering/default_ogc_catalog.schema-v2.json) without its UTF-8 BOM so `sign_ogc_catalog.py` and strict JSON parsers accept it.
 
-## Library catalog files (consistency check)
+## Verification
 
-- [default_ogc_catalog.json](../../library/03-android-engineering/default_ogc_catalog.json)
-  (pre-existing) uses `schemaVersion: "1.0"` with `tileLayers`; it is **not** parseable by
-  `OgcCatalogParser`. Left unchanged.
-- [default_ogc_catalog.schema-v2.json](../../library/03-android-engineering/default_ogc_catalog.schema-v2.json)
-  is the pack's schema-2 catalog matching the new model, with EDR `format` corrected to `json`.
-  Its parse has not been executed.
-- Both agree with the app's defaults for the pygeoapi demo (`.../master`, OGC tiles
-  `{z}/{y}/{x}`, EDR collection `icoads-sst`). **Neither contains the SatCORPS
-  `cloud_eff_particle_size` preset** (`gcc_geo_leo`, freshness via `/api/zarr`), so neither
-  represents the app's real preset set. The IEM layer URLs and OpenFreeMap styles in the
-  catalogs were not checked against the app (the app uses OpenFreeMap `bright`/`dark`).
-  The demo EDR route returned HTTP 500 on the emulator (see AGENTS.md); not verified live.
+- Unit tests in `CatalogRepositoryTest` verify `Ed25519CatalogSignatureVerifier` (valid signature, tampered payload, wrong key, malformed Base64, blank key, API 32 gating), conditional GET / 304 / cache / bundled fallback, parsing of `app/src/main/assets/default_ogc_catalog.json`, and `CatalogLayerMapper` filtering.
+- `python library/03-android-engineering/tools/sign_ogc_catalog.py` `keygen`, `sign`, and `verify` succeeded against `app/src/main/assets/default_ogc_catalog.json` in a temporary directory outside the repository (deleted immediately afterward).
+- On `GeoAuto_API_35` (`emulator-5554`), opening `"OGC Layers"` displayed `"Catalog presets"`, `"Catalog 2026.12.06-v1 · Bundled fallback (CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED)"`, `"Add preset"` for `ogc-tiles-template-reference`, and `"XYZ temporal (use playback selector)"` for the two IEM layers, alongside SatCORPS freshness (`2026-12-06T16:00 UTC`). Live remote signed-catalog fetch with a configured public key was not tested.
 
-## Tools and CI
+## Tools, release signing, and CI
 
-- [sign_ogc_catalog.py](../../library/03-android-engineering/tools/sign_ogc_catalog.py) and
-  [README](../../library/03-android-engineering/tools/README.md) (key handling; never commit
-  private keys). `.gitignore` now excludes `*.pem`, `offline-keys/`, keystores and
-  `keystore.properties`. Script was not run.
-- [android-ci.yml](../../.github/workflows/android-ci.yml): JDK 17, Platform 35, repo Gradle
-  wrapper (8.9; AGP 8.7.2/Kotlin 2.0.21 pinned in Gradle files), runs
-  `:app:testDebugUnitTest` and `:app:assembleDebug`. Not executed on GitHub.
-  The starter's lint step, `:core-ogc` task and 16 KB alignment check were dropped.
-- [release.yml.proposal](../../library/03-android-engineering/release.yml.proposal): proposal
-  only, deliberately not under `.github/`. Requires a release signing config that does not
-  exist in Gradle today.
+- [sign_ogc_catalog.py](../../library/03-android-engineering/tools/sign_ogc_catalog.py) and [README](../../library/03-android-engineering/tools/README.md): never commit private keys. `.gitignore` excludes `*.pem`, `offline-keys/`, `*.jks`, `*.keystore`, and `keystore.properties`.
+- [app/build.gradle.kts](../../app/build.gradle.kts) reads release signing from `keystore.properties` (root project) or environment variables (`GEOSWEEP_STORE_FILE`, `GEOSWEEP_STORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, `GEOSWEEP_KEY_PASSWORD`) when all four are set, and sets `isDebuggable = false` on `release`. Verified locally with a temporary PKCS12 keystore (`:app:assembleRelease`, `:app:lintVitalRelease`, `apksigner verify`, and `aapt2` manifest/resource inspection); temporary keystore deleted immediately after verification.
+- [android-ci.yml](../../.github/workflows/android-ci.yml): JDK 17, Platform 35, runs `:app:testDebugUnitTest` and `:app:assembleDebug` (not yet executed on GitHub).
+- [release.yml](../../.github/workflows/release.yml) (promoted from the removed `library/03-android-engineering/release.yml.proposal`): targets the `production-release` GitHub environment and requires secrets `GEOSWEEP_RELEASE_KEYSTORE_BASE64`, `GEOSWEEP_STORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, and `GEOSWEEP_KEY_PASSWORD` to run `:app:bundleRelease` and `:app:assembleRelease` (not yet executed on GitHub). See [development.md](../development.md#release-signing-and-secrets) for secret details.

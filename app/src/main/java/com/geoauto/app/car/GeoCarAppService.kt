@@ -35,8 +35,10 @@ import kotlinx.coroutines.launch
 class GeoCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator {
         // Debuggable (sideload/DHU) builds accept any host; release builds enforce the allowlist.
-        val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        return CarHostValidators.create(this, allowAll = debuggable)
+        return CarHostValidators.create(
+            this,
+            allowAll = CarHostValidators.shouldAllowAllCarHosts(applicationInfo.flags)
+        )
     }
 
     override fun onCreateSession(): Session {

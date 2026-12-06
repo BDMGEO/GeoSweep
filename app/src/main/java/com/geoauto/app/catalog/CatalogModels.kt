@@ -1,11 +1,9 @@
-﻿package com.geoauto.app.catalog
+package com.geoauto.app.catalog
 
 /**
  * Signed OGC catalog document model (schemaVersion 2).
  *
- * Ported from the architecture suite's release-and-catalog pack. UNWIRED: nothing in the
- * app references this package yet. Parsed with org.json (see [OgcCatalogParser]) so no
- * kotlinx.serialization dependency is required.
+ * Parsed with org.json (see [OgcCatalogParser]) so no kotlinx.serialization dependency is required.
  */
 data class OgcCatalogDocument(
     val schemaVersion: Int,

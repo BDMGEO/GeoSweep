@@ -1,7 +1,40 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use(::load)
+    }
+}
+
+fun releaseSigningValue(propertyKey: String, envKey: String): String =
+    keystoreProperties.getProperty(propertyKey)?.trim().orEmpty()
+        .ifEmpty { System.getenv(envKey)?.trim().orEmpty() }
+
+val releaseStoreFile = releaseSigningValue("storeFile", "GEOSWEEP_STORE_FILE")
+val releaseStorePassword = releaseSigningValue("storePassword", "GEOSWEEP_STORE_PASSWORD")
+val releaseKeyAlias = releaseSigningValue("keyAlias", "GEOSWEEP_KEY_ALIAS")
+val releaseKeyPassword = releaseSigningValue("keyPassword", "GEOSWEEP_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { it.isNotEmpty() }
+
+val catalogPubKeyHex = providers.gradleProperty("GEOSWEEP_CATALOG_PUBKEY_HEX")
+    .orElse(providers.environmentVariable("GEOSWEEP_CATALOG_PUBKEY_HEX"))
+    .orElse("")
+    .get()
+    .trim()
+require(catalogPubKeyHex.matches(Regex("^[0-9a-fA-F]*$"))) {
+    "GEOSWEEP_CATALOG_PUBKEY_HEX must contain only hex characters."
 }
 
 android {
@@ -14,10 +47,33 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-draft"
+        buildConfigField("String", "CATALOG_ED25519_PUBKEY_HEX", "\"$catalogPubKeyHex\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isDebuggable = false
+            isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     compileOptions {

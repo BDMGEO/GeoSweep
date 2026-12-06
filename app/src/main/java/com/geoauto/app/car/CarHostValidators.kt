@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.car
+package com.geoauto.app.car
 
 import android.content.Context
 import androidx.car.app.validation.HostValidator
@@ -9,11 +9,13 @@ interface CarHostValidationProvider {
 }
 
 /**
- * Flavor-gatable host validator factory. Unwired: GeoCarAppService currently returns
- * ALLOW_ALL_HOSTS_VALIDATOR unconditionally; a future change could call [create] with a
- * BuildConfig-derived flag so release builds enforce the Google allowlist.
+ * Host validator factory used by [GeoCarAppService.createHostValidator]: debuggable builds
+ * accept any host (for DHU/sideload testing), while release builds enforce the Google allowlist.
  */
 object CarHostValidators {
+    internal fun shouldAllowAllCarHosts(applicationFlags: Int): Boolean =
+        (applicationFlags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
     fun create(context: Context, allowAll: Boolean): HostValidator =
         if (allowAll) {
             HostValidator.ALLOW_ALL_HOSTS_VALIDATOR

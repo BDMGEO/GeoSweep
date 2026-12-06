@@ -123,7 +123,14 @@ object WidgetSnapshotRenderer {
             if (liveState.hasGpsFix) {
                 val gpsTileX = lonToTileX(liveState.longitude, zoom)
                 val gpsTileY = latToTileY(liveState.latitude, zoom)
-                val gpsPxX = ((gpsTileX - centerTileX) * TILE_SIZE + width / 2.0).toFloat()
+                val worldTiles = (1 shl zoom).toDouble()
+                var deltaTileX = gpsTileX - centerTileX
+                if (deltaTileX > worldTiles / 2.0) {
+                    deltaTileX -= worldTiles
+                } else if (deltaTileX < -worldTiles / 2.0) {
+                    deltaTileX += worldTiles
+                }
+                val gpsPxX = (deltaTileX * TILE_SIZE + width / 2.0).toFloat()
                 val gpsPxY = ((gpsTileY - centerTileY) * TILE_SIZE + height / 2.0).toFloat()
 
                 if (gpsPxX in 0f..width.toFloat() && gpsPxY in 0f..height.toFloat()) {
@@ -134,7 +141,8 @@ object WidgetSnapshotRenderer {
                         latitude = liveState.latitude,
                         zoom = zoom,
                         headingDegrees = liveState.fusedHeadingDegrees,
-                        tileSizePx = TILE_SIZE
+                        tileSizePx = TILE_SIZE,
+                        longitude = liveState.longitude
                     )
                 }
             }

@@ -33,7 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.geoauto.app.catalog.CatalogLayerMapper
+import com.geoauto.app.catalog.CatalogLoadResult
+import com.geoauto.app.catalog.CatalogRepository
+import com.geoauto.app.catalog.CatalogSource
 import com.geoauto.app.data.OgcCoordinateFormatter
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCollection
@@ -70,7 +76,8 @@ fun OgcLayerManagerSheet(
     freshnessClient: SatcorpsDataFreshnessClient,
     discoveryClientFactory: (String) -> OgcEndpointDiscoveryClient = { endpoint ->
         OgcEndpointDiscoveryClient(baseUrl = endpoint)
-    }
+    },
+    catalogRepository: CatalogRepository? = null
 ) {
     var endpoint by remember(initialEndpoint) { mutableStateOf(initialEndpoint) }
     val layers = remember(initialLayers) { mutableStateListOf(*initialLayers.toTypedArray()) }
@@ -95,7 +102,27 @@ fun OgcLayerManagerSheet(
     var credentialStatus by remember { mutableStateOf<String?>(null) }
     val credentialOrigin = credentialOriginForEndpoint(endpoint)
     var hasStoredCredential by remember(credentialOrigin) { mutableStateOf(false) }
+    var catalogResult by remember { mutableStateOf<CatalogLoadResult?>(null) }
+    var catalogError by remember { mutableStateOf<String?>(null) }
+    var isLoadingCatalog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    suspend fun refreshCatalog() {
+        val repository = catalogRepository ?: return
+        isLoadingCatalog = true
+        catalogError = null
+        try {
+            catalogResult = withContext(Dispatchers.IO) {
+                repository.resolveCatalog()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            catalogError = error.message ?: "Could not load catalog presets."
+        } finally {
+            isLoadingCatalog = false
+        }
+    }
 
     suspend fun refreshSatcorpsLatestTime(forceUpdate: Boolean = false) {
         isRefreshingSatcorpsTime = true
@@ -127,6 +154,10 @@ fun OgcLayerManagerSheet(
 
     LaunchedEffect(freshnessClient) {
         refreshSatcorpsLatestTime()
+    }
+
+    LaunchedEffect(catalogRepository) {
+        refreshCatalog()
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -318,6 +349,60 @@ fun OgcLayerManagerSheet(
                 Text("Add cloud effective particle size")
             }
             satcorpsError?.let { Text(it) }
+
+            if (catalogRepository != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Catalog presets",
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = { scope.launch { refreshCatalog() } },
+                        enabled = !isLoadingCatalog
+                    ) {
+                        Text(if (isLoadingCatalog) "Refreshing…" else "Refresh catalog")
+                    }
+                }
+                catalogError?.let { Text(it) }
+                catalogResult?.let { resolved ->
+                    Text(
+                        "Catalog ${resolved.catalog.catalogVersion} · " +
+                            "${catalogSourceLabel(resolved.source)} (${resolved.diagnosticCode})"
+                    )
+                    resolved.catalog.layers.forEach { catalogLayer ->
+                        val previewPreset = CatalogLayerMapper.toMapLayerConfig(catalogLayer, layers)
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(catalogLayer.title)
+                                    Text(catalogLayer.attribution)
+                                    if (previewPreset == null) {
+                                        Text("XYZ temporal (use playback selector)")
+                                    }
+                                }
+                                if (previewPreset != null) {
+                                    TextButton(
+                                        onClick = {
+                                            CatalogLayerMapper.toMapLayerConfig(catalogLayer, layers)
+                                                ?.let(layers::add)
+                                        }
+                                    ) {
+                                        Text("Add preset")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             collections.forEach { collection ->
                 Card(
@@ -546,6 +631,13 @@ internal fun credentialOriginForEndpoint(value: String): String? {
 private enum class CredentialMode {
     BEARER,
     API_KEY
+}
+
+private fun catalogSourceLabel(source: CatalogSource): String = when (source) {
+    CatalogSource.REMOTE_VERIFIED -> "Remote verified"
+    CatalogSource.LOCAL_CACHE_NOT_MODIFIED -> "Cached (304)"
+    CatalogSource.LOCAL_CACHE_FALLBACK -> "Cached fallback"
+    CatalogSource.BUNDLED_ASSET_FALLBACK -> "Bundled fallback"
 }
 
 internal fun inferTileTemplate(collection: OgcCollection, endpoint: String): String? {
