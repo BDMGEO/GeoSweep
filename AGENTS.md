@@ -26,7 +26,7 @@
   OpenJDK 17 and the Android SDK. See [docs/development.md](docs/development.md)
   for setup and build commands.
 - With that toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest`
-  (25 tests), and `:app:assembleDebug` have passed. The debug APK is written to
+  (60 tests), and `:app:assembleDebug` have passed. The debug APK is written to
   `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Integration constraints
@@ -38,11 +38,21 @@
   [implementation-status details](docs/implementation-status.md) before
   changing shared state, lifecycle, caching, or car rendering.
 - Preserve OGC API - Tiles `{z}/{y}/{x}` order and EDR `POINT(lon lat)` order.
+- The configured pygeoapi demo EDR endpoint accepts `f=json`; requesting
+  `f=CoverageJSON` returns HTTP 400 (`Invalid format requested`). Keep the
+  request-format regression test when changing `OgcEdrClient`.
+- The Android 35 `GeoAuto_API_35` emulator launched the app and verified
+  simulated location, heading/rings, and foreground location service. This is
+  not physical GNSS/sensor validation. Emulator DNS failed for demo and tile
+  hosts during the latest runtime checks; do not treat those network failures
+  as successful discovery, EDR, tile, or offline-download verification.
+- No Android Auto DHU/head unit was available. Widget launcher placement,
+  offline downloads/rendering, and authenticated credential use also remain
+  runtime-unverified; check
+  [docs/implementation-status.md](docs/implementation-status.md) before
+  claiming otherwise.
 - Do not log credentials or store them in plaintext. Keep network security
   scoped; never enable cleartext globally to work around TLS issues.
 - In `GeoAutoApplication`, initialize MapLibre with `MapLibre.getInstance(this)`
   before registering the shared OkHttp client with
   `HttpRequestUtil.setOkHttpClient(...)`.
-- Android Auto rendering/playback/location behavior, offline-region download
-  flows, launcher widget behavior, and credential use still need the runtime
-  checks listed in [docs/implementation-status.md](docs/implementation-status.md).

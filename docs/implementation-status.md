@@ -9,16 +9,16 @@ verification.
 
 | Area | Current implementation | Evidence and verification | Status |
 | --- | --- | --- | --- |
-| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 clean compile, 59-test unit suite, and debug assembly passed; APK produced | Build verified |
-| OGC map and identify | OGC tile layer configuration, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Unit tests cover OGC formatting/parsing; demo EDR smoke request returned HTTP 400 and the app surfaced the error | Implemented; endpoint response needs investigation |
+| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 clean compile, 60-test unit suite, and debug assembly passed; APK produced | Build verified |
+| OGC map and identify | OGC tile layer configuration, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Emulator launch passed. Runtime DNS prevented network identify verification; the EDR format mismatch is fixed and covered by unit test (`f=json`) | Implemented; live endpoint verification needs network/DNS |
 | Network and cache diagnostics | Shared OkHttp, connectivity telemetry, cache statistics, phone diagnostics sheet | Diagnostics sheet opened on Android 35 emulator | UI smoke-tested; metrics need broader device testing |
-| Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | Offline Maps sheet opened on emulator | UI smoke-tested; download, resume/pause, delete, and offline rendering not verified |
-| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Baseline unit/build and phone UI checks passed; clean integration build passed 59 tests | Implemented; Android Auto host and full playback behavior not verified |
-| OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | Collection discovery succeeded on Android 35 emulator | Discovery verified; applying a discovered layer end-to-end not verified |
-| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; portable config codec; widget viewport DataStore | Focused unit tests cover AES-GCM round-trip/tamper rejection, origin scoping, portable codec, and in-memory OGC config. Credential UI and Android Keystore behavior remain unexercised; endpoint/layer config is not process-persistent | Implemented; runtime credential flow and configuration-persistence gaps remain |
-| Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings | Source and unit-test coverage exist; physical-device behavior not recorded as verified | Implemented; device validation outstanding |
-| Android Auto | Car service, surface/presentation renderer, stable-area handling, playback/date stamp, foreground location service wiring | No Android Auto host/device runtime validation | Implemented; host validation outstanding |
-| Home-screen widget | Glance widget, persisted viewport, background snapshot worker, bounded tile rendering, heading/rings | Not validated in a launcher | Implemented; launcher validation outstanding |
+| Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | Offline Maps sheet and zero-region state opened on emulator | UI smoke-tested; DNS blocked download/rendering; pause/resume/delete not verified |
+| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Clean integration build passed 60 tests | Implemented; Android Auto host and full playback behavior not verified |
+| OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | Emulator app and OGC tile/style code launched; DNS blocked collection discovery and tile rendering | UI partially verified; applying a discovered layer end-to-end not verified |
+| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; portable config codec; widget viewport DataStore | Unit tests cover AES-GCM, origin scoping, portable config, and OGC state. Runtime credential UI automation was blocked; endpoint/layer config is not process-persistent | Implemented; credential flow and persistence gaps remain |
+| Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings | Emulator simulated location, puck/rings, heading, and foreground service passed. Physical sensors/GNSS remain unverified | Emulator behavior verified; physical-device validation outstanding |
+| Android Auto | Car service, surface/presentation renderer, stable-area handling, playback/date stamp, foreground location service wiring | Phone launch passed and service is declared; no DHU/physical head unit was available | Implemented; host validation outstanding |
+| Home-screen widget | Glance widget, persisted viewport, background snapshot worker, bounded tile rendering, heading/rings | Widget receiver/catalog were discovered; launcher automation could not place an instance, and DNS blocked snapshot rendering | Implementation/unit verified; launcher/device validation outstanding |
 
 ## Feature details and outstanding checks
 
@@ -28,13 +28,15 @@ The app has a shared live repository and shared OkHttp client. OGC tile
 templates preserve `{z}/{y}/{x}` ordering, and EDR point requests preserve
 `POINT(lon lat)`. CoverageJSON parsing and coordinate/timeline regression cases
 are covered by local unit tests. Collection discovery has succeeded against the
-configured demo service on the emulator, but applying a discovered layer to the
-map has not been verified end-to-end.
+configured demo service in an earlier emulator check. In the latest runtime
+pass, emulator DNS failed for the demo and tile hosts, so discovery and applying
+a discovered layer were not verified.
 
-The demo EDR identify request returned HTTP 400 during the emulator smoke test.
-The request failure was surfaced rather than hidden; investigate the endpoint
-and request expectations if that service is expected to work. Do not interpret
-the UI being available as proof of a successful EDR response.
+The demo EDR identify request previously returned HTTP 400 because the app sent
+`f=CoverageJSON`; the demo collection requires `f=json`. The request builder now
+uses `f=json`, and a unit regression test verifies longitude-first `coords` plus
+the format parameter. A later emulator attempt was blocked by DNS, so live
+CoverageJSON retrieval is not yet recorded as successful.
 
 ### Offline maps and diagnostics
 
@@ -77,15 +79,22 @@ Verified with the Conda JDK 17 / Android SDK 35 toolchain:
 - Clean integrated run:
   `:app:clean :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain`
 - Install and launch on Android 35 `GeoAuto_API_35` emulator.
-- Open Network & Cache and Offline Maps sheets; discover OGC collections.
+- Open the Offline Maps sheet and observe its empty-region state.
+- Simulate location and heading; verify the puck/rings and foreground location
+  service. Physical device GNSS and sensor accuracy remain unverified.
 
-The clean integrated run reported 15 suites / 59 tests with zero failures,
+The clean integrated run reported 15 suites / 60 tests with zero failures,
 errors, or skips. It produced the debug APK at
 [`app/build/outputs/apk/debug/app-debug.apk`](../app/build/outputs/apk/debug/app-debug.apk).
 
 The emulator exposed an initialization-order requirement: call
 `MapLibre.getInstance(this)` before `HttpRequestUtil.setOkHttpClient(...)` in
 `GeoAutoApplication`.
+
+The latest emulator network checks could not resolve `demo.pygeoapi.io` or the
+tile hosts. Android Auto host testing was blocked because no DHU/head unit was
+available. Widget placement automation and credential form automation did not
+complete; neither is evidence of a feature failure or runtime pass.
 
 These results are a recorded baseline, not evidence that every runtime path
 listed above works. See [development setup](development.md) for commands and

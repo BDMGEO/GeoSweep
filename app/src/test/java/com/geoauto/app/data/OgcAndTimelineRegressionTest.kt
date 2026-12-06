@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.geoauto.app.temporal.TemporalTileUrlBuilder
+import com.geoauto.app.data.network.NoOgcCredentialProvider
+import okhttp3.OkHttpClient
 import java.time.Duration
 import java.time.Instant
 
@@ -25,6 +27,24 @@ class OgcAndTimelineRegressionTest {
             "POINT(-122.1234 47.9876)",
             OgcCoordinateFormatter.formatCrs84Point(-122.1234, 47.9876)
         )
+    }
+
+    @Test
+    fun edrPositionUsesJsonFormatAndLongitudeLatitudeWkt() {
+        val client = OgcEdrClient(
+            httpClient = OkHttpClient(),
+            baseUrl = "https://demo.pygeoapi.io/master",
+            credentialProvider = NoOgcCredentialProvider
+        )
+
+        val url = client.buildPositionUrl(
+            collectionId = "icoads-sst",
+            lon = -75.5602,
+            lat = 39.0707
+        )
+
+        assertEquals("json", url.queryParameter("f"))
+        assertEquals("POINT(-75.5602 39.0707)", url.queryParameter("coords"))
     }
 
     @Test

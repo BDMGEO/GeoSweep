@@ -184,18 +184,14 @@ class OgcEdrClient(
                 "Parameter names must be non-blank and cannot contain commas"
             }
 
-            val url = collectionUrl(collectionId)
-                .addPathSegment("position")
-                .addQueryParameter("coords", OgcCoordinateFormatter.formatCrs84Point(lon, lat))
-                .apply {
-                    if (parameters.isNotEmpty()) {
-                        addQueryParameter("parameter-name", parameters.joinToString(","))
-                    }
-                    if (!datetime.isNullOrBlank()) addQueryParameter("datetime", datetime)
-                    if (!z.isNullOrBlank()) addQueryParameter("z", z)
-                    addQueryParameter("f", "CoverageJSON")
-                }
-                .build()
+            val url = buildPositionUrl(
+                collectionId = collectionId,
+                lon = lon,
+                lat = lat,
+                parameters = parameters,
+                datetime = datetime,
+                z = z
+            )
 
             val requestBuilder = Request.Builder()
                 .url(url)
@@ -226,6 +222,26 @@ class OgcEdrClient(
             .addPathSegment("collections")
             .addPathSegment(collectionId)
     }
+
+    internal fun buildPositionUrl(
+        collectionId: String,
+        lon: Double,
+        lat: Double,
+        parameters: List<String> = emptyList(),
+        datetime: String? = null,
+        z: String? = null
+    ): HttpUrl = collectionUrl(collectionId)
+        .addPathSegment("position")
+        .addQueryParameter("coords", OgcCoordinateFormatter.formatCrs84Point(lon, lat))
+        .apply {
+            if (parameters.isNotEmpty()) {
+                addQueryParameter("parameter-name", parameters.joinToString(","))
+            }
+            if (!datetime.isNullOrBlank()) addQueryParameter("datetime", datetime)
+            if (!z.isNullOrBlank()) addQueryParameter("z", z)
+            addQueryParameter("f", "json")
+        }
+        .build()
 
     private fun applyCredentials(builder: Request.Builder, url: HttpUrl) {
         try {
