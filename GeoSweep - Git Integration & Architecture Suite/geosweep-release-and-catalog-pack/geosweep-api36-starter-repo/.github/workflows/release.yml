@@ -1,0 +1,102 @@
+name: GeoSweep Signed Release Build (Play AAB + Sideload APK)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Manual release tag label (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  signed-release:
+    runs-on: ubuntu-latest
+    environment: production-release
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Run pure-Kotlin OGC & Catalog verification tests
+        run: ./gradlew :core-ogc:test
+
+      - name: Decode upload keystore & write keystore.properties (Pillar 14)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GEOSWEEP_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.GEOSWEEP_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GEOSWEEP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.GEOSWEEP_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: GEOSWEEP_RELEASE_KEYSTORE_BASE64 secret is missing."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > release.jks
+          cat <<EOF > keystore.properties
+          storeFile=release.jks
+          storePassword=${STORE_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASSWORD}
+          EOF
+
+      - name: Build Play Release App Bundle (.aab) and Sideload APK (.apk)
+        run: |
+          ./gradlew :app:bundlePlayRelease :app:assembleSideloadRelease
+
+      - name: Verify 16 KB ELF LOAD alignment on release native .so libraries (ADR-003 / S-03)
+        run: |
+          AAB=$(find app/build/outputs/bundle/playRelease -name "*.aab" | head -n 1)
+          mkdir -p /tmp/aab_check
+          unzip -o "$AAB" "base/lib/arm64-v8a/*.so" -d /tmp/aab_check || true
+          for so in /tmp/aab_check/base/lib/arm64-v8a/*.so; do
+            [ -e "$so" ] || continue
+            echo "Checking 16 KB alignment for $so"
+            readelf -l "$so" | grep LOAD | awk '{print $NF}' | grep -Eq "0x4000|0x10000" || {
+              echo "ERROR: $so is NOT 16 KB page-aligned!"
+              exit 1
+            }
+          done
+
+      - name: Print signing certificate SHA-256 for assetlinks.json cross-check
+        env:
+          STORE_PASSWORD: ${{ secrets.GEOSWEEP_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GEOSWEEP_KEY_ALIAS }}
+        run: |
+          keytool -list -v -keystore release.jks -alias "$KEY_ALIAS" -storepass "$STORE_PASSWORD" | grep -E "SHA256:"
+
+      - name: Upload Play AAB, Sideload APK, R8 mapping.txt, and Native Symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: geosweep-release-artifacts-${{ github.ref_name }}
+          retention-days: 90
+          path: |
+            app/build/outputs/bundle/playRelease/*.aab
+            app/build/outputs/apk/sideload/release/*.apk
+            app/build/outputs/mapping/playRelease/mapping.txt
+            app/build/outputs/native-debug-symbols/playRelease/native-debug-symbols.zip
+
+      - name: Create Draft GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            app/build/outputs/bundle/playRelease/*.aab
+            app/build/outputs/apk/sideload/release/*.apk
+            app/build/outputs/mapping/playRelease/mapping.txt
+
+      - name: Clean up temporary keystore material
+        if: always()
+        run: rm -f release.jks keystore.properties

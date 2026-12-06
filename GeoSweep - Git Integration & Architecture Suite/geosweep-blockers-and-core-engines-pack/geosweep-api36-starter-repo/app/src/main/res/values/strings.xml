@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GeoSweep</string>
+    <string name="widget_geo_map_name">GeoSweep Live Radar</string>
+    <string name="widget_geo_map_desc">Resizable live OGC radar &amp; weather map with GPS tracking, pan/zoom controls, and 1-tap EDR point identify.</string>
+    <string name="safety_notice_title">Safety &amp; Live Data Notice</string>
+    <string name="safety_notice_body">GeoSweep displays real-time radar, satellite, and OGC environmental feeds from public or user-configured servers.
+
+• Drive Safely: Never interact with your phone while driving. Use Android Auto controls only when safe.
+• Not for Life-Safety Alerts: Weather and radar feeds can lag real-time conditions. Always rely on official NWS/NOAA emergency warnings during severe weather.</string>
+</resources>

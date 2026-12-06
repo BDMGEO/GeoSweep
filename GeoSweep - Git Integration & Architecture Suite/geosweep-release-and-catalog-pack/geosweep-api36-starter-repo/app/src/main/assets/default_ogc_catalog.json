@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 2,
+  "catalogVersion": "2026.12.06-v1",
+  "generatedAtUtc": "2026-12-06T00:00:00Z",
+  "defaultViewport": {
+    "lat": 39.8283,
+    "lon": -98.5795,
+    "zoom": 4.5
+  },
+  "basemaps": [
+    {
+      "id": "openfreemap-dark",
+      "title": "OpenFreeMap Dark (Night / Auto)",
+      "theme": "DARK",
+      "styleUrl": "https://tiles.openfreemap.org/styles/dark",
+      "attribution": "\u00a9 OpenStreetMap contributors \u2022 OpenFreeMap",
+      "offlineCacheable": true
+    },
+    {
+      "id": "openfreemap-liberty",
+      "title": "OpenFreeMap Liberty (Day)",
+      "theme": "LIGHT",
+      "styleUrl": "https://tiles.openfreemap.org/styles/liberty",
+      "attribution": "\u00a9 OpenStreetMap contributors \u2022 OpenFreeMap",
+      "offlineCacheable": true
+    }
+  ],
+  "layers": [
+    {
+      "id": "iem-nexrad-n0q",
+      "title": "NEXRAD Base Reflectivity (Live & 6h)",
+      "protocol": "XYZ_TEMPORAL",
+      "tileUrlTemplate": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png",
+      "tileMatrixSet": "WebMercatorQuad",
+      "tileIndexOrder": "ZXY",
+      "temporalCadenceMinutes": 5,
+      "maxPlaybackHours": 6,
+      "defaultOpacity": 0.72,
+      "enabledByDefault": true,
+      "offlineCacheable": false,
+      "attribution": "NOAA / NWS \u2022 Iowa Environmental Mesonet (IEM)",
+      "legend": {
+        "unit": "dBZ",
+        "stops": [
+          {
+            "value": 5,
+            "color": "#04E9E7"
+          },
+          {
+            "value": 20,
+            "color": "#019FF4"
+          },
+          {
+            "value": 35,
+            "color": "#02FD02"
+          },
+          {
+            "value": 45,
+            "color": "#FDF802"
+          },
+          {
+            "value": 55,
+            "color": "#FD0000"
+          },
+          {
+            "value": 65,
+            "color": "#F800FD"
+          }
+        ]
+      },
+      "rateLimitPolicy": {
+        "maxRequestsPerSecond": 4,
+        "concurrencyCap": 4
+      }
+    },
+    {
+      "id": "iem-goes-east-ir",
+      "title": "GOES-East Band 13 Cloud IR",
+      "protocol": "XYZ_TEMPORAL",
+      "tileUrlTemplate": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes-east-ir-13-900913/{z}/{x}/{y}.png",
+      "tileMatrixSet": "WebMercatorQuad",
+      "tileIndexOrder": "ZXY",
+      "temporalCadenceMinutes": 10,
+      "maxPlaybackHours": 6,
+      "defaultOpacity": 0.55,
+      "enabledByDefault": false,
+      "offlineCacheable": false,
+      "attribution": "NOAA GOES-East \u2022 Iowa Environmental Mesonet (IEM)",
+      "rateLimitPolicy": {
+        "maxRequestsPerSecond": 4,
+        "concurrencyCap": 4
+      }
+    },
+    {
+      "id": "ogc-tiles-template-reference",
+      "title": "OGC API - Tiles Reference (WebMercatorQuad)",
+      "protocol": "OGC_API_TILES",
+      "baseCollectionUrl": "https://demo.pygeoapi.io/master/collections/obs",
+      "tileMatrixSet": "WebMercatorQuad",
+      "tileIndexOrder": "ZYX",
+      "defaultOpacity": 0.8,
+      "enabledByDefault": false,
+      "offlineCacheable": true,
+      "attribution": "pygeoapi Reference Server (OGC API - Tiles)",
+      "rateLimitPolicy": {
+        "maxRequestsPerSecond": 4,
+        "concurrencyCap": 2
+      }
+    }
+  ],
+  "edrEndpoints": [
+    {
+      "id": "pygeoapi-edr-reference",
+      "title": "OGC API - EDR Point Telemetry (Reference)",
+      "baseCollectionUrl": "https://demo.pygeoapi.io/master/collections/icoads-sst",
+      "crs": "CRS84",
+      "format": "CoverageJSON",
+      "attribution": "pygeoapi Reference Server (OGC API - EDR)"
+    }
+  ]
+}

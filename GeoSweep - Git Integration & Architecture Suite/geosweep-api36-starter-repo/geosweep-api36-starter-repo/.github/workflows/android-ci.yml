@@ -1,0 +1,39 @@
+name: GeoSweep Android CI (API 36)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Run pure-Kotlin OGC protocol & geometry unit tests
+        run: ./gradlew :core-ogc:test
+
+      - name: Lint and Assemble Play Debug APK
+        run: ./gradlew lintPlayDebug assemblePlayDebug
+
+      - name: Verify 16 KB ELF LOAD alignment on native .so libraries (ADR-003 / S-03)
+        run: |
+          APK=$(find app/build/outputs/apk/play/debug -name "*.apk" | head -n 1)
+          mkdir -p /tmp/apk_check
+          unzip -o "$APK" "lib/arm64-v8a/*.so" -d /tmp/apk_check || true
+          for so in /tmp/apk_check/lib/arm64-v8a/*.so; do
+            [ -e "$so" ] || continue
+            echo "Checking alignment for $so"
+            readelf -l "$so" | grep LOAD | awk '{print $NF}' | grep -Eq "0x4000|0x10000" || {
+              echo "ERROR: $so is NOT 16 KB page-aligned!"
+              exit 1
+            }
+          done
