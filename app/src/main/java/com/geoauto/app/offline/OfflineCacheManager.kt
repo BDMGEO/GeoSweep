@@ -1,6 +1,7 @@
 package com.geoauto.app.offline
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,11 @@ import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import java.io.File
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.URLDecoder
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -169,6 +175,7 @@ class OfflineCacheManager(
         check(composedStyle.isNotBlank())
 
         try {
+            OfflineStyleFileServer.start(File(appContext.filesDir, STYLE_DIRECTORY))
             withContext(Dispatchers.Main.immediate) {
                 val manager = manager()
                 val existingRegions = listOfflineRegions(manager)
@@ -199,7 +206,7 @@ class OfflineCacheManager(
 
                 manager.setOfflineMapboxTileCountLimit(limits.maxMapLibreTileCount)
                 val definition = OfflineTilePyramidRegionDefinition(
-                    styleFile.toURI().toString(),
+                    localOfflineStyleUrl(styleFile.name),
                     request.bounds.toMapLibreBounds(),
                     request.minZoom,
                     request.maxZoom,
@@ -209,6 +216,7 @@ class OfflineCacheManager(
                 val metadata = JSONObject()
                     .put(META_NAME, request.name.trim())
                     .put(META_STYLE_FILE, styleFile.absolutePath)
+                    .put(META_STYLE_URL, localOfflineStyleUrl(styleFile.name))
                     .put(META_ESTIMATED_TILES, estimatedTiles)
                     .put(META_ESTIMATED_BYTES, estimatedBytes)
                     .toString()
@@ -222,15 +230,23 @@ class OfflineCacheManager(
             }
         } catch (error: Throwable) {
             withContext(Dispatchers.IO) { styleFile.delete() }
-            _lastError.value = error.message ?: "Offline region could not be created."
+            Log.e(TAG, "Could not create offline region '${request.name.trim()}'", error)
+            _lastError.value = describeFailure(error, "Offline region could not be created")
             throw error
         }
     }
 
-    suspend fun refresh(): List<OfflineRegionSummary> = mutex.withLock {
-        withContext(Dispatchers.Main.immediate) {
-            refreshOnMain(manager())
+    suspend fun refresh(): List<OfflineRegionSummary> = try {
+        mutex.withLock {
+            withContext(Dispatchers.Main.immediate) {
+                refreshOnMain(manager())
+            }
         }
+    } catch (error: Throwable) {
+        Log.e(TAG, "Could not list saved offline regions", error)
+        val description = describeFailure(error, "Saved offline regions could not be loaded")
+        _lastError.value = description
+        throw IllegalStateException(description, error)
     }
 
     suspend fun pause(regionId: Long) = mutex.withLock {
@@ -266,8 +282,10 @@ class OfflineCacheManager(
         }
     }
 
-    private fun manager(): OfflineManager =
-        offlineManager ?: OfflineManager.getInstance(appContext).also { offlineManager = it }
+    private fun manager(): OfflineManager {
+        OfflineStyleFileServer.start(File(appContext.filesDir, STYLE_DIRECTORY))
+        return offlineManager ?: OfflineManager.getInstance(appContext).also { offlineManager = it }
+    }
 
     private suspend fun refreshOnMain(manager: OfflineManager): List<OfflineRegionSummary> {
         val listedRegions = listOfflineRegions(manager)
@@ -310,7 +328,7 @@ class OfflineCacheManager(
             name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
             styleUrl = metadataString(region, META_STYLE_FILE)
                 .takeIf { it.isNotBlank() }
-                ?.let { File(it).toURI().toString() },
+                ?.let { metadataString(region, META_STYLE_URL).ifBlank { localOfflineStyleUrl(File(it).name) } },
             completedResources = status.completedResourceCount,
             requiredResources = status.requiredResourceCount,
             completedTiles = status.completedTileCount,
@@ -326,7 +344,7 @@ class OfflineCacheManager(
             name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
             styleUrl = metadataString(region, META_STYLE_FILE)
                 .takeIf { it.isNotBlank() }
-                ?.let { File(it).toURI().toString() },
+                ?.let { metadataString(region, META_STYLE_URL).ifBlank { localOfflineStyleUrl(File(it).name) } },
             error = regionErrors[region.id]
         )
 
@@ -389,7 +407,10 @@ class OfflineCacheManager(
                 }
 
                 override fun onError(error: String) {
-                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException(error))
+                    val description = error.takeIf { it.isNotBlank() }
+                        ?: "MapLibre returned no details while listing offline regions."
+                    Log.e(TAG, description)
+                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException(description))
                 }
             })
         }
@@ -415,7 +436,10 @@ class OfflineCacheManager(
                 }
 
                 override fun onError(error: String) {
-                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException(error))
+                    val description = error.takeIf { it.isNotBlank() }
+                        ?: "MapLibre returned no details while creating the offline region."
+                    Log.e(TAG, description)
+                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException(description))
                 }
             }
         )
@@ -449,11 +473,22 @@ class OfflineCacheManager(
     }
 
     companion object {
+        private const val TAG = "OfflineCacheManager"
+
+        private fun describeFailure(error: Throwable, fallback: String): String =
+            error.message?.takeIf { it.isNotBlank() }
+                ?: "$fallback (${error.javaClass.simpleName})"
         private const val STYLE_DIRECTORY = "offline_styles"
         private const val META_NAME = "name"
         private const val META_STYLE_FILE = "styleFile"
+        private const val META_STYLE_URL = "styleUrl"
         private const val META_ESTIMATED_TILES = "estimatedTiles"
         private const val META_ESTIMATED_BYTES = "estimatedBytes"
+
+        internal fun localOfflineStyleUrl(fileName: String): String {
+            require(fileName.matches(Regex("[a-fA-F0-9-]+\\.json"))) { "Invalid offline style filename." }
+            return "http://127.0.0.1:${OfflineStyleFileServer.PORT}/$STYLE_DIRECTORY/$fileName"
+        }
 
         internal fun estimateTileCount(
             bounds: OfflineBounds,
@@ -486,5 +521,61 @@ class OfflineCacheManager(
                 .toLong()
                 .coerceIn(0L, tilesPerSide - 1L)
         }
+    }
+}
+
+/** MapLibre's Android request parser accepts HTTP(S), not app-private file: URLs. */
+private object OfflineStyleFileServer {
+    const val PORT = 8765
+    @Volatile private var server: ServerSocket? = null
+
+    @Synchronized fun start(directory: File) {
+        if (server != null) return
+        val socket = try {
+            ServerSocket(PORT, 16, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
+        } catch (error: Exception) {
+            Log.e("OfflineStyleFileServer", "Could not bind loopback style server on port $PORT", error)
+            throw IllegalStateException("Offline style server could not bind localhost:$PORT: ${error.message}", error)
+        }
+        server = socket
+        Thread({
+            try {
+                while (true) {
+                    val client = socket.accept()
+                    try {
+                        client.use {
+                            it.soTimeout = 5000
+                            val input = BufferedReader(InputStreamReader(it.getInputStream(), Charsets.US_ASCII))
+                            val request = input.readLine().orEmpty().split(' ')
+                            while (input.readLine()?.isNotEmpty() == true) Unit
+                            val fileName = request.getOrNull(1)
+                                ?.substringBefore('?')
+                                ?.substringAfterLast('/')
+                                ?.let { requested -> URLDecoder.decode(requested, Charsets.UTF_8.name()) }
+                            val file = fileName?.takeIf { it.matches(Regex("[a-fA-F0-9-]+\\.json")) }
+                                ?.let { File(directory, it) }
+                                ?.takeIf { it.isFile && it.parentFile == directory }
+                            val bytes = file?.readBytes()
+                            if (bytes == null) {
+                                Log.w("OfflineStyleFileServer", "Style request was not found: ${request.getOrNull(1)}")
+                            } else {
+                                Log.i("OfflineStyleFileServer", "Served ${file.name} (${bytes.size} bytes)")
+                            }
+                            val status = if (request.firstOrNull() == "GET" && bytes != null) "200 OK" else "404 Not Found"
+                            val body = bytes ?: ByteArray(0)
+                            val output = it.getOutputStream()
+                            output.write("HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                            output.write(body)
+                            output.flush()
+                        }
+                    } catch (error: Exception) {
+                        Log.w("OfflineStyleFileServer", "Ignoring failed style client request", error)
+                    }
+                }
+            } catch (error: Exception) {
+                Log.e("OfflineStyleFileServer", "Loopback style server stopped", error)
+                server = null
+            }
+        }, "offline-style-http").apply { isDaemon = true }.start()
     }
 }

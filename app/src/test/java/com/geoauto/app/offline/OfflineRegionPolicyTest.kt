@@ -5,8 +5,23 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.URI
 
 class OfflineRegionPolicyTest {
+    @Test
+    fun offlineStyleUrlUsesMapLibreHttpCompatibleLoopbackAddress() {
+        val uri = OfflineCacheManager.localOfflineStyleUrl("123e4567-e89b-12d3-a456-426614174000.json")
+        val parsed = URI(uri)
+
+        assertEquals("http", parsed.scheme)
+        assertEquals("127.0.0.1", parsed.host)
+        assertEquals(8765, parsed.port)
+        assertTrue(parsed.path.endsWith("/offline_styles/123e4567-e89b-12d3-a456-426614174000.json"))
+        assertThrows(IllegalArgumentException::class.java) {
+            OfflineCacheManager.localOfflineStyleUrl("../secrets.json")
+        }
+    }
+
     @Test
     fun validatesRegionBoundsAndDownloadRequest() {
         OfflineBounds(-85.0, -180.0, 85.0, 180.0)

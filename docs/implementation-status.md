@@ -10,15 +10,15 @@ verification.
 | Area | Current implementation | Evidence and verification | Status |
 | --- | --- | --- | --- |
 | Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 compile, 67-test unit suite, and debug assembly passed; APK produced | Build verified |
-| OGC map and identify | OGC tile layer configuration, encrypted persistence of applied endpoint/layers, SatCORPS cloud effective particle size raster preset, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Freshness service returned the latest time and a host-side tile request returned a 256x256 PNG. Emulator DNS prevented MapLibre in-app verification; EDR format fix is unit-tested (`f=json`) | Implemented; in-app network verification outstanding |
+| OGC map and identify | OGC tile layer configuration, encrypted persistence of applied endpoint/layers, SatCORPS cloud effective particle size raster preset, EDR identify, CoverageJSON parsing, coordinate-order safeguards | API 35 emulator rendered the basemap and SatCORPS raster; freshness request succeeded. Direct `icoads-sst` EDR returned HTTP 500 in emulator Chrome with `f=json` and `parameter-name=SST`; alternate `obs` returned `invalid provider type` | Map/network rendering verified; EDR blocked by upstream demo service |
 | Network and cache diagnostics | Shared OkHttp, connectivity telemetry, cache statistics, phone diagnostics sheet | Diagnostics sheet opened on Android 35 emulator | UI smoke-tested; metrics need broader device testing |
-| Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | Offline Maps sheet and zero-region state opened on emulator | UI smoke-tested; DNS blocked download/rendering; pause/resume/delete not verified |
+| Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | API 35 emulator created a region with the loopback style server, but download stayed at `0 / 1`; MapLibre reported `Unable to resolve host "localhost": No address associated with hostname` | Not runtime verified; use numeric loopback URL, then retry download/rendering/pause/resume/delete |
 | Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Latest integration build passed 67 tests | Implemented; Android Auto host and full playback behavior not verified |
-| OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | Emulator app and OGC tile/style code launched; DNS blocked collection discovery and tile rendering | UI partially verified; applying a discovered layer end-to-end not verified |
-| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; encrypted applied endpoint/layer configuration; portable config codec; widget viewport DataStore | Unit tests cover credential crypto/origin scoping, portable config, and applied OGC configuration codec. Credential UI and restored configuration have not been exercised on-device | Implemented; runtime verification outstanding |
+| OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | API 35 emulator discovered collections from the demo endpoint; SatCORPS freshness and raster requests reached their host, and applying the updated preset visibly changed the map | Runtime verified for discovery and raster display; scientific data-value validation outstanding |
+| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; encrypted applied endpoint/layer configuration; portable config codec; widget viewport DataStore | Applied OGC configuration survived force-stop/relaunch on API 35. Credential UI showed encrypted storage for the demo origin; authenticated use is unverified because the available endpoint is public and no test credential endpoint was available | Persistence runtime verified; authenticated request outstanding |
 | Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings | Emulator simulated location, puck/rings, heading, and foreground service passed. Physical sensors/GNSS remain unverified | Emulator behavior verified; physical-device validation outstanding |
 | Android Auto | Car service, surface/presentation renderer, stable-area handling, playback/date stamp, live location puck/heading/range-ring overlays, foreground location service wiring | Renderer changes compile and the 67-test suite passes; no DHU/physical head unit was available | Implemented; host validation outstanding |
-| Home-screen widget | Glance widget, persisted viewport, background snapshot worker, bounded tile rendering, heading/rings | Widget receiver/catalog were discovered; launcher automation could not place an instance, and DNS blocked snapshot rendering | Implementation/unit verified; launcher/device validation outstanding |
+| Home-screen widget | Glance widget, persisted viewport, background snapshot worker, bounded tile rendering, heading/rings | `GeoAutoMap` 4x2 widget was placed from the API 35 launcher and its controls appeared. Tapping Refresh left the EDR status at HTTP 500 | Launcher placement verified; successful refresh/rendering outstanding |
 
 ## Feature details and outstanding checks
 
@@ -28,9 +28,8 @@ The app has a shared live repository and shared OkHttp client. OGC tile
 templates preserve `{z}/{y}/{x}` ordering, and EDR point requests preserve
 `POINT(lon lat)`. CoverageJSON parsing and coordinate/timeline regression cases
 are covered by local unit tests. Collection discovery has succeeded against the
-configured demo service in an earlier emulator check. In the latest runtime
-pass, emulator DNS failed for the demo and tile hosts, so discovery and applying
-a discovered layer were not verified.
+configured demo service in an earlier emulator check. DNS and HTTPS access to
+the demo and SatCORPS hosts worked during the current API 35 runtime pass.
 
 The OGC layer manager now offers a SatCORPS `cloud_eff_particle_size` raster
 preset. It uses the supplied `gcc_geo_leo_spatial` WebMercator tile route,
@@ -39,8 +38,12 @@ the sheet opens, it requests the latest UTC data timestamp from
 `/api/datastores/gcc_geo_leo/freshness` under the `/api/zarr` base path; users
 can refresh it or enter a timestamp manually. A direct freshness request returned
 `latest_data_time=2026-12-06T01:00:00Z`; a tile request at that time returned
-HTTP 200 and a valid 256x256 PNG. URL/time handling is unit-tested. Emulator DNS
-still prevents verifying the in-app freshness request and MapLibre rendering.
+HTTP 200 and a valid 256x256 PNG. The API 35 emulator freshness request
+succeeded and MapLibre displayed the raster. A previously saved layer retained
+the old server-default palette; after removing it and adding the current preset,
+MapLibre requests included `style=raster/custom` and the encoded colormap. A
+broad pink overlay was observed at the current emulator map location, so
+scientific data-value/legend validation remains outstanding.
 The [SatCORPS Zarr API docs](https://satcorps.larc.nasa.gov/api/zarr/docs)
 document the freshness service; the separately linked
 [data-products API docs](https://satcorps.larc.nasa.gov/api/data/docs) do not.
@@ -48,16 +51,22 @@ document the freshness service; the separately linked
 The demo EDR identify request previously returned HTTP 400 because the app sent
 `f=CoverageJSON`; the demo collection requires `f=json`. The request builder now
 uses `f=json`, and a unit regression test verifies longitude-first `coords` plus
-the format parameter. A later emulator attempt was blocked by DNS, so live
-CoverageJSON retrieval is not yet recorded as successful.
+the format parameter. In the current emulator pass, `icoads-sst/position`
+returned a generic HTTP 500 when requested directly in Chrome with `f=json` and
+`parameter-name=SST`, confirming that the failure is upstream of the app client.
+The alternate `obs` collection returned `invalid provider type`; no working
+alternate EDR collection was found on the configured demo host.
 
 ### Offline maps and diagnostics
 
 The phone includes offline-region management, offline style composition,
-network diagnostics, and cache statistics. The sheets were opened on an
-Android 35 emulator. This is not equivalent to verifying region creation,
-download recovery, deletion, cache eviction, or offline map rendering; those
-flows remain outstanding.
+network diagnostics, and cache statistics. On API 35, MapLibre rejected the
+original file style URL. A loopback style server now allows region creation and
+survives per-client socket timeouts, but the active region remained at `0 / 1`
+resources because MapLibre could not resolve `localhost` (`No address
+associated with hostname`). A numeric loopback URL with a matching scoped
+network-security exception is the next fix. Download, recovery, deletion, cache
+eviction, and offline rendering remain unverified.
 
 ### Temporal playback and Android Auto
 
@@ -76,16 +85,19 @@ OGC credentials use Android Keystore-backed AES-GCM storage and origin-scoped
 request handling. Applied endpoint/layer configuration is encoded with a
 strict schema and stored as AES-GCM ciphertext in app-private DataStore using a
 separate Android Keystore key; URL query credentials are rejected by the
-configuration codec. Credential encryption, authenticated requests, and
-configuration restoration have not been exercised on-device.
+configuration codec. Applied configuration restoration survived force-stop and
+relaunch on API 35. The credential UI showed encrypted storage for the demo
+origin, but authenticated use remains unverified because the available demo
+endpoint is public and no test credential endpoint was available.
 
 ### Location, heading, rings, and widget
 
 The integrated app contains the location foreground service, heading fusion,
-range-ring overlay, and widget rendering pipeline. The widget has not been
-validated in a launcher. Foreground service behavior and heading/ring
-presentation should be checked on target physical devices; car-specific
-behavior also requires an Android Auto host.
+range-ring overlay, and widget rendering pipeline. An API 35 launcher placed
+the `GeoAutoMap` 4x2 widget and displayed its pan/zoom, GPS, identify, and
+refresh controls. Refresh left the upstream EDR HTTP 500 visible. Location and
+heading checks used simulated emulator state; physical sensors and car-specific
+behavior still require target hardware and an Android Auto host.
 
 ## Verification record
 

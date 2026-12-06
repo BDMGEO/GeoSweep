@@ -615,7 +615,9 @@ internal fun createSatcorpsCloudParticleSizeLayer(
     val template = "https://satcorps.larc.nasa.gov/api/zarr/datasets/" +
         "gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
         "?variables=cloud_eff_particle_size&width=256&height=256&time=$encodedTime" +
-        "&colorscalerange=0%2C100&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff"
+        "&colorscalerange=0%2C100&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff" +
+        "&style=raster%2Fcustom" +
+        "&colormap=%7B%220%22%3A%22%23ffffff%22%2C%22255%22%3A%22%23ff00ff%22%7D"
     return MapLayerConfig(
         id = uniqueLayerId("satcorps-cloud-eff-particle-size", layers),
         name = "SatCORPS Cloud Effective Particle Size",

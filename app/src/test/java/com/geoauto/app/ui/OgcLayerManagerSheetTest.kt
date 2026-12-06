@@ -82,7 +82,9 @@ class OgcLayerManagerSheetTest {
                 "gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
                 "?variables=cloud_eff_particle_size&width=256&height=256" +
                 "&time=2026-12-05T19%3A00&colorscalerange=0%2C100" +
-                "&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff",
+                "&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff" +
+                "&style=raster%2Fcustom" +
+                "&colormap=%7B%220%22%3A%22%23ffffff%22%2C%22255%22%3A%22%23ff00ff%22%7D",
             layer.urlTemplate
         )
     }
