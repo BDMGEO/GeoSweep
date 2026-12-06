@@ -28,7 +28,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
 
 private const val SIX_HOURS_SECONDS = 6L * 60L * 60L
-private const val MAX_TEMPORAL_FRAMES = 36
+private const val MAX_GENERATED_FRAMES = 36
+private const val MAX_CONFIGURED_FRAMES = 73
 
 /**
  * Configuration for one time-enabled raster layer. The URL must use OGC tile order:
@@ -43,13 +44,14 @@ data class TemporalLayerConfig(
     val maxFrames: Int = MAX_TEMPORAL_FRAMES,
     val tileSize: Int = 256,
     val opacity: Float = 1f,
-    val probeTile: TemporalTileCoordinate = TemporalTileCoordinate(0, 0, 0)
+    val probeTile: TemporalTileCoordinate = TemporalTileCoordinate(0, 0, 0),
+    val wmsTimeParameter: Boolean = false
 ) {
     init {
         require(layerId.isNotBlank()) { "layerId must not be blank" }
-        require(tileUrlTemplate.contains("{z}") &&
+        require(wmsTimeParameter || (tileUrlTemplate.contains("{z}") &&
             tileUrlTemplate.contains("{y}") &&
-            tileUrlTemplate.contains("{x}")) {
+            tileUrlTemplate.contains("{x}"))) {
             "OGC tile URL must contain {z}/{y}/{x} placeholders"
         }
         require(!cadence.isZero && !cadence.isNegative) { "cadence must be positive" }
@@ -58,7 +60,7 @@ data class TemporalLayerConfig(
     }
 
     internal val boundedFrameCount: Int
-        get() = maxFrames.coerceIn(1, MAX_TEMPORAL_FRAMES)
+        get() = maxFrames.coerceIn(1, MAX_CONFIGURED_FRAMES)
 }
 
 data class TemporalTileCoordinate(val z: Int, val x: Int, val y: Int) {
@@ -194,7 +196,11 @@ class TemporalPlaybackController(
                 timestamp = timestamp,
                 sourceId = "$frameId-source",
                 rasterLayerId = "$frameId-layer",
-                tileUrlTemplate = TemporalTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
+                tileUrlTemplate = if (config.wmsTimeParameter) {
+                    IemRadarWmsUrlBuilder.build(config.tileUrlTemplate, timestamp)
+                } else {
+                    TemporalTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
+                }
             )
         }
 
@@ -419,7 +425,7 @@ fun generateTimeline(
     observedTimestamps: List<Instant> = emptyList()
 ): List<Instant> {
     require(!cadence.isZero && !cadence.isNegative) { "cadence must be positive" }
-    val boundedCount = maxFrames.coerceIn(1, MAX_TEMPORAL_FRAMES)
+    val boundedCount = maxFrames.coerceIn(1, MAX_GENERATED_FRAMES)
     val observedLatest = observedTimestamps.maxOrNull()
     val end = serverExtent?.end ?: observedLatest ?: floorToCadence(now, cadence)
     if (boundedCount == 1) return listOf(end)
@@ -490,6 +496,62 @@ object TemporalTileUrlBuilder {
         var result = builder.build().toString()
         tokenMap.forEach { (token, marker) -> result = result.replace(marker, token) }
         return result
+    }
+}
+
+/** Builds a WMS 1.1.1 tiled request while preserving MapLibre's bbox token. */
+object IemRadarWmsUrlBuilder {
+    const val ENDPOINT = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi"
+    const val LAYER = "nexrad-n0q-wmst"
+    private const val BBOX_TOKEN = "{bbox-epsg-3857}"
+
+    fun build(endpoint: String = ENDPOINT, timestamp: Instant): String {
+        val aligned = IemRadarTimeline.floorToFiveMinutes(timestamp)
+        val token = "__MAPLIBRE_BBOX_EPSG_3857__"
+        val url = endpoint.toHttpUrl().newBuilder()
+            .removeAllQueryParameters("SERVICE").addQueryParameter("SERVICE", "WMS")
+            .removeAllQueryParameters("VERSION").addQueryParameter("VERSION", "1.1.1")
+            .removeAllQueryParameters("REQUEST").addQueryParameter("REQUEST", "GetMap")
+            .removeAllQueryParameters("FORMAT").addQueryParameter("FORMAT", "image/png")
+            .removeAllQueryParameters("TRANSPARENT").addQueryParameter("TRANSPARENT", "true")
+            .removeAllQueryParameters("LAYERS").addQueryParameter("LAYERS", LAYER)
+            .removeAllQueryParameters("SRS").addQueryParameter("SRS", "EPSG:3857")
+            .removeAllQueryParameters("BBOX").addQueryParameter("BBOX", token)
+            .removeAllQueryParameters("WIDTH").addQueryParameter("WIDTH", "256")
+            .removeAllQueryParameters("HEIGHT").addQueryParameter("HEIGHT", "256")
+            .removeAllQueryParameters("TIME").addQueryParameter("TIME", IemRadarTimeline.formatUtc(aligned))
+            .build().toString()
+        return url.replace(token, BBOX_TOKEN)
+    }
+}
+
+/** Five-minute radar frame generation and UTC formatting for the IEM archive. */
+object IemRadarTimeline {
+    val CADENCE: Duration = Duration.ofMinutes(5)
+    val ARCHIVE_START: Instant = Instant.parse("2012-01-01T00:00:00Z")
+
+    fun floorToFiveMinutes(timestamp: Instant): Instant {
+        val epochSeconds = timestamp.epochSecond
+        val minute = java.time.Instant.ofEpochSecond(epochSeconds).atZone(ZoneOffset.UTC).minute
+        return timestamp.minusSeconds((minute % 5 * 60 + timestamp.atZone(ZoneOffset.UTC).second).toLong())
+            .with(java.time.temporal.ChronoField.NANO_OF_SECOND, 0)
+    }
+
+    fun liveEnd(now: Instant = Instant.now()): Instant =
+        floorToFiveMinutes(now.minus(Duration.ofMinutes(3)))
+
+    fun formatUtc(timestamp: Instant): String =
+        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:00'Z'")
+            .withZone(ZoneOffset.UTC).format(floorToFiveMinutes(timestamp))
+
+    fun range(end: Instant, duration: Duration): List<Instant> {
+        require(!duration.isNegative && !duration.isZero) { "duration must be positive" }
+        val alignedEnd = floorToFiveMinutes(end)
+        val alignedStart = floorToFiveMinutes(alignedEnd.minus(duration))
+            .coerceAtLeast(ARCHIVE_START)
+        val count = Duration.between(alignedStart, alignedEnd).toMinutes() / 5 + 1
+        require(count <= MAX_CONFIGURED_FRAMES) { "radar window exceeds 6 hours" }
+        return (0 until count.toInt()).map { alignedStart.plus(CADENCE.multipliedBy(it.toLong())) }
     }
 }
 
@@ -577,6 +639,7 @@ class OkHttpTemporalFramePreloader(
             .replace("{z}", layer.probeTile.z.toString())
             .replace("{y}", layer.probeTile.y.toString())
             .replace("{x}", layer.probeTile.x.toString())
+            .replace("{bbox-epsg-3857}", "-14000000,2500000,-13900000,2600000")
         val request = Request.Builder()
             .url(url)
             .header("Accept", "image/png, image/webp")
