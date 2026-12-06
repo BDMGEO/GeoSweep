@@ -11,3 +11,8 @@ captures/
 
 .kotlin/errors/errors*
 .emulator-user/
+
+# PNGs emitted by the library asset generators' default output folders
+library/01-brand-and-icons/supercell-v2-suite/*.png
+library/04-website-and-github-pages/web-and-social-graphics/*.png
+library/06-marketing-and-promo/graphics/*.png

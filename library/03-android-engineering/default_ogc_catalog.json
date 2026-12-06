@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.0",
+  "catalogName": "GeoSweep Starter Earth Observation Catalog",
+  "description": "Pre-configured, no-authentication public basemaps, radar, satellite, and OGC API - EDR endpoints so new users and Google Play / Android Auto reviewers see live data immediately on first launch.",
+  "unitsDefault": "IMPERIAL",
+  "basemaps": [
+    {
+      "id": "basemap_dark",
+      "name": "GeoSweep Night (Desaturated)",
+      "styleUrl": "https://tiles.openfreemap.org/styles/dark",
+      "cachePolicy": "OFFLINE_CACHEABLE",
+      "mode": "NIGHT",
+      "attribution": "\u00a9 OpenFreeMap \u2022 \u00a9 OpenStreetMap contributors"
+    },
+    {
+      "id": "basemap_light",
+      "name": "GeoSweep Day (Desaturated)",
+      "styleUrl": "https://tiles.openfreemap.org/styles/positron",
+      "cachePolicy": "OFFLINE_CACHEABLE",
+      "mode": "DAY",
+      "attribution": "\u00a9 OpenFreeMap \u2022 \u00a9 OpenStreetMap contributors"
+    }
+  ],
+  "tileLayers": [
+    {
+      "id": "iem_nexrad_n0q_live",
+      "name": "US NEXRAD Base Reflectivity (Live & 6h Loop)",
+      "standard": "XYZ_TEMPORAL_TMS",
+      "urlTemplate": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png",
+      "temporalUrlTemplate": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913-{offsetMin}/{z}/{x}/{y}.png",
+      "type": "RASTER",
+      "cachePolicy": "REALTIME_NETWORK_ONLY",
+      "temporalEnabled": true,
+      "cadenceMinutes": 10,
+      "windowHours": 6,
+      "minZoom": 2,
+      "maxZoom": 12,
+      "defaultOpacity": 0.72,
+      "enabledByDefault": true,
+      "attribution": "NOAA/NWS NEXRAD via Iowa Environmental Mesonet (IEM)"
+    },
+    {
+      "id": "iem_goes_east_ir",
+      "name": "GOES-East Clean IR Cloud Properties (Band 13)",
+      "standard": "XYZ_TMS",
+      "urlTemplate": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes-east-ir-4km-900913/{z}/{x}/{y}.png",
+      "type": "RASTER",
+      "cachePolicy": "REALTIME_NETWORK_ONLY",
+      "temporalEnabled": false,
+      "minZoom": 2,
+      "maxZoom": 10,
+      "defaultOpacity": 0.55,
+      "enabledByDefault": false,
+      "attribution": "NOAA GOES-East via Iowa Environmental Mesonet (IEM)"
+    },
+    {
+      "id": "custom_ogc_api_tiles_template",
+      "name": "Custom OGC API - Tiles (WebMercatorQuad Example)",
+      "standard": "OGC_API_TILES",
+      "urlTemplate": "https://demo.pygeoapi.io/master/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt",
+      "type": "VECTOR",
+      "sourceLayer": "obs",
+      "cachePolicy": "OFFLINE_CACHEABLE",
+      "temporalEnabled": false,
+      "minZoom": 0,
+      "maxZoom": 14,
+      "defaultOpacity": 0.85,
+      "enabledByDefault": false,
+      "notes": "Follows strict OGC API - Tiles {z}/{y}/{x} (tileMatrix/tileRow/tileCol) path ordering."
+    }
+  ],
+  "edrEndpoints": [
+    {
+      "id": "ogc_edr_demo_position",
+      "name": "OGC API - EDR Public Reference (pygeoapi)",
+      "baseUrl": "https://demo.pygeoapi.io/master",
+      "collectionId": "icoads-sst",
+      "queryType": "position",
+      "crs": "CRS84",
+      "format": "covjson",
+      "authRequired": false,
+      "enabledByDefault": true,
+      "notes": "Uses WKT POINT(lon lat) ordering in CRS84 and returns CoverageJSON."
+    }
+  ]
+}

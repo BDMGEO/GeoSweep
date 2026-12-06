@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — GeoSweep</title>
+  <meta name="description" content="How GeoSweep handles on-device GPS location, encrypted OGC credentials, and zero third-party ad tracking." />
+  <link rel="canonical" href="https://geosweep.app/privacy.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/terms.html">Terms &amp; Safety</a>
+        <a href="mailto:support@geosweep.app">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="legal-shell">
+      <h1>GeoSweep Privacy Policy</h1>
+      <p class="legal-meta">Effective Date: December 2026 • Website: https://geosweep.app • Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
+      <p>GeoSweep ("the App") is built for real-time Earth observation, weather radar, and open geospatial telemetry. We designed GeoSweep to keep your location and configuration under your control—with <strong>no third-party advertising SDKs, no location data brokers, and no user tracking profiles</strong>.</p>
+
+      <h2>1. Information the App Accesses</h2>
+      <ul>
+        <li><strong>Precise &amp; Approximate Location (GPS):</strong> Used strictly on-device to center the map, compute your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, 5 mi), and—when you trigger <strong>Identify</strong>—query your configured OGC API - EDR server at that point. Your coordinates are never sold or sent to GeoSweep-operated servers.</li>
+        <li><strong>Device Sensors (Rotation Vector / Compass):</strong> Read locally to orient the heading arrow while stationary. Sensor readings never leave your device.</li>
+        <li><strong>Configuration &amp; Optional Credentials:</strong> Saved OGC URLs, layer presets, unit preferences, and offline regions stay locally on your device. Optional API keys or Bearer tokens are encrypted using Android Keystore (<code>EncryptedSharedPreferences</code>) and transmitted only to the matching HTTPS server you configured.</li>
+        <li><strong>Diagnostics &amp; Optional Track Logs:</strong> In-app HTTP/EDR diagnostics remain in memory unless you explicitly share them. Optional GeoJSON drive track logging is disabled by default and stored locally if enabled.</li>
+      </ul>
+
+      <h2>2. Google Play Data Safety Alignment</h2>
+      <table>
+        <thead>
+          <tr><th>Data Type</th><th>Collected by GeoSweep?</th><th>Shared with Third Parties?</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Precise Location</td><td>Processed on-device (ephemeral)</td><td>Sent only to user-configured OGC/tile servers when requested</td><td>Map centering, heading fusion, range rings, OGC EDR queries</td></tr>
+          <tr><td>Personal Info / Contacts / Photos</td><td>No</td><td>No</td><td>Not accessed</td></tr>
+          <tr><td>Analytics / Advertising IDs</td><td>No</td><td>No</td><td>No ad or tracking SDKs included</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. Data Retention &amp; Deletion</h2>
+      <p>GeoSweep does not operate cloud accounts or store user location history. You can delete all local data—including offline tile caches, saved servers, and encrypted credentials—at any time by clearing app storage in Android Settings or uninstalling GeoSweep.</p>
+
+      <h2>4. Third-Party &amp; User-Configured Servers</h2>
+      <p>When GeoSweep fetches map tiles or OGC API - EDR telemetry from public providers (such as NOAA, NASA, or OpenStreetMap) or self-hosted servers you configure, those requests are governed by the respective server operator's privacy policy.</p>
+
+      <h2>5. Children's Privacy &amp; Contact</h2>
+      <p>GeoSweep is a general-audience geospatial utility and does not knowingly collect personal information from children under 13. Questions may be sent to <a href="mailto:support@geosweep.app">support@geosweep.app</a>.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep</div>
+      <div class="footer-links"><a href="/">Home</a><a href="/terms.html">Terms &amp; Safety</a></div>
+    </div>
+  </footer>
+</body>
+</html>

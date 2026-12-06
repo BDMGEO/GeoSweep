@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" width="560" height="560">
+  <defs>
+    <radialGradient id="lBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <linearGradient id="lSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
+    <clipPath id="lClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
+  </defs>
+  <g transform="translate(280,195) scale(0.6968) translate(-256,-256)">
+    <rect x="14" y="14" width="484" height="484" rx="108" fill="url(#lBg)"/>
+    <g clip-path="url(#lClip)">
+      <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.82"/>
+      <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 Z" fill="#16A34A" fill-opacity="0.92"/>
+      <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 Z" fill="#FACC15"/>
+      <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 Z" fill="#F97316"/>
+      <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 Z" fill="#EF4444"/>
+      <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 Z" fill="#B91C1C"/>
+    </g>
+    <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#lSweep)"/>
+    <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="6.5" stroke-opacity="0.55" stroke-dasharray="31.38 22.72" stroke-linecap="round"/>
+    <circle cx="256" cy="256" r="126.92" fill="none" stroke="#38BDF8" stroke-width="7.2" stroke-opacity="0.80" stroke-dasharray="27.47 16.83" stroke-linecap="round"/>
+    <circle cx="256" cy="256" r="68.20" fill="none" stroke="#38BDF8" stroke-width="7.2" stroke-opacity="0.92"/>
+    <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="256" cy="256" r="46" fill="#38BDF8" fill-opacity="0.28"/>
+    <polygon points="256,171 284,218 256,207 228,218" fill="#0284C7" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="256" cy="256" r="25.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="8.5"/>
+  </g>
+  <text x="280" y="422" text-anchor="middle" fill="#0F172A" font-family="DejaVu Sans, Inter, Roboto, sans-serif" font-size="88" font-weight="700" letter-spacing="-2">GeoSweep</text>
+  <text x="280" y="468" text-anchor="middle" fill="#0369A1" font-family="DejaVu Sans, Inter, Roboto, sans-serif" font-size="24" font-weight="600" letter-spacing="1.2">REAL-TIME EARTH OBSERVATION</text>
+</svg>

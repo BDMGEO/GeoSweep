@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GeoSweep — Live Radar, Clouds, &amp; OGC Maps for Android Auto</title>
+  <meta name="description" content="Stream real-time weather radar, satellite cloud properties, and open OGC API Tiles &amp; EDR telemetry across Android, home-screen widgets, and Android Auto." />
+  <link rel="canonical" href="https://geosweep.app/" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="GeoSweep — Real-Time Earth Observation for Android &amp; Android Auto" />
+  <meta property="og:description" content="Open-standards OGC API Tiles &amp; EDR viewer with 6-hour radar playback, offline basemaps, 1/2.5/5 mi geodesic range rings, and a resizable home-screen widget." />
+  <meta property="og:url" content="https://geosweep.app/" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GeoSweep — Live Radar, Clouds, &amp; OGC Maps for Android Auto" />
+  <meta name="twitter:description" content="Real-time weather radar, satellite cloud properties, 6-hour playback, and OGC API EDR telemetry on your phone, widget, and car display." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    "name": "GeoSweep",
+    "alternateName": "GeoSweep: Live Radar & OGC Map",
+    "applicationCategory": "WeatherApplication",
+    "operatingSystem": "Android 8.0+ (API 26+), Android Auto",
+    "url": "https://geosweep.app/",
+    "image": "https://geosweep.app/og-image-1200x630.png",
+    "description": "Native Android and Android Auto application for real-time Earth observation, weather radar, satellite cloud properties, 6-hour temporal playback, and OGC API Tiles & EDR telemetry.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#surfaces">Surfaces</a>
+        <a href="#ogc">OGC Standards</a>
+        <a href="#faq">FAQ</a>
+        <a href="/privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow"><span class="live-dot"></span>Open-Standards Earth Observation</div>
+          <h1>Real-time radar, clouds, &amp; OGC telemetry on your phone, widget, and dash.</h1>
+          <p class="hero-lead">
+            GeoSweep is a native Android and Android Auto mapping instrument built on MapLibre Native,
+            <strong>OGC API - Tiles</strong>, and <strong>OGC API - EDR</strong>. Stream live weather radar,
+            satellite cloud properties, and self-hosted spatial feeds without ad trackers or locked-in weather silos.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#surfaces">Explore Three Surfaces</a>
+            <a class="btn btn-secondary" href="#ogc">OGC Setup &amp; Specs</a>
+          </div>
+          <div class="hero-specs tnum">
+            <span>Android 8.0–16 (API 26–36)</span>
+            <span>•</span>
+            <span>Android Auto Coexistence</span>
+            <span>•</span>
+            <span>Zero Ad SDKs</span>
+          </div>
+        </div>
+
+        <aside class="hud-card" aria-label="GeoSweep Instrument Preview">
+          <div class="emblem-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="220" height="220" role="img" aria-label="GeoSweep Supercell Radar Emblem">
+  <defs>
+    <radialGradient id="heroBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <linearGradient id="heroSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
+    <clipPath id="heroClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="44" fill="url(#heroBg)"/>
+  <g clip-path="url(#heroClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.80"/>
+    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.92"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
+  </g>
+  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#heroSweep)"/>
+  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="6" stroke-opacity="0.52" stroke-dasharray="31.38 22.72" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="126.92" fill="none" stroke="#38BDF8" stroke-width="6.8" stroke-opacity="0.78" stroke-dasharray="27.47 16.83" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="68.20" fill="none" stroke="#38BDF8" stroke-width="6.8" stroke-opacity="0.92"/>
+  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="7.8" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="46" fill="#38BDF8" fill-opacity="0.28"/>
+  <polygon points="256,171 284,218 256,207 228,218" fill="#0284C7" stroke="#FFFFFF" stroke-width="6.8" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="25.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="8.5"/>
+</svg></div>
+          <div class="timeline-hud tnum">
+            <div class="timeline-top">
+              <span>RADAR • CLOUDS • OGC EDR</span>
+              <span class="pill-live"><span class="live-dot"></span>LIVE</span>
+            </div>
+            <div class="timeline-track">
+              <div class="timeline-fill"></div>
+              <div class="timeline-dot"></div>
+            </div>
+            <div class="timeline-axis">
+              <span>-6h</span>
+              <span>-3h</span>
+              <span>Now</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built like a scientific instrument, tuned for the road</h2>
+          <p>Every layer, timeline readout, and range ring is engineered for immediate legibility across compact phones, OLED flagships, and vehicle head units.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>6-Hour Flicker-Free Playback</h3>
+            <p>Animate weather radar and satellite cloud properties over the past 6 hours using a preloaded MapLibre layer pool—paired with a bottom-left <span class="tnum">-6h → Now</span> timeline and automatic <strong>STALE</strong> feed-lag warnings.</p>
+            <div class="tag-row"><span class="tag">1x / 2x / 4x</span><span class="tag">Lag Detection</span></div>
+          </article>
+          <article class="card">
+            <h3>Geodesic 1 / 2.5 / 5 mi Range Rings</h3>
+            <p>Judge storm proximity accurately at any zoom level with true WGS84 geodesic concentric rings and a hybrid heading arrow fusing device compass (stationary) with GPS course-over-ground (driving).</p>
+            <div class="tag-row"><span class="tag">WGS84 Geodesic</span><span class="tag">Heading Fusion</span></div>
+          </article>
+          <article class="card">
+            <h3>OGC API - EDR Point Identify</h3>
+            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query live <code class="tnum">CoverageJSON</code> observations (temperature, wind, precipitation, and vertical levels) in Imperial or Metric units.</p>
+            <div class="tag-row"><span class="tag">CRS84 POINT(lon lat)</span><span class="tag">CoverageJSON</span></div>
+          </article>
+          <article class="card">
+            <h3>Offline Basemap &amp; Static Caching</h3>
+            <p>Pre-download MapLibre basemaps and static OGC reference layers by viewport and zoom range so rural highways and mountain dead zones never blank out your map.</p>
+            <div class="tag-row"><span class="tag">OfflineManager</span><span class="tag">Metered Guard</span></div>
+          </article>
+          <article class="card">
+            <h3>Network &amp; Layer Cache Diagnostics</h3>
+            <p>Inspect active transport (<span class="tnum">5G</span>, Wi-Fi, VPN / Tailscale, Offline), HTTP latency, session data usage, and per-layer tile cache hit rates directly from the map HUD.</p>
+            <div class="tag-row"><span class="tag">Tailscale Ready</span><span class="tag">Hit-Rate Telemetry</span></div>
+          </article>
+          <article class="card">
+            <h3>Portable Config &amp; Encrypted Auth</h3>
+            <p>Export and import your OGC server URLs, layer presets, and unit preferences as portable JSON. Optional API keys and Bearer tokens stay encrypted locally via Android Keystore.</p>
+            <div class="tag-row"><span class="tag">JSON Export</span><span class="tag">Android Keystore</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="surfaces">
+      <div class="container">
+        <div class="section-head">
+          <h2>One geospatial engine across three Android surfaces</h2>
+          <p>Your OGC layers, location puck, and range rings stay synchronized across your phone, home screen, and car dashboard.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Android Smartphone</h3>
+            <p>Full Jetpack Compose + MapLibre Native experience with responsive edge-to-edge layouts tuned for standard Pixel, Pixel XL, and Galaxy S22 Ultra displays.</p>
+          </article>
+          <article class="card">
+            <h3>Android Auto Dashboard</h3>
+            <p>Passive <code class="tnum">NavigationTemplate</code> viewer that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes. Supports Coolwalk split-screen and automatic Day/Night maps.</p>
+          </article>
+          <article class="card">
+            <h3>Resizable Glance Widget</h3>
+            <p>Pin a live-updating radar map at any grid size directly on your home screen with offscreen tile compositing, pan/zoom controls, GPS follow toggle, and 1-tap EDR point identify.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="ogc">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built on open OGC geospatial standards</h2>
+          <p>Point GeoSweep at public NOAA/NASA feeds, agency endpoints, or your own self-hosted <code class="tnum">pygeoapi</code> instance.</p>
+        </div>
+        <pre class="code-panel tnum"># OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)
+GET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}
+
+# OGC API - EDR Position Query (CRS84 — longitude first, CoverageJSON)
+GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602 39.0707)&amp;f=covjson</pre>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Does GeoSweep cancel active navigation in Google Maps or Waze on Android Auto?</summary>
+            <p>No. GeoSweep operates as a passive geospatial overlay viewer and intentionally does not claim turn-by-turn navigation ownership, so your active route in Google Maps or Waze continues uninterrupted.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does GeoSweep track or sell my location?</summary>
+            <p>No. GPS coordinates are processed on-device for map centering, heading fusion, and geodesic range rings, and sent only to the OGC/tile servers you explicitly configure. GeoSweep includes zero advertising or analytics SDKs.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I use GeoSweep offline in cellular dead zones?</summary>
+            <p>Yes. Pre-download basemaps and static OGC reference layers by viewport and zoom range before driving. When offline, GeoSweep renders cached layers seamlessly and pauses real-time feeds until signal returns.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Powered by MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html">Terms &amp; Safety</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

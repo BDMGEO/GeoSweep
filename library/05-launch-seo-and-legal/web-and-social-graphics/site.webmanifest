@@ -1,0 +1,22 @@
+{
+  "name": "GeoSweep \u2014 Real-Time Earth Observation",
+  "short_name": "GeoSweep",
+  "description": "Real-time weather radar, satellite cloud properties, and open OGC environmental telemetry for Android, home-screen widgets, and Android Auto.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090F1A",
+  "theme_color": "#090F1A",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

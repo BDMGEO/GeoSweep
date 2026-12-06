@@ -1,0 +1,29 @@
+Test ID,Surface,Category,Test Scenario,Expected Result,Target Hardware,Status
+QA-01,Phone,First Run & Safety,Fresh install launch,Shows Safety & Live Data Notice modal once; loads default_ogc_catalog.json radar immediately with zero manual setup,Pixel / S22 Ultra,PENDING
+QA-02,Phone,Permissions (API 36),Grant Fine Location + Notifications,Prompts cleanly for ACCESS_FINE_LOCATION and POST_NOTIFICATIONS; blue GPS dot and heading arrow appear without crash,Pixel (API 36),PENDING
+QA-03,Phone,Permissions (Denial),Deny Location permission,"App stays usable for panning, 6-hour radar playback, and tap-to-identify; shows calm non-blocking location prompt",Pixel / S22 Ultra,PENDING
+QA-04,Phone,Responsive Layout,Check floating HUD + Date Stamp overlap,Bottom-left TemporalDateStampOverlay (-6h -> Now) and bottom HUD never overlap or clip under gesture bar,"Standard 6.1-6.3"" Pixel",PENDING
+QA-05,Phone,Responsive Layout,Check OLED Dark/Light + Landscape,High-contrast legible cards in both Day and Night modes; tabular numerals (tnum) prevent coordinate jitter,S22 Ultra / Pixel XL,PENDING
+QA-06,Phone,6-Hour Playback,Play/Pause/Scrub 6-hour radar loop,Smooth flicker-free frame transitions across 24-36 frames; moving dot tracks -6h to Now; no blank flashes,Pixel / S22 Ultra,PENDING
+QA-07,Phone,6-Hour Playback,Verify STALE feed lag badge,"When newest frame timestamp is >25 min behind wall clock, LIVE badge switches to amber STALE (-XXm)",Pixel / S22 Ultra,PENDING
+QA-08,Phone,OGC API - Tiles,Verify {z}/{y}/{x} path ordering,Custom OGC API - Tiles layer requests WebMercatorQuad/{z}/{y}/{x} (tileRow before tileCol) without inverted tiles,Pixel / S22 Ultra,PENDING
+QA-09,Phone,OGC API - EDR,Tap map to run EDR Identify,"Sends CRS84 POINT(lon lat), parses CoverageJSON, displays values with Imperial/Metric units in bottom HUD",Pixel / S22 Ultra,PENDING
+QA-10,Phone,Range Rings & Heading,Stationary compass vs driving course,Rotates smoothly with compass while still; switches to GPS course >= 2.0 m/s; no map spin at red lights,Pixel / S22 Ultra,PENDING
+QA-11,Phone,Range Rings & Heading,Verify 1 / 2.5 / 5 mi geodesic rings,"Rings stay centered on blue dot, scale accurately across zooms, and toggle cleanly to Metric (km)",Pixel / S22 Ultra,PENDING
+QA-12,Phone,Offline Caching,Download viewport offline region,Downloads basemap + OFFLINE_CACHEABLE layers off main thread with live progress and MB storage readout,S22 Ultra (One UI),PENDING
+QA-13,Phone,Offline Cutover,Enable Airplane Mode while panning,Cached basemap & static layers remain visible; HUD shows Offline • Cached; EDR shows calm offline message,Pixel / S22 Ultra,PENDING
+QA-14,Phone,Diagnostics,Switch Wi-Fi -> 5G -> Tailscale VPN,"Network pill updates transport, metered warning, HTTP latency (ms), and per-layer cache hit rates accurately",Pixel / S22 Ultra,PENDING
+QA-15,Phone,Config Portability,Export and re-import Config JSON,"Exports OGC URLs, layer opacities, and units via Storage Access Framework; restores cleanly on fresh install",Pixel / S22 Ultra,PENDING
+QA-16,Phone,Encrypted Auth,Add Bearer token for private OGC server,Stored in EncryptedSharedPreferences; never logged in diagnostics or exported in plaintext JSON,Pixel / S22 Ultra,PENDING
+QA-17,Android Auto,Passive Coexistence,"Start route in Google Maps/Waze, open GeoSweep",GeoSweep displays live radar surface WITHOUT cancelling active Google Maps or Waze turn-by-turn navigation,DHU / Head Unit,PENDING
+QA-18,Android Auto,Coolwalk Split-Screen,Toggle full-screen vs Coolwalk card,Map and bottom-left Date Stamp + Moving-Dot chart stay inside stableArea with zero clipping,DHU (1280x720),PENDING
+QA-19,Android Auto,ActionStrip Controls,"Tap Identify, Play 6h, and Recenter",Identify queries EDR at vehicle GPS; Play 6h animates radar smoothly; Recenter snaps back to live puck,DHU / Head Unit,PENDING
+QA-20,Android Auto,Day/Night Switching,Toggle headlights / DHU dark mode,"Basemap style, CarColor cards, and bottom-left timeline overlay switch cleanly between Day and Night palettes",DHU / Head Unit,PENDING
+QA-21,Android Auto,Offline Driving,Drop cellular signal during DHU session,Cached basemap renders; info strip shows Offline • Cached Map; zero error spam or crashes,DHU / Head Unit,PENDING
+QA-22,Widget,Resizing (SizeMode.Exact),Resize widget from 2x2 to 4x3 and 5x4,Offscreen tile compositor re-renders crisp non-stretched bitmap matching exact grid dimensions,Pixel Launcher & One UI,PENDING
+QA-23,Widget,Interactive Controls,"Tap pan arrows, +/- zoom, GPS follow, Identify",Viewport updates cleanly via WidgetViewportStore; Identify displays latest EDR readout in widget footer,Pixel Launcher & One UI,PENDING
+QA-24,Widget,App Deep-Link,Tap map body on widget,Launches GeoSweep MainActivity centered on the widget's current viewport,Pixel Launcher & One UI,PENDING
+QA-25,Release Build,R8 / ProGuard (.aab),Build and install bundleRelease (minifyEnabled=true),"Zero ClassNotFound/NoSuchField crashes in MapLibre JNI, CoverageJSON parsing, CarAppService, or Glance",Pixel / S22 Ultra,PENDING
+QA-26,Release Build,Brand & Icon Audit,"Verify launcher, Material You, splash, & notification icons",Supercell v2 icon renders unclipped in Circle/Squircle; Material You mono & 24dp notification icon crisp,Pixel & S22 Ultra,PENDING
+QA-27,Web / Legal,HTTPS & App Links,"Visit geosweep.app, /privacy.html, /terms.html, assetlinks.json",All pages return HTTP 200 over TLS; Open Graph card previews cleanly; Digital Asset Links API validates,Desktop & Mobile Browser,PENDING
+QA-28,Play Console,Policy & Form Factor,"Verify API 36, Android Auto opt-in, Location declaration",No Play Console pre-launch warnings; generic DHU screenshots & demo video ready for review,Google Play Console,PENDING

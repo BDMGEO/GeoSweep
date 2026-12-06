@@ -1,0 +1,94 @@
+<!-- GeoSweep Web SEO, Open Graph, X Card, & Structured Data (<head> drop-in for https://geosweep.app/) -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GeoSweep — Real-Time Radar, Clouds, &amp; OGC Maps for Android Auto</title>
+<meta name="description" content="Stream live weather radar, satellite cloud properties, and open OGC API Tiles &amp; EDR telemetry across Android, home-screen widgets, and Android Auto." />
+<link rel="canonical" href="https://geosweep.app/" />
+<meta name="theme-color" content="#090F1A" />
+
+<!-- Favicons & PWA -->
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+<link rel="manifest" href="/site.webmanifest" />
+
+<!-- Open Graph (Facebook, LinkedIn, Discord, iMessage, Slack) -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="GeoSweep" />
+<meta property="og:title" content="GeoSweep — Real-Time Earth Observation for Android &amp; Android Auto" />
+<meta property="og:description" content="Open-standards OGC API Tiles &amp; EDR viewer with 6-hour radar playback, offline basemaps, 1/2.5/5 mi geodesic range rings, and a resizable home-screen widget." />
+<meta property="og:url" content="https://geosweep.app/" />
+<meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
+
+<!-- X / Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="GeoSweep — Real-Time Radar, Clouds, &amp; OGC Maps for Android Auto" />
+<meta name="twitter:description" content="Live weather radar, satellite cloud properties, 6-hour playback, and OGC API EDR point telemetry on your phone, widget, and car dashboard." />
+<meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+
+<!-- JSON-LD Structured Data: MobileApplication -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MobileApplication",
+  "name": "GeoSweep",
+  "alternateName": "GeoSweep: Live Radar & OGC Map",
+  "applicationCategory": "WeatherApplication",
+  "operatingSystem": "Android 8.0+ (API 26+), Android Auto",
+  "url": "https://geosweep.app/",
+  "description": "Native Android and Android Auto application for real-time Earth observation, weather radar, satellite cloud properties, 6-hour temporal playback, and OGC API Tiles & EDR telemetry.",
+  "image": "https://geosweep.app/og-image-1200x630.png",
+  "softwareVersion": "1.0.0",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "featureList": [
+    "OGC API - Tiles (WebMercatorQuad) live raster and vector overlays",
+    "OGC API - EDR CoverageJSON point telemetry",
+    "6-hour flicker-free temporal radar and cloud playback",
+    "Android Auto passive coexistence with Google Maps and Waze",
+    "Geodesic 1 mi, 2.5 mi, and 5 mi concentric range rings with heading fusion",
+    "Offline MapLibre basemap and static layer caching",
+    "Resizable Jetpack Glance interactive home-screen widget"
+  ]
+}
+</script>
+
+<!-- JSON-LD Structured Data: FAQPage -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does GeoSweep cancel active navigation in Google Maps or Waze on Android Auto?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. GeoSweep operates as a passive geospatial overlay viewer on Android Auto and does not claim active turn-by-turn navigation ownership, allowing you to switch between Google Maps or Waze and live radar without cancelling your route."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What geospatial standards does GeoSweep support?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GeoSweep connects to standard OGC API - Tiles endpoints using WebMercatorQuad ({z}/{y}/{x}) and OGC API - Environmental Data Retrieval (EDR) position queries returning CoverageJSON in CRS84."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can GeoSweep work offline in rural cellular dead zones?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. You can pre-download MapLibre basemaps and static OGC reference layers by viewport and zoom range before a drive so your map and range rings stay usable without cellular coverage."
+      }
+    }
+  ]
+}
+</script>
