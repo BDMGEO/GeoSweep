@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Site: Launch local web server (Edge)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:8000",
+      "webRoot": "${workspaceFolder}/site",
+      "preLaunchTask": "Site: Start local web server"
+    },
+    {
+      "name": "Site: Launch local web server (Chrome)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:8000",
+      "webRoot": "${workspaceFolder}/site",
+      "preLaunchTask": "Site: Start local web server"
+    }
+  ]
+}
