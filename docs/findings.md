@@ -1,10 +1,14 @@
-# GeoAutoMap — Master Engineering Findings, Architectural Decisions & Remediation Guide (v2)
+# Engineering findings
 
-> **Scope:** Complete consolidated record of all **44 findings** across three assessment passes—Core Architecture & Platform Findings (**F-01** to **F-24**), Cross-Module Gap Assessment (**G-01** to **G-10**), and Deep Code-Level, Lifecycle & Concurrency Assessment (**D-01** to **D-10**)—together with the **Architectural Decisions Log** and a **Master Consolidation Agent Prompt** for merging `GeoAutoMap`, `HomeScreenWidget-Module`, and `LocationHeadingAndRangeRings-Module`.
+> This register consolidates 44 findings from three assessments: core/platform
+> findings (**F-01–F-24**), integration gaps (**G-01–G-10**), and code/lifecycle
+> findings (**D-01–D-10**). It preserves the original problem statements,
+> technical analysis, and remediation rationale; the duplicate first-pass
+> findings document has been folded into this register.
 >
 > **Target Devices:** Samsung Galaxy S22 Ultra (One UI), Google Pixel 11 Pro XL, and standard Google Pixel series (6.1"–6.3" displays).
 
-> **Workspace verification update:** With the Conda JDK 17 / Android SDK 35
+> **Verification snapshot at consolidation:** With the Conda JDK 17 / Android SDK 35
 > toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and
 > `:app:assembleDebug` pass. The current debug APK is
 > `app/build/outputs/apk/debug/app-debug.apk`. The app was installed and opened
@@ -13,16 +17,17 @@
 > offline-region downloads, applying a discovered layer, credential use,
 > launcher widget rendering, or Android Auto host behavior.
 
-> **Implementation status:** The original findings below document the
-> assessment and target remediations, not a current list of unimplemented work.
+> **Status note:** The findings below document the assessment and proposed
+> remediations, not a current list of unimplemented work.
 > Phone offline-region management, network/cache diagnostics, temporal/date
 > stamp controls, OGC discovery/layer management, Keystore-backed credential
 > storage, and the foreground location service have since been integrated.
 > Car playback/date-stamp controls and the widget are implemented but still
 > require host/launcher runtime validation. Remaining limitations include
 > in-memory OGC configuration, no end-to-end offline download verification, and
-> an HTTP 400 from the demo EDR request during emulator testing. See `AGENTS.md`
-> and `ARCHITECTURE_AND_NOTES.md` for the detailed handoff.
+> an HTTP 400 from the demo EDR request during emulator testing. See the current
+> [implementation status](implementation-status.md) and
+> [architecture](architecture.md) for authoritative details.
 
 ---
 
@@ -398,38 +403,3 @@ override fun onAppWidgetOptionsChanged(
 
 ---
 
-## 6. Historical Master Consolidation & Gap-Closure Agent Prompt
-
-> This is the original consolidation request and checklist, retained as
-> historical context. It is not a current work queue; see the workspace
-> verification update at the top and the project handoff documents for current
-> implementation status and outstanding runtime checks.
-
-```markdown
-# Task: Consolidate GeoAutoMap Modules & Close All 44 Findings (F-01–F-24, G-01–G-10, D-01–D-10)
-
-## Context
-Read `ENGINEERING_FINDINGS_AND_REMEDIATION_v2.md`, `ARCHITECTURE_AND_NOTES.md`, `LOCAL_DEV_CONDA_VSCODE_SETUP.md`, and the two standalone module folders (`HomeScreenWidget-Module/` and `LocationHeadingAndRangeRings-Module/`).
-
-## Objective
-Produce a single, unified, compile-ready Android project (`com.geoauto.app`) targeting JDK 17 / AGP 8.7+ / API 35 (minSdk 26) that merges all three modules and resolves every finding in `ENGINEERING_FINDINGS_AND_REMEDIATION_v2.md`.
-
-## Execution Checklist
-1. **Unify Architecture (G-01, D-05, D-06):**
-   - Create `GeoAutoApplication` + `AppServicesContainer` holding one shared `OkHttpClient` (250 MB disk cache, `TelemetryInterceptor`, `AuthInterceptor`, registered via `HttpRequestUtil.setOkHttpClient`), `LiveGeoRepository` (with reference-counted `acquireLocationUpdates`/`releaseLocationUpdates`), `HeadingSensorFusion`, `NetworkMonitor`, `CacheStatsTracker`, `TemporalPlaybackController`, and `OfflineCacheManager`.
-2. **Fix All Critical Compile & Lifecycle Defects (D-01 – D-04, D-07 – D-10):**
-   - Fix Glance `BitmapFactory.decodeFile` + `Spacer` layout in `GeoMapAppWidget.kt` (D-01) and persist widget resize dimensions in `onAppWidgetOptionsChanged` (D-07) with bounded parallel tile fetching (`Semaphore(6)`) in `WidgetSnapshotRenderer.kt` (D-08).
-   - Convert `LocationAndRangeOverlayManager` from `object` to `class` instantiated per map surface (D-02).
-   - Add `DisposableEffect` lifecycle forwarding and `LaunchedEffect(state)` reactive updates to `MainActivity.kt`'s `MapView` (D-03).
-   - Use `createDisplayContext(vd.display)` in `CarMapRenderer` + `virtualDisplay?.resize` in `onSurfaceChanged` + `FrameLayout` with `stableArea`-padded `CarTimelineStampView` (D-04, F-05, G-06).
-   - Add `POST_NOTIFICATIONS` and two-step background location handling (D-09), plus `HttpUrl.Builder` encoding and `Accept: image/png, image/webp` headers (D-10).
-3. **Close Functional Gaps (G-02 – G-05, G-07 – G-10, F-08 – F-24):**
-   - Generate Gradle wrapper (`gradle/wrapper/`) and `gradle.properties` (G-02).
-   - Upgrade `OgcEdrClient` to full `CoverageJSON` unit/null/interval parsing (G-03, F-18).
-   - Implement dynamic offline style JSON synthesis for `OFFLINE_CACHEABLE` basemap + static OGC layers (G-04, F-08, F-09).
-   - Implement 6-hour temporal playback with opacity-swapping layer pool, bottom-left date stamp + moving-dot Canvas chart, and stale-feed lag badge (F-12, F-13, F-14, G-05).
-   - Make widget basemap template configurable (G-08), isolate widget click targets (G-07), and add `HeadingMode` override (`AUTO`/`GPS_ONLY`/`COMPASS_ONLY`) (G-09).
-   - Add JUnit tests in `app/src/test/java/com/geoauto/app/` covering `{z}/{y}/{x}`, `POINT(lon lat)`, `1 / 2.5 / 5 mi` geodesic rings, `CoverageJSON` parsing, and 6h timeline progress (G-10).
-4. **Verify Build:**
-   - Run `./gradlew testDebugUnitTest assembleDebug` under JDK 17 and report any warnings or errors.
-```

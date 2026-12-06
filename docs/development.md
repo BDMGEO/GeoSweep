@@ -1,14 +1,18 @@
-# Windows Development Setup (VS Code + Conda)
+# Development setup (Windows, VS Code, and Conda)
 
 The app uses Android Gradle Plugin 8.7.2, Kotlin 2.0.21, Gradle wrapper 8.9,
 JDK 17, and Android SDK Platform 35. Miniforge/Conda keeps the JDK and Android
 SDK isolated from system-wide installs; Android Studio is not required.
 
-On this workstation, `geoauto-android` already contains OpenJDK 17 and the
+On the configured workstation, `geoauto-android` contains OpenJDK 17 and the
 Android command-line tools, Platform 35, Build-Tools 35.0.0, and Platform-Tools.
-The SDK license was accepted for this local setup.
+SDK package availability and accepted licenses may differ on a new machine.
 
-## 1. Create/activate the Conda environment
+The Conda environment definition is in
+[`environment.yml`](../environment.yml). VS Code build/install tasks are in
+[`.vscode/tasks.json`](../.vscode/tasks.json).
+
+## 1. Create or activate the Conda environment
 
 Miniforge is installed at `%USERPROFILE%\miniforge3`. In a VS Code PowerShell
 terminal, initialize Conda and create the environment once:
@@ -32,21 +36,20 @@ package sets `JAVA_HOME` on activation.
 
 The Android command-line tools belong under
 `%CONDA_PREFIX%\Android\Sdk\cmdline-tools\latest`. Install the packages used
-by this project with the bundled Android CLI:
+by this project with the Android SDK Manager:
 
 ```powershell
-$android = "$env:ANDROID_HOME\cmdline-tools\latest\bin\android.exe"
-& $android --no-metrics --sdk="$env:ANDROID_HOME" sdk install `
-  platform-tools `
-  platforms/android-35 `
-  build-tools/35.0.0
+$sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
+& $sdkmanager --sdk_root="$env:ANDROID_HOME" `
+  "platform-tools" `
+  "platforms;android-35" `
+  "build-tools;35.0.0"
+& $sdkmanager --sdk_root="$env:ANDROID_HOME" --licenses
 ```
 
-Review and accept any Android SDK license prompts yourself. For emulator
-testing, also install `emulator` and
-`system-images/android-35/google_apis_playstore/x86_64`, list available
-profiles with `android emulator create --list-profiles`, and create a Pixel AVD
-with `android emulator create <profile>`.
+For emulator testing, also install `emulator` and the desired API 35 system
+image with `sdkmanager`; create an AVD with Android Studio's Device Manager or
+the SDK's `avdmanager`.
 
 ## 3. Open and build in VS Code
 
@@ -62,6 +65,12 @@ activated Conda terminal:
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
+```
+
+To run the compile and unit-test checks as well:
+
+```powershell
+.\gradlew.bat :app:compileDebugKotlin :app:testDebugUnitTest
 ```
 
 The first build downloads Gradle and Maven dependencies. The APK is written to
@@ -85,5 +94,8 @@ need internet access.
 ## Android Auto note
 
 Desktop Head Unit (DHU) setup is optional and separate from the phone build.
-The Android Auto map surface is still a known implementation gap; see
-`ARCHITECTURE_AND_NOTES.md` and `ENGINEERING_FINDINGS_AND_REMEDIATION_v2.md`.
+The Android Auto surface renderer is implemented but has not been validated on
+an Android Auto host. Do not treat a successful phone build or emulator launch
+as car-host verification; see
+[`implementation status`](implementation-status.md) for all outstanding
+runtime checks.
