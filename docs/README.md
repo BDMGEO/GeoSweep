@@ -17,6 +17,7 @@ app.
 | [OGC utilities](components/ogc-utilities.md) | Wired `AntimeridianRingSplitter`, `FairUseBackoffInterceptor`, and opt-in `RotatingGeoJsonlLogger` |
 | [Catalog and CI](components/catalog-and-ci.md) | Wired API 33+ Ed25519 catalog presets, release signing, and GitHub Actions CI/release workflows |
 | [Blockers pack review](components/blockers-pack-review.md) | Per-file verdicts for the integrated Git Integration suite; runtime-verified safe-mode guard and release host allowlist |
+| [GitHub Pages website](components/github-pages-website.md) | Static `site/` bundle, design tokens, `tools/validate_site.py`, Pages workflow, and custom-domain cutover |
 | [Documentation maintenance](AGENTS.md) | Instructions for agents editing these pages |
 
 ## Documentation conventions

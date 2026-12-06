@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""Validate GeoSweep static website under site/ and repository Markdown links."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import urllib.parse
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from pathlib import Path
+
+REQUIRED_SITE_FILES = (
+    ".nojekyll",
+    "index.html",
+    "features.html",
+    "privacy.html",
+    "terms.html",
+    "notices.html",
+    "404.html",
+    "styles.css",
+    "site.webmanifest",
+    "robots.txt",
+    "sitemap.xml",
+    "CNAME.example",
+    ".well-known/assetlinks.json",
+    "favicon.ico",
+    "favicon-32x32.png",
+    "apple-touch-icon-180x180.png",
+    "icon-192x192.png",
+    "icon-512x512.png",
+    "og-image-1200x630.png",
+    "assets/geosweep-lockup-horizontal-dark.svg",
+    "assets/geosweep-supercell-v2-icon-512x512.svg",
+    "docs/index.html",
+    "docs/ogc-setup.html",
+    "docs/android-auto-and-offline.html",
+)
+
+SITEMAP_BASE_URLS = (
+    "https://bdmgeo.github.io/GeoSweep/",
+    "https://geosweep.app/",
+)
+
+IGNORED_LINK_SCHEMES = (
+    "http://",
+    "https://",
+    "mailto:",
+    "tel:",
+    "data:",
+)
+
+BANNED_HTML_TERMS = (
+    "EncryptedSharedPreferences",
+    "f=covjson",
+    "AI-Powered",
+    "Revolutionary",
+    "Download Now",
+)
+
+MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\r\n]+)\)")
+
+
+class SiteHtmlParser(HTMLParser):
+    """Collect title, meta description, text, href/src attributes, and JSON-LD blocks."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.in_title = False
+        self.title_chunks: list[str] = []
+        self.meta_descriptions: list[str] = []
+        self.text_chunks: list[str] = []
+        self.links: list[tuple[str, str, str | None]] = []
+        self.in_ld_json = False
+        self.ld_json_chunks: list[str] = []
+        self.ld_json_blocks: list[str] = []
+        self._skip_text_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag_lower = tag.lower()
+        attr_map = {k.lower(): v for k, v in attrs}
+
+        if tag_lower == "title":
+            self.in_title = True
+        elif tag_lower == "meta":
+            name = (attr_map.get("name") or "").strip().lower()
+            if name == "description":
+                self.meta_descriptions.append((attr_map.get("content") or "").strip())
+        elif tag_lower == "script":
+            self._skip_text_depth += 1
+            script_type = (attr_map.get("type") or "").strip().lower()
+            if script_type == "application/ld+json":
+                self.in_ld_json = True
+                self.ld_json_chunks = []
+        elif tag_lower == "style":
+            self._skip_text_depth += 1
+
+        for attr_name in ("href", "src"):
+            if attr_name in attr_map:
+                self.links.append((tag_lower, attr_name, attr_map[attr_name]))
+
+    def handle_endtag(self, tag: str) -> None:
+        tag_lower = tag.lower()
+        if tag_lower == "title":
+            self.in_title = False
+        elif tag_lower == "script":
+            if self._skip_text_depth > 0:
+                self._skip_text_depth -= 1
+            if self.in_ld_json:
+                self.ld_json_blocks.append("".join(self.ld_json_chunks))
+                self.ld_json_chunks = []
+                self.in_ld_json = False
+        elif tag_lower == "style":
+            if self._skip_text_depth > 0:
+                self._skip_text_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.title_chunks.append(data)
+        if self.in_ld_json:
+            self.ld_json_chunks.append(data)
+        if self._skip_text_depth == 0:
+            self.text_chunks.append(data)
+
+
+def resolve_site_target(
+    base_dir: Path, site_dir: Path, raw_ref: str
+) -> tuple[Path | None, str | None]:
+    """Resolve a relative href/src inside site/ and verify it exists."""
+    ref = raw_ref.strip()
+    if not ref:
+        return None, "empty reference"
+    if ref.startswith("/"):
+        return None, f"root-relative path not allowed: {raw_ref!r}"
+    if ref.startswith("#"):
+        return None, None
+    lower_ref = ref.lower()
+    if any(lower_ref.startswith(scheme) for scheme in IGNORED_LINK_SCHEMES):
+        return None, None
+
+    parsed = urllib.parse.urlsplit(ref)
+    rel_path = urllib.parse.unquote(parsed.path)
+    if not rel_path:
+        return None, f"relative reference has empty path: {raw_ref!r}"
+
+    resolved = (base_dir / rel_path).resolve()
+    site_resolved = site_dir.resolve()
+    if not resolved.is_relative_to(site_resolved):
+        return None, f"reference escapes site/ directory: {raw_ref!r}"
+
+    if resolved.is_file():
+        return resolved, None
+    if resolved.is_dir():
+        index_file = resolved / "index.html"
+        if index_file.is_file():
+            return index_file, None
+        return None, f"directory target missing index.html: {raw_ref!r}"
+    return None, f"target does not exist: {raw_ref!r}"
+
+
+def check_required_files(site_dir: Path, errors: list[str]) -> None:
+    for rel in REQUIRED_SITE_FILES:
+        path = site_dir / rel
+        if not path.is_file():
+            errors.append(f"Missing required site file: site/{rel}")
+
+
+def check_html_files(site_dir: Path, errors: list[str]) -> int:
+    html_files = sorted(site_dir.rglob("*.html"))
+    if not html_files:
+        errors.append("No HTML files found under site/")
+        return 0
+
+    for html_path in html_files:
+        rel_html = html_path.relative_to(site_dir).as_posix()
+        try:
+            content = html_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            errors.append(f"site/{rel_html}: failed to read ({exc})")
+            continue
+
+        lower_content = content.lower()
+        for banned in BANNED_HTML_TERMS:
+            if banned.lower() in lower_content:
+                errors.append(
+                    f"site/{rel_html}: contains banned or inaccurate term {banned!r}"
+                )
+
+        parser = SiteHtmlParser()
+        try:
+            parser.feed(content)
+            parser.close()
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"site/{rel_html}: HTML parse error ({exc})")
+            continue
+
+        title_text = "".join(parser.title_chunks).strip()
+        if not title_text:
+            errors.append(f"site/{rel_html}: missing or empty <title>")
+
+        if not any(desc for desc in parser.meta_descriptions):
+            errors.append(
+                f"site/{rel_html}: missing or empty <meta name=\"description\">"
+            )
+
+        visible_text = "".join(parser.text_chunks)
+        if "GeoSweep" not in visible_text:
+            errors.append(f"site/{rel_html}: missing 'GeoSweep' text")
+
+        for idx, block in enumerate(parser.ld_json_blocks, start=1):
+            stripped_block = block.strip()
+            if not stripped_block:
+                errors.append(
+                    f"site/{rel_html}: empty <script type=\"application/ld+json\"> block #{idx}"
+                )
+                continue
+            try:
+                json.loads(stripped_block)
+            except json.JSONDecodeError as exc:
+                errors.append(
+                    f"site/{rel_html}: invalid JSON-LD block #{idx} ({exc})"
+                )
+
+        for tag_name, attr_name, raw_val in parser.links:
+            if raw_val is None or not raw_val.strip():
+                errors.append(
+                    f"site/{rel_html}: <{tag_name} {attr_name}> is empty"
+                )
+                continue
+            _, err = resolve_site_target(html_path.parent, site_dir, raw_val)
+            if err:
+                errors.append(
+                    f"site/{rel_html}: <{tag_name} {attr_name}=\"{raw_val}\"> -> {err}"
+                )
+
+    return len(html_files)
+
+
+def check_json_configs(site_dir: Path, errors: list[str]) -> None:
+    manifest_path = site_dir / "site.webmanifest"
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"site/site.webmanifest: invalid JSON ({exc})")
+        else:
+            icons = manifest.get("icons")
+            if not isinstance(icons, list) or not icons:
+                errors.append("site/site.webmanifest: missing non-empty 'icons' array")
+            else:
+                for idx, icon in enumerate(icons):
+                    if not isinstance(icon, dict) or not isinstance(icon.get("src"), str):
+                        errors.append(
+                            f"site/site.webmanifest: icon #{idx} missing 'src' string"
+                        )
+                        continue
+                    _, err = resolve_site_target(site_dir, site_dir, icon["src"])
+                    if err:
+                        errors.append(
+                            f"site/site.webmanifest: icon #{idx} src={icon['src']!r} -> {err}"
+                        )
+
+    assetlinks_path = site_dir / ".well-known" / "assetlinks.json"
+    if assetlinks_path.is_file():
+        try:
+            assetlinks = json.loads(assetlinks_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"site/.well-known/assetlinks.json: invalid JSON ({exc})")
+        else:
+            if not isinstance(assetlinks, list) or not assetlinks:
+                errors.append(
+                    "site/.well-known/assetlinks.json: expected a non-empty JSON array"
+                )
+
+
+def check_sitemap(site_dir: Path, errors: list[str]) -> int:
+    sitemap_path = site_dir / "sitemap.xml"
+    if not sitemap_path.is_file():
+        return 0
+
+    try:
+        tree = ET.parse(sitemap_path)
+    except (OSError, ET.ParseError) as exc:
+        errors.append(f"site/sitemap.xml: XML parse error ({exc})")
+        return 0
+
+    root = tree.getroot()
+    locs = [
+        elem for elem in root.iter()
+        if elem.tag == "loc" or elem.tag.endswith("}loc")
+    ]
+    if not locs:
+        errors.append("site/sitemap.xml: contains no <loc> entries")
+        return 0
+
+    for loc_elem in locs:
+        loc_text = (loc_elem.text or "").strip()
+        if not loc_text:
+            errors.append("site/sitemap.xml: empty <loc> entry")
+            continue
+
+        matched_base = next(
+            (base for base in SITEMAP_BASE_URLS if loc_text.startswith(base)),
+            None,
+        )
+        if matched_base is None:
+            errors.append(
+                f"site/sitemap.xml: <loc>{loc_text}</loc> does not start with an expected base URL"
+            )
+            continue
+
+        rel = loc_text[len(matched_base):]
+        rel = urllib.parse.unquote(urllib.parse.urlsplit(rel).path)
+        if rel == "" or rel.endswith("/"):
+            rel = f"{rel}index.html"
+
+        target = (site_dir / rel).resolve()
+        if not target.is_relative_to(site_dir.resolve()):
+            errors.append(
+                f"site/sitemap.xml: <loc>{loc_text}</loc> escapes site/"
+            )
+        elif not target.is_file():
+            errors.append(
+                f"site/sitemap.xml: <loc>{loc_text}</loc> -> missing site/{rel}"
+            )
+
+    return len(locs)
+
+
+def strip_markdown_code(text: str) -> str:
+    """Remove fenced code blocks and inline code spans before scanning links."""
+    lines: list[str] = []
+    in_fence = False
+    fence_marker = ""
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if not in_fence:
+            if stripped.startswith("```") or stripped.startswith("~~~"):
+                in_fence = True
+                fence_marker = stripped[:3]
+                continue
+            lines.append(re.sub(r"`[^`\n]+`", "", line))
+        else:
+            if stripped.startswith(fence_marker):
+                in_fence = False
+                fence_marker = ""
+    return "\n".join(lines)
+
+
+def check_markdown_links(repo_root: Path, errors: list[str]) -> tuple[int, int]:
+    md_files: list[Path] = []
+    readme = repo_root / "README.md"
+    if readme.is_file():
+        md_files.append(readme)
+    else:
+        errors.append("Missing README.md at repository root")
+
+    docs_dir = repo_root / "docs"
+    if docs_dir.is_dir():
+        md_files.extend(sorted(docs_dir.rglob("*.md")))
+
+    link_count = 0
+    for md_path in md_files:
+        rel_md = md_path.relative_to(repo_root).as_posix()
+        try:
+            raw_text = md_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            errors.append(f"{rel_md}: failed to read ({exc})")
+            continue
+
+        cleaned_text = strip_markdown_code(raw_text)
+        for match in MARKDOWN_LINK_RE.finditer(cleaned_text):
+            raw_target = match.group(1).strip()
+            if not raw_target:
+                continue
+            if raw_target.startswith("<") and ">" in raw_target:
+                target = raw_target[1:raw_target.index(">")].strip()
+            else:
+                target = raw_target.split()[0]
+
+            lower_target = target.lower()
+            if target.startswith("#") or any(
+                lower_target.startswith(scheme) for scheme in IGNORED_LINK_SCHEMES
+            ):
+                continue
+
+            link_count += 1
+            path_part = urllib.parse.unquote(urllib.parse.urlsplit(target).path)
+            if not path_part:
+                continue
+            resolved = (md_path.parent / path_part).resolve()
+            if resolved.is_relative_to(repo_root.resolve()):
+                rel_parts = resolved.relative_to(repo_root.resolve()).parts
+                if "build" in rel_parts:
+                    continue
+            if not resolved.exists():
+                errors.append(f"{rel_md}: broken Markdown link ({target})")
+
+    return len(md_files), link_count
+
+
+def main() -> int:
+    repo_root = Path(__file__).resolve().parent.parent
+    site_dir = repo_root / "site"
+    errors: list[str] = []
+
+    if not site_dir.is_dir():
+        print(f"FAIL: site directory not found at {site_dir}", file=sys.stderr)
+        return 1
+
+    check_required_files(site_dir, errors)
+    html_count = check_html_files(site_dir, errors)
+    check_json_configs(site_dir, errors)
+    sitemap_count = check_sitemap(site_dir, errors)
+    md_count, md_link_count = check_markdown_links(repo_root, errors)
+
+    print(
+        "Validation summary: "
+        f"required_files={len(REQUIRED_SITE_FILES)}, "
+        f"html_files={html_count}, "
+        f"sitemap_urls={sitemap_count}, "
+        f"markdown_files={md_count}, "
+        f"markdown_relative_links={md_link_count}, "
+        f"errors={len(errors)}"
+    )
+
+    if errors:
+        for err in errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        return 1
+
+    print("PASS: All site and Markdown validation checks succeeded.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

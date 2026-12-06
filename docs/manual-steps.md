@@ -38,3 +38,15 @@ This checklist covers the manual, external, and target-hardware steps that requi
 - **Physical GNSS & compass sensors**: Verify driving vs. stationary heading transitions (`HeadingSensorFusion`) and range rings on physical hardware.
 - **Authenticated OGC endpoint**: Test Keystore-backed Bearer/API-key credentials against a real authenticated OGC/EDR server.
 - **Offline region downloads & IEM radar**: Re-test offline download/pause/resume/delete against a numeric loopback or HTTPS style URL, and exercise live/archive IEM radar playback on a device or emulator.
+
+## 5. Enable GitHub Pages and optional `geosweep.app` custom domain
+
+1. Merge the static website changes into `main` and push (`git push origin main`).
+2. In your GitHub repository, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions** (uses [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) to validate and upload [`site/`](../site/)).
+3. Verify the preview deployment at `https://bdmgeo.github.io/GeoSweep/` before attaching a custom domain.
+4. *(Optional)* To attach the `geosweep.app` custom domain:
+   - At your DNS registrar, configure GitHub Pages' four apex `A` records (`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and `185.199.111.153`) and an optional `www` `CNAME` pointing to `bdmgeo.github.io`.
+   - Copy or rename [`site/CNAME.example`](../site/CNAME.example) to `site/CNAME` containing `geosweep.app`, or enter `geosweep.app` in **Settings → Pages → Custom domain**.
+   - Once DNS verification completes, enable **Enforce HTTPS** (required for `.app` HSTS compliance).
+   - Update canonical `<link>` tags, Open Graph/Twitter `og:url`/`og:image` tags, `site/robots.txt`, and `site/sitemap.xml` `<loc>` URLs from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.app/`, then re-run `python tools/validate_site.py`.
+   - Align [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with your release Android `applicationId` and real Play App Signing / release keystore SHA-256 fingerprints (`app/build.gradle.kts` currently sets `applicationId = "com.geoauto.app"`, whereas the template in `assetlinks.json` uses the planned `app.geosweep` package name).
