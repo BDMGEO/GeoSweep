@@ -64,7 +64,7 @@ import java.time.format.ResolverStyle
 fun OgcLayerManagerSheet(
     initialEndpoint: String,
     initialLayers: List<MapLayerConfig>,
-    onApply: (endpoint: String, layers: List<MapLayerConfig>) -> Unit,
+    onApply: suspend (endpoint: String, layers: List<MapLayerConfig>) -> Unit,
     onDismiss: () -> Unit,
     credentialProvider: AndroidKeystoreOgcCredentialProvider? = null,
     freshnessClient: SatcorpsDataFreshnessClient,
@@ -89,6 +89,7 @@ fun OgcLayerManagerSheet(
     var satcorpsFreshnessMessage by remember { mutableStateOf("Checking latest available data time…") }
     var isRefreshingSatcorpsTime by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
+    var isApplyingConfiguration by remember { mutableStateOf(false) }
     var credentialValue by remember { mutableStateOf("") }
     var credentialMode by remember { mutableStateOf(CredentialMode.BEARER) }
     var credentialStatus by remember { mutableStateOf<String?>(null) }
@@ -485,13 +486,22 @@ fun OgcLayerManagerSheet(
                         if (safeEndpoint == null) {
                             discoveryError = "Enter an absolute HTTP(S) base URL without user info or query parameters."
                         } else {
-                            onApply(safeEndpoint, layers.toList())
-                            onDismiss()
+                            scope.launch {
+                                isApplyingConfiguration = true
+                                try {
+                                    onApply(safeEndpoint, layers.toList())
+                                    onDismiss()
+                                } catch (error: Exception) {
+                                    configurationError = error.message ?: "Configuration could not be saved."
+                                } finally {
+                                    isApplyingConfiguration = false
+                                }
+                            }
                         }
                     },
-                    enabled = validateEndpoint(endpoint) != null
+                    enabled = validateEndpoint(endpoint) != null && !isApplyingConfiguration
                 ) {
-                    Text("Apply")
+                    Text(if (isApplyingConfiguration) "Saving…" else "Apply")
                 }
             }
         }

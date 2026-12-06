@@ -64,6 +64,45 @@ class PortableConfigAndThresholdTest {
     }
 
     @Test
+    fun ogcMapConfigurationRoundTripsCompleteLayerSettings() {
+        val configuration = OgcMapConfiguration(
+            endpoint = "https://tiles.example.test/ogc",
+            layers = listOf(
+                MapLayerConfig(
+                    id = "satcorps",
+                    name = "Cloud particle size",
+                    urlTemplate = "https://tiles.example.test/{z}/{y}/{x}?time=2026-12-05T19%3A00",
+                    type = MapLayerType.RASTER,
+                    sourceLayer = null,
+                    cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY,
+                    minZoom = 2.0,
+                    maxZoom = 16.0,
+                    opacity = 0.65f,
+                    enabled = false
+                )
+            )
+        )
+        assertEquals(configuration, OgcMapConfigurationCodec.decode(OgcMapConfigurationCodec.encode(configuration)))
+    }
+
+    @Test
+    fun ogcMapConfigurationRejectsInlineEndpointAndTileSecrets() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OgcMapConfigurationCodec.encode(OgcMapConfiguration("https://user:pass@example.test/ogc", emptyList()))
+        }
+        val layer = MapLayerConfig(
+            id = "private",
+            name = "Private",
+            urlTemplate = "https://tiles.example.test/{z}/{y}/{x}?api_key=secret",
+            type = MapLayerType.RASTER,
+            cachePolicy = CachePolicy.OFFLINE_CACHEABLE
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            OgcMapConfigurationCodec.encode(OgcMapConfiguration("https://example.test/ogc", listOf(layer)))
+        }
+    }
+
+    @Test
     fun unitConversionAndThresholdEntryAreStable() {
         assertEquals(
             62.137,

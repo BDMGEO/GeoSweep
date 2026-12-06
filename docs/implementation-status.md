@@ -9,15 +9,15 @@ verification.
 
 | Area | Current implementation | Evidence and verification | Status |
 | --- | --- | --- | --- |
-| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 compile, 65-test unit suite, and debug assembly passed; APK produced | Build verified |
-| OGC map and identify | OGC tile layer configuration, SatCORPS cloud effective particle size raster preset, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Freshness service returned the latest time and a host-side tile request returned a 256x256 PNG. Emulator DNS prevented MapLibre in-app verification; EDR format fix is unit-tested (`f=json`) | Implemented; in-app network verification outstanding |
+| Android app/build | Single `:app` Gradle project; Kotlin/Compose, MapLibre, Android for Cars, Glance widget dependencies | JDK 17 / SDK 35 compile, 67-test unit suite, and debug assembly passed; APK produced | Build verified |
+| OGC map and identify | OGC tile layer configuration, encrypted persistence of applied endpoint/layers, SatCORPS cloud effective particle size raster preset, EDR identify, CoverageJSON parsing, coordinate-order safeguards | Freshness service returned the latest time and a host-side tile request returned a 256x256 PNG. Emulator DNS prevented MapLibre in-app verification; EDR format fix is unit-tested (`f=json`) | Implemented; in-app network verification outstanding |
 | Network and cache diagnostics | Shared OkHttp, connectivity telemetry, cache statistics, phone diagnostics sheet | Diagnostics sheet opened on Android 35 emulator | UI smoke-tested; metrics need broader device testing |
 | Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | Offline Maps sheet and zero-region state opened on emulator | UI smoke-tested; DNS blocked download/rendering; pause/resume/delete not verified |
-| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Latest integration build passed 65 tests | Implemented; Android Auto host and full playback behavior not verified |
+| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Latest integration build passed 67 tests | Implemented; Android Auto host and full playback behavior not verified |
 | OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | Emulator app and OGC tile/style code launched; DNS blocked collection discovery and tile rendering | UI partially verified; applying a discovered layer end-to-end not verified |
-| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; portable config codec; widget viewport DataStore | Unit tests cover AES-GCM, origin scoping, portable config, and OGC state. Runtime credential UI automation was blocked; endpoint/layer config is not process-persistent | Implemented; credential flow and persistence gaps remain |
+| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; encrypted applied endpoint/layer configuration; portable config codec; widget viewport DataStore | Unit tests cover credential crypto/origin scoping, portable config, and applied OGC configuration codec. Credential UI and restored configuration have not been exercised on-device | Implemented; runtime verification outstanding |
 | Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings | Emulator simulated location, puck/rings, heading, and foreground service passed. Physical sensors/GNSS remain unverified | Emulator behavior verified; physical-device validation outstanding |
-| Android Auto | Car service, surface/presentation renderer, stable-area handling, playback/date stamp, foreground location service wiring | Phone launch passed and service is declared; no DHU/physical head unit was available | Implemented; host validation outstanding |
+| Android Auto | Car service, surface/presentation renderer, stable-area handling, playback/date stamp, live location puck/heading/range-ring overlays, foreground location service wiring | Renderer changes compile and the 67-test suite passes; no DHU/physical head unit was available | Implemented; host validation outstanding |
 | Home-screen widget | Glance widget, persisted viewport, background snapshot worker, bounded tile rendering, heading/rings | Widget receiver/catalog were discovered; launcher automation could not place an instance, and DNS blocked snapshot rendering | Implementation/unit verified; launcher/device validation outstanding |
 
 ## Feature details and outstanding checks
@@ -62,18 +62,22 @@ flows remain outstanding.
 ### Temporal playback and Android Auto
 
 Phone playback and date-stamp UI are integrated, and car playback/date-stamp
-controls are present in the renderer. The Android Auto surface implementation
-has not been tested on an Android Auto host. Do not claim car map rendering,
-playback synchronization, touch behavior, or location service operation works
-at runtime until that validation is performed.
+controls are present in the renderer. The car renderer installs the shared
+location/range overlay on its MapLibre style and updates the puck, heading, and
+rings as live repository state changes. This is compile/test verified, but the
+Android Auto surface implementation has not been exercised on an Android Auto
+host. Do not claim car map rendering, playback synchronization, touch behavior,
+or location service operation works at runtime until that validation is
+performed.
 
 ### Credentials and configuration persistence
 
 OGC credentials use Android Keystore-backed AES-GCM storage and origin-scoped
-request handling. Credential encryption and authenticated requests have not
-been exercised on the emulator with a credential. OGC endpoint/layer
-configuration currently remains in memory and does not survive process
-restarts.
+request handling. Applied endpoint/layer configuration is encoded with a
+strict schema and stored as AES-GCM ciphertext in app-private DataStore using a
+separate Android Keystore key; URL query credentials are rejected by the
+configuration codec. Credential encryption, authenticated requests, and
+configuration restoration have not been exercised on-device.
 
 ### Location, heading, rings, and widget
 
@@ -98,9 +102,16 @@ Verified with the Conda JDK 17 / Android SDK 35 toolchain:
 - Simulate location and heading; verify the puck/rings and foreground location
   service. Physical device GNSS and sensor accuracy remain unverified.
 
-The latest integrated run reported 16 suites / 65 tests with zero failures,
+The latest integrated run reported 16 suites / 67 tests with zero failures,
 errors, or skips. It produced the debug APK at
 [`app/build/outputs/apk/debug/app-debug.apk`](../app/build/outputs/apk/debug/app-debug.apk).
+
+After wiring live location and range overlays into the car renderer and adding
+encrypted OGC configuration persistence, `:app:compileDebugKotlin`,
+`:app:testDebugUnitTest` (67 tests), and `:app:assembleDebug` passed. An API 35
+AVD was started for follow-up runtime checks, but ADB did not expose a
+connected device during this session; no new phone or Android Auto runtime
+claims are made from that attempt.
 
 The emulator exposed an initialization-order requirement: call
 `MapLibre.getInstance(this)` before `HttpRequestUtil.setOkHttpClient(...)` in

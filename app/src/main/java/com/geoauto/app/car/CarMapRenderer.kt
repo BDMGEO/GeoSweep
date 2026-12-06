@@ -15,6 +15,7 @@ import androidx.car.app.SurfaceContainer
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
+import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
@@ -90,6 +91,7 @@ internal class CarMapRenderer(private val context: Context) {
     private var map: MapLibreMap? = null
     private var activeStyle: Style? = null
     private val ogcLayerStyleController = OgcLayerStyleController()
+    private val locationOverlayManager = LocationAndRangeOverlayManager()
     private var timelineStamp: CarTimelineStampView? = null
     private var temporalController: TemporalPlaybackController? = null
     private var temporalStateJob: Job? = null
@@ -175,7 +177,10 @@ internal class CarMapRenderer(private val context: Context) {
     fun updateState(newState: LiveGeoState) {
         state = newState
         timelineStamp?.setSummary(newState.lastIdentifySummary)
-        activeStyle?.let { ogcLayerStyleController.apply(it, newState.ogcLayers) }
+        activeStyle?.let { style ->
+            ogcLayerStyleController.apply(style, newState.ogcLayers)
+            updateLocationOverlay(style, newState)
+        }
     }
 
     fun togglePlayback() {
@@ -345,6 +350,8 @@ internal class CarMapRenderer(private val context: Context) {
                     }
                 )
                 ogcLayerStyleController.apply(style, state.ogcLayers)
+                locationOverlayManager.installLayers(style)
+                updateLocationOverlay(style, state)
                 map = loadedMap
                 startTemporalPlayback(style)
                 val target = if (
@@ -406,6 +413,24 @@ internal class CarMapRenderer(private val context: Context) {
             params.leftMargin = insets.left + margin
             params.bottomMargin = insets.bottom + margin
             stamp.layoutParams = params
+        }
+    }
+
+    private fun updateLocationOverlay(style: Style, liveState: LiveGeoState) {
+        val latitude = liveState.latitude
+        val longitude = liveState.longitude
+        val heading = liveState.fusedHeadingDegrees
+        if (
+            latitude.isFinite() && latitude in -90.0..90.0 &&
+            longitude.isFinite() && longitude in -180.0..180.0 &&
+            heading.isFinite()
+        ) {
+            locationOverlayManager.updateLocationAndRings(
+                style = style,
+                latitude = latitude,
+                longitude = longitude,
+                headingDegrees = heading
+            )
         }
     }
 

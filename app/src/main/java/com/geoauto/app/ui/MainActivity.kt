@@ -47,6 +47,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
+import com.geoauto.app.config.OgcMapConfiguration
+import com.geoauto.app.config.OgcMapConfigurationStore
 import com.geoauto.app.data.CoverageJson
 import com.geoauto.app.data.CoverageValue
 import com.geoauto.app.config.PhysicalUnit
@@ -133,6 +135,7 @@ fun GeoMapPhoneScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val compositionScope = rememberCoroutineScope()
     val state by LiveGeoRepository.state.collectAsState()
+    val ogcConfigurationStore = remember(context) { OgcMapConfigurationStore(context) }
     val networkStats by AppServicesContainer.networkMonitor.state.collectAsState()
     val cacheStats by AppServicesContainer.cacheStats.state.collectAsState()
     val satcorpsFreshnessClient = remember {
@@ -140,6 +143,13 @@ fun GeoMapPhoneScreen(
     }
     val isDarkTheme = isSystemInDarkTheme()
     val latestState = rememberUpdatedState(state)
+
+    LaunchedEffect(ogcConfigurationStore) {
+        val saved = withContext(Dispatchers.IO) { ogcConfigurationStore.load() }
+        if (saved != null) {
+            LiveGeoRepository.configureOgcLayers(saved.endpoint, saved.layers)
+        }
+    }
     var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var activeStyle by remember { mutableStateOf<Style?>(null) }
     var temporalPlaybackController by remember {
@@ -607,7 +617,12 @@ fun GeoMapPhoneScreen(
                         credentialProvider = AppServicesContainer.credentialProvider
                     )
                 },
-                onApply = LiveGeoRepository::configureOgcLayers,
+                onApply = { endpoint, layers ->
+                    withContext(Dispatchers.IO) {
+                        ogcConfigurationStore.save(OgcMapConfiguration(endpoint, layers))
+                    }
+                    LiveGeoRepository.configureOgcLayers(endpoint, layers)
+                },
                 freshnessClient = satcorpsFreshnessClient,
                 onDismiss = { showOgcLayerManager = false }
             )
