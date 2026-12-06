@@ -1,12 +1,14 @@
 # GeoSweep — Master ADR & Policy Reconciliation Addendum
 
-- **Document Path in Git:** docs/ADR_MASTER_RECONCILIATION.md
+- **Document Path:** `GeoSweep - Git Integration & Architecture Suite/GeoSweep — Master ADR & Policy Reconciliation Addendum.md`
 
-- **Status:** Canonical / Binding for v1.0 Consolidation
+- **Status:** Historical proposal; not canonical or binding for the current repository
 
 - **Supersedes:** Conflicting directives in ARCHITECTURE_AND_NOTES.md (com.geoauto.app / API 35), SYSTEM_ARCHITECTURE_AND_OPERATIONS_BLUEPRINT (Pillar 8 driving animation, SQLCipher, EncryptedSharedPreferences), and the v2 Master Consolidation Prompt.
 
 - **Scope:** Reconciles all 28 system-level gaps (S-01–S-28) alongside prior architectural, integration, code, brand, and external compliance findings (F-01–F-24, G-01–G-10, D-01–D-10, B-01–B-10, E-01–E-09).
+
+> **Current-repository notice (2026-12-06):** This addendum describes a proposed `app.geosweep` / API 36 / multi-module / Android Auto WEATHER architecture. The checked-in app is still a single `:app` module with `com.geoauto.app`, SDK 35, and a projected Android Auto `NAVIGATION` service. Its proposed decisions have not been adopted wholesale. Use [`library/03-android-engineering/APP_AND_BRAND_INTEGRATION_REVIEW.md`](../library/03-android-engineering/APP_AND_BRAND_INTEGRATION_REVIEW.md) for source-checked findings and [`docs/implementation-status.md`](../docs/implementation-status.md) for verified state. Validate current Android/Play policies before acting on dated policy claims in this historical proposal.
 
 # 1. Locked Platform & Build Baseline
 
@@ -33,7 +35,7 @@ All Gradle modules, CI workflows, and external coding agents must adhere to the 
 
 - **Android Auto Floor:** Maintain minSdk = 26 for smartphone and Glance widget compatibility, while restricting Android Auto QA, Desktop Head Unit (DHU) validation, and Play Store form-factor support to Android 11+ (API 30–36) devices. Reclassify the Pixel XL (Android 10 max) in QA_TEST_MATRIX.csv as Phone & Widget only.
 
-- **Documentation Hygiene:** Archive superseded Drive drafts (com.geoauto.app, API 35 prompts) and treat docs/ADR_MASTER_RECONCILIATION.md as the highest-precedence spec in Git.
+- **Original documentation proposal (not adopted):** Archive superseded Drive drafts and make the ADR highest precedence. For this repository, current source plus `docs/architecture.md`, `docs/implementation-status.md`, and the source-checked review in `library/` govern implementation; this addendum remains proposal material.
 
 ## ADR-002: Android Auto WEATHER Category, MapWithContentTemplate & Paused-While-Driving Policy (S-17, S-19, S-20, S-24)
 

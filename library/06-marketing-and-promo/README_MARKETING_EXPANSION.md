@@ -2,6 +2,8 @@
 
 This folder closes every remaining High and Medium marketing, promotional graphic, conversion experiment, and post-launch operational gap for **GeoSweep** (`app.geosweep` / `https://geosweep.app`).
 
+> Feature claims and promotional scenes must match the released build and current verification record. See [`08_DEMO_CAPTURE_GUIDE.md`](08_DEMO_CAPTURE_GUIDE.md) before capturing product footage.
+
 ## Contents
 
 ### 1. Graphics (`graphics/`)
@@ -14,6 +16,7 @@ This folder closes every remaining High and Medium marketing, promotional graphi
 * **Visual Clear-Space & CMYK Reference Sheet:** `geosweep-brand-clearspace-guide.png` (`1600 × 900`).
 
 ### 2. Marketing & Operational Playbooks (`playbooks/`)
+8. [`08_DEMO_CAPTURE_GUIDE.md`](08_DEMO_CAPTURE_GUIDE.md) — Source-reconciled demo storyboard with evidence gates for Android Auto, EDR, offline, widget, and proposed GeoRecipe footage.
 1. `01_PROMO_VIDEO_AND_SHORTS_SCRIPT.md` — 30-second Google Play promo video & Shorts/Reels shot list + YouTube compliance checklist.
 2. `02_PRODUCT_HUNT_LAUNCH_COPY.md` — Exact 60-char tagline, 260-char description, topics, gallery sequence, and Maker's First Comment.
 3. `03_30_DAY_LAUNCH_CALENDAR.md` — Day-by-day 30-day rollout plan across Closed Beta, `geosweep.app`, Play Production, HN/Reddit, Social, Product Hunt, and SEO articles.

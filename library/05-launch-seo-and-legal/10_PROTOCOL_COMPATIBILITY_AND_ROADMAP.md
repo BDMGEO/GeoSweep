@@ -9,6 +9,7 @@ This page reconciles the proposed protocol matrix and geospatial differentiators
 | Protocol/capability | Current app status | Public claim boundary |
 | --- | --- | --- |
 | OGC API - Tiles | Layer configuration supports raster/vector tile templates and enforces `{z}/{y}/{x}`. SatCORPS raster preset and freshness lookup are integrated. | Say the app supports configurable OGC tile layers; describe SatCORPS rendering with its recorded emulator evidence and note scientific value/legend validation remains open. Do not imply every OGC server or tile matrix set is compatible. |
+| Standard XYZ/slippy tiles | The custom widget renderer has a configurable `{z}/{x}/{y}` basemap template; the phone's OGC layer manager uses its validated OGC `{z}/{y}/{x}` path. | Describe only the surface/path actually exercised. Do not generalize one widget basemap implementation into broad XYZ source support across all app surfaces. |
 | OGC API - EDR position | Position identify client and CRS84 `POINT(lon lat)` formatter are implemented. The configured demo returned upstream HTTP 500 for `icoads-sst`; the alternate `obs` collection returned `invalid provider type`. | Describe the identify client as implemented, but do not claim successful identification against the current demo endpoint. State that endpoint/provider compatibility varies. |
 | IEM N0Q radar playback | Phone timeline code builds WMS-T requests and supports live/history windows. Unit tests cover timeline/request behavior; emulator rendering/playback has not been verified. | Say implemented and unit-tested; do not claim verified live radar playback until emulator/device validation succeeds. This is a specific IEM WMS-T path, not generic WMS/WMTS support. |
 | PMTiles | Not integrated in the app. | Roadmap only. The audit package's `pmtiles://`/MapLibre version guidance requires compatibility and storage validation before adoption. |
@@ -30,6 +31,7 @@ The proposal packages layer URL templates, protocol, cache policy, opacity, temp
 - URL and origin validation, maximum document size/layer count, and safe defaults for network requests.
 - Export-time removal of credential-like query parameters and tests for encoded/case variants. Never export authorization headers or stored credentials.
 - Import preview and explicit user confirmation before adding a server or starting requests.
+- Pick one deep-link contract before reserving an app link: the source proposals conflict between `geosweep://import` and `geosweep://preset`.
 - Legend color/label validation, unit semantics, licensing/attribution handling, and fallback behavior when metadata is absent.
 
 The sample recipe in the audit package points at the public demo EDR/tile host and labels the layer as MRMS. Treat it as a schema sketch, not a validated working preset or provenance claim.
@@ -52,8 +54,9 @@ The existing app formatter validates and emits CRS84 `POINT(lon lat)`. Proposed 
 
 ## Product policy and operations still to decide
 
-- **License/business model:** The audit package offers alternative OSS/monetization models; none is selected by this matrix. Align public statements with the repository license and an explicit product decision.
-- **Android Auto versus AAOS:** Current app integration targets projected Android Auto. AAOS support is not established by the audit package. Keep separate until there is a supported standalone in-car experience and test plan.
+- **License/business model:** The suite suggests fully open source (Apache-2.0/GPL) or source-available/open-core with optional paid workflows. Neither is selected. Choose a model, add/verify the repository license, and align README, website, store, and monetization language. Do not claim the app is open source or promise community contributions until that is settled.
+- **Android Auto versus AAOS:** Current app integration targets projected Android Auto. The suite recommends deferring AAOS because standalone vehicle experiences need their own configuration, offline, and release/test path. This is planning guidance, not a final product decision; do not claim AAOS support without a standalone experience and validation plan.
+- **Closed testing:** The suite proposes recruiting 16–18 testers, including at least five Android Auto/DHU testers, for a 12-active-tester/14-day track. Treat this as a planning target; confirm current Play account requirements and do not schedule the test until a distributable build and tested core flow exist.
 - **Compatibility/support matrix:** Name server and protocol combinations only after exercising them. Unit URL-building tests do not establish server compatibility.
 - **External policies:** Review current Android, Play, Android Auto, and data-provider rules at implementation/release time; this document preserves engineering rationale, not a substitute for current policy checks.
 

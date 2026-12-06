@@ -1,15 +1,17 @@
 # Master Multi-Agent Git Integration Prompt (GeoSweep v1.0 → v1.1)
 
+> Historical execution prompt. It assumes a new repository and API 36 multi-module migration. Do not run it unchanged against this single-module API 35 app; first reconcile with [`../NEXT_AGENT_README.md`](../NEXT_AGENT_README.md), `docs/`, and `library/`. Parallel agent work requires explicit authorization in the active task.
+
 Use this prompt to orchestrate a team of specialized coding agents (e.g., Architecture/Gradle Agent, Android Auto Agent, Geospatial Core Agent, and QA/CI Agent) against your new `GeoSweep` Git repository.
 
 ---
 
 ## Context & Canonical Inputs
-Read all files in `GeoSweep-Git-Integration-Suite/`:
-- `01-architecture-and-git-migration/` (Compliance, DI, Git hygiene)
-- `02-kotlin-gradle-code/` (Starter Gradle, Kotlin, `.gitignore`)
-- `03-geospatial-v1.1-roadmap/` (PMTiles, STAC/COG, EDR Corridor, Swipe Curtain, Geofencing)
-- `04-marketing-protocol-and-ops/` (Protocol Matrix, GeoRecipe Presets, Licensing/AAOS)
+Read technical references from the parent suite folder:
+- `../01-architecture-and-git-migration/` (Compliance, DI, Git hygiene)
+- `../02-kotlin-gradle-code/` (Starter Gradle, Kotlin, `.gitignore`)
+- `../../library/03-android-engineering/roadmap-specs/` (PMTiles, STAC/COG, EDR Corridor, Swipe Curtain, Geofencing)
+- `../NEXT_AGENT_README.md` and `../../library/` for the reconciled current baseline, protocol claims, and product/brand policy.
 
 ---
 

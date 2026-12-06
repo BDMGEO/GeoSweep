@@ -203,62 +203,6 @@ def build_diagram_3(out_dir):
     return path
 
 
-def build_diagram_4(out_dir):
-    fig, ax = plt.subplots(figsize=(13, 6.6), dpi=180)
-    fig.patch.set_facecolor(BG)
-    ax.set_facecolor(BG)
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.axis("off")
-
-    ax.text(0.5, 0.93, "GeoSweep - Geospatial Protocol & Server Compatibility Matrix",
-            color=TEXT, fontsize=16, fontweight="bold", ha="center")
-    ax.text(0.5, 0.885, "Clear expectations for r/gis, r/selfhosted, meteorologists & Play Store users",
-            color=MUTED, fontsize=10, ha="center")
-
-    rows = [
-        ("OGC API - Tiles (WebMercatorQuad)", "v1.0 Full", "v1.1 Full", "pygeoapi, Martin, BBOX, GeoServer ({z}/{y}/{x})"),
-        ("Standard XYZ / Slippy Tiles", "v1.0 Full", "v1.1 Full", "IEM NEXRAD, GOES-East, OpenFreeMap, MapTiler"),
-        ("OGC API - EDR (/position, CoverageJSON)", "v1.0 Full", "v1.1 Full", "CRS84 POINT(lon lat), units, NaN sanitization"),
-        ("PMTiles (Local Offline + Remote)", "v1.0 Full", "v1.1 Full", "MapLibre 13.x native; Tier 1 isolated storage"),
-        ("GeoJSON / OGC API - Features", "v1.0 Full", "v1.1 Full", "MapLibre GeoJsonSource + local geofencing (v1.1)"),
-        ("OGC API - EDR (/corridor, 4D Z/T)", "Partial", "v1.1 Full", "15-mi ahead-of-vehicle LINESTRING + vertical levels"),
-        ("STAC API + COG (via TiTiler)", "Planned", "v1.1 Full", "Viewport cloud search + band-math / colormaps"),
-        ("FlatGeobuf (.fgb Range Streaming)", "Planned", "v1.1 Full", "Fast bbox-indexed streaming for warning polygons"),
-        ("Legacy WMS 1.3.0 / Esri REST", "Partial", "Bridge", "EPSG:3857 URL templates only (no XML Capabilities)"),
-    ]
-
-    header_y = 0.80
-    ax.add_patch(patches.Rectangle((0.03, header_y), 0.94, 0.055, facecolor="#1E293B", edgecolor=BORDER))
-    ax.text(0.05, header_y + 0.027, "Protocol / Format", color=CYAN, fontsize=10, fontweight="bold", va="center")
-    ax.text(0.42, header_y + 0.027, "v1.0", color=CYAN, fontsize=10, fontweight="bold", va="center", ha="center")
-    ax.text(0.54, header_y + 0.027, "v1.1", color=CYAN, fontsize=10, fontweight="bold", va="center", ha="center")
-    ax.text(0.62, header_y + 0.027, "Verified Servers & Technical Notes", color=CYAN, fontsize=10, fontweight="bold", va="center")
-
-    def status_color(s):
-        if "Full" in s:
-            return TEAL
-        if "Partial" in s or "Bridge" in s:
-            return AMBER
-        return PURPLE
-
-    y = header_y - 0.075
-    for idx, (proto, s10, s11, notes) in enumerate(rows):
-        row_bg = "#101B2E" if idx % 2 == 0 else "#0D1626"
-        ax.add_patch(patches.Rectangle((0.03, y), 0.94, 0.07, facecolor=row_bg, edgecolor="#1E293B", lw=0.8))
-        ax.text(0.05, y + 0.035, proto, color=TEXT, fontsize=9.2, fontweight="bold", va="center")
-        ax.text(0.42, y + 0.035, s10, color=status_color(s10), fontsize=9, fontweight="bold", va="center", ha="center")
-        ax.text(0.54, y + 0.035, s11, color=status_color(s11), fontsize=9, fontweight="bold", va="center", ha="center")
-        ax.text(0.62, y + 0.035, notes, color=MUTED, fontsize=8.7, va="center")
-        y -= 0.075
-
-    path = os.path.join(out_dir, "04_protocol_compatibility_matrix.png")
-    plt.tight_layout()
-    plt.savefig(path, dpi=180, facecolor=BG)
-    plt.close(fig)
-    return path
-
-
 if __name__ == "__main__":
-    for fn in (build_diagram_1, build_diagram_2, build_diagram_3, build_diagram_4):
+    for fn in (build_diagram_1, build_diagram_2, build_diagram_3):
         print("Generated:", fn(OUT_DIR))
