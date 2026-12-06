@@ -41,7 +41,7 @@ data class TemporalLayerConfig(
     val tileUrlTemplate: String,
     val collectionId: String? = null,
     val cadence: Duration = Duration.ofMinutes(10),
-    val maxFrames: Int = MAX_TEMPORAL_FRAMES,
+    val maxFrames: Int = MAX_GENERATED_FRAMES,
     val tileSize: Int = 256,
     val opacity: Float = 1f,
     val probeTile: TemporalTileCoordinate = TemporalTileCoordinate(0, 0, 0),
@@ -120,7 +120,7 @@ data class PlaybackState(
     val currentFrameIndex: Int = 0,
     val timestamps: List<Instant> = emptyList(),
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.ONE,
-    val loopPauseMs: Long = 700L,
+    val loopPauseMs: Long = 1_200L,
     val isBuffering: Boolean = false,
     val framesLoaded: Int = 0,
     val totalFrames: Int = 0,
@@ -142,7 +142,7 @@ class TemporalPlaybackController(
     private val layerPort: MapLibreTemporalLayerPort,
     private val preloader: TemporalFramePreloader,
     private val mapDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
-    private val frameDurationMs: Long = 1_000L,
+    private val frameDurationMs: Long = 400L,
     private val maxConcurrentPreloads: Int = 3
 ) {
     private val _state = MutableStateFlow(PlaybackState())
@@ -182,27 +182,18 @@ class TemporalPlaybackController(
             frames.forEach { layerPort.removeRasterFrame(it.sourceId, it.rasterLayerId) }
         }
 
-        val timeline = generateTimeline(
-            now = now,
-            cadence = config.cadence,
-            maxFrames = config.boundedFrameCount,
-            serverExtent = serverExtent,
-            observedTimestamps = observedTimestamps
-        )
-        val installedFrames = timeline.map { timestamp ->
-            val safeLayerId = config.layerId.replace(Regex("[^A-Za-z0-9_-]"), "_")
-            val frameId = "${safeLayerId}-${timestamp.epochSecond}-${timestamp.nano}"
-            TemporalFrame(
-                timestamp = timestamp,
-                sourceId = "$frameId-source",
-                rasterLayerId = "$frameId-layer",
-                tileUrlTemplate = if (config.wmsTimeParameter) {
-                    IemRadarWmsUrlBuilder.build(config.tileUrlTemplate, timestamp)
-                } else {
-                    TemporalTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
-                }
+        val timeline = if (config.wmsTimeParameter && observedTimestamps.isNotEmpty()) {
+            observedTimestamps.distinct().sorted().takeLast(config.boundedFrameCount)
+        } else {
+            generateTimeline(
+                now = now,
+                cadence = config.cadence,
+                maxFrames = config.boundedFrameCount,
+                serverExtent = serverExtent,
+                observedTimestamps = observedTimestamps
             )
         }
+        val installedFrames = timeline.map { timestamp -> createFrame(config, timestamp) }
 
         synchronized(lock) {
             if (nextGeneration != generation) return
@@ -260,6 +251,95 @@ class TemporalPlaybackController(
     ) {
         val extent = config.collectionId?.let { extentClient.fetch(it) }
         loadTimeline(config, now, extent, observedTimestamps)
+    }
+
+    /** Slides a live window by retaining overlapping layers and loading only new frames. */
+    suspend fun refreshTimeline(config: TemporalLayerConfig, timestamps: List<Instant>) {
+        val timeline = timestamps.distinct().sorted()
+        if (timeline.isEmpty()) return
+        var needsInitialLoad = false
+        var nextGeneration = 0L
+        var added = emptyList<Pair<Int, TemporalFrame>>()
+        var removed = emptyList<TemporalFrame>()
+        var activeFrameToDrop: TemporalFrame? = null
+        synchronized(lock) {
+            if (layer?.layerId != config.layerId || frames.isEmpty()) {
+                needsInitialLoad = true
+            } else {
+                generation += 1
+                nextGeneration = generation
+                preloadJob?.cancel()
+                preloadJob = null
+                val oldFrames = frames
+                val byTimestamp = oldFrames.associateBy { it.timestamp }
+                val oldAvailability = oldFrames.mapIndexedNotNull { index, frame ->
+                    availability[index]?.let { frame.timestamp to it }
+                }.toMap()
+                val nextFrames = timeline.map { timestamp ->
+                    byTimestamp[timestamp] ?: createFrame(config, timestamp)
+                }
+                val nextIndices = nextFrames.withIndex().associate { it.value.timestamp to it.index }
+                added = nextFrames.mapIndexedNotNull { index, frame ->
+                    if (frame.timestamp in byTimestamp) null else index to frame
+                }
+                removed = oldFrames.filter { it.timestamp !in nextIndices }
+                val currentTimestamp = _state.value.currentTimestamp
+                val nextCurrentIndex = currentTimestamp?.let(nextIndices::get) ?: nextFrames.lastIndex
+                val oldVisible = visibleFrameIndex?.let(oldFrames::getOrNull)
+                activeFrameToDrop = oldVisible?.takeIf { frame -> removed.any { it.timestamp == frame.timestamp } }
+                frames = nextFrames
+                layer = config
+                availability.clear()
+                nextFrames.forEachIndexed { index, frame ->
+                    oldAvailability[frame.timestamp]?.let { availability[index] = it }
+                }
+                visibleFrameIndex = if (activeFrameToDrop != null) null else
+                    oldVisible?.let { nextIndices[it.timestamp] }
+                _state.value = _state.value.copy(
+                    timestamps = timeline,
+                    currentFrameIndex = nextCurrentIndex,
+                    totalFrames = timeline.size,
+                    framesLoaded = availability.values.count { it == FrameAvailability.AVAILABLE },
+                    missingFrameIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys
+                )
+            }
+        }
+        if (needsInitialLoad) {
+            loadTimeline(config, now = timeline.last(), observedTimestamps = timeline)
+            return
+        }
+        withContext(mapDispatcher) {
+            added.forEach { (_, frame) ->
+                layerPort.addRasterFrame(
+                    TemporalRasterFrameSpec(frame.sourceId, frame.rasterLayerId, frame.tileUrlTemplate, config.tileSize)
+                )
+                layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+            }
+            activeFrameToDrop?.let { layerPort.setRasterOpacity(it.rasterLayerId, 0f) }
+            removed.forEach { layerPort.removeRasterFrame(it.sourceId, it.rasterLayerId) }
+        }
+        if (added.isNotEmpty()) {
+            preloadJob = scope.launch {
+                val semaphore = Semaphore(maxConcurrentPreloads.coerceAtLeast(1))
+                coroutineScope {
+                    added.forEach { (index, frame) ->
+                        async {
+                            semaphore.withPermit {
+                                val result = try {
+                                    preloader.preload(config, frame)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    FrameAvailability.FAILED
+                                }
+                                onFramePreloaded(nextGeneration, index, result)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (activeFrameToDrop != null) seekTo(timeline.lastIndex)
     }
 
     fun play() {
@@ -371,6 +451,21 @@ class TemporalPlaybackController(
         }
     }
 
+    private fun createFrame(config: TemporalLayerConfig, timestamp: Instant): TemporalFrame {
+        val safeLayerId = config.layerId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val frameId = "${safeLayerId}-${timestamp.epochSecond}-${timestamp.nano}"
+        return TemporalFrame(
+            timestamp = timestamp,
+            sourceId = "$frameId-source",
+            rasterLayerId = "$frameId-layer",
+            tileUrlTemplate = if (config.wmsTimeParameter) {
+                IemRadarWmsUrlBuilder.build(config.tileUrlTemplate, timestamp)
+            } else {
+                TemporalTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
+            }
+        )
+    }
+
     private suspend fun onFramePreloaded(
         expectedGeneration: Long,
         index: Int,
@@ -420,7 +515,7 @@ class TemporalPlaybackController(
 fun generateTimeline(
     now: Instant,
     cadence: Duration,
-    maxFrames: Int = MAX_TEMPORAL_FRAMES,
+    maxFrames: Int = MAX_GENERATED_FRAMES,
     serverExtent: TemporalExtent? = null,
     observedTimestamps: List<Instant> = emptyList()
 ): List<Instant> {
@@ -541,7 +636,7 @@ object IemRadarTimeline {
         floorToFiveMinutes(now.minus(Duration.ofMinutes(3)))
 
     fun formatUtc(timestamp: Instant): String =
-        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:00'Z'")
+        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
             .withZone(ZoneOffset.UTC).format(floorToFiveMinutes(timestamp))
 
     fun range(end: Instant, duration: Duration): List<Instant> {
@@ -549,9 +644,9 @@ object IemRadarTimeline {
         val alignedEnd = floorToFiveMinutes(end)
         val alignedStart = floorToFiveMinutes(alignedEnd.minus(duration))
             .coerceAtLeast(ARCHIVE_START)
-        val count = Duration.between(alignedStart, alignedEnd).toMinutes() / 5 + 1
+        val count = Duration.between(alignedStart, alignedEnd).toMinutes() / 5
         require(count <= MAX_CONFIGURED_FRAMES) { "radar window exceeds 6 hours" }
-        return (0 until count.toInt()).map { alignedStart.plus(CADENCE.multipliedBy(it.toLong())) }
+        return (1..count.toInt()).map { alignedStart.plus(CADENCE.multipliedBy(it.toLong())) }
     }
 }
 
@@ -651,8 +746,13 @@ class OkHttpTemporalFramePreloader(
                 when {
                     response.code == 404 || response.code == 204 -> FrameAvailability.MISSING
                     response.isSuccessful -> {
-                        response.body?.bytes()
-                        FrameAvailability.AVAILABLE
+                        val contentType = response.header("Content-Type").orEmpty()
+                        val bytes = response.body?.bytes() ?: byteArrayOf()
+                        if (contentType.substringBefore(';').trim().startsWith("image/") && bytes.isNotEmpty()) {
+                            FrameAvailability.AVAILABLE
+                        } else {
+                            FrameAvailability.FAILED
+                        }
                     }
                     else -> FrameAvailability.FAILED
                 }

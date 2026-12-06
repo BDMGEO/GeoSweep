@@ -58,10 +58,17 @@ duplicating mutable location state in a presentation layer.
 ## Temporal playback
 
 [`TemporalPlaybackController`](../app/src/main/java/com/geoauto/app/temporal/TemporalPlaybackController.kt)
-owns the six-hour playback model. The phone date/timeline overlay derives its
-progress from playback state; the car renderer uses a presentation-specific
-timeline view and MapLibre frame layers. Keep map-layer lifecycle work scoped to
-the owning map/style and clean it up when the style or car surface is destroyed.
+owns the phone's shared temporal playback model. It can display the OGC
+observations timeline or Iowa Environmental Mesonet N0Q radar frames through
+the same play, pause, speed, and scrub controls. Radar frames use the
+five-minute WMS-T endpoint and discrete MapLibre raster sources so playback
+switches opacity without replacing the active source. Live radar slides its
+two-hour frame window while retaining the overlapping layers. Historical
+windows are selectable from one to six hours, with timestamps aligned to UTC
+five-minute boundaries. Frame preloads classify unavailable scans so the
+controller can skip them. Each controller remains scoped to its map style and
+is closed when that style is replaced. The Android Auto renderer continues to
+own its separate presentation timeline.
 
 ## Android Auto lifecycle
 

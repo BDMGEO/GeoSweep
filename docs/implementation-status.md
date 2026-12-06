@@ -13,7 +13,7 @@ verification.
 | OGC map and identify | OGC tile layer configuration, encrypted persistence of applied endpoint/layers, SatCORPS cloud effective particle size raster preset, EDR identify, CoverageJSON parsing, coordinate-order safeguards | API 35 emulator rendered the basemap and SatCORPS raster; freshness request succeeded. Direct `icoads-sst` EDR returned HTTP 500 in emulator Chrome with `f=json` and `parameter-name=SST`; alternate `obs` returned `invalid provider type` | Map/network rendering verified; EDR blocked by upstream demo service |
 | Network and cache diagnostics | Shared OkHttp, connectivity telemetry, cache statistics, phone diagnostics sheet | Diagnostics sheet opened on Android 35 emulator | UI smoke-tested; metrics need broader device testing |
 | Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | API 35 emulator created a region with the loopback style server, but download stayed at `0 / 1`; MapLibre reported `Unable to resolve host "localhost": No address associated with hostname` | Not runtime verified; use numeric loopback URL, then retry download/rendering/pause/resume/delete |
-| Temporal playback/date stamp | Six-hour playback controller, phone controls/date stamp, car playback/date stamp integration | Latest integration build passed 67 tests | Implemented; Android Auto host and full playback behavior not verified |
+| Temporal playback/date stamp | Shared phone playback controls for OGC observations and IEM N0Q radar; five-minute radar frames, live two-hour window, selectable 1/3/6-hour archive window, UTC/local timestamp readout, preloaded opacity swaps | `:app:compileDebugKotlin` passed after this integration; no radar emulator/runtime check performed | Build verified; radar network/rendering and playback runtime behavior outstanding |
 | OGC discovery/layer management | Dynamic collection discovery and phone layer-management UI | API 35 emulator discovered collections from the demo endpoint; SatCORPS freshness and raster requests reached their host, and applying the updated preset visibly changed the map | Runtime verified for discovery and raster display; scientific data-value validation outstanding |
 | Credentials/configuration | Android Keystore-backed AES-GCM credential storage; encrypted applied endpoint/layer configuration; portable config codec; widget viewport DataStore | Applied OGC configuration survived force-stop/relaunch on API 35. Credential UI showed encrypted storage for the demo origin; authenticated use is unverified because the available endpoint is public and no test credential endpoint was available | Persistence runtime verified; authenticated request outstanding |
 | Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings | Emulator simulated location, puck/rings, heading, and foreground service passed. Physical sensors/GNSS remain unverified | Emulator behavior verified; physical-device validation outstanding |
@@ -70,14 +70,24 @@ eviction, and offline rendering remain unverified.
 
 ### Temporal playback and Android Auto
 
-Phone playback and date-stamp UI are integrated, and car playback/date-stamp
-controls are present in the renderer. The car renderer installs the shared
-location/range overlay on its MapLibre style and updates the puck, heading, and
-rings as live repository state changes. This is compile/test verified, but the
-Android Auto surface implementation has not been exercised on an Android Auto
-host. Do not claim car map rendering, playback synchronization, touch behavior,
-or location service operation works at runtime until that validation is
-performed.
+Phone playback and date-stamp UI are integrated. The phone's global playback
+selector can switch between OGC observations and IEM N0Q radar, using discrete
+preloaded raster layers with opacity swaps. Radar uses the IEM WMS-T endpoint,
+five-minute UTC timestamps, a three-minute live safety offset, a rolling
+two-hour window, and historical windows of one, three, or six hours from the
+2012 archive start. The live refresh retains overlapping frame sources. The
+timestamp overlay shows local and UTC time. Kotlin compilation passed after
+these changes; the radar endpoint, rendered tiles, archive picker, and playback
+have not yet been exercised on an emulator. Historical scan gaps are classified
+by the HTTP preloader and skipped, but MapLibre tile error events are not
+currently surfaced separately.
+
+Car playback/date-stamp controls are present in the renderer. The car renderer
+installs the shared location/range overlay on its MapLibre style and updates the
+puck, heading, and rings as live repository state changes. The Android Auto
+surface implementation has not been exercised on an Android Auto host. Do not
+claim car map rendering, playback synchronization, touch behavior, or location
+service operation works at runtime until that validation is performed.
 
 ### Credentials and configuration persistence
 

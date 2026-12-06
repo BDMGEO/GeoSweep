@@ -92,6 +92,11 @@ fun TemporalDateStampOverlay(
             .withZone(ZoneId.systemDefault())
             .format(activeTimestamp)
     }
+    val utcDateTime = remember(activeTimestamp) {
+        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", Locale.ROOT)
+            .withZone(ZoneId.of("UTC"))
+            .format(activeTimestamp)
+    }
     val relativeLabel = if (validFrameIndex == timestamps.lastIndex && latestIsLive) {
         "LIVE"
     } else {
@@ -134,6 +139,11 @@ fun TemporalDateStampOverlay(
                 }
                 Text(
                     text = relativeLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+                Text(
+                    text = utcDateTime,
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )

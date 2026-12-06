@@ -1,6 +1,8 @@
 package com.geoauto.app.ui
 
 import android.Manifest
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -71,6 +73,8 @@ import com.geoauto.app.temporal.TemporalCollectionExtentClient
 import com.geoauto.app.temporal.TemporalLayerConfig
 import com.geoauto.app.temporal.TemporalPlaybackController
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
+import com.geoauto.app.temporal.IemRadarTimeline
+import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -80,17 +84,21 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -123,6 +131,12 @@ private enum class CameraFollowMode {
     HEADING_UP,
     NORTH_UP,
     FREE_PAN
+}
+
+private enum class TemporalPlaybackLayer {
+    OBSERVATIONS,
+    RADAR_LIVE,
+    RADAR_HISTORICAL
 }
 
 @Composable
@@ -168,6 +182,9 @@ fun GeoMapPhoneScreen(
     var showOfflineMaps by remember { mutableStateOf(false) }
     var showNetworkDiagnostics by remember { mutableStateOf(false) }
     var showOgcLayerManager by remember { mutableStateOf(false) }
+    var playbackLayer by remember { mutableStateOf(TemporalPlaybackLayer.RADAR_LIVE) }
+    var radarHistoryEnd by remember { mutableStateOf(IemRadarTimeline.liveEnd()) }
+    var radarHistoryHours by remember { mutableStateOf(1) }
     var lockedCameraBearing by remember { mutableFloatStateOf(0f) }
     val latestShowRangeRings = rememberUpdatedState(showRangeRings)
     val latestCameraFollowMode = rememberUpdatedState(cameraFollowMode)
@@ -299,7 +316,10 @@ fun GeoMapPhoneScreen(
         ogcLayerStyleController.apply(style, state.ogcLayers)
     }
 
-    LaunchedEffect(activeStyle, state.ogcTileTemplateUrl, compositionScope) {
+    LaunchedEffect(
+        activeStyle, state.ogcTileTemplateUrl, compositionScope,
+        playbackLayer, radarHistoryEnd, radarHistoryHours
+    ) {
         val style = activeStyle ?: return@LaunchedEffect
         val controller = TemporalPlaybackController(
             scope = compositionScope,
@@ -308,21 +328,48 @@ fun GeoMapPhoneScreen(
         )
         temporalPlaybackController = controller
         try {
-            controller.loadFromCollection(
-                config = TemporalLayerConfig(
-                    layerId = "geoauto-observations",
-                    layerName = "Observations",
-                    tileUrlTemplate = state.ogcTileTemplateUrl,
-                    collectionId = "obs",
-                    cadence = Duration.ofMinutes(10),
-                    opacity = 0.65f
-                ),
-                extentClient = TemporalCollectionExtentClient(
-                    baseUrl = state.edrBaseUrl,
-                    httpClient = AppServicesContainer.httpClient
-                ),
-                now = Instant.now()
-            )
+            if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
+                controller.loadFromCollection(
+                    config = TemporalLayerConfig(
+                        layerId = "geoauto-observations",
+                        layerName = "Observations",
+                        tileUrlTemplate = state.ogcTileTemplateUrl,
+                        collectionId = "obs",
+                        cadence = Duration.ofMinutes(10),
+                        opacity = 0.65f
+                    ),
+                    extentClient = TemporalCollectionExtentClient(
+                        baseUrl = state.edrBaseUrl,
+                        httpClient = AppServicesContainer.httpClient
+                    ),
+                    now = Instant.now()
+                )
+            } else {
+                val end = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
+                    IemRadarTimeline.liveEnd()
+                } else {
+                    radarHistoryEnd
+                }
+                val window = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
+                    Duration.ofHours(2)
+                } else {
+                    Duration.ofHours(radarHistoryHours.toLong())
+                }
+                val timestamps = IemRadarTimeline.range(end, window)
+                controller.loadTimeline(
+                    config = TemporalLayerConfig(
+                        layerId = "iem-nexrad-n0q",
+                        layerName = "IEM NEXRAD N0Q",
+                        tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+                        cadence = IemRadarTimeline.CADENCE,
+                        maxFrames = 73,
+                        opacity = 0.75f,
+                        wmsTimeParameter = true
+                    ),
+                    now = end,
+                    observedTimestamps = timestamps
+                )
+            }
             controller.seekTo(controller.state.value.timestamps.lastIndex)
             awaitCancellation()
         } finally {
@@ -332,6 +379,27 @@ fun GeoMapPhoneScreen(
             if (temporalPlaybackController === controller) {
                 temporalPlaybackController = null
             }
+        }
+    }
+
+    LaunchedEffect(playbackLayer, temporalPlaybackController) {
+        if (playbackLayer != TemporalPlaybackLayer.RADAR_LIVE) return@LaunchedEffect
+        val controller = temporalPlaybackController ?: return@LaunchedEffect
+        val radarConfig = TemporalLayerConfig(
+            layerId = "iem-nexrad-n0q",
+            layerName = "IEM NEXRAD N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = 73,
+            opacity = 0.75f,
+            wmsTimeParameter = true
+        )
+        while (true) {
+            delay(5 * 60 * 1_000L)
+            controller.refreshTimeline(
+                radarConfig,
+                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), Duration.ofHours(2))
+            )
         }
     }
 
@@ -421,6 +489,49 @@ fun GeoMapPhoneScreen(
             onFrameSelected = { temporalPlaybackController?.seekTo(it) }
         )
 
+        Card(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .safeDrawingPadding()
+                .padding(start = 12.dp, top = 12.dp)
+                .widthIn(max = 300.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+            )
+        ) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Global playback layer", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { playbackLayer = TemporalPlaybackLayer.RADAR_LIVE }) {
+                        Text(if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) "• Live radar" else "Live radar")
+                    }
+                    TextButton(onClick = { playbackLayer = TemporalPlaybackLayer.OBSERVATIONS }) {
+                        Text(if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) "• Data" else "Data")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        playbackLayer = TemporalPlaybackLayer.RADAR_HISTORICAL
+                        showRadarDateTimePicker(context, radarHistoryEnd) { radarHistoryEnd = it }
+                    }) {
+                        Text(if (playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL) "• Archive" else "Archive")
+                    }
+                    if (playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL) {
+                        TextButton(onClick = {
+                            radarHistoryHours = when (radarHistoryHours) { 1 -> 3; 3 -> 6; else -> 1 }
+                        }) { Text("${radarHistoryHours}h window") }
+                    }
+                }
+                if (playbackLayer != TemporalPlaybackLayer.OBSERVATIONS) {
+                    Text(
+                        "NOAA / Iowa Environmental Mesonet",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         state.lastIdentifyCoverage?.toLegendReading()?.let { reading ->
             LegendThresholdStatus(
                 layerName = reading.parameterId,
@@ -471,7 +582,7 @@ fun GeoMapPhoneScreen(
                 },
                 enabled = temporalPlaybackState.timestamps.isNotEmpty()
             ) {
-                Text(if (temporalPlaybackState.isPlaying) "Pause 6h" else "Play 6h")
+                Text(if (temporalPlaybackState.isPlaying) "Pause" else "Play")
             }
             Button(
                 onClick = {
@@ -671,7 +782,10 @@ private class StyleTemporalLayerPort(
         val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
             setProperties(PropertyFactory.rasterOpacity(0f))
         }
-        if (style.getLayer("geoauto-range-rings-line") != null) {
+        val firstSymbolLayer = style.layers.firstOrNull { it is SymbolLayer }
+        if (firstSymbolLayer != null) {
+            style.addLayerBelow(layer, firstSymbolLayer.id)
+        } else if (style.getLayer("geoauto-range-rings-line") != null) {
             style.addLayerBelow(layer, "geoauto-range-rings-line")
         } else {
             style.addLayer(layer)
@@ -688,6 +802,39 @@ private class StyleTemporalLayerPort(
         runCatching { style.removeLayer(rasterLayerId) }
         runCatching { style.removeSource(sourceId) }
     }
+}
+
+private fun showRadarDateTimePicker(
+    context: android.content.Context,
+    initial: Instant,
+    onSelected: (Instant) -> Unit
+) {
+    val utc = LocalDateTime.ofInstant(initial, ZoneOffset.UTC)
+    DatePickerDialog(
+        context,
+        { _, year, month, day ->
+            TimePickerDialog(
+                context,
+                { _, hour, minute ->
+                    val selected = LocalDateTime.of(year, month + 1, day, hour, minute)
+                        .withMinute((minute / 5) * 5)
+                        .withSecond(0)
+                        .withNano(0)
+                        .toInstant(ZoneOffset.UTC)
+                    onSelected(selected)
+                },
+                utc.hour,
+                utc.minute,
+                true
+            ).show()
+        },
+        utc.year,
+        utc.monthValue - 1,
+        utc.dayOfMonth
+    ).apply {
+        datePicker.minDate = IemRadarTimeline.ARCHIVE_START.toEpochMilli()
+        datePicker.maxDate = System.currentTimeMillis()
+    }.show()
 }
 
 private const val HEADING_COURSE_SPEED_MPS = 2.0f
