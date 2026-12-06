@@ -11,12 +11,32 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://bdmgeo.github.io/GeoSweep/press-kit.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://bdmgeo.github.io/GeoSweep/support.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://bdmgeo.github.io/GeoSweep/docs/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://bdmgeo.github.io/GeoSweep/docs/ogc-setup.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://bdmgeo.github.io/GeoSweep/docs/edr-telemetry.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://bdmgeo.github.io/GeoSweep/docs/radar-playback.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Support, Troubleshooting &amp; FAQ — GeoSweep</title>
+  <meta name="description" content="Troubleshooting guide and FAQ for GeoSweep: Android Auto launcher setup, custom OGC API Tiles and pygeoapi servers, Safe Mode diagnostics, radar latency, offline maps, and PortableConfig migration." />
+  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/support.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Support, Troubleshooting &amp; FAQ — GeoSweep" />
+  <meta property="og:description" content="Step-by-step troubleshooting for Android Auto visibility, custom OGC endpoints, diagnostics, STALE radar indicators, offline caching, and device migration." />
+  <meta property="og:url" content="https://bdmgeo.github.io/GeoSweep/support.html" />
+  <meta property="og:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Support, Troubleshooting &amp; FAQ — GeoSweep" />
+  <meta name="twitter:description" content="Answers and troubleshooting for GeoSweep across Android smartphones, home-screen widgets, and Android Auto." />
+  <meta name="twitter:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+  </g>
+  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./">Home</a>
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/ogc-setup.html">OGC Setup</a>
+        <a href="./privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="live-dot"></span>Support &amp; Troubleshooting</div>
+        <h1>GeoSweep Support &amp; Frequently Asked Questions</h1>
+        <p class="hero-lead">
+          Practical answers for configuring OGC endpoints, displaying GeoSweep on Android Auto, interpreting
+          <code class="tnum">STALE</code> feed warnings, recovering from startup issues, and migrating setups across devices.
+        </p>
+        <div class="press-hero-actions">
+          <a class="btn btn-primary" href="mailto:support@geosweep.app">Email support@geosweep.app</a>
+          <a class="btn btn-secondary" href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report an Issue on GitHub</a>
+          <a class="btn btn-secondary" href="./docs/index.html">Browse Operator Guides</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="troubleshooting">
+      <div class="container">
+        <div class="section-head">
+          <h2>Common Troubleshooting Workflows</h2>
+          <p>Check these surface-specific steps before sending diagnostic logs.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <h3>Android Auto Launcher Visibility</h3>
+            <p>
+              Ensure GeoSweep is enabled under <strong>Android Auto → Customize launcher</strong> on your phone.
+              If you sideloaded a debug or local release APK instead of installing from Google Play, enable
+              <strong>Android Auto Developer Settings → Unknown sources</strong>. Release builds enforce the packaged
+              car host allowlist (<code class="tnum">hosts_allowlist_sample</code>).
+            </p>
+            <div class="tag-row"><span class="tag">Android Auto</span><span class="tag">NavigationTemplate</span></div>
+          </article>
+
+          <article class="card">
+            <h3>Custom OGC &amp; <code class="tnum">pygeoapi</code> Servers</h3>
+            <p>
+              Open <strong>OGC Layers</strong> to query <code class="tnum">/collections</code> on your server URL
+              and attach optional API Key or Bearer headers (stored via Android Keystore AES-GCM). Custom tile URLs
+              require OGC <code class="tnum">WebMercatorQuad</code> <code class="tnum">{z}/{y}/{x}</code> order;
+              EDR position queries use <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code>.
+            </p>
+            <div class="tag-row"><span class="tag">{z}/{y}/{x}</span><span class="tag">POINT(lon lat)</span></div>
+          </article>
+
+          <article class="card">
+            <h3>Diagnostics &amp; Safe Mode Recovery</h3>
+            <p>
+              If GeoSweep crashes or stops three times within 10 seconds, <code class="tnum">SafeModeRecoveryScreen</code>
+              opens automatically with options to <strong>Clear Live Cache</strong>, <strong>Reset to Default Layers</strong>,
+              <strong>Copy Sanitized Diagnostics</strong>, or <strong>Restart Normally</strong>. Never share API keys or
+              Bearer tokens when emailing logs.
+            </p>
+            <div class="tag-row"><span class="tag">Safe Mode</span><span class="tag">Sanitized Logs</span></div>
+          </article>
+
+          <article class="card">
+            <h3>Radar Latency &amp; <code class="tnum">STALE</code> Indicator</h3>
+            <p>
+              GeoSweep fetches radar and satellite overlays directly from upstream public or self-hosted endpoints.
+              If an upstream scan lags behind real time or returns gaps, the bottom-left timeline displays the exact
+              valid timestamp and switches from <code class="tnum">LIVE</code> to <code class="tnum">STALE</code>
+              so stale imagery is never mistaken for current conditions.
+            </p>
+            <div class="tag-row"><span class="tag">UTC / Local</span><span class="tag">STALE Guard</span></div>
+          </article>
+
+          <article class="card">
+            <h3>Offline Dead Zones &amp; Metered Cellular</h3>
+            <p>
+              Pre-download MapLibre basemaps in <strong>Offline Maps</strong> over Wi-Fi before entering rural dead zones.
+              Dynamic radar and EDR feeds are classified as <code class="tnum">REALTIME_NETWORK_ONLY</code> and pause
+              cleanly when offline or when HTTP <code class="tnum">429</code>/<code class="tnum">503</code> fair-use
+              backoff cooldowns are active.
+            </p>
+            <div class="tag-row"><span class="tag">Offline Policy</span><span class="tag">429 Backoff</span></div>
+          </article>
+
+          <article class="card">
+            <h3>Moving Settings Between Devices</h3>
+            <p>
+              Open <strong>About → Portable Configuration</strong> and tap <strong>Copy Sanitized Config JSON</strong>.
+              <code class="tnum">PortableConfigCodec</code> strips URL credentials, query parameters, and fragments before
+              export, and validates imported JSON before adding endpoints or presets on a new device.
+            </p>
+            <div class="tag-row"><span class="tag">PortableConfig</span><span class="tag">Zero Secrets</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>What data sources work with GeoSweep?</summary>
+            <p>
+              GeoSweep connects to standard <strong>OGC API - Tiles</strong> (<code class="tnum">WebMercatorQuad</code>,
+              <code class="tnum">{z}/{y}/{x}</code>) and <strong>OGC API - EDR</strong> (<code class="tnum">CRS84</code>
+              <code class="tnum">POINT(lon lat)</code>) endpoints—whether public agency services (such as NASA SatCORPS
+              freshness/raster layers) or self-hosted <code class="tnum">pygeoapi</code> servers—plus built-in IEM N0Q
+              WMS-T radar timeline support. Note that upstream demo EDR servers can vary by collection and format parameter
+              (<code class="tnum">f=json</code> vs <code class="tnum">CoverageJSON</code>).
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does GeoSweep cancel active navigation in Google Maps or Waze on Android Auto?</summary>
+            <p>
+              No. <code class="tnum">GeoCarAppService</code> renders a passive <code class="tnum">NavigationTemplate</code>
+              surface without claiming active turn-by-turn navigation ownership, so routes in Google Maps or Waze remain
+              active in the background. Live Android Auto head-unit verification requires a Play-enabled or physical
+              Android Auto host.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Why are the concentric range rings spaced at 1 mi, 2.5 mi, and 5 mi?</summary>
+            <p>
+              Those three WGS84 geodesic radii (split cleanly across the <code class="tnum">±180°</code> antimeridian)
+              give immediate short- and mid-range proximity context across urban and highway zoom levels without
+              crowding the radar or cloud overlay.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>How do I delete optional local drive tracks or stored OGC credentials?</summary>
+            <p>
+              Opt-in <code class="tnum">.geojsonl</code> drive-track logging is disabled by default and excluded from
+              cloud/device backups. Open <strong>Network &amp; Cache</strong> and tap <strong>Delete all drive tracks</strong>
+              to erase recorded files immediately, or clear app storage in Android Settings to wipe all local caches and
+              Android Keystore-encrypted credentials.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>How should I report a bug or request a public OGC preset?</summary>
+            <p>
+              Open a structured report on <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">GitHub Issues</a>
+              or email <a href="mailto:support@geosweep.app">support@geosweep.app</a> with your device model, Android API
+              level, network transport (Wi-Fi, 5G, Tailscale/VPN, or Offline), whether location was simulated or physical
+              GNSS, and sanitized diagnostics. Never include private API keys or Bearer tokens.
+            </p>
+          </details>
+        </div>
+
+        <div class="notice-box" style="margin-top: 28px;">
+          <strong>Safety &amp; Severe Weather Reminder:</strong> Never interact with phone configuration sheets while
+          driving, and never rely on GeoSweep as your sole source for life-safety decisions during severe weather.
+          Always follow official National Weather Service (NWS / NOAA) and local emergency alerts. See
+          <a href="./terms.html">Terms &amp; Safety</a> for full details.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./press-kit.html">Press Kit</a>
+        <a href="./support.html" aria-current="page">Support</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms &amp; Safety</a>
+        <a href="./notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

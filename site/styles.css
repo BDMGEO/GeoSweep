@@ -631,3 +631,130 @@ details.faq-item p {
   .doc-shell { padding: 0 16px; margin: 24px auto 48px; }
   .doc-article { padding: 24px 20px; }
 }
+
+/* Tables inside general section wrappers */
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(15, 23, 42, 0.88);
+  font-size: 0.9rem;
+}
+.table-wrap th,
+.table-wrap td {
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+.table-wrap th {
+  background: var(--slate-800);
+  color: var(--text-primary);
+}
+.table-wrap td {
+  color: #CBD5E1;
+}
+
+/* Press Kit & Support Pages */
+.press-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0 0;
+}
+
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.asset-card {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.asset-card h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--text-primary);
+}
+
+.asset-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.asset-preview {
+  background: #090F1A;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  min-height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.asset-preview img {
+  max-width: 100%;
+  max-height: 110px;
+  height: auto;
+}
+
+.asset-preview-light {
+  background: #F8FAFC;
+  color: #0F172A;
+  border-color: #CBD5E1;
+}
+
+.asset-preview-media {
+  min-height: 180px;
+  padding: 12px;
+}
+
+.asset-preview-media img {
+  max-width: 100%;
+  max-height: 220px;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.swatch-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-right: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.boilerplate-box {
+  background: #060B14;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin: 12px 0;
+  color: #E2E8F0;
+}
+
+.boilerplate-box p {
+  margin: 0;
+  font-size: 0.94rem;
+  color: #E2E8F0;
+}
+
+.boilerplate-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cyan-300);
+  margin-bottom: 6px;
+}
