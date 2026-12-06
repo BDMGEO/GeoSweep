@@ -15,7 +15,10 @@ The main packages are:
 | Package | Responsibility |
 | --- | --- |
 | `data/` | Shared location/identify state, OGC EDR parsing and queries, collection discovery |
+| `catalog/` | Schema-v2 catalog parsing, API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
+| `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
 | `networking/` | Shared OkHttp setup, connectivity telemetry, cache statistics, credentials |
+| `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff, rotating `.geojsonl` writer |
 | `offline/` | Layer policy/configuration, offline region management, style composition |
 | `temporal/` | Six-hour frame timeline and playback state |
 | `map/`, `location/` | Map overlays, heading fusion, and range-ring geometry |
@@ -30,11 +33,15 @@ files; standalone handoff copies are not part of the Gradle project.
 ## Shared services and state
 
 [`GeoAutoApplication`](../app/src/main/java/com/geoauto/app/GeoAutoApplication.kt)
-initializes MapLibre first, then
+initializes `BootHealth` and MapLibre first, then
 [`AppServicesContainer`](../app/src/main/java/com/geoauto/app/AppServicesContainer.kt)
-constructs the shared HTTP client, telemetry/cache services, credential
-provider, network monitor, and offline cache manager. MapLibre receives that
-same OkHttp client through `HttpRequestUtil`.
+constructs the shared HTTP client (with `FairUseBackoffInterceptor`),
+telemetry/cache services, credential provider, network monitor, offline cache
+manager, `catalogRepository` (with API 33+ Ed25519 verification and bundled
+asset fallback), and opt-in `driveTrackLogging` (off by default, excluded from
+backups in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
+[`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml)).
+MapLibre receives that same OkHttp client through `HttpRequestUtil`.
 
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
 owns the canonical live location and identify state. Phone and car consumers

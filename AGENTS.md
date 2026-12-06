@@ -25,9 +25,16 @@
   `%USERPROFILE%\miniforge3`; the `geoauto-android` environment contains
   OpenJDK 17 and the Android SDK. See [docs/development.md](docs/development.md)
   for setup and build commands.
-- With that toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest`, and
-  `:app:assembleDebug` have passed in documented runs. The debug APK is written to
+- With that toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest`
+  (22 suites, 98 tests, 0 failures/errors/skips), `:app:assembleDebug`,
+  `:app:lintVitalRelease`, and signed `:app:assembleRelease` have passed in
+  documented runs. The debug APK is written to
   `app/build/outputs/apk/debug/app-debug.apk`.
+- Release builds read signing config from `keystore.properties` (root project,
+  gitignored) or environment variables (`GEOSWEEP_STORE_FILE`,
+  `GEOSWEEP_STORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, `GEOSWEEP_KEY_PASSWORD`),
+  and expose an optional 64-char hex Ed25519 catalog public key via
+  `GEOSWEEP_CATALOG_PUBKEY_HEX` (`BuildConfig.CATALOG_ED25519_PUBKEY_HEX`).
 
 ## Manual emulator handoff
 
@@ -84,6 +91,39 @@ The verified recovery produced serial `emulator-5554`, API level 35, and a
 working GeoSweep launch. Keep the emulator process running while delegated
 agents perform device checks; share the serial and observed boot/API state.
 
+### Emulator automation & SDK notes
+
+- **PowerShell `sdkmanager.bat` semicolon quoting**: Windows PowerShell 5.1
+  splits semicolon-delimited SDK package IDs passed directly to
+  `sdkmanager.bat`. Wrap the invocation in `cmd /c`, e.g.
+  `cmd /c "echo y | \`"$sdk\cmdline-tools\latest\bin\sdkmanager.bat\`" --sdk_root=\`"$sdk\`" \`"extras;google;auto\`""`.
+- **DHU vs `GeoAuto_API_35` image**: `extras;google;auto`
+  (`desktop-head-unit.exe` v2.0.0) is installed under
+  `%USERPROFILE%\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\`,
+  but the `GeoAuto_API_35` (`google_apis`) image ships only
+  `/product/priv-app/AndroidAutoStubPrebuilt` (`1.2.542030-stub`), which lacks a
+  head-unit server. Live DHU testing requires a Play-enabled emulator or
+  physical device with the full `com.google.android.projection.gearhead` app.
+- **`uiautomator dump` & Compose automation**:
+  - `rm -f` the remote `/sdcard/*.xml` file before running `uiautomator dump`
+    and retry if it fails, because MapLibre GL continuously renders frames and
+    can leave stale XML behind on transient idle-state timeouts.
+  - Check `adb shell dumpsys input_method` for `mInputShown=true` and dismiss
+    the IME before tapping lower-sheet buttons (`uiautomator` reports nodes
+    sitting behind the soft keyboard).
+  - Compose Material3 `Switch` nodes report `checkable="true"` on
+    `android.view.View` rather than `class="android.widget.Switch"`.
+  - `ModalBottomSheet` opens half-expanded (`y ~ 1348..2400`); scroll the
+    inner `Column` inside sheet bounds so buttons and feedback messages are
+    within the viewport.
+  - When polling `shared_prefs/geoauto_boot_health.xml` to test the 3-starts-in-10s
+    Safe Mode trigger, match `start_timestamps_ms">[0-9]{10,}` rather than
+    bare `[0-9]` (which false-matches `<?xml version='1.0'`).
+  - Multi-parameter `icoads-sst` CoverageJSON responses (`SST`, `AIRT`, `UWND`,
+    `VWND`) can expand the bottom HUD card and push the `Offline | Network | OGC
+    Layers` row off-screen; use inland test coordinates (e.g. `-105.0, 40.0`)
+    when automating bottom-bar actions until `lastIdentifySummary` is bounded.
+
 To pass runtime results back to Copilot or a delegated agent, include:
 
 - The feature tested and exact UI steps, including any permissions granted.
@@ -130,19 +170,48 @@ unredacted logs.
   validation. DNS and HTTPS access to the demo and SatCORPS hosts worked on
   this emulator. The demo `icoads-sst` EDR position route returned HTTP 500
   when requested directly in emulator Chrome with `f=json` and
-  `parameter-name=SST`; the alternate `obs` collection returned `invalid
-  provider type`. Treat EDR identify as blocked by the upstream demo service,
-  not verified as successful.
+  `parameter-name=SST` (and during one coastal check at `39.0707, -75.5602`
+  intermittently returned a multi-parameter CoverageJSON whose long summary
+  expanded the bottom HUD card); the alternate `obs` collection returned
+  `invalid provider type`. Treat live EDR identify as unreliable/upstream-dependent
+  unless verified against a controlled endpoint.
+- On `GeoAuto_API_35` (`emulator-5554`), runtime checks also verified:
+  - `SafeModeRecoveryScreen`: 3 rapid `force-stop`/start cycles within 10 s
+    triggered safe mode and all 4 recovery actions worked, clearing after 5 s
+    of healthy startup.
+  - `FairUseBackoffInterceptor`: an HTTP 429 (`Retry-After: 30`) from a local
+    `10.0.2.2` server triggered local per-host cooldown with zero extra network
+    calls on repeat taps.
+  - `CatalogRepository` + `Ed25519CatalogSignatureVerifier` (API 33+ gated):
+    `OgcLayerManagerSheet` displayed `"Catalog presets"` in bundled fallback
+    mode alongside the preserved SatCORPS preset.
+  - Opt-in `RotatingGeoJsonlLogger` (`DriveTrackLoggingController`): off by
+    default (`files/drive_tracks` absent); enabling via `Network & Cache` +
+    simulated GPS wrote `drive_track_active.geojsonl`, and `"Delete all drive
+    tracks"` removed it.
+- Keep `app/src/main/assets/default_ogc_catalog.json` UTF-8 **without** a BOM:
+  `library/03-android-engineering/default_ogc_catalog.schema-v2.json` contains a
+  UTF-8 BOM, which causes `tools/sign_ogc_catalog.py` to fail with
+  `Unexpected UTF-8 BOM`. Keep `CatalogLayerMapper` restricted to `{z}/{y}/{x}`
+  layers (`ZXY` temporal layers belong in the playback selector).
+- Keep `AntimeridianRingSplitter` wired into both `RangeRingGeometryBuilder`
+  (`MultiLineString` GeoJSON) and `WidgetLocationAndRingsDrawer`.
+- Keep `DriveTrackLoggingController` off by default, keep its in-app disclosure
+  and delete-all control in `NetworkCacheDiagnosticsSheet`, and keep its
+  paths excluded in `backup_rules.xml` and `data_extraction_rules.xml`.
 - Launcher placement of the `GeoAutoMap` 4x2 widget succeeded and its controls
   appeared; tapping Refresh left the widget's EDR status at HTTP 500. The
   offline sheet opened and created a region, but download remains at `0 / 1`
   resources because MapLibre cannot resolve the loopback host `localhost`
   (`No address associated with hostname`). Use a numeric loopback style URL
-  and keep cleartext permission scoped to that address. No Android
-  Auto DHU/head unit was available. The existing credential indicator showed
-  encrypted storage for the demo origin, but authenticated credential use
-  remains unverified because the demo endpoint is public and no test credential
-  endpoint was available. Check
+  and keep `includeSubdomains="false"` on scoped cleartext domains (`127.0.0.1`,
+  `10.0.2.2`) in `network_security_config.xml` (`:app:lintVitalRelease` enforces
+  `includeSubdomains`). Android Auto DHU (`extras;google;auto`) is installed in
+  the SDK, but `GeoAuto_API_35` has only the Android Auto stub APK so live
+  head-unit validation remains unverified. The existing credential indicator
+  showed encrypted storage for the demo origin, but authenticated credential
+  use remains unverified because the demo endpoint is public and no test
+  credential endpoint was available. Check
   [docs/implementation-status.md](docs/implementation-status.md) before
   claiming otherwise.
 - Do not log credentials or store them in plaintext. Keep network security

@@ -54,6 +54,10 @@ uses `f=json`, and a unit regression test verifies longitude-first `coords` plus
 the format parameter. In the current emulator pass, `icoads-sst/position`
 returned a generic HTTP 500 when requested directly in Chrome with `f=json` and
 `parameter-name=SST`, confirming that the failure is upstream of the app client.
+During a later `GeoAuto_API_35` check at `39.0707, -75.5602`, `icoads-sst`
+intermittently returned a multi-parameter CoverageJSON (`SST`, `AIRT`, `UWND`,
+`VWND`) whose long text summary expanded the bottom HUD card past the bottom of
+the screen (HUD summary truncation/scrolling remains a UI follow-up).
 The alternate `obs` collection returned `invalid provider type`; no working
 alternate EDR collection was found on the configured demo host.
 
