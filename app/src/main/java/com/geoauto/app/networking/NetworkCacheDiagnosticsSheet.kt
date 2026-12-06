@@ -1,22 +1,29 @@
 package com.geoauto.app.networking
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.geoauto.app.diagnostics.DriveTrackLoggingState
+import com.geoauto.app.ui.components.HudMetricTile
+import com.geoauto.app.ui.components.HudStatusPill
+import com.geoauto.app.ui.theme.GeoSweepIcons
+import com.geoauto.app.ui.theme.GeoSweepShapes
+import com.geoauto.app.ui.theme.GeoSweepTheme
+import com.geoauto.app.ui.theme.TelemetryNumericStyle
 import kotlin.math.roundToInt
 
 /**
@@ -52,36 +67,65 @@ fun NetworkCacheDiagnosticsSheet(
     var clearFeedback by remember { mutableStateOf<CacheClearResult?>(null) }
     var trackDeleteFeedback by remember { mutableStateOf<String?>(null) }
 
+    val extendedColors = GeoSweepTheme.extendedColors
+    val transportColor = when (networkStats.transport) {
+        NetworkTransport.WIFI, NetworkTransport.CELLULAR -> extendedColors.liveGreen
+        NetworkTransport.VPN -> extendedColors.staleAmber
+        NetworkTransport.OFFLINE -> extendedColors.errorRed
+        NetworkTransport.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = modifier
+        modifier = modifier,
+        shape = GeoSweepShapes.large,
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Icon(
+                    imageVector = GeoSweepIcons.NetworkPulse,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
                 Text(
                     text = "Network & Cache",
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                TextButton(onClick = onDismiss) {
-                    Text("Close")
+                HudStatusPill(
+                    text = transportLabel(networkStats),
+                    color = transportColor
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = GeoSweepIcons.Close,
+                        contentDescription = "Close",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, extendedColors.hudBorder)
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -96,14 +140,19 @@ fun NetworkCacheDiagnosticsSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        MetricCell(
-                            label = "Transport",
-                            value = transportLabel(networkStats),
-                            modifier = Modifier.weight(1f)
-                        )
-                        MetricCell(
+                        HudMetricTile(
                             label = "HTTP latency",
                             value = "${networkStats.lastLatencyMs} ms",
+                            modifier = Modifier.weight(1f)
+                        )
+                        HudMetricTile(
+                            label = "Requests / failures",
+                            value = "${networkStats.sessionRequests} / ${networkStats.recentFailureCount}",
+                            valueColor = if (networkStats.recentFailureCount > 0) {
+                                extendedColors.staleAmber
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -111,44 +160,35 @@ fun NetworkCacheDiagnosticsSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        MetricCell(
+                        HudMetricTile(
                             label = "Session down",
                             value = formatMegabytes(networkStats.sessionBytesDownloaded),
                             modifier = Modifier.weight(1f)
                         )
-                        MetricCell(
+                        HudMetricTile(
                             label = "Session up",
                             value = formatMegabytes(networkStats.sessionBytesUploaded),
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        MetricCell(
-                            label = "Link",
-                            value = formatBandwidth(networkStats.downstreamKbps, networkStats.upstreamKbps),
-                            modifier = Modifier.weight(1f)
-                        )
-                        MetricCell(
-                            label = "Requests / failures",
-                            value = "${networkStats.sessionRequests} / ${networkStats.recentFailureCount}",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    HudMetricTile(
+                        label = "Link (${transportLabel(networkStats)})",
+                        value = formatBandwidth(networkStats.downstreamKbps, networkStats.upstreamKbps),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     if (networkStats.isMetered) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            shape = MaterialTheme.shapes.small
+                            color = extendedColors.staleAmber.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, extendedColors.staleAmber),
+                            shape = GeoSweepShapes.small
                         ) {
                             Text(
                                 text = "Metered connection — tile and EDR traffic may use data allowances.",
                                 modifier = Modifier.padding(10.dp),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     } else {
@@ -172,26 +212,28 @@ fun NetworkCacheDiagnosticsSheet(
                     ) {
                         OutlinedButton(
                             onClick = onResetNetworkStats,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = GeoSweepShapes.small
                         ) {
-                            Text("Reset network")
+                            Text("Reset network", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = onResetSessionCounters,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = GeoSweepShapes.small
                         ) {
-                            Text("Reset cache counters")
+                            Text("Reset counters", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
             }
 
             if (driveTrackState != null && onToggleDriveTrackLogging != null && onDeleteDriveTracks != null) {
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, extendedColors.hudBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -228,7 +270,7 @@ fun NetworkCacheDiagnosticsSheet(
                         }
                         Text(
                             text = "Stored locally: ${driveTrackState.fileCount} files · ${formatMegabytes(driveTrackState.totalBytes)}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = TelemetryNumericStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         trackDeleteFeedback?.let { message ->
@@ -247,8 +289,15 @@ fun NetworkCacheDiagnosticsSheet(
                                     "No stored drive track files to delete."
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = GeoSweepShapes.small
                         ) {
+                            Icon(
+                                imageVector = GeoSweepIcons.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text("Delete all drive tracks")
                         }
                     }
@@ -263,7 +312,7 @@ fun NetworkCacheDiagnosticsSheet(
                     } else {
                         MaterialTheme.colorScheme.errorContainer
                     },
-                    shape = MaterialTheme.shapes.small
+                    shape = GeoSweepShapes.small
                 ) {
                     Text(
                         text = result.message,
@@ -292,50 +341,71 @@ fun NetworkCacheDiagnosticsSheet(
                 )
             } else {
                 layerCacheStats.toSortedMap().values.forEach { layer ->
-                    Card(
+                    val isOfflineCacheable = layer.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
+                    val policyText = if (isOfflineCacheable) {
+                        "Offline cacheable"
+                    } else {
+                        "Realtime network only"
+                    }
+                    val policyColor = if (isOfflineCacheable) {
+                        extendedColors.liveGreen
+                    } else {
+                        extendedColors.sweepCyan
+                    }
+                    val hitRateFraction = (layer.hitRatePercent / 100f).coerceIn(0f, 1f)
+
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, extendedColors.hudBorder)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = layer.layerName.ifBlank { layer.layerId },
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = if (layer.cachePolicy == CachePolicy.OFFLINE_CACHEABLE) {
-                                    "Offline cacheable"
-                                } else {
-                                    "Realtime network only"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = layer.layerName.ifBlank { layer.layerId },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                HudStatusPill(
+                                    text = policyText,
+                                    color = policyColor
+                                )
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                MetricCell(
+                                HudMetricTile(
                                     label = "Disk",
                                     value = formatMegabytesDecimal(layer.diskSizeMb),
                                     modifier = Modifier.weight(1f)
                                 )
-                                MetricCell(
+                                HudMetricTile(
                                     label = "Tiles",
                                     value = layer.cachedTileCount.toString(),
                                     modifier = Modifier.weight(1f)
                                 )
-                                MetricCell(
+                                HudMetricTile(
                                     label = "Hit rate",
                                     value = "${layer.hitRatePercent}%",
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            LinearProgressIndicator(
+                                progress = { hitRateFraction },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                             OutlinedButton(
                                 onClick = {
                                     clearFeedback = try {
@@ -357,26 +427,6 @@ fun NetworkCacheDiagnosticsSheet(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MetricCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
-        )
     }
 }
 

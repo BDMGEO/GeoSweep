@@ -5,9 +5,13 @@ import android.content.Intent
 import android.appwidget.AppWidgetManager
 import android.os.Bundle
 import android.graphics.BitmapFactory
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -24,6 +28,7 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.components.FilledButton
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -37,11 +42,14 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
+import androidx.glance.material3.ColorProviders
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.ui.MainActivity
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,7 +67,7 @@ class GeoMapAppWidget : GlanceAppWidget() {
         }
         val viewport = WidgetViewportStore.get(context)
         provideContent {
-            GlanceTheme {
+            GlanceTheme(colors = GeoSweepWidgetTheme.colorProviders) {
                 WidgetMapContent(context = context, viewport = viewport)
             }
         }
@@ -115,40 +123,69 @@ private fun WidgetMapContent(context: Context, viewport: WidgetViewport) {
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.surface)
+            .background(GlanceTheme.colors.background)
+            .cornerRadius(16.dp)
     ) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .padding(8.dp),
+                .padding(8.dp)
         ) {
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .background(GlanceTheme.colors.surfaceVariant)
+                    .cornerRadius(10.dp)
                     .clickable(actionStartActivity(openMapIntent))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "%.4f, %.4f (z%d)".format(viewport.latitude, viewport.longitude, viewport.zoom),
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant)
+                    text = "GeoSweep",
+                    style = TextStyle(
+                        color = GlanceTheme.colors.primary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
                 )
-                if (!isCompact) {
-                    Spacer(modifier = GlanceModifier.width(8.dp))
+                Spacer(modifier = GlanceModifier.width(6.dp))
+                Text(
+                    text = "%.4f, %.4f · z%d".format(
+                        Locale.US,
+                        viewport.latitude,
+                        viewport.longitude,
+                        viewport.zoom
+                    ),
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
+                )
+                if (!isCompact && state.lastIdentifySummary.isNotBlank()) {
+                    Spacer(modifier = GlanceModifier.width(6.dp))
                     Text(
                         text = state.lastIdentifySummary,
                         maxLines = 1,
-                        style = TextStyle(color = GlanceTheme.colors.primary)
+                        modifier = GlanceModifier.defaultWeight(),
+                        style = TextStyle(
+                            color = GlanceTheme.colors.primary,
+                            fontSize = 11.sp
+                        )
                     )
                 }
             }
+
+            Spacer(modifier = GlanceModifier.height(6.dp))
 
             Box(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .defaultWeight()
-                    .clickable(actionStartActivity(openMapIntent))
+                    .background(GlanceTheme.colors.surface)
+                    .cornerRadius(10.dp)
+                    .clickable(actionStartActivity(openMapIntent)),
+                contentAlignment = Alignment.Center
             ) {
                 if (snapshotBitmap != null) {
                     Image(
@@ -157,10 +194,19 @@ private fun WidgetMapContent(context: Context, viewport: WidgetViewport) {
                         contentScale = ContentScale.Crop,
                         modifier = GlanceModifier.fillMaxSize()
                     )
+                } else {
+                    Text(
+                        text = "Tap Refresh to load map",
+                        style = TextStyle(
+                            color = GlanceTheme.colors.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
                 }
             }
 
-            Spacer(modifier = GlanceModifier.height(8.dp))
+            Spacer(modifier = GlanceModifier.height(6.dp))
 
             Column(modifier = GlanceModifier.fillMaxWidth()) {
                 if (!isCompact) {
@@ -168,49 +214,106 @@ private fun WidgetMapContent(context: Context, viewport: WidgetViewport) {
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilledButton(text = "N", onClick = actionRunCallback<PanNorthAction>(), modifier = GlanceModifier.defaultWeight().height(48.dp))
+                        FilledButton(text = "N", onClick = actionRunCallback<PanNorthAction>(), modifier = GlanceModifier.defaultWeight().height(36.dp))
                         Spacer(modifier = GlanceModifier.width(6.dp))
-                        FilledButton(text = "S", onClick = actionRunCallback<PanSouthAction>(), modifier = GlanceModifier.defaultWeight().height(48.dp))
+                        FilledButton(text = "S", onClick = actionRunCallback<PanSouthAction>(), modifier = GlanceModifier.defaultWeight().height(36.dp))
                         Spacer(modifier = GlanceModifier.width(6.dp))
-                        FilledButton(text = "W", onClick = actionRunCallback<PanWestAction>(), modifier = GlanceModifier.defaultWeight().height(48.dp))
+                        FilledButton(text = "W", onClick = actionRunCallback<PanWestAction>(), modifier = GlanceModifier.defaultWeight().height(36.dp))
                         Spacer(modifier = GlanceModifier.width(6.dp))
-                        FilledButton(text = "E", onClick = actionRunCallback<PanEastAction>(), modifier = GlanceModifier.defaultWeight().height(48.dp))
+                        FilledButton(text = "E", onClick = actionRunCallback<PanEastAction>(), modifier = GlanceModifier.defaultWeight().height(36.dp))
                     }
-                    Spacer(modifier = GlanceModifier.height(6.dp))
+                    Spacer(modifier = GlanceModifier.height(4.dp))
                     Row(
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilledButton(text = "+", onClick = actionRunCallback<ZoomInAction>(), modifier = GlanceModifier.defaultWeight().height(48.dp))
+                        FilledButton(text = "+", onClick = actionRunCallback<ZoomInAction>(), modifier = GlanceModifier.defaultWeight().height(36.dp))
                         Spacer(modifier = GlanceModifier.width(6.dp))
-                        FilledButton(text = "-", onClick = actionRunCallback<ZoomOutAction>(), modifier = GlanceModifier.defaultWeight().height(48.dp))
+                        FilledButton(text = "-", onClick = actionRunCallback<ZoomOutAction>(), modifier = GlanceModifier.defaultWeight().height(36.dp))
                         Spacer(modifier = GlanceModifier.width(6.dp))
                         FilledButton(
                             text = if (viewport.followGps) "GPS: ON" else "GPS: OFF",
                             onClick = actionRunCallback<ToggleFollowGpsAction>(),
-                            modifier = GlanceModifier.defaultWeight().height(48.dp)
+                            modifier = GlanceModifier.defaultWeight().height(36.dp)
                         )
                     }
-                    Spacer(modifier = GlanceModifier.height(6.dp))
+                    Spacer(modifier = GlanceModifier.height(4.dp))
                 }
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val actionHeight = if (isCompact) 36.dp else 38.dp
                     FilledButton(
                         text = "Identify",
                         onClick = actionRunCallback<IdentifyWidgetLocationAction>(),
-                        modifier = GlanceModifier.defaultWeight().height(48.dp)
+                        modifier = GlanceModifier.defaultWeight().height(actionHeight)
                     )
-                    Spacer(modifier = GlanceModifier.width(8.dp))
+                    Spacer(modifier = GlanceModifier.width(6.dp))
                     FilledButton(
                         text = "Refresh",
                         onClick = actionRunCallback<RefreshWidgetMapAction>(),
-                        modifier = GlanceModifier.defaultWeight().height(48.dp)
+                        modifier = GlanceModifier.defaultWeight().height(actionHeight)
                     )
                 }
             }
         }
+    }
+}
+
+private object GeoSweepWidgetTheme {
+    private val SweepNavy950 = Color(0xFF090F1A)
+    private val SweepSlate900 = Color(0xFF0F172A)
+    private val SweepSlate800 = Color(0xFF1E293B)
+    private val SweepCyan400 = Color(0xFF38BDF8)
+    private val SweepBlue600 = Color(0xFF0284C7)
+
+    private val DayBackground = Color(0xFFF1F5F9)
+    private val DaySurface = Color(0xFFF8FAFC)
+    private val DaySurfaceVariant = Color(0xFFE2E8F0)
+    private val DayPrimary = Color(0xFF0284C7)
+
+    private val lightColors = lightColorScheme(
+        primary = DayPrimary,
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFE0F2FE),
+        onPrimaryContainer = Color(0xFF082F49),
+        secondary = SweepBlue600,
+        onSecondary = Color.White,
+        secondaryContainer = DaySurfaceVariant,
+        onSecondaryContainer = Color(0xFF0F172A),
+        background = DayBackground,
+        onBackground = Color(0xFF0F172A),
+        surface = DaySurface,
+        onSurface = Color(0xFF0F172A),
+        surfaceVariant = DaySurfaceVariant,
+        onSurfaceVariant = Color(0xFF334155),
+        outline = Color(0xFFCBD5E1)
+    )
+
+    private val darkColors = darkColorScheme(
+        primary = SweepCyan400,
+        onPrimary = Color(0xFF062033),
+        primaryContainer = SweepBlue600,
+        onPrimaryContainer = Color.White,
+        secondary = SweepBlue600,
+        onSecondary = Color.White,
+        secondaryContainer = SweepSlate800,
+        onSecondaryContainer = Color(0xFFF1F5F9),
+        background = SweepNavy950,
+        onBackground = Color(0xFFF1F5F9),
+        surface = SweepSlate900,
+        onSurface = Color(0xFFF1F5F9),
+        surfaceVariant = SweepSlate800,
+        onSurfaceVariant = Color(0xFFCBD5E1),
+        outline = Color(0xFF334155)
+    )
+
+    val colorProviders by lazy {
+        ColorProviders(
+            light = lightColors,
+            dark = darkColors
+        )
     }
 }
 

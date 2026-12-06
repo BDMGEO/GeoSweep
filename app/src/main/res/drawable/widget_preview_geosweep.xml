@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Branded 250dp x 140dp Home-Screen Widget Picker Preview for GeoSweep -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="250dp"
+    android:height="140dp"
+    android:viewportWidth="250"
+    android:viewportHeight="140">
+
+    <!-- Deep Sweep Navy Background -->
+    <path
+        android:fillColor="#090F1A"
+        android:pathData="M12,0 L238,0 A12,12 0 0,1 250,12 L250,128 A12,12 0 0,1 238,140 L12,140 A12,12 0 0,1 0,128 L0,12 A12,12 0 0,1 12,0 Z" />
+
+    <!-- Subtle Map Grid Lines -->
+    <path
+        android:pathData="M0,45 L250,45 M0,75 L250,75 M0,105 L250,105 M62,28 L62,140 M125,28 L125,140 M188,28 L188,140"
+        android:strokeColor="#141E293B"
+        android:strokeWidth="1" />
+
+    <!-- Radar Sweep Wedge centered at (125, 74) -->
+    <path android:pathData="M125,74 L125,30 A44,44 0 0,1 163.8,53.3 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#0A38BDF8"
+                android:endX="162"
+                android:endY="62"
+                android:startColor="#8038BDF8"
+                android:startX="125"
+                android:startY="30"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <path
+        android:pathData="M125,74 L125,30"
+        android:strokeColor="#7DD3FC"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5" />
+
+    <!-- Dashed Outer Range Ring (r=44 around 125,74, 8 segments) -->
+    <path
+        android:pathData="M125,30 A44,44 0 0,1 151.6,39.0 M162.1,50.5 A44,44 0 0,1 168.7,79.2 M164.6,93.2 A44,44 0 0,1 143.9,113.7 M129.9,117.7 A44,44 0 0,1 101.4,111.1 M89.7,100.7 A44,44 0 0,1 81.2,70.9 M84.5,56.8 A44,44 0 0,1 107.1,33.8"
+        android:strokeColor="#7738BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.3" />
+
+    <!-- Dashed Mid Range Ring (r=28 around 125,74, 6 segments) -->
+    <path
+        android:pathData="M125,46 A28,28 0 0,1 144.8,54.2 M151.9,66.4 A28,28 0 0,1 147.1,91.4 M136.5,99.5 A28,28 0 0,1 110.2,97.8 M99.8,86.4 A28,28 0 0,1 99.1,63.5 M107.5,52.2 A28,28 0 0,1 118.2,46.8"
+        android:strokeColor="#AA38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.3" />
+
+    <!-- Inner Range Ring (r=14 around 125,74) -->
+    <path
+        android:pathData="M125,60 A14,14 0 1,1 124.99,60 Z"
+        android:strokeColor="#CC38BDF8"
+        android:strokeWidth="1.2" />
+
+    <!-- Center Blue Location Dot & Accuracy Halo -->
+    <path
+        android:fillColor="#4438BDF8"
+        android:pathData="M125,65 A9,9 0 1,1 124.99,65 Z" />
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M125,69 A5,5 0 1,1 124.99,69 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6" />
+
+    <!-- Top Header Bar (#0F172A with #334155 border) -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M14,8 L236,8 A6,6 0 0,1 242,14 L242,26 A6,6 0 0,1 236,32 L14,32 A6,6 0 0,1 8,26 L8,14 A6,6 0 0,1 14,8 Z"
+        android:strokeColor="#334155"
+        android:strokeWidth="1" />
+
+    <!-- Header Brand & LIVE Status Indicators -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M18,17 A3,3 0 1,1 17.99,17 Z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M26,18 L72,18 A2,2 0 0,1 74,20 L74,20 A2,2 0 0,1 72,22 L26,22 A2,2 0 0,1 24,20 L24,20 A2,2 0 0,1 26,18 Z" />
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M206,15 L230,15 A4,4 0 0,1 234,19 L234,21 A4,4 0 0,1 230,25 L206,25 A4,4 0 0,1 202,21 L202,19 A4,4 0 0,1 206,15 Z" />
+
+    <!-- Bottom Pill Bar (#0F172A with #334155 border) -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M18,110 L232,110 A10,10 0 0,1 242,120 L242,122 A10,10 0 0,1 232,132 L18,132 A10,10 0 0,1 8,122 L8,120 A10,10 0 0,1 18,110 Z"
+        android:strokeColor="#334155"
+        android:strokeWidth="1" />
+
+    <!-- Bottom Pill Action Chips -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M18,115 L62,115 A4,4 0 0,1 66,119 L66,123 A4,4 0 0,1 62,127 L18,127 A4,4 0 0,1 14,123 L14,119 A4,4 0 0,1 18,115 Z" />
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M76,115 L120,115 A4,4 0 0,1 124,119 L124,123 A4,4 0 0,1 120,127 L76,127 A4,4 0 0,1 72,123 L72,119 A4,4 0 0,1 76,115 Z" />
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M134,115 L178,115 A4,4 0 0,1 182,119 L182,123 A4,4 0 0,1 178,127 L134,127 A4,4 0 0,1 130,123 L130,119 A4,4 0 0,1 134,115 Z" />
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M192,115 L232,115 A4,4 0 0,1 236,119 L236,123 A4,4 0 0,1 232,127 L192,127 A4,4 0 0,1 188,123 L188,119 A4,4 0 0,1 192,115 Z" />
+
+</vector>

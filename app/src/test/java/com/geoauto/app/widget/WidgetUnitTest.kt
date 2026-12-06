@@ -130,4 +130,26 @@ class WidgetUnitTest {
             }
         }
     }
+
+    @Test
+    fun widgetStoreUsesGeoSweepUserAgentAndBasemapAttributions() {
+        assertTrue(WidgetViewportStore.DEFAULT_USER_AGENT.startsWith("GeoSweep/"))
+        assertEquals(
+            "© OpenStreetMap",
+            WidgetViewportStore.basemapAttributionForTemplate("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+        )
+        assertEquals(
+            "© OpenFreeMap · © OSM",
+            WidgetViewportStore.basemapAttributionForTemplate("https://tiles.openfreemap.org/styles/dark")
+        )
+        assertEquals(
+            "© MapLibre",
+            WidgetViewportStore.basemapAttributionForTemplate("https://demotiles.maplibre.org/style.json")
+        )
+        assertEquals(
+            "© tiles.example.org",
+            WidgetViewportStore.basemapAttributionForTemplate("https://tiles.example.org/{z}/{x}/{y}.png")
+        )
+        assertEquals("© Basemap", WidgetViewportStore.basemapAttributionForTemplate(""))
+    }
 }

@@ -2,6 +2,7 @@ package com.geoauto.app.car
 
 import android.app.Presentation
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
@@ -268,7 +269,7 @@ internal class CarMapRenderer(private val context: Context) {
 
         try {
             val display = displayManager.createVirtualDisplay(
-                "GeoAutoMap",
+                "GeoSweep",
                 surfaceWidth,
                 surfaceHeight,
                 surfaceDpi,
@@ -332,10 +333,15 @@ internal class CarMapRenderer(private val context: Context) {
         mapView = view
         view.onCreate(null)
 
+        val isNightMode =
+            (displayContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val styleUrl = if (isNightMode) DARK_STYLE_URL else LIGHT_STYLE_URL
+
         val mapGeneration = generation
         view.getMapAsync { loadedMap ->
             if (closed || mapGeneration != generation || mapView !== view) return@getMapAsync
-            loadedMap.setStyle(Style.Builder().fromUri(BASE_STYLE_URL)) { style ->
+            loadedMap.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
                 if (closed || mapGeneration != generation || mapView !== view) return@setStyle
                 activeStyle = style
                 ogcLayerStyleController.reset()
@@ -576,7 +582,8 @@ internal class CarMapRenderer(private val context: Context) {
 
     private companion object {
         const val TAG = "CarMapRenderer"
-        const val BASE_STYLE_URL = "https://demotiles.maplibre.org/style.json"
+        const val DARK_STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
+        const val LIGHT_STYLE_URL = "https://tiles.openfreemap.org/styles/bright"
         const val DEFAULT_ZOOM = 10.0
         const val DEFAULT_LATITUDE = 39.0707
         const val DEFAULT_LONGITUDE = -75.5602

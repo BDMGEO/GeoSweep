@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Brand & App Identity -->
+    <string name="app_name">GeoSweep</string>
+    <string name="app_tagline">Real-time Earth observation on your phone, home screen, and dash.</string>
+
+    <!-- Map HUD & Status Pills -->
+    <string name="status_live">LIVE</string>
+    <string name="status_stale_format">STALE (%1$s)</string>
+    <string name="status_offline_cached">Offline • Cached Map</string>
+    <string name="status_buffering">Buffering frames…</string>
+    <string name="gps_acquiring">Acquiring GPS fix…</string>
+    <string name="gps_readout_format">%1$.5f, %2$.5f • %3$.0f°</string>
+    <string name="range_rings_label">Range Rings: 1 / 2.5 / 5 mi</string>
+
+    <!-- 6-Hour Temporal Playback -->
+    <string name="playback_play">Play 6h</string>
+    <string name="playback_pause">Pause 6h</string>
+    <string name="playback_axis_start">-6h</string>
+    <string name="playback_axis_now">Now</string>
+    <string name="playback_speed_format">%1$dx</string>
+
+    <!-- OGC API - EDR Identify -->
+    <string name="edr_identify_prompt">Tap map or press Identify for OGC EDR telemetry</string>
+    <string name="edr_identify_button">Identify Here</string>
+    <string name="edr_querying_format">Querying OGC EDR @ %1$.4f, %2$.4f…</string>
+    <string name="edr_error_timeout">EDR timeout — tap to retry</string>
+    <string name="edr_error_offline">Offline — live OGC EDR unavailable</string>
+
+    <!-- Offline Maps & Diagnostics -->
+    <string name="offline_maps_title">Offline Maps</string>
+    <string name="offline_download_viewport">Download Current Viewport</string>
+    <string name="offline_storage_used_format">Storage Used: %1$.1f MB</string>
+    <string name="diagnostics_title">Network &amp; Cache Diagnostics</string>
+    <string name="diagnostics_copy_summary">Copy Sanitized Diagnostics</string>
+    <string name="diagnostics_metered_warning">Metered cellular network — prefetch paused</string>
+
+    <!-- Android Auto Action Titles -->
+    <string name="auto_action_identify">Identify</string>
+    <string name="auto_action_play_6h">Play 6h</string>
+    <string name="auto_action_pause_6h">Pause 6h</string>
+    <string name="auto_action_recenter">Recenter</string>
+    <string name="auto_action_zoom_in">Zoom In</string>
+    <string name="auto_action_zoom_out">Zoom Out</string>
+    <string name="auto_offline_toast">Offline Mode — Cached Map Active</string>
+
+    <!-- Foreground Location Service -->
+    <string name="notif_channel_location_name">Live Map &amp; Android Auto GPS</string>
+    <string name="notif_channel_location_desc">Keeps live GPS position, heading, and range rings updated while driving.</string>
+    <string name="notif_location_title">GeoSweep Active</string>
+    <string name="notif_location_body">Updating live position and range rings on device.</string>
+
+    <!-- Driving Safety & Data Latency Notice -->
+    <string name="safety_modal_title">Safety &amp; Live Data Notice</string>
+    <string name="safety_modal_body">GeoSweep displays real-time radar, satellite, and OGC environmental feeds from public or user-configured servers.\n\n• Drive Safely: Never interact with your phone while driving; obey all local traffic laws and use Android Auto controls only when safe.\n• Not for Life-Safety Alerts: Weather, radar, and environmental feeds can lag real-time conditions. GeoSweep is an informational geospatial viewer and is not a substitute for official NWS/NOAA emergency warnings.</string>
+    <string name="safety_modal_accept">I Understand</string>
+
+    <!-- About & Open-Source Attribution -->
+    <string name="about_title">About GeoSweep</string>
+    <string name="about_attribution_body">GeoSweep — Real-Time Earth Observation.\n\nPowered by MapLibre Native for Android (BSD-2-Clause License).\nBuilt on open geospatial standards: OGC API - Tiles (WebMercatorQuad) and OGC API - Environmental Data Retrieval (EDR) (CoverageJSON, CRS84).\n\nAdditional open-source libraries: OkHttp (Apache 2.0), Kotlin Coroutines (Apache 2.0), AndroidX Jetpack Compose, Material 3, Glance, WorkManager, DataStore, Security Crypto, and Car App Library (Apache 2.0).\n\nBasemap and environmental data attributions apply per user-configured server (e.g., © OpenStreetMap contributors, NOAA/NWS, NASA Earthdata / SatCORPS, or user-hosted pygeoapi services).</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_recenter_gps">Recenter map on current GPS location</string>
+    <string name="cd_open_layers">Open map layers and opacity manager</string>
+    <string name="cd_open_offline">Open offline maps manager</string>
+    <string name="cd_open_diagnostics">Open network and cache diagnostics</string>
+    <string name="cd_playback_toggle">Toggle 6-hour radar and satellite playback</string>
+    <string name="cd_timeline_scrubber">6-hour temporal playback timeline scrubber</string>
+
+</resources>

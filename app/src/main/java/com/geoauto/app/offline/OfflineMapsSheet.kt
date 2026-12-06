@@ -1,5 +1,6 @@
 package com.geoauto.app.offline
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,16 +8,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -38,7 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.unit.sp
+import com.geoauto.app.ui.components.HudSectionHeader
+import com.geoauto.app.ui.components.HudStatusPill
+import com.geoauto.app.ui.theme.GeoSweepIcons
+import com.geoauto.app.ui.theme.GeoSweepShapes
+import com.geoauto.app.ui.theme.GeoSweepTheme
+import com.geoauto.app.ui.theme.TelemetryNumericStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -66,6 +76,15 @@ fun OfflineMapsSheet(
     var actionError by remember { mutableStateOf<String?>(null) }
     var dismissedManagerError by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
+
+    val extendedColors = GeoSweepTheme.extendedColors
+    val progressFraction = (storageUsedBytes.toFloat() / manager.storageLimitBytes.coerceAtLeast(1L))
+        .coerceIn(0f, 1f)
+    val quotaColor = when {
+        progressFraction > 0.95f -> extendedColors.errorRed
+        progressFraction >= 0.80f -> extendedColors.staleAmber
+        else -> MaterialTheme.colorScheme.primary
+    }
 
     fun performAction(action: suspend () -> Unit) {
         scope.launch {
@@ -97,55 +116,118 @@ fun OfflineMapsSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismissRequest) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        shape = GeoSweepShapes.large,
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 720.dp)
-                .safeDrawingPadding()
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Offline Maps", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text = "Storage: ${formatOfflineBytes(storageUsedBytes)} of " +
-                    formatOfflineBytes(manager.storageLimitBytes),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            LinearProgressIndicator(
-                progress = (storageUsedBytes.toFloat() / manager.storageLimitBytes.coerceAtLeast(1L))
-                    .coerceIn(0f, 1f),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = regionName,
-                onValueChange = { regionName = it },
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Region name") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                enabled = !isBusy
-            )
-            Button(
-                onClick = {
-                    focusManager.clearFocus()
-                    performAction {
-                        val name = regionName.trim()
-                        val request = requestForRegion(name)
-                            ?: throw IllegalStateException("The current map region is unavailable.")
-                        require(request.name.trim() == name) {
-                            "The offline request name must match the name entered above."
-                        }
-                        manager.createRegion(request)
-                        regionName = ""
-                    }
-                },
-                enabled = !isBusy && regionName.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Download current map area")
+                Icon(
+                    imageVector = GeoSweepIcons.OfflineCloud,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Offline Maps",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDismissRequest) {
+                    Icon(
+                        imageVector = GeoSweepIcons.Close,
+                        contentDescription = "Close"
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, extendedColors.hudBorder)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Storage quota",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "${formatOfflineBytes(storageUsedBytes)} / ${formatOfflineBytes(manager.storageLimitBytes)}",
+                            style = TelemetryNumericStyle.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { progressFraction },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = quotaColor,
+                        trackColor = quotaColor.copy(alpha = 0.22f)
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, extendedColors.hudBorder)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = regionName,
+                        onValueChange = { regionName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Region name") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        enabled = !isBusy
+                    )
+                    Button(
+                        onClick = {
+                            focusManager.clearFocus()
+                            performAction {
+                                val name = regionName.trim()
+                                val request = requestForRegion(name)
+                                    ?: throw IllegalStateException("The current map region is unavailable.")
+                                require(request.name.trim() == name) {
+                                    "The offline request name must match the name entered above."
+                                }
+                                manager.createRegion(request)
+                                regionName = ""
+                            }
+                        },
+                        enabled = !isBusy && regionName.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Download current map area")
+                    }
+                }
             }
 
             if (isBusy) {
@@ -162,7 +244,7 @@ fun OfflineMapsSheet(
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    shape = MaterialTheme.shapes.small
+                    shape = GeoSweepShapes.small
                 ) {
                     Row(
                         modifier = Modifier
@@ -185,8 +267,11 @@ fun OfflineMapsSheet(
                 }
             }
 
-            HorizontalDivider()
-            Text("Saved regions", style = MaterialTheme.typography.titleMedium)
+            HorizontalDivider(color = extendedColors.hudBorder)
+            HudSectionHeader(
+                title = "Saved regions",
+                icon = GeoSweepIcons.Layers
+            )
             if (regions.isEmpty()) {
                 Text(
                     text = if (isBusy) "Loading saved regions…" else "No saved regions yet.",
@@ -222,32 +307,56 @@ private fun OfflineRegionCard(
     onPauseOrResume: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val extendedColors = GeoSweepTheme.extendedColors
+    val (statusLabel, statusColor) = when {
+        region.isComplete -> "Downloaded" to extendedColors.liveGreen
+        region.isActive -> "Downloading" to extendedColors.sweepCyan
+        else -> "Paused" to extendedColors.staleAmber
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, extendedColors.hudBorder)
+    ) {
         Column(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(region.name, style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = region.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                HudStatusPill(
+                    text = statusLabel,
+                    color = statusColor
+                )
+            }
             Text(
-                text = when {
-                    region.isComplete -> "Downloaded"
-                    region.isActive -> "Downloading"
-                    else -> "Paused"
-                } + " • ${region.completedResources} / ${region.requiredResources} resources" +
-                    " • ${formatOfflineBytes(region.completedBytes)}",
-                style = MaterialTheme.typography.bodySmall,
+                text = "${region.completedResources} / ${region.requiredResources} resources · " +
+                    formatOfflineBytes(region.completedBytes),
+                style = TelemetryNumericStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             LinearProgressIndicator(
-                progress = region.progress,
-                modifier = Modifier.fillMaxWidth()
+                progress = { region.progress },
+                modifier = Modifier.fillMaxWidth(),
+                color = statusColor,
+                trackColor = statusColor.copy(alpha = 0.22f)
             )
             region.error?.takeIf { it.isNotBlank() }?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!region.isComplete) {

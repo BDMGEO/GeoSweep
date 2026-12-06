@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import com.geoauto.app.R
 import com.geoauto.app.data.LiveGeoRepository
 
 class LocationForegroundService : Service() {
@@ -82,10 +83,10 @@ class LocationForegroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = android.app.NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "Live location",
+                getString(R.string.notif_channel_location_name),
                 android.app.NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Shows when live map location tracking is active."
+                description = getString(R.string.notif_channel_location_desc)
             }
             getSystemService(android.app.NotificationManager::class.java)
                 .createNotificationChannel(channel)
@@ -102,9 +103,9 @@ class LocationForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle("GeoAutoMap location active")
-            .setContentText("Live map location updates are running.")
+            .setSmallIcon(R.drawable.ic_stat_geosweep)
+            .setContentTitle(getString(R.string.notif_location_title))
+            .setContentText(getString(R.string.notif_location_body))
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true)
             .setOngoing(true)

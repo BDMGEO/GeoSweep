@@ -24,7 +24,7 @@ The main packages are:
 | `map/`, `location/` | Map overlays, heading fusion, and range-ring geometry |
 | `car/` | Android Auto service, surface renderer, and car timeline overlay |
 | `widget/` | Glance UI, viewport persistence, tile snapshot rendering, background refresh |
-| `ui/` | Phone activity and Compose UI |
+| `ui/` | Phone activity (`MainActivity`), `GeoSweepTheme` design tokens (`ui/theme/`), reusable HUD components (`ui/components/`), `AboutGeoSweepSheet`, and Compose overlays/sheets |
 
 The widget and location/heading/range-ring features are integrated in this
 single app source tree. Their maintained component guides link to the canonical
@@ -39,7 +39,7 @@ constructs the shared HTTP client (with `FairUseBackoffInterceptor`),
 telemetry/cache services, credential provider, network monitor, offline cache
 manager, `catalogRepository` (with API 33+ Ed25519 verification and bundled
 asset fallback), and opt-in `driveTrackLogging` (off by default, excluded from
-backups in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
+backups alongside `ogc_credentials.xml` in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
 [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml)).
 MapLibre receives that same OkHttp client through `HttpRequestUtil`.
 
@@ -82,8 +82,8 @@ own its separate presentation timeline.
 [`GeoCarAppService`](../app/src/main/java/com/geoauto/app/car/GeoCarAppService.kt)
 connects the car screen lifecycle to a
 [`CarMapRenderer`](../app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt).
-The renderer owns the surface, virtual display, presentation, MapView, style,
-and temporal layers. Surface size and stable-area changes must be respected;
+The renderer owns the surface, virtual display (`"GeoSweep"`), presentation, MapView, day/night style,
+and temporal layers, while `CarTemplateRenderKey` decouples high-frequency GPS updates from unnecessary `Screen.invalidate()` calls. Surface size and stable-area changes must be respected;
 release GL/display resources when the surface is destroyed. Implementation is
 present, but Android Auto host behavior remains unverified (see
 [implementation status](implementation-status.md)).

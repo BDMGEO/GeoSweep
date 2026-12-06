@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sweep_navy_950">#090F1A</color>
+    <color name="sweep_slate_900">#0F172A</color>
+    <color name="sweep_slate_800">#1E293B</color>
+    <color name="sweep_cyan_400">#38BDF8</color>
+    <color name="day_surface">#F8FAFC</color>
+</resources>

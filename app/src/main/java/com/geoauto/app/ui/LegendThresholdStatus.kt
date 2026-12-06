@@ -1,6 +1,8 @@
 package com.geoauto.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -26,12 +28,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.config.PhysicalUnit
 import com.geoauto.app.config.ThresholdAlertTracker
 import com.geoauto.app.config.ThresholdDirection
 import com.geoauto.app.config.ThresholdRule
 import com.geoauto.app.config.UnitConverter
+import com.geoauto.app.ui.components.HudGlassCard
+import com.geoauto.app.ui.theme.GeoSweepShapes
+import com.geoauto.app.ui.theme.GeoSweepTheme
+import com.geoauto.app.ui.theme.TelemetryNumericStyle
 import java.util.Locale
 
 /**
@@ -80,6 +87,7 @@ fun LegendThresholdStatus(
         }
     }
 
+    val extendedColors = GeoSweepTheme.extendedColors
     val unitSymbol = unitSymbol(displayUnit)
     val unitName = unitAccessibleName(displayUnit)
     val formattedMinimum = formatLegendValue(convertedMinimum)
@@ -87,25 +95,54 @@ fun LegendThresholdStatus(
     val scaleDescription =
         "$layerName color scale from $formattedMinimum $unitName to $formattedMaximum $unitName"
 
-    Card(
+    HudGlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp)
+        shape = GeoSweepShapes.medium
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = layerName,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = layerName,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = extendedColors.hudElevatedSurface,
+                    border = BorderStroke(1.dp, extendedColors.hudBorder),
+                    modifier = Modifier.semantics {
+                        contentDescription = convertedCurrentValue?.let {
+                            "Current reading ${formatLegendValue(it)} $unitName"
+                        } ?: "Current reading unavailable"
+                    }
+                ) {
+                    Text(
+                        text = convertedCurrentValue?.let {
+                            "${formatLegendValue(it)} $unitSymbol"
+                        } ?: "No reading",
+                        style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(12.dp)
                     .clip(CircleShape)
                     .background(Brush.horizontalGradient(rampColors))
+                    .border(1.dp, extendedColors.hudBorder, CircleShape)
                     .semantics {
                         contentDescription = scaleDescription
                         role = Role.Image
@@ -117,12 +154,12 @@ fun LegendThresholdStatus(
             ) {
                 Text(
                     text = "$formattedMinimum $unitSymbol",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "$formattedMaximum $unitSymbol",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -140,6 +177,11 @@ fun LegendThresholdStatus(
                     ThresholdDirection.AT_OR_ABOVE -> "at or above"
                     ThresholdDirection.AT_OR_BELOW -> "at or below"
                 }
+                val indicatorColor = when {
+                    thresholdMet -> extendedColors.errorRed
+                    validCurrentValue != null -> extendedColors.liveGreen
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
                 Row(
                     modifier = Modifier.semantics(mergeDescendants = true) {},
                     verticalAlignment = Alignment.CenterVertically,
@@ -149,19 +191,15 @@ fun LegendThresholdStatus(
                         modifier = Modifier
                             .size(8.dp)
                             .background(
-                                color = if (thresholdMet) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
+                                color = indicatorColor,
                                 shape = CircleShape
                             )
                     )
                     Text(
                         text = "Threshold: $thresholdState · ${formatLegendValue(convertedThreshold!!)} $unitSymbol",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.merge(TelemetryNumericStyle),
                         color = if (thresholdMet) {
-                            MaterialTheme.colorScheme.error
+                            extendedColors.errorRed
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },
@@ -173,18 +211,6 @@ fun LegendThresholdStatus(
                     )
                 }
             }
-
-            Text(
-                text = convertedCurrentValue?.let { "Current: ${formatLegendValue(it)} $unitSymbol" }
-                    ?: "Current: No reading",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics {
-                    contentDescription = convertedCurrentValue?.let {
-                        "Current reading ${formatLegendValue(it)} $unitName"
-                    } ?: "Current reading unavailable"
-                }
-            )
         }
     }
 }

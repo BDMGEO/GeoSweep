@@ -7,8 +7,10 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.text.TextUtils
 import android.view.View
+import com.geoauto.app.data.SixHourTimeline
 import com.geoauto.app.temporal.PlaybackState
 import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -19,45 +21,55 @@ internal class CarTimelineStampView(context: Context) : View(context) {
         context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0xE61B2733.toInt() else 0xE6FFFFFF.toInt()
+        color = if (isDarkMode) 0xEB0F172A.toInt() else 0xF0F8FAFC.toInt()
         style = Paint.Style.FILL
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0x70FFFFFF else 0x70000000
+        color = if (isDarkMode) 0xFF334155.toInt() else 0xFFCBD5E1.toInt()
         style = Paint.Style.STROKE
     }
     private val primaryTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0xFFFFFFFF.toInt() else 0xFF18212B.toInt()
+        color = if (isDarkMode) 0xFFF8FAFC.toInt() else 0xFF0F172A.toInt()
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        fontFeatureSettings = "tnum"
     }
     private val secondaryTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0xBFFFFFFF.toInt() else 0xB318212B.toInt()
+        color = if (isDarkMode) 0xFF94A3B8.toInt() else 0xFF475569.toInt()
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+        fontFeatureSettings = "tnum"
     }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0xFF7DD3FC.toInt() else 0xFF087EA4.toInt()
+        color = if (isDarkMode) 0xFF38BDF8.toInt() else 0xFF0369A1.toInt()
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0x75FFFFFF else 0x55000000
+        color = if (isDarkMode) 0x6694A3B8 else 0x55475569
         strokeCap = Paint.Cap.ROUND
     }
-    private val latestBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0xFF1E462E.toInt() else 0xFFDDF5E5.toInt()
+    private val liveBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = if (isDarkMode) 0x2910B981 else 0xFF0F172A.toInt()
+        style = Paint.Style.FILL
+    }
+    private val staleBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = if (isDarkMode) 0x29F59E0B else 0xFF0F172A.toInt()
         style = Paint.Style.FILL
     }
     private val offsetBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0x55FFFFFF.toInt() else 0x18000000
+        color = if (isDarkMode) 0xFF1E293B.toInt() else 0xFFE2E8F0.toInt()
+        style = Paint.Style.FILL
+    }
+    private val statusDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
     private val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0xFFFFFFFF.toInt() else 0xFF18212B.toInt()
+        color = if (isDarkMode) 0xFFF8FAFC.toInt() else 0xFF0F172A.toInt()
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         textAlign = Paint.Align.CENTER
+        fontFeatureSettings = "tnum"
     }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isDarkMode) 0x667DD3FC else 0x55087EA4
+        color = if (isDarkMode) 0x4D38BDF8 else 0x440369A1
         style = Paint.Style.FILL
     }
     private val dateFormatter = DateTimeFormatter.ofPattern(
@@ -108,7 +120,7 @@ internal class CarTimelineStampView(context: Context) : View(context) {
         super.onDraw(canvas)
         val scale = surfaceScale
         val bounds = RectF(0f, 0f, width.toFloat(), height.toFloat())
-        val radius = 10f * scale
+        val radius = 12f * scale
         canvas.drawRoundRect(bounds, radius, radius, backgroundPaint)
         borderPaint.strokeWidth = scale
         canvas.drawRoundRect(bounds, radius, radius, borderPaint)
@@ -123,22 +135,57 @@ internal class CarTimelineStampView(context: Context) : View(context) {
         val latest = timestamp != null &&
             playbackState.timestamps.isNotEmpty() &&
             playbackState.currentFrameIndex >= playbackState.timestamps.lastIndex
-        val badge = if (timestamp == null) "…" else if (latest) "LIVE" else relativeOffset()
+        val isLive = SixHourTimeline.isLive(
+            playbackState.timestamps.lastOrNull(),
+            Instant.now(),
+            Duration.ofMinutes(15)
+        )
+        val badge = when {
+            timestamp == null -> "…"
+            latest && isLive -> "LIVE"
+            latest -> "STALE"
+            else -> relativeOffset()
+        }
         badgeTextPaint.textSize = 11f * scale
-        val badgeWidth = max(40f * scale, badgeTextPaint.measureText(badge) + 16f * scale)
+        val showStatusDot = latest
+        val dotRadius = 2.5f * scale
+        val dotGap = 4f * scale
+        val dotSlot = if (showStatusDot) (dotRadius * 2f + dotGap) else 0f
+        val badgeWidth = max(40f * scale, dotSlot + badgeTextPaint.measureText(badge) + 16f * scale)
         val badgeHeight = 22f * scale
         val badgeLeft = width - padding - badgeWidth
         val badgeTop = 8f * scale
         val badgeRect = RectF(badgeLeft, badgeTop, width - padding, badgeTop + badgeHeight)
+        val badgeBgPaint = when {
+            latest && isLive -> liveBadgePaint
+            latest -> staleBadgePaint
+            else -> offsetBadgePaint
+        }
         canvas.drawRoundRect(
             badgeRect,
             badgeHeight / 2f,
             badgeHeight / 2f,
-            if (latest) latestBadgePaint else offsetBadgePaint
+            badgeBgPaint
         )
+        badgeTextPaint.color = when {
+            latest && isLive -> STATUS_LIVE_GREEN
+            latest -> STATUS_STALE_AMBER
+            isDarkMode -> 0xFFF8FAFC.toInt()
+            else -> 0xFF0F172A.toInt()
+        }
+        if (showStatusDot) {
+            statusDotPaint.color = badgeTextPaint.color
+            val dotCenterX = badgeRect.left + 8f * scale + dotRadius
+            canvas.drawCircle(dotCenterX, badgeRect.centerY(), dotRadius, statusDotPaint)
+        }
+        val textCenterX = if (showStatusDot) {
+            (badgeRect.left + 8f * scale + dotSlot + badgeRect.right - 8f * scale) / 2f
+        } else {
+            badgeRect.centerX()
+        }
         canvas.drawText(
             badge,
-            badgeRect.centerX(),
+            textCenterX,
             badgeRect.centerY() - (badgeTextPaint.ascent() + badgeTextPaint.descent()) / 2f,
             badgeTextPaint
         )
@@ -199,17 +246,32 @@ internal class CarTimelineStampView(context: Context) : View(context) {
             ?.atZone(ZoneId.systemDefault())
             ?.format(dateFormatter)
         val progress = (timelineProgress() * 100).toInt()
+        val latest = playbackState.currentTimestamp != null &&
+            playbackState.timestamps.isNotEmpty() &&
+            playbackState.currentFrameIndex >= playbackState.timestamps.lastIndex
+        val isLive = SixHourTimeline.isLive(
+            playbackState.timestamps.lastOrNull(),
+            Instant.now(),
+            Duration.ofMinutes(15)
+        )
         return buildString {
             append("Six-hour timeline, ")
             append(timestamp ?: "loading")
             append(", ")
-            append(if (timestamp != null && playbackState.currentFrameIndex >= playbackState.timestamps.lastIndex) {
-                "live"
-            } else {
-                "${relativeOffset()} from latest"
-            })
+            append(
+                when {
+                    latest && isLive -> "live"
+                    latest -> "stale"
+                    else -> "${relativeOffset()} from latest"
+                }
+            )
             append(", $progress percent")
             if (summary.isNotBlank()) append(". $summary")
         }
+    }
+
+    private companion object {
+        const val STATUS_LIVE_GREEN = 0xFF10B981.toInt()
+        const val STATUS_STALE_AMBER = 0xFFF59E0B.toInt()
     }
 }

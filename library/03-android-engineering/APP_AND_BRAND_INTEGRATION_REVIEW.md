@@ -4,7 +4,7 @@
 **Scope:** Source-led review of the current Android app and the brand/engineering material in `library/`.  
 **Evidence boundary:** Findings below come from repository source and documentation inspection. Android Auto host behavior, Play review outcomes, provider terms, and visual/accessibility quality were not runtime-tested in this review.
 
-This page records the current integration gaps to guide implementation. It does not claim proposed work is complete. The current app's verification state remains in [`docs/implementation-status.md`](../../docs/implementation-status.md); the architecture and app source remain authoritative for implemented behavior.
+This page records the historical baseline review and integration guidance. Most brand identity, icon, theme, credential backup-exclusion, car palette/invalidation, widget attribution, and About/attribution UI items have since been integrated into `:app` (see [`docs/implementation-status.md`](../../docs/implementation-status.md) for current build/unit-test verification vs. remaining runtime device/DHU checks). The architecture and app source remain authoritative for implemented behavior.
 
 The source package's complete deliverable-by-deliverable reconciliation is below. The package's unversioned and v2 files overlap; this review uses the v2 narrative as input, then checks claims against the current app rather than treating either bundle as canonical.
 

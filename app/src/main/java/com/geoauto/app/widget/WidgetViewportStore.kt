@@ -10,6 +10,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.net.URI
+import java.util.Locale
 
 private val Context.widgetDataStore by preferencesDataStore(name = "geoauto_widget_viewport")
 
@@ -28,7 +30,24 @@ data class WidgetViewport(
 object WidgetViewportStore {
     const val DEFAULT_BASEMAP_TILE_TEMPLATE_URL =
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    const val DEFAULT_USER_AGENT = "GeoAutoMap/0.1.0 (Android; com.geoauto.app home-screen widget)"
+    const val DEFAULT_USER_AGENT = "GeoSweep/0.1.0 (Android; com.geoauto.app home-screen widget)"
+
+    fun basemapAttributionForTemplate(templateUrl: String): String {
+        val trimmed = templateUrl.trim()
+        if (trimmed.isEmpty()) return "© Basemap"
+        val parsedHost = trimmed.toHttpUrlOrNull()?.host
+            ?: runCatching {
+                URI(trimmed.replace("{", "%7B").replace("}", "%7D")).host
+            }.getOrNull()
+        val host = parsedHost?.trim()?.lowercase(Locale.US).orEmpty()
+        return when {
+            host.contains("openstreetmap.org") -> "© OpenStreetMap"
+            host.contains("openfreemap.org") -> "© OpenFreeMap · © OSM"
+            host.contains("maplibre.org") -> "© MapLibre"
+            host.isNotBlank() -> "© $host"
+            else -> "© Basemap"
+        }
+    }
 
     private val KEY_LAT = doublePreferencesKey("lat")
     private val KEY_LON = doublePreferencesKey("lon")

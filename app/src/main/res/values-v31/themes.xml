@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GeoSweep" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/day_surface</item>
+        <item name="android:windowSplashScreenBackground">@color/sweep_navy_950</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_geosweep</item>
+    </style>
+</resources>

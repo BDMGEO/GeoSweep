@@ -23,6 +23,8 @@ import org.maplibre.android.style.sources.GeoJsonSource
 class LocationAndRangeOverlayManager {
 
     private val ringCache = RangeRingOverlayCache()
+    private var lastShowRings: Boolean? = null
+    private var lastHighContrastRings: Boolean? = null
 
     fun installLayers(style: Style) {
         if (style.getImage(ICON_HEADING_ARROW) == null) {
@@ -105,6 +107,8 @@ class LocationAndRangeOverlayManager {
         }
 
         ringCache.invalidate()
+        lastShowRings = null
+        lastHighContrastRings = null
     }
 
     fun updateLocationAndRings(
@@ -112,7 +116,8 @@ class LocationAndRangeOverlayManager {
         latitude: Double,
         longitude: Double,
         headingDegrees: Float,
-        showRings: Boolean = true
+        showRings: Boolean = true,
+        highContrastRings: Boolean = false
     ) {
         require(latitude.isFinite() && latitude in -90.0..90.0)
         require(longitude.isFinite() && longitude in -180.0..180.0)
@@ -122,10 +127,30 @@ class LocationAndRangeOverlayManager {
             RangeRingGeometryBuilder.buildLocationPointGeoJson(latitude, longitude, headingDegrees)
         )
 
-        val ringVisibility = if (showRings) Property.VISIBLE else Property.NONE
-        style.getLayer(LAYER_RINGS_LINE)?.setProperties(PropertyFactory.visibility(ringVisibility))
-        style.getLayer(LAYER_RING_LABELS)?.setProperties(PropertyFactory.visibility(ringVisibility))
-        if (!showRings) return
+        if (!showRings) {
+            if (lastShowRings != false) {
+                style.getLayer(LAYER_RINGS_LINE)?.setProperties(PropertyFactory.visibility(Property.NONE))
+                style.getLayer(LAYER_RING_LABELS)?.setProperties(PropertyFactory.visibility(Property.NONE))
+                lastShowRings = false
+            }
+            return
+        }
+
+        if (lastShowRings != true || lastHighContrastRings != highContrastRings) {
+            style.getLayer(LAYER_RINGS_LINE)?.setProperties(
+                PropertyFactory.visibility(Property.VISIBLE),
+                PropertyFactory.lineColor(if (highContrastRings) "#F8FAFC" else "#38BDF8"),
+                PropertyFactory.lineOpacity(if (highContrastRings) 0.95f else 0.85f)
+            )
+            style.getLayer(LAYER_RING_LABELS)?.setProperties(
+                PropertyFactory.visibility(Property.VISIBLE),
+                PropertyFactory.textColor(if (highContrastRings) "#FFFFFF" else "#E0F2FE"),
+                PropertyFactory.textHaloColor(if (highContrastRings) "#090F1A" else "#0F172A"),
+                PropertyFactory.textHaloWidth(if (highContrastRings) 2.0f else 1.5f)
+            )
+            lastShowRings = true
+            lastHighContrastRings = highContrastRings
+        }
 
         val movedMeters = if (!ringCache.hasCenter) {
             Float.MAX_VALUE
