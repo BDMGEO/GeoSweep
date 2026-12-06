@@ -22,4 +22,5 @@ app.
   not been verified at runtime.
 - Treat the findings register as assessment history and technical context, not
   as a current task list.
-- Keep source handoff code outside `docs/`; this folder contains documentation.
+- Keep source code outside `docs/`; this folder contains maintained Markdown
+  documentation. The app source tree is canonical for integrated features.

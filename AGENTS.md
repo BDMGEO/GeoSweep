@@ -11,8 +11,8 @@
   [docs/implementation-status.md](docs/implementation-status.md).
 - The consolidated assessment history is in
   [docs/findings.md](docs/findings.md); current implementation and validation
-  are in the architecture/status guides. Standalone source handoffs remain
-  outside `docs/`.
+  are in the architecture/status guides. Integrated code belongs in the
+  `app/` source tree; do not retain duplicate standalone source handoffs.
 
 ## Project layout and build
 

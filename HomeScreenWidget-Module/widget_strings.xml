@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="widget_geo_map_name">GeoAutoMap Live Map</string>
-    <string name="widget_geo_map_desc">Resizable real-time OGC map with GPS tracking, pan/zoom controls, and EDR point identify.</string>
-</resources>

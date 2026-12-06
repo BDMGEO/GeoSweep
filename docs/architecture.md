@@ -23,6 +23,10 @@ The main packages are:
 | `widget/` | Glance UI, viewport persistence, tile snapshot rendering, background refresh |
 | `ui/` | Phone activity and Compose UI |
 
+The widget and location/heading/range-ring features are integrated in this
+single app source tree. Their maintained component guides link to the canonical
+files; standalone handoff copies are not part of the Gradle project.
+
 ## Shared services and state
 
 [`GeoAutoApplication`](../app/src/main/java/com/geoauto/app/GeoAutoApplication.kt)

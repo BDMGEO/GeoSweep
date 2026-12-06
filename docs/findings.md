@@ -75,7 +75,7 @@
 
 | ID | Area | Remaining Gap | Risk Level | Target Components | Summary of Decision & Remediation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **G-01** | Cross-Module Wiring | Standalone modules (`HomeScreenWidget-Module`, `LocationHeadingAndRangeRings-Module`) are unmerged from `GeoAutoMap` | High | Whole Project / `AppServicesContainer.kt` | Consolidate into one Gradle app with a canonical `LiveGeoState` and `AppServicesContainer` shared across Phone, Car, and Widget. |
+| **G-01** | Cross-Module Wiring | Historical finding: standalone handoff folders were unmerged from `GeoAutoMap` | High | Whole Project / `AppServicesContainer.kt` | Resolved in the current workspace: widget and location/heading/ring implementation now live in the single `:app` module and share app services. See [architecture](architecture.md) and the [component guides](README.md). |
 | **G-02** | Build System | Wrapper and VS Code tasks are present and a Conda JDK 17 environment is installed; Android SDK package installation and compilation remain pending | Medium | `gradle/`, `gradle.properties`, `.vscode/` | Use the Gradle 8.9 wrapper and `android.useAndroidX=true`; install/accept Android SDK 35 packages, then verify `:app:assembleDebug`. |
 | **G-03** | OGC EDR | `OgcEdrClient` only parses `values.opt(0)` without `domain.axes`, units, or `null` sentinel handling | Medium–High | `OgcEdrClient.kt` | Implement full `CoverageJSON` parser reading `parameters.<key>.unit`, `domain.axes`, `null` -> `--`, and `datetime`/`z` params. |
 | **G-04** | Offline Cache | Runtime-added static OGC API - Tiles overlays are not baked into pre-existing MapLibre style offline regions | High | `OfflineCacheManager.kt` | Dynamically compose offline style JSON combining basemap + enabled `OFFLINE_CACHEABLE` OGC sources before calling `OfflineManager.createOfflineRegion()`. |
@@ -192,8 +192,8 @@ fun formatCrs84Point(lon: Double, lat: Double): String {
 ## 4. Detailed Cross-Module Gap Assessment & Remedies (G-01 – G-10)
 
 ### G-01: Cross-Module Wiring (`AppServicesContainer`)
-* **Gap:** `GeoAutoMap-v1-draft.zip`, `HomeScreenWidget-Module`, and `LocationHeadingAndRangeRings-Module` currently exist as separate trees.
-* **Decision & Implementation:** Create `AppServicesContainer.kt` initialized from `GeoAutoApplication : Application()` holding singletons for `sharedHttpClient`, `networkMonitor`, `cacheStatsTracker`, `temporalPlaybackController`, `headingSensorFusion`, `offlineCacheManager`, and `liveGeoRepository`.
+* **Original gap:** The draft archive and standalone widget/location handoff folders existed outside the app tree.
+* **Resolution:** The current app integrates the widget under `app/src/main/java/com/geoauto/app/widget/`, location and heading under `location/`, and map overlays/ring geometry under `map/`. These are the canonical implementations; the old handoff folders have been removed. `AppServicesContainer.kt` and `LiveGeoRepository.kt` provide shared services and state. Current structure and runtime limits are in [architecture](architecture.md) and [implementation status](implementation-status.md).
 
 ### G-02: Gradle Wrapper & Build Verification
 * **Original gap:** The draft archive had no Gradle wrapper.
