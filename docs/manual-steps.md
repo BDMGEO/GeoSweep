@@ -50,3 +50,8 @@ This checklist covers the manual, external, and target-hardware steps that requi
    - Once DNS verification completes, enable **Enforce HTTPS** (required for `.app` HSTS compliance).
    - Update canonical `<link>` tags, Open Graph/Twitter `og:url`/`og:image` tags, `site/robots.txt`, and `site/sitemap.xml` `<loc>` URLs from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.app/`, then re-run `python tools/validate_site.py`.
    - Align [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with your release Android `applicationId` and real Play App Signing / release keystore SHA-256 fingerprints (`app/build.gradle.kts` currently sets `applicationId = "com.geoauto.app"`, whereas the template in `assetlinks.json` uses the planned `app.geosweep` package name).
+
+## 6. Repository social preview and Play Console launch checklist
+
+1. In GitHub **Settings → General → Social preview**, upload [`github-social-preview-1280x640.png`](../library/05-launch-seo-and-legal/github-social-preview-1280x640.png) (and use [`social-header-banner-1500x500.png`](../library/05-launch-seo-and-legal/social-header-banner-1500x500.png) on external social profiles).
+2. Follow [launch and release readiness](launch-and-release-readiness.md) before Play Store Closed Testing, screenshot/DHU demo capture, `targetSdk = 36` upgrade, R8 release verification, or public launch posts.

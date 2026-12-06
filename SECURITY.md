@@ -1,0 +1,49 @@
+# Security Policy
+
+## Reporting a Vulnerability
+
+If you discover a security issue in GeoSweep, please report it privately by emailing **[support@geosweep.app](mailto:support@geosweep.app)**.
+
+- **Do not open public GitHub issues** containing credentials, Bearer tokens, API keys, private server URLs, signing material, or unredacted device logs.
+- Include the affected surface (Phone, Glance Widget, Android Auto, or build/catalog tooling), Android version and API level, app version or commit SHA, and sanitized reproduction steps.
+
+---
+
+## Security Architecture Summary
+
+GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 35`) and implements defense-in-depth controls verifiable directly in the repository source:
+
+### 1. Android Keystore (AES-GCM) Credentials & Encrypted Configuration
+
+- **Origin-Scoped OGC Credentials:** [`AndroidKeystoreOgcCredentialProvider`](app/src/main/java/com/geoauto/app/data/network/AndroidKeystoreOgcCredentialProvider.kt) encrypts optional Bearer tokens and API keys using an Android Keystore AES-256-GCM key and stores ciphertext in app-private `ogc_credentials.xml`. Stored credentials are bound to canonical HTTPS origins (scheme, host, and port) and injected only on matching origins by [`OgcCredentialInterceptor`](app/src/main/java/com/geoauto/app/networking/OgcCredentialInterceptor.kt).
+- **Encrypted Applied Configuration:** [`OgcMapConfigurationStore`](app/src/main/java/com/geoauto/app/config/OgcMapConfigurationStore.kt) persists applied OGC endpoints and layer selections as AES-GCM ciphertext in app-private DataStore (`ogc_map_configuration.preferences_pb`) using a dedicated Android Keystore key.
+- **Sanitized Portable Export:** [`PortableConfig`](app/src/main/java/com/geoauto/app/config/PortableConfig.kt) and [`AboutGeoSweepSheet`](app/src/main/java/com/geoauto/app/ui/AboutGeoSweepSheet.kt) strip credentials, authorization headers, query parameters, and fragments on export and reject URLs containing embedded credentials or query strings on import.
+
+### 2. Scoped Network Security & Backup Exclusions
+
+- **No Global Cleartext Traffic:** [`network_security_config.xml`](app/src/main/res/xml/network_security_config.xml) sets `<base-config cleartextTrafficPermitted="false" />` and restricts cleartext HTTP strictly to local development loopback hosts (`127.0.0.1` and `10.0.2.2` with `includeSubdomains="false"`).
+- **Backup Exclusions:** [`backup_rules.xml`](app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml) exclude `ogc_credentials.xml`, `datastore/ogc_map_configuration.preferences_pb`, optional `drive_tracks/`, `geoauto_drive_track_prefs.xml`, and `geoauto_boot_health.xml` from Android cloud backups and device-transfer backups.
+
+### 3. API 33+ Ed25519 Signed-Catalog Verification
+
+- [`Ed25519CatalogSignatureVerifier`](app/src/main/java/com/geoauto/app/catalog/CatalogSignatureVerifier.kt) and [`CatalogRepository`](app/src/main/java/com/geoauto/app/catalog/CatalogRepository.kt) verify detached Base64 Ed25519 signatures over remote catalog bytes on **Android 13+ (API 33+)** using `BuildConfig.CATALOG_ED25519_PUBKEY_HEX`.
+- Verification **fails closed** to the bundled catalog asset ([`default_ogc_catalog.json`](app/src/main/assets/default_ogc_catalog.json)) whenever the device is below API 33, no public key is configured, or signature or schema-v2 validation fails.
+
+### 4. Fair-Use Rate-Limit Circuit Breaker
+
+- [`FairUseBackoffInterceptor`](app/src/main/java/com/geoauto/app/ogc/FairUseBackoffInterceptor.kt) honors HTTP `429` and `503` `Retry-After` responses with local per-host cooldowns so repeated client triggers do not send redundant upstream requests during cooldown.
+
+### 5. Android Auto Release Host Allowlist
+
+- [`CarHostValidators`](app/src/main/java/com/geoauto/app/car/CarHostValidators.kt) enforces Google's Android Auto host allowlist (`androidx.car.app.R.array.hosts_allowlist_sample`) in non-debuggable release builds, restricting `ALLOW_ALL_HOSTS_VALIDATOR` to debuggable development builds only.
+
+### 6. Zero Committed Signing Keys or PEMs
+
+- Release APK signing reads from gitignored `keystore.properties` or `GEOSWEEP_*` environment variables ([`app/build.gradle.kts`](app/build.gradle.kts)).
+- [`.gitignore`](.gitignore) excludes `*.pem`, `offline-keys/`, `keystore.properties`, `*.jks`, and `*.keystore`.
+
+---
+
+## Verification Scope
+
+See [`docs/implementation-status.md`](docs/implementation-status.md) for the exact separation between **implemented**, **unit-test/build verified**, and **runtime verified** security controls (including known gaps such as authenticated OGC endpoint testing and live Android Auto Desktop Head Unit validation).

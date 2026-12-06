@@ -1,0 +1,48 @@
+# GeoSweep Privacy Policy
+
+**Effective Date:** December 2026  
+**Website:** [https://bdmgeo.github.io/GeoSweep/](https://bdmgeo.github.io/GeoSweep/)  
+**Contact:** [support@geosweep.app](mailto:support@geosweep.app)  
+**HTML Version:** [`site/privacy.html`](site/privacy.html)
+
+GeoSweep ("the App") is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. GeoSweep is designed to keep your location and configuration under your control—with **zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles**.
+
+> **Local-First Summary:** GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates stay on-device except for direct tile or **OGC API - Environmental Data Retrieval (OGC API - EDR)** requests sent to endpoints you choose to use or configure.
+
+---
+
+## 1. Information the App Accesses
+
+- **Precise & Approximate Location (GPS):** Used strictly on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), and—when you trigger **Identify**—query your configured **OGC API - EDR** endpoint at `POINT(lon lat)` in `CRS84`. Your coordinates are never sold or sent to GeoSweep-operated servers.
+- **Device Sensors (Rotation Vector / Compass):** Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.
+- **Configuration & Optional Private Credentials:** Saved **OGC API - Tiles** and **OGC API - EDR** endpoints, layer presets, unit preferences, and offline regions stay locally on your device. Applied endpoint and layer configurations, along with optional private OGC credentials (API keys or Bearer tokens), are encrypted locally using **Android Keystore (AES-GCM)**. Credentials are transmitted only to the matching HTTPS origin you configured.
+- **Sanitized Portable Config Export:** When you export configuration via **Copy Sanitized Config JSON** in the About sheet or via Android's Storage Access Framework, the generated `PortableConfig` JSON strips stored credentials, authorization headers, and URL query parameters or fragments. Exported data is written only to your clipboard or the destination you explicitly choose.
+- **Diagnostics & Optional Drive Track Logging:** In-app HTTP and OGC API - EDR diagnostics stay in volatile memory unless you explicitly choose **Copy Sanitized Diagnostics**. Optional local `.geojsonl` drive track logging is **off by default**; if you opt in from **Network & Cache Diagnostics**, track files are written only to app-private storage on your device, can be erased at any time in-app via **"Delete all drive tracks"**, and are excluded from Android cloud and device-transfer backups ([`backup_rules.xml`](app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)) alongside encrypted credentials and OGC configuration stores.
+
+---
+
+## 2. Google Play Data Safety Alignment
+
+| Data Type | Collected by GeoSweep? | Shared with Third Parties? | Purpose |
+| --- | --- | --- | --- |
+| **Precise Location** | Processed on-device (ephemeral); optional `.geojsonl` drive track logging is off by default | Sent only to user-configured OGC/tile servers when requested | Map centering, heading fusion, `1 mi, 2.5 mi, and 5 mi` range rings, and OGC API - EDR queries |
+| **Personal Info / Contacts / Photos** | No | No | Not accessed |
+| **Analytics / Advertising IDs** | No | No | Zero ad, analytics, or tracking SDKs included |
+
+---
+
+## 3. Data Retention & Deletion
+
+GeoSweep does not operate cloud user accounts or store location history on GeoSweep-operated servers. You can remove optional local `.geojsonl` drive tracks directly inside the app using **"Delete all drive tracks"**, delete downloaded offline map regions in **Offline Maps**, or remove all local data—including tile caches, saved servers, and Android Keystore-encrypted credentials and configurations—at any time by clearing app storage in Android Settings or uninstalling GeoSweep.
+
+---
+
+## 4. Third-Party & User-Configured Servers
+
+When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, NASA SatCORPS, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy.
+
+---
+
+## 5. Children's Privacy & Contact
+
+GeoSweep is a general-audience geospatial utility and does not knowingly collect personal information from children under 13. Questions about this Privacy Policy may be directed to [support@geosweep.app](mailto:support@geosweep.app).

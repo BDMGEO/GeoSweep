@@ -1,13 +1,20 @@
+<p align="center">
+  <img src="./site/assets/geosweep-supercell-v2-animated-256x256.gif" width="128" height="128" alt="GeoSweep Supercell v2 Radar Emblem" />
+</p>
+
 # GeoSweep
 
 **GeoSweep** is an Android geospatial situational-awareness application built with MapLibre Native, Jetpack Compose, Jetpack Glance, and the Android for Cars App Library. It brings configurable OGC API - Tiles layers, OGC API - Environmental Data Retrieval (OGC API - EDR) point queries, 6-hour temporal playback, geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), and offline map management across Android phones, home-screen widgets, and projected Android Auto displays.
 
 - **Project website:** [https://bdmgeo.github.io/GeoSweep/](https://bdmgeo.github.io/GeoSweep/) (deployment setup in [GitHub Pages website guide](docs/components/github-pages-website.md))
+- **Press Kit & Support:** [Press Kit](https://bdmgeo.github.io/GeoSweep/press-kit.html) • [Support & Troubleshooting](https://bdmgeo.github.io/GeoSweep/support.html)
 - **Documentation index:** [docs/README.md](docs/README.md)
 - **Authoritative verification status:** [docs/implementation-status.md](docs/implementation-status.md)
 - **Build & Conda SDK setup:** [docs/development.md](docs/development.md)
+- **Launch & release readiness:** [docs/launch-and-release-readiness.md](docs/launch-and-release-readiness.md)
 - **Emulator quickstart:** [START-EMULATOR.md](START-EMULATOR.md)
 - **Post-handoff manual steps:** [docs/manual-steps.md](docs/manual-steps.md)
+- **Privacy, security & notices:** [PRIVACY.md](PRIVACY.md) • [SECURITY.md](SECURITY.md) • [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## Implemented surfaces and capabilities
 

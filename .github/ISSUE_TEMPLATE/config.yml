@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GeoSweep Support & FAQ
+    url: https://bdmgeo.github.io/GeoSweep/support.html
+    about: Troubleshooting guides, OGC setup answers, and frequently asked questions.
+  - name: Documentation Hub
+    url: https://bdmgeo.github.io/GeoSweep/docs/index.html
+    about: Architecture, OGC API - Tiles / OGC API - EDR setup, Android Auto, and offline map documentation.
+  - name: Security Disclosures
+    url: mailto:support@geosweep.app
+    about: Read SECURITY.md and report vulnerabilities privately via email; never open public issues with credentials, tokens, or unredacted logs.

@@ -8,6 +8,7 @@ import re
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
+import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -15,6 +16,8 @@ REQUIRED_SITE_FILES = (
     ".nojekyll",
     "index.html",
     "features.html",
+    "press-kit.html",
+    "support.html",
     "privacy.html",
     "terms.html",
     "notices.html",
@@ -31,10 +34,24 @@ REQUIRED_SITE_FILES = (
     "icon-192x192.png",
     "icon-512x512.png",
     "og-image-1200x630.png",
+    "press-kit.zip",
     "assets/geosweep-lockup-horizontal-dark.svg",
+    "assets/geosweep-lockup-horizontal-light.svg",
+    "assets/geosweep-lockup-horizontal-mono-dark.svg",
+    "assets/geosweep-lockup-horizontal-mono-white.svg",
+    "assets/geosweep-lockup-stacked-dark.svg",
+    "assets/geosweep-lockup-stacked-light.svg",
     "assets/geosweep-supercell-v2-icon-512x512.svg",
+    "assets/geosweep-supercell-v2-animated-256x256.gif",
+    "assets/geosweep-supercell-v2-animated-512x512.webp",
+    "assets/geosweep-qr-code.svg",
+    "assets/geosweep-brand-clearspace-guide.png",
+    "assets/github-social-preview-1280x640.png",
+    "assets/social-header-banner-1500x500.png",
     "docs/index.html",
     "docs/ogc-setup.html",
+    "docs/edr-telemetry.html",
+    "docs/radar-playback.html",
     "docs/android-auto-and-offline.html",
 )
 
@@ -348,13 +365,48 @@ def strip_markdown_code(text: str) -> str:
     return "\n".join(lines)
 
 
+def validate_press_kit_zip(site_dir: Path, errors: list[str]) -> None:
+    zip_path = site_dir / "press-kit.zip"
+    if not zip_path.is_file():
+        return
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            bad_entry = zf.testzip()
+            if bad_entry is not None:
+                errors.append(f"site/press-kit.zip: corrupt entry {bad_entry!r}")
+                return
+            names = set(zf.namelist())
+    except (OSError, zipfile.BadZipFile) as exc:
+        errors.append(f"site/press-kit.zip: invalid archive ({exc})")
+        return
+
+    if not names:
+        errors.append("site/press-kit.zip: archive is empty")
+        return
+
+    expected_entries = (
+        "docs/FACT_SHEET.md",
+        "docs/BRAND_CLEARSPACE_AND_CMYK_PRINT_SPEC.md",
+        "docs/geosweep-brand-clearspace-guide.png",
+        "screenshots/README.txt",
+    )
+    for entry in expected_entries:
+        if entry not in names:
+            errors.append(f"site/press-kit.zip: missing required entry {entry!r}")
+
+    for prefix in ("logos/", "animated/", "social-and-qr/"):
+        if not any(name.startswith(prefix) for name in names):
+            errors.append(f"site/press-kit.zip: missing entries under {prefix!r}")
+
+
 def check_markdown_links(repo_root: Path, errors: list[str]) -> tuple[int, int]:
     md_files: list[Path] = []
-    readme = repo_root / "README.md"
-    if readme.is_file():
-        md_files.append(readme)
-    else:
-        errors.append("Missing README.md at repository root")
+    for root_doc in ("README.md", "PRIVACY.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
+        doc_path = repo_root / root_doc
+        if doc_path.is_file():
+            md_files.append(doc_path)
+        else:
+            errors.append(f"Missing {root_doc} at repository root")
 
     docs_dir = repo_root / "docs"
     if docs_dir.is_dir():
@@ -410,6 +462,7 @@ def main() -> int:
         return 1
 
     check_required_files(site_dir, errors)
+    validate_press_kit_zip(site_dir, errors)
     html_count = check_html_files(site_dir, errors)
     check_json_configs(site_dir, errors)
     sitemap_count = check_sitemap(site_dir, errors)

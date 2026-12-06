@@ -8,10 +8,11 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 
 | Path | Purpose |
 | --- | --- |
-| `site/index.html`, `features.html`, `privacy.html`, `terms.html`, `notices.html`, `404.html` | Landing, capability, privacy, terms, third-party notices, and fallback pages |
-| `site/docs/index.html`, `ogc-setup.html`, `android-auto-and-offline.html` | Public web documentation guides |
+| `site/index.html`, `features.html`, `press-kit.html`, `support.html`, `privacy.html`, `terms.html`, `notices.html`, `404.html` | Landing, capability, press-kit, support/FAQ, privacy, terms, third-party notices, and fallback pages |
+| `site/docs/index.html`, `ogc-setup.html`, `edr-telemetry.html`, `radar-playback.html`, `android-auto-and-offline.html` | Public web documentation guides |
 | `site/styles.css` | Self-contained stylesheet with zero external CDN, font, or script requests |
-| `site/assets/` | Approved `GeoSweep` SVG lockup and Supercell v2 emblem |
+| `site/assets/` | Approved `GeoSweep` SVG lockups, Supercell v2 static/animated marks, QR badge, clear-space guide, and social graphics |
+| `site/press-kit.zip` | Downloadable press kit bundle built deterministically by [`tools/build_press_kit.py`](../../tools/build_press_kit.py) |
 | `site/favicon.ico`, `favicon-32x32.png`, `apple-touch-icon-180x180.png`, `icon-192x192.png`, `icon-512x512.png`, `og-image-1200x630.png` | Browser, PWA, and Open Graph icon/social assets |
 | `site/site.webmanifest`, `robots.txt`, `sitemap.xml`, `CNAME.example` | PWA manifest, crawl directives, sitemap, and custom-domain template |
 | `site/.nojekyll` | Disables Jekyll processing so dot-directories such as `.well-known/` are served |
@@ -25,8 +26,8 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 
 ## Validation and deployment
 
-- **Validator:** [`tools/validate_site.py`](../../tools/validate_site.py) uses Python 3 standard library modules only. It checks required files under `site/`, validates `<title>`, `<meta name="description">`, `"GeoSweep"` text, non-empty relative `href`/`src` attributes without leading `/`, `<script type="application/ld+json">` blocks, `site.webmanifest` icons, `.well-known/assetlinks.json`, `sitemap.xml` `<loc>` targets, banned or inaccurate terms (`EncryptedSharedPreferences`, `f=covjson`, `AI-Powered`, `Revolutionary`, `Download Now`), and relative Markdown links across [`README.md`](../../README.md) and `docs/**/*.md`.
-- **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) triggers on pushes to `main` touching `site/**`, `tools/validate_site.py`, or `.github/workflows/deploy-pages.yml`, plus `workflow_dispatch`. Its `validate` job runs `python3 tools/validate_site.py`, and its `deploy` job uploads `site/` with `actions/upload-pages-artifact@v3` and publishes via `actions/deploy-pages@v4` to the `github-pages` environment.
+- **Validator & press-kit builder:** [`tools/build_press_kit.py`](../../tools/build_press_kit.py) populates `site/assets/` and deterministically packages `site/press-kit.zip` (`logos/`, `animated/`, `social-and-qr/`, `docs/`, `screenshots/README.txt`). [`tools/validate_site.py`](../../tools/validate_site.py) uses Python 3 standard library modules only to verify required files under `site/`, `site/press-kit.zip` integrity, `<title>`, `<meta name="description">`, `"GeoSweep"` text, non-empty relative `href`/`src` attributes without leading `/`, `<script type="application/ld+json">` blocks, `site.webmanifest` icons, `.well-known/assetlinks.json`, `sitemap.xml` `<loc>` targets, banned or inaccurate terms (`EncryptedSharedPreferences`, `f=covjson`, `AI-Powered`, `Revolutionary`, `Download Now`), and relative Markdown links across [`README.md`](../../README.md), [`PRIVACY.md`](../../PRIVACY.md), [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md), [`SECURITY.md`](../../SECURITY.md), and `docs/**/*.md`.
+- **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) triggers on pushes to `main` touching `site/**`, `tools/build_press_kit.py`, `tools/validate_site.py`, or `.github/workflows/deploy-pages.yml`, plus `workflow_dispatch`. Its `validate` job runs `python3 tools/validate_site.py`, and its `deploy` job uploads `site/` with `actions/upload-pages-artifact@v3` and publishes via `actions/deploy-pages@v4` to the `github-pages` environment.
 
 ## Local preview and custom-domain cutover
 
@@ -41,6 +42,6 @@ When switching from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.ap
 
 ## Verification state
 
-- Implemented: `site/` asset/config structure, `tools/validate_site.py`, and `.github/workflows/deploy-pages.yml`.
-- Local verification: `python tools/validate_site.py` passed (`required_files=24`, `html_files=9`, `sitemap_urls=8`, `markdown_files=14`, `markdown_relative_links=138`, `errors=0`), and a local `python -m http.server` smoke test returned HTTP 200 across all 9 HTML pages, `styles.css`, `site.webmanifest`, `.well-known/assetlinks.json`, `robots.txt`, `sitemap.xml`, `og-image-1200x630.png`, and SVG assets.
+- Implemented: `site/` asset/config structure, `tools/build_press_kit.py`, `site/press-kit.zip`, `tools/validate_site.py`, and `.github/workflows/deploy-pages.yml`.
+- Local verification: `python tools/validate_site.py` passed (`required_files=40`, `html_files=13`, `sitemap_urls=12`, `markdown_files=18`, `markdown_relative_links=227`, `errors=0`, including `site/press-kit.zip` CRC/contents check), and local `python -m http.server` smoke tests returned HTTP 200 across all 13 HTML pages, `press-kit.zip`, `styles.css`, `site.webmanifest`, `.well-known/assetlinks.json`, `robots.txt`, `sitemap.xml`, `og-image-1200x630.png`, and `site/assets/*`.
 - Outstanding: merge to `main`, enable GitHub Pages (**Settings → Pages → Source: GitHub Actions**), and verify the live workflow run and published URL.
