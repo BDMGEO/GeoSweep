@@ -10,6 +10,7 @@ app.
 | [Implementation status](implementation-status.md) | Executive summary table, feature details, verified behavior, and known gaps |
 | [Architecture](architecture.md) | Current app structure, shared state, data flow, and integration constraints |
 | [Development setup](development.md) | Windows/Conda setup, build, install, and smoke-test workflow |
+| [Remaining manual steps](manual-steps.md) | Post-handoff steps requiring GitHub secrets, signing keys, or physical/Play-enabled devices |
 | [Engineering findings](findings.md) | Consolidated findings and technical remediation context |
 | [Home-screen widget](components/home-screen-widget.md) | Current Glance widget design and validation notes |
 | [Location, heading, and range rings](components/location-heading-range-rings.md) | Sensor fusion and shared map overlays |
