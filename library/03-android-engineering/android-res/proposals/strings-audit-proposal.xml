@@ -3,6 +3,10 @@
   ==============================================================================
   GeoSweep — Consolidated Android Strings Resource (res/values/strings.xml)
   ==============================================================================
+  LIBRARY PROPOSAL ONLY: this file is not wired into the app and is not a
+  drop-in claim that its features exist. The audit package mixes implemented
+  copy with roadmap-only strings. See APP_AND_BRAND_INTEGRATION_REVIEW.md and
+  10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md before selecting any entry.
   AGENT INTEGRATION NOTES:
   1. app_name is overridden per buildType in app/build.gradle.kts via resValue():
        - release: "GeoSweep"

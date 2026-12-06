@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "id": "noaa-mrms-convective-v1",
-  "name": "NOAA MRMS + GOES-East Convective Stack",
-  "description": "6-hour radar reflectivity with GOES-East IR clouds, NWS warning polygons, and explicit dBZ color ramp.",
-  "author": "GeoSweep Community",
+  "id": "recipe-schema-example",
+  "name": "GeoRecipe Schema Example",
+  "description": "Illustrative recipe schema only. Replace all example endpoints and metadata with a verified provider before use.",
+  "author": "GeoSweep Example",
   "license": "CC0-1.0",
   "layers": [
     {
-      "id": "mrms-reflectivity",
-      "name": "MRMS Base Reflectivity",
+      "id": "example-raster-layer",
+      "name": "Example Raster Layer",
       "protocol": "OGC_TILES",
-      "urlTemplate": "https://demo.pygeoapi.io/master/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}",
+      "urlTemplate": "https://example.invalid/collections/example/tiles/WebMercatorQuad/{z}/{y}/{x}",
       "cachePolicy": "REALTIME_NETWORK_ONLY",
       "temporalCadenceMinutes": 10,
       "opacity": 0.72,
-      "attribution": "NOAA / NSSL MRMS",
+      "attribution": "Replace with provider-required attribution",
       "legend": {
         "units": "dBZ",
         "stops": [
@@ -48,8 +48,8 @@
     }
   ],
   "edrEndpoint": {
-    "baseUrl": "https://demo.pygeoapi.io/master",
-    "collectionId": "icoads-sst",
+    "baseUrl": "https://example.invalid/ogc",
+    "collectionId": "example",
     "defaultParameters": [
       "SST"
     ],

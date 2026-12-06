@@ -17,11 +17,14 @@ This folder is the complete editorial, discoverability (ASO/SEO), multi-channel 
 | **`07_PRIVACY_POLICY.md`** | Ready-to-host Privacy Policy (`https://geosweep.app/privacy`) mapped 1:1 to Google Play Data Safety declarations. | Legal / Play Console / Web |
 | **`08_TERMS_OF_USE_AND_SAFETY_DISCLAIMER.md`** | Ready-to-host Terms of Use (`https://geosweep.app/terms`), driving-safety disclaimer, meteorological latency disclaimer, and in-app first-run safety modal copy. | Legal / In-App Onboarding |
 | **`09_THIRD_PARTY_NOTICES.md`** | Open-source attribution and license notices (MapLibre Native BSD-2-Clause, OkHttp, AndroidX/Compose/Glance/Car App Library, Coil, OGC & basemap attributions). | In-App About Screen / Repo |
+| **`10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md`** | Source-reconciled current protocol support, capability claim boundaries, differentiator proposals, and unresolved product policy decisions. | Engineering / Product / Launch Copy |
 | **`web-and-social-graphics/`** | Python generator script (`generate_web_and_social_graphics.py`), generated `1200×630` Open Graph card, `1280×640` GitHub social card, `1500×500` social header banner, full Favicon/PWA set (`favicon.ico`, `32×32`, `180×180`, `192×192`, `512×512`), `site.webmanifest`, `assetlinks.json`, and `seo-head-snippet.html`. | Web / GitHub / Social Profiles |
 
 ---
 
 ## 2. Recommended Implementation Order
+
+Before using feature descriptions or protocol claims in the materials below, reconcile them with [`10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md`](10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md) and the current app verification record. Proposed features and storyboard frames are not proof of implementation.
 
 1. **Before Final Android Build (Engineering):**
    - Apply **Section 1 of `06_GOOGLE_PLAY_COMPLIANCE_AND_CLOSED_TESTING.md`**: bump `compileSdk = 36` and `targetSdk = 36` in `app/build.gradle.kts`, configure `bundleRelease` signing, and verify `POST_NOTIFICATIONS` + two-step background location flow.

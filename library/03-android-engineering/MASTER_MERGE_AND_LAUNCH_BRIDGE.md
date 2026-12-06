@@ -1,59 +1,45 @@
 ﻿# GeoSweep — Master Engineering, Brand, & Launch Merge Bridge
 
-**Single-Pass Architectural Handoff & Consolidation Playbook: From Engineering Prototype to Production Release**
+**Planning playbook: reconcile against the current app before implementation**
 
 ## 1. Purpose & Scope
 
-This merge bridge establishes an unambiguous, definitive protocol to synthesize the raw GeoAutoMap engineering codebase (`com.geoauto.app`, API 35 baseline, 44 findings in `ENGINEERING_FINDINGS_AND_REMEDIATION_v2.md`) with the finalized GeoSweep production identity (`app.geosweep`, Supercell v2 iconography, Material 3 and Android Auto Design Tokens, Target SDK 36, and the comprehensive release deployment kit).
+This document collects proposed work for consolidating the prototype identity with GeoSweep branding and release engineering. It is **not a binding migration order**: the checked-in app remains a single `:app` module using namespace/application ID `com.geoauto.app`, SDK 35, and existing shared services. Package ID, SDK target, Android Auto product category, module topology, and release strategy require explicit engineering decisions before migration.
 
-By strictly adhering to this playbook, an external coding agent or systems integrator can execute an end-to-end, single-pass consolidation without divergent architectural decisions, broken dependencies, or lingering transitional artifacts.
+Start with [`APP_AND_BRAND_INTEGRATION_REVIEW.md`](APP_AND_BRAND_INTEGRATION_REVIEW.md) for source-grounded current gaps. Treat the current implementation and verification guides in `docs/` as authoritative for feature status. The proposed sequence below is a planning aid; validate each item against current source, tests, compatibility needs, and applicable Android/Play requirements before implementing it.
 
 ## 2. Ordered Consolidation Sequence (7-Step Merge Plan)
 
 | Step | Milestone | Execution Target & Deliverables | Verification Criteria |
 | --- | --- | --- | --- |
-| 01 | Namespace & Target SDK Cutover | • Refactor namespace and applicationId to `app.geosweep`.<br>• Bump `compileSdk = 36` and `targetSdk = 36` (enforce `minSdk = 26`).<br>• Set `android:label="GeoSweep"` in root manifests.<br>• Update `widget_strings.xml` title string to `GeoSweep Live Map`.<br>• **Migration Note:** Export Config JSON prior to uninstalling legacy `com.geoauto.app` sideloads. | Clean build sync with zero references to `com.geoauto.app`. App installs under unified `app.geosweep` identifier. |
-| 02 | Core Engineering & Module Hardening | • Execute all 44 remediation points from `ENGINEERING_FINDINGS_AND_REMEDIATION_v2.md`.<br>• Enforce lifecycle and concurrency mitigations D-01 through D-10.<br>• Resolve module integration issues G-01 through G-10 across Phone UI, Android Auto NavigationTemplate (passive coexistence), HomeScreenWidget-Module, and LocationHeadingAndRangeRings-Module. | All CoroutineScopes bind to lifecycle owners; zero background memory leaks or thread contention under DHU lifecycle shifts. |
-| 03 | Brand Theme & Supercell v2 Iconography | • Ingest `Color.kt`, `Type.kt` (configured with tabular numerals `tnum`), `Shape.kt`, and `Theme.kt` (explicitly disable wallpaper Dynamic Color on map HUD overlays).<br>• Ingest `CarPalette.kt` featuring contrast-safe Android Auto CarColor pairings.<br>• Wire Supercell v2 adaptive foreground/background/monochrome vectors, 288dp splash vector, 24dp `ic_stat_geosweep` status bar icon, and 24dp AA ActionStrip icon assets. | Splash screens load without stretching. HUD overlays retain legibility across day/night modes on phone and head unit. |
-| 04 | Starter OGC Catalog & First-Run Safety Modal | • Place `android-release-engineering/default_ogc_catalog.json` into `app/src/main/assets/` to ensure immediate, zero-auth access to NEXRAD composite radar, GOES-East IR, and public OGC API - EDR endpoints.<br>• Mount non-blocking, one-time “Safety & Live Data Notice” dialog (driving distraction warnings + weather latency notice).<br>• Wire About -> Open-Source Licenses screen (MapLibre BSD-2-Clause, OkHttp, AndroidX, Compose, Glance, Car App Library). | First app launch immediately paints live radar layer with zero config. Dismissing safety modal persists acknowledgement state. |
-| 05 | Release Build Hardening & CI | • Copy `android-release-engineering/proguard-rules.pro` to `app/proguard-rules.pro`.<br>• Enable `minifyEnabled = true` and `shrinkResources = true` on release variant.<br>• Configure persistent `release.jks` signing for `assembleRelease` (local sideload) and `bundleRelease` (Google Play `.aab`).<br>• Deploy `android-release-engineering/android-ci.yml` into `.github/workflows/android-ci.yml`. | ProGuard mappings obfuscate proprietary logic while preserving MapLibre and Car App native hooks; CI builds cleanly. |
-| 06 | Static Website & Legal Deployment | • Deploy `geosweep-website/` (`index.html`, `privacy.html`, `terms.html`, `styles.css`, `robots.txt`, `sitemap.xml`) to `https://geosweep.app`.<br>• Bind `web-and-social-graphics/` favicons, `site.webmanifest`, and `og-image-1200x630.png`.<br>• Generate `/.well-known/assetlinks.json` populated with both Play App Signing and local `release.jks` SHA-256 fingerprints.<br>• Enforce HTTPS and strict HSTS headers across all endpoints. | Domain returns 200 OK, SSL A+ validation, assetlinks verification passes for App Links, and legal policies resolve. |
-| 07 | QA Verification & Submission | • Execute all 28 test cases documented in `android-release-engineering/QA_TEST_MATRIX.csv`.<br>• Test across Standard Pixel, Pixel XL / S22 Ultra, One UI and Pixel Launcher widget containers, and Android Auto DHU.<br>• Complete Play Console Declarations: Trader Status, Android Auto Form Factor Opt-in, Jan 27, 2027 ACCESS_FINE_LOCATION disclosure.<br>• Stage generic DHU screenshots/demo video and complete the 12-tester / 14-day closed testing track. | Zero test regressions; clean submission pipeline ready for Production Track review. |
+| 01 | Brand integration (low-risk first slice) | • Apply the approved display name, app icon resources, notification icon/copy, and app-wide string resources from the actual `library/` paths.<br>• Integrate Compose tokens after adapting package names and checking contrast/accessibility.<br>• Keep application ID and SDK changes out of this slice. | App surfaces use the GeoSweep identity consistently; icon masks, day/night theme, large text, and widget sizes are inspected. See the integration review checklist. |
+| 02 | Current app risk review | • Review release/debug host validation and whether the current car template/category matches the intended passive map product.<br>• Decouple high-frequency map updates from template invalidation.<br>• Decide whether automatic EDR-on-location should exist and define user control/rate limits.<br>• Define backup/restore treatment for Keystore-encrypted data. | Focused tests cover selected behavior; car-host and backup/restore claims are only recorded after corresponding runtime verification. |
+| 03 | Project identity and platform decisions | • Decide whether to change `applicationId`/namespace, SDK targets, module topology, MapLibre/Car App versions, or car category.<br>• Plan preservation/export for existing local configuration before any package migration. | Written decision and migration/compatibility plan before source changes. Do not assume `app.geosweep` or SDK 36 is already the repository baseline. |
+| 04 | Attribution, privacy, and user-facing claims | • Review widget basemap attribution/provider configuration, backup rules, privacy copy, and any About/licensing surface.<br>• Reconcile feature claims with current `docs/implementation-status.md`; proposed GeoRecipe, corridor, geofencing, provenance, and cloud-native support remain roadmap until implemented. | Required attribution is visible on each rendering surface; privacy/feature copy matches actual behavior. |
+| 05 | Release build and CI | • Review the existing Gradle and workflow setup before adopting release signing, shrinking, or CI templates from `library/03-android-engineering/`.<br>• Keep private signing material outside source control. | Release configuration is reproducible and validated without committing credentials or signing keys. |
+| 06 | Web, legal, and store preparation | • Use the website, privacy, terms, third-party notices, and store packs under `library/04-website-and-github-pages/` and `library/05-launch-seo-and-legal/`.<br>• Verify domains, fingerprints, current Play requirements, and every capability statement before publication. | Deployed artifacts and legal/store claims are checked against the final application and current external requirements. |
+| 07 | QA and submission readiness | • Use `library/03-android-engineering/QA_TEST_MATRIX.csv` and device/host tests appropriate to the actual supported targets.<br>• Do not use the old Pixel XL/Android 10 Android Auto target assumption; validate the supported device matrix first. | Test evidence is recorded in the current implementation-status guide; submission readiness is not inferred from a successful build. |
 
-## 3. Pre-Release Diagnostics & Privacy Guardrail
+## 3. Proposed Diagnostics & Privacy Guardrail
 
-To maintain the project's zero-tracker privacy model, developers and coding agents are strictly prohibited from bundling Firebase Crashlytics, Google Analytics, Datadog, Sentry, or any third-party telemetry SDKs.
+The audit package proposes a zero-tracker privacy model and user-controlled diagnostic sharing. Confirm and document the product's telemetry policy before making public privacy claims. Do not add third-party telemetry SDKs without an explicit product/privacy review.
 
-**Production Crash & ANR Telemetry:** Relies entirely on first-party Google Play Console Android Vitals via the native Android OS reporting framework.
+**Proposed production crash/ANR approach:** Rely on platform/store reporting rather than adding a third-party SDK, subject to release-channel and privacy review.
 
-**Beta & In-Field Triage:** Triage is handled through a localized, opt-in “Copy Diagnostic Summary” button situated within the in-app Settings / About screen. This action writes a scrubbed diagnostic state (memory budget, current OGC endpoint connectivity status, MapLibre cache metrics, and location permission state) straight to the system clipboard for user-initiated transmission.
+**Proposed beta/in-field triage:** A localized, opt-in “Copy Diagnostic Summary” flow could provide scrubbed diagnostics for user-initiated sharing. The current app does not have this user-facing flow; `DiagnosticsLogger` currently has no event recording call sites. Define redaction, included fields, and retention before implementation.
 
 ## 4. Quick-Reference Asset Map
 
-Collaborators and coding agents must source all finalized brand and operational collateral from the designated locations within the GeoSweep - Brand & Marketing Suite directory:
+Use the current repository locations below. The former `GeoSweep - Brand & Marketing Suite/` path is stale and should not be used in new handoffs:
 
 ```text
-GeoSweep - Brand & Marketing Suite/
-├── svg-and-generator/
-│   ├── geosweep-icon-master.svg
-│   ├── adaptive-icon-layers/ (foreground.svg, background.svg, monochrome.svg)
-│   └── generate-raster-drawables.sh
-├── animated-logo/
-│   ├── splash-animation.json (Lottie / Compose Vector)
-│   └── vectors/
-├── supercell-logo-examples/
-│   ├── brand-lockups/ (horizontal, vertical, monochrome-dark, monochrome-light)
-│   └── color-specifications.pdf
-├── launch-seo-editorial-and-compliance/
-│   ├── store-listing/ (title-desc-metadata.txt, promo-graphics-spec.md)
-│   ├── play-console-declarations/ (location-permission-rationale.md, safety-notice.md)
-│   └── editorial/ (press-kit.md, release-notes.md)
-└── deployment-and-release-kit/
-    ├── geosweep-website/ (index.html, privacy.html, terms.html, styles.css, robots.txt, sitemap.xml)
-    ├── web-and-social-graphics/ (favicons, site.webmanifest, og-image-1200x630.png)
-    └── android-release-engineering/
-        ├── default_ogc_catalog.json
-        ├── proguard-rules.pro
-        ├── android-ci.yml
-        └── QA_TEST_MATRIX.csv
+library/
+├── 01-brand-and-icons/          # identity, color/type rules, icon art, brand guidance
+├── 02-animated-logos/            # animated logo assets and use instructions
+├── 03-android-engineering/      # Android resources, design tokens, CI, QA, integration review
+├── 04-website-and-github-pages/ # current static website source and deployment workflow
+├── 05-launch-seo-and-legal/     # store, privacy, terms, notices, compliance material
+└── 06-marketing-and-promo/      # launch and promotional content
 ```
+
+Before using any supplied implementation or launch material, verify it against the app's current source and the source-of-truth status page. This library is collateral and planning guidance; it is not the Android module itself.

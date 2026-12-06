@@ -1,4 +1,6 @@
-# GeoSweep — Full Marketing Suite, Launch Assets & Brand Integration Prompt
+# GeoSweep — Marketing Suite, Launch Assets & Brand Integration Prompt
+
+> **Implementation status gate:** This file contains proposed copy, screenshot storyboards, and an integration prompt. It is not evidence that every described capability is implemented or runtime verified. Before using copy publicly, reconcile each feature with [`docs/implementation-status.md`](../../docs/implementation-status.md) and [`library/03-android-engineering/APP_AND_BRAND_INTEGRATION_REVIEW.md`](../03-android-engineering/APP_AND_BRAND_INTEGRATION_REVIEW.md). In particular, Android Auto host behavior, successful offline downloads, successful EDR identify against the configured demo, and diagnostic/track-recording UI remain unverified or absent.
 
 ## 1. Screenshot Storyboard (Phone, Widget & Android Auto)
 Use these 6 frames when capturing emulator/device screenshots (1080×2400 on standard Pixel, 1440×3088 on S22 Ultra / Pixel XL, and 1280×720 on Android Auto DHU):
@@ -31,25 +33,28 @@ Use these 6 frames when capturing emulator/device screenshots (1080×2400 on sta
 ---
 
 ## 4. Brand & Rename Integration Prompt (For External Coding Agents)
-*(Use this prompt whenever you are ready to apply the **GeoSweep** brand, package ID, theme, and icons to the application codebase without altering your earlier draft docs.)*
+*(Use this prompt as a checklist when applying approved visual identity to the app. Package ID and SDK migration are separate engineering decisions; brand application does not imply either decision.)*
 
 ```markdown
 # Task: Apply GeoSweep Brand Identity, Material 3 Theme & Adaptive Icons
 
 ## Context
-Read the files inside `GeoSweep-Brand-and-Marketing-Suite/`:
-- `BRAND_AND_NAMING_GUIDE.md`
-- `COLOR_PALETTE_AND_DESIGN_SYSTEM.md`
-- `ICONOGRAPHY_AND_SIZING_SPEC.md`
-- `design-tokens/Color.kt`
-- `icons/geosweep-app-icon-adaptive-bg.svg`
-- `icons/geosweep-app-icon-adaptive-fg.svg`
-- `icons/geosweep-app-icon-monochrome.svg`
+Read the current repository files:
+- `library/01-brand-and-icons/BRAND_AND_NAMING_GUIDE.md`
+- `library/01-brand-and-icons/COLOR_PALETTE_AND_DESIGN_SYSTEM.md`
+- `library/01-brand-and-icons/ICONOGRAPHY_AND_SIZING_SPEC.md`
+- `library/03-android-engineering/design-tokens/Color.kt`
+- `library/03-android-engineering/design-tokens/Type.kt`
+- `library/03-android-engineering/design-tokens/Shape.kt`
+- `library/03-android-engineering/design-tokens/Theme.kt`
+- `library/03-android-engineering/android-res/`
+- `library/03-android-engineering/APP_AND_BRAND_INTEGRATION_REVIEW.md`
 
 ## Requirements
-1. Update the Android `applicationId` and `namespace` to `app.geosweep` (or keep `com.geoauto.app` if preserving existing sideloaded installs—confirm before changing).
-2. Set `android:label="GeoSweep"` in `AndroidManifest.xml` and update `widget_strings.xml` to `"GeoSweep Live Map"`.
-3. Import `design-tokens/Color.kt` (`GeoSweepDarkColorScheme` and `GeoSweepLightColorScheme`) into the Compose theme and apply `fontFeatureSettings = "tnum"` on coordinate/timestamp/EDR text styles.
-4. Convert the adaptive background, foreground, and monochrome SVGs into Android VectorDrawables (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) and wire `res/mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`.
-5. Verify clean compilation with `./gradlew assembleDebug` under JDK 17.
+1. Keep the current application ID and namespace unless a separately reviewed migration decision authorizes changing them.
+2. Set the app display name to `GeoSweep`; update the widget title and foreground-service notification copy through Android string resources.
+3. Adapt the supplied theme tokens to the app's current package and apply them consistently to Compose surfaces. Use tabular numerals for coordinates/timestamps/telemetry, and inspect text scaling and contrast.
+4. Integrate the supplied launcher/adaptive/monochrome and notification resources from `library/03-android-engineering/android-res/`; wire manifest references and verify the actual vector/resource compatibility.
+5. Audit visible hardcoded text for localization readiness and check brand use in the phone, widget, notification, and car surfaces.
+6. Review the app/brand integration checklist and update implementation status only with observed build, test, or runtime evidence. A successful build does not verify icon masks, accessibility, Android Auto host behavior, attribution, or store readiness.
 ```
