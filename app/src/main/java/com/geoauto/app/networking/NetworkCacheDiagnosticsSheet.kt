@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.geoauto.app.diagnostics.DriveTrackLoggingState
 import kotlin.math.roundToInt
 
 /**
@@ -42,9 +44,13 @@ fun NetworkCacheDiagnosticsSheet(
     onResetSessionCounters: () -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
     onDismiss: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    driveTrackState: DriveTrackLoggingState? = null,
+    onToggleDriveTrackLogging: ((Boolean) -> Unit)? = null,
+    onDeleteDriveTracks: (() -> Int)? = null
 ) {
     var clearFeedback by remember { mutableStateOf<CacheClearResult?>(null) }
+    var trackDeleteFeedback by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -175,6 +181,75 @@ fun NetworkCacheDiagnosticsSheet(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("Reset cache counters")
+                        }
+                    }
+                }
+            }
+
+            if (driveTrackState != null && onToggleDriveTrackLogging != null && onDeleteDriveTracks != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Local drive track logging",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Off by default. When enabled, GPS coordinates, speed, and heading " +
+                                "are saved locally as rotating .geojsonl files in app-private storage " +
+                                "and excluded from Android backups. Nothing is uploaded.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Record local drive tracks",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Switch(
+                                checked = driveTrackState.enabled,
+                                onCheckedChange = { enabled ->
+                                    trackDeleteFeedback = null
+                                    onToggleDriveTrackLogging(enabled)
+                                }
+                            )
+                        }
+                        Text(
+                            text = "Stored locally: ${driveTrackState.fileCount} files · ${formatMegabytes(driveTrackState.totalBytes)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        trackDeleteFeedback?.let { message ->
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val deleted = onDeleteDriveTracks()
+                                trackDeleteFeedback = if (deleted > 0) {
+                                    "Deleted $deleted drive track file(s)."
+                                } else {
+                                    "No stored drive track files to delete."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Delete all drive tracks")
                         }
                     }
                 }

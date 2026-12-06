@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="drive_tracks/" />
+        <exclude domain="sharedpref" path="geoauto_drive_track_prefs.xml" />
+        <exclude domain="sharedpref" path="geoauto_boot_health.xml" />
+        <exclude domain="file" path="datastore/ogc_map_configuration.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="drive_tracks/" />
+        <exclude domain="sharedpref" path="geoauto_drive_track_prefs.xml" />
+        <exclude domain="sharedpref" path="geoauto_boot_health.xml" />
+        <exclude domain="file" path="datastore/ogc_map_configuration.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

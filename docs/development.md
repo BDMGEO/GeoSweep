@@ -94,9 +94,12 @@ need internet access.
 ## Android Auto note
 
 Desktop Head Unit (DHU) setup is optional and separate from the phone build.
-The Android Auto surface renderer is implemented but has not been validated on
-an Android Auto host. Do not treat a successful phone build or emulator launch
-as car-host verification; see
+`extras;google;auto` (v2.0.0) installs `desktop-head-unit.exe` under
+`%CONDA_PREFIX%\Android\Sdk\extras\google\auto\`. Connecting to DHU requires a
+Play-enabled emulator or physical phone with the full Android Auto companion app
+(`com.google.android.projection.gearhead`); `GeoAuto_API_35` ships only
+`AndroidAutoStubPrebuilt` (`1.2.542030-stub`). Do not treat a successful phone
+build or emulator launch as car-host verification; see
 [`implementation status`](implementation-status.md) for all outstanding
 runtime checks.
 

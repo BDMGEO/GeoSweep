@@ -150,6 +150,20 @@ object LiveGeoRepository {
                         false
                     }
                 }
+                if (AppServicesContainer.isInitialized) {
+                    val speedMps = if (location.hasSpeed()) location.speed else 0f
+                    val headingDeg = _state.value.fusedHeadingDegrees
+                    val timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
+                    scope.launch(Dispatchers.IO) {
+                        AppServicesContainer.driveTrackLogging.recordLocationIfOptedIn(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            bearingDegrees = headingDeg,
+                            speedMps = speedMps,
+                            timestampEpochMs = timestampMs
+                        )
+                    }
+                }
                 if (shouldIdentify) identifyAt(location.longitude, location.latitude)
             }
         }

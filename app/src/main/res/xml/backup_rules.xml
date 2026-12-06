@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="drive_tracks/" />
+    <exclude domain="sharedpref" path="geoauto_drive_track_prefs.xml" />
+    <exclude domain="sharedpref" path="geoauto_boot_health.xml" />
+    <exclude domain="file" path="datastore/ogc_map_configuration.preferences_pb" />
+</full-backup-content>

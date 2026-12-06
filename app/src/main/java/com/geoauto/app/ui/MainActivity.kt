@@ -185,6 +185,7 @@ fun GeoMapPhoneScreen(
     val ogcConfigurationStore = remember(context) { OgcMapConfigurationStore(context) }
     val networkStats by AppServicesContainer.networkMonitor.state.collectAsState()
     val cacheStats by AppServicesContainer.cacheStats.state.collectAsState()
+    val driveTrackState by AppServicesContainer.driveTrackLogging.state.collectAsState()
     val satcorpsFreshnessClient = remember {
         SatcorpsDataFreshnessClient(httpClient = AppServicesContainer.httpClient)
     }
@@ -745,7 +746,10 @@ fun GeoMapPhoneScreen(
                     AppServicesContainer.cacheStats.resetSessionCounters()
                 },
                 onResetNetworkStats = AppServicesContainer.networkMonitor::resetSessionStats,
-                onDismiss = { showNetworkDiagnostics = false }
+                onDismiss = { showNetworkDiagnostics = false },
+                driveTrackState = driveTrackState,
+                onToggleDriveTrackLogging = AppServicesContainer.driveTrackLogging::setEnabled,
+                onDeleteDriveTracks = AppServicesContainer.driveTrackLogging::deleteAllTracks
             )
         }
 

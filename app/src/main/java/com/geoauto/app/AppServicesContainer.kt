@@ -5,6 +5,8 @@ import com.geoauto.app.catalog.CatalogRepository
 import com.geoauto.app.catalog.Ed25519CatalogSignatureVerifier
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.diagnostics.DiagnosticsLogger
+import com.geoauto.app.diagnostics.DriveTrackLoggingController
+import com.geoauto.app.diagnostics.SharedPreferencesDriveTrackPreferenceStore
 import com.geoauto.app.networking.CacheStatsTracker
 import com.geoauto.app.networking.NetworkMonitor
 import com.geoauto.app.networking.NetworkTelemetryStore
@@ -16,6 +18,9 @@ import java.io.File
 object AppServicesContainer {
     @Volatile
     private var initialized = false
+
+    val isInitialized: Boolean
+        get() = initialized
 
     lateinit var httpClient: OkHttpClient
         private set
@@ -30,6 +35,8 @@ object AppServicesContainer {
     lateinit var credentialProvider: AndroidKeystoreOgcCredentialProvider
         private set
     lateinit var catalogRepository: CatalogRepository
+        private set
+    lateinit var driveTrackLogging: DriveTrackLoggingController
         private set
     val diagnosticsLogger = DiagnosticsLogger()
 
@@ -56,6 +63,10 @@ object AppServicesContainer {
             readBundledAssetJson = {
                 appContext.assets.open("default_ogc_catalog.json").bufferedReader().use { it.readText() }
             }
+        )
+        driveTrackLogging = DriveTrackLoggingController(
+            logDir = File(appContext.filesDir, "drive_tracks"),
+            preferenceStore = SharedPreferencesDriveTrackPreferenceStore(appContext)
         )
         initialized = true
     }

@@ -7,9 +7,10 @@ Adapted from the Git Integration & Architecture Suite (`app.geosweep.ogc`) into
 | --- | --- | --- |
 | `AntimeridianRingSplitter` (+ `LonLat`) | [source](../../app/src/main/java/com/geoauto/app/ogc/AntimeridianRingSplitter.kt) | **Wired & unit-tested.** Used by [`RangeRingGeometryBuilder`](../../app/src/main/java/com/geoauto/app/map/RangeRingGeometryBuilder.kt) (`MultiLineString` GeoJSON) and [`WidgetLocationAndRingsDrawer`](../../app/src/main/java/com/geoauto/app/map/WidgetLocationAndRingsDrawer.kt) (`buildProjectedRings`). Unit tests cover rings centered at ±179.99°; not visually checked at ±180° on the emulator map. |
 | `FairUseBackoffInterceptor` | [source](../../app/src/main/java/com/geoauto/app/ogc/FairUseBackoffInterceptor.kt) | **Wired, unit-tested & runtime-verified.** Registered on [`SharedOkHttpFactory`](../../app/src/main/java/com/geoauto/app/networking/SharedOkHttpFactory.kt). On `GeoAuto_API_35` (`emulator-5554`), a temporary local `10.0.2.2` HTTP 429 (`Retry-After: 30`) triggered local cooldown on the second `"Discover collections"` tap with zero additional server hits. |
-| `RotatingGeoJsonlLogger` | [source](../../app/src/main/java/com/geoauto/app/ogc/RotatingGeoJsonlLogger.kt) | **Intentionally unwired (unit-tested only).** Left unwired pending a privacy decision so zero location tracks are written to disk. Distinct from the in-memory, metadata-only `DiagnosticsLogger`. |
+| `RotatingGeoJsonlLogger` | [source](../../app/src/main/java/com/geoauto/app/ogc/RotatingGeoJsonlLogger.kt) | **Wired (opt-in), unit-tested & runtime-verified.** Controlled by [`DriveTrackLoggingController`](../../app/src/main/java/com/geoauto/app/diagnostics/DriveTrackLoggingController.kt) (off by default, wired in `LiveGeoRepository` and `NetworkCacheDiagnosticsSheet` with privacy disclosure and `"Delete all drive tracks"` button) and excluded from Android backups in [`backup_rules.xml`](../../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../../app/src/main/res/xml/data_extraction_rules.xml). Distinct from the in-memory, metadata-only `DiagnosticsLogger`. |
 
 Tests: [OgcUtilitiesUnitTest.kt](../../app/src/test/java/com/geoauto/app/ogc/OgcUtilitiesUnitTest.kt),
+[DriveTrackLoggingControllerTest.kt](../../app/src/test/java/com/geoauto/app/diagnostics/DriveTrackLoggingControllerTest.kt),
 [RangeRingGeometryBuilderTest.kt](../../app/src/test/java/com/geoauto/app/map/RangeRingGeometryBuilderTest.kt),
 and [WidgetUnitTest.kt](../../app/src/test/java/com/geoauto/app/widget/WidgetUnitTest.kt).
 
@@ -23,4 +24,4 @@ pygeoapi rejects with HTTP 400 (`f=json` is required).
 
 - `AntimeridianRingSplitter.splitAtAntimeridian` splits open/closed polylines at ±180° into `MultiLineString` segments rather than closed polygons; polar cap polygons remain out of scope.
 - `FairUseBackoffInterceptor`'s local cooldown synthesizes an HTTP 429 response without a network call until `Retry-After` expires (clamped to 1–300 s, default 10 s).
-- `RotatingGeoJsonlLogger` writes unencrypted `.geojsonl` files; before wiring it, require an opt-in toggle (off by default), an in-app disclosure, a delete-all action, and exclusion from Android backups.
+- `RotatingGeoJsonlLogger` writes local RFC 8142 `.geojsonl` files under app-private `files/drive_tracks/` only when the user enables `"Record local drive tracks"` (off by default), and those files plus preferences are excluded from Android cloud backups and device transfers.
