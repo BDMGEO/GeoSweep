@@ -1,18 +1,27 @@
 package com.geoauto.app.networking
 
 import android.content.Context
+import com.geoauto.app.BuildConfig
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
 import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import okhttp3.Cache
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import java.io.File
 
 object SharedOkHttpFactory {
     const val HTTP_CACHE_MAX_BYTES = 250L * 1024L * 1024L
 
+    val serverClockInterceptor = ServerClockInterceptor()
+
     private var sharedClient: OkHttpClient? = null
     private var sharedCache: Cache? = null
+
+    fun defaultUserAgent(): String =
+        "GeoSweep/${BuildConfig.VERSION_NAME} (+https://geosweep.app; support@geosweep.app)"
+
+    fun serverClockOffsetMs(): Long = serverClockInterceptor.serverClockOffsetMs
 
     @Synchronized
     fun create(
@@ -30,8 +39,13 @@ object SharedOkHttpFactory {
         sharedCache = cache
         val builder = OkHttpClient.Builder()
             .cache(cache)
+            .followSslRedirects(false)
+            .addInterceptor(UserAgentInterceptor())
+            .addInterceptor(LocalNetworkGuard.GuardInterceptor())
             .addInterceptor(FairUseBackoffInterceptor())
+            .addInterceptor(serverClockInterceptor)
             .addInterceptor(TelemetryInterceptor(telemetry))
+            .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())
             .addNetworkInterceptor(OgcCredentialInterceptor(credentialProvider))
 
         if (cacheTracker != null) {
@@ -54,5 +68,18 @@ object SharedOkHttpFactory {
     fun resetForTests(context: Context) {
         sharedClient = null
         sharedCache = null
+    }
+
+    private class UserAgentInterceptor : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+            val original = chain.request()
+            if (original.header("User-Agent") != null) {
+                return chain.proceed(original)
+            }
+            val updated = original.newBuilder()
+                .header("User-Agent", defaultUserAgent())
+                .build()
+            return chain.proceed(updated)
+        }
     }
 }

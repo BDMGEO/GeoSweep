@@ -1,0 +1,232 @@
+package com.geoauto.app.networking
+
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.buffer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+
+class NetworkHardeningTest {
+
+    @Test
+    fun blocksNonLoopbackRedirectTo127001LocalhostAndIpv6Loopback() {
+        for (target in listOf(
+            "http://127.0.0.1:8765/secret.json",
+            "http://localhost:8765/secret.json",
+            "http://[::1]:8765/secret.json"
+        )) {
+            val client = OkHttpClient.Builder()
+                .addInterceptor(SafeRedirectAndSizeInterceptor())
+                .addInterceptor(Interceptor { chain ->
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(302)
+                        .message("Found")
+                        .header("Location", target)
+                        .body("".toResponseBody())
+                        .build()
+                })
+                .build()
+
+            val ex = assertThrows(IOException::class.java) {
+                client.newCall(Request.Builder().url("https://example.test/tile").build()).execute()
+            }
+            assertTrue(ex.message.orEmpty().contains("Blocked unsafe redirect"))
+        }
+    }
+
+    @Test
+    fun allowsSafeNonLoopbackRedirectResponse() {
+        val client = OkHttpClient.Builder()
+            .followRedirects(false)
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(302)
+                    .message("Found")
+                    .header("Location", "https://cdn.example.test/tile.png")
+                    .body("".toResponseBody())
+                    .build()
+            })
+            .build()
+
+        client.newCall(Request.Builder().url("https://example.test/tile").build()).execute().use { resp ->
+            assertEquals(302, resp.code)
+        }
+    }
+
+    @Test
+    fun rejectsEdrResponseExceedingTwoMibViaHeaderAndStreamingBody() {
+        val overTwoMib = SafeRedirectAndSizeInterceptor.MAX_EDR_RESPONSE_BYTES + 1024L
+
+        // 1. Content-Length exceeds 2 MiB
+        val headerClient = OkHttpClient.Builder()
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Content-Length", overTwoMib.toString())
+                    .body("{}".toResponseBody("application/json".toMediaType()))
+                    .build()
+            })
+            .build()
+
+        val edrRequest = Request.Builder()
+            .url("https://api.weather.gc.ca/collections/test/position?coords=POINT(-75.0%2039.0)")
+            .header("X-GeoAuto-Layer-Id", "edr-identify")
+            .build()
+        assertThrows(IOException::class.java) {
+            headerClient.newCall(edrRequest).execute()
+        }
+
+        // 2. Unknown Content-Length streaming > 2 MiB
+        val streamClient = OkHttpClient.Builder()
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
+            .addInterceptor(Interceptor { chain ->
+                val payload = ByteArray(overTwoMib.toInt()) { 'a'.code.toByte() }
+                val unknownLengthBody = object : okhttp3.ResponseBody() {
+                    override fun contentType() = "application/json".toMediaType()
+                    override fun contentLength() = -1L
+                    override fun source(): BufferedSource = Buffer().write(payload)
+                }
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(unknownLengthBody)
+                    .build()
+            })
+            .build()
+
+        streamClient.newCall(edrRequest).execute().use { resp ->
+            assertThrows(IOException::class.java) {
+                resp.body?.string()
+            }
+        }
+    }
+
+    @Test
+    fun enforcesFiveMibCapOnTilesWhileAllowingThreeMibTiles() {
+        val threeMib = ByteArray(3 * 1024 * 1024) { 1 }
+        val overFiveMib = SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES + 1L
+
+        val okTileClient = OkHttpClient.Builder()
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(threeMib.toResponseBody("image/png".toMediaType()))
+                    .build()
+            })
+            .build()
+
+        okTileClient.newCall(Request.Builder().url("https://tiles.example.test/1/1/1.png").build())
+            .execute().use { resp ->
+                assertEquals(threeMib.size, resp.body!!.bytes().size)
+            }
+
+        val oversizedTileClient = OkHttpClient.Builder()
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Content-Length", overFiveMib.toString())
+                    .body(ByteArray(16).toResponseBody("image/png".toMediaType()))
+                    .build()
+            })
+            .build()
+
+        assertThrows(IOException::class.java) {
+            oversizedTileClient.newCall(
+                Request.Builder().url("https://tiles.example.test/1/1/1.png").build()
+            ).execute()
+        }
+    }
+
+    @Test
+    fun serverClockInterceptorTracksOffsetFromRfc1123DateHeader() {
+        val serverUtcMs = 1_796_565_600_000L // Sun, 06 Dec 2026 14:00:00 GMT
+        val deviceClockMs = serverUtcMs + 15L * 60L * 1000L // device 15 min ahead
+        val interceptor = ServerClockInterceptor(clockEpochMs = { deviceClockMs })
+        val client = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Date", "Sun, 06 Dec 2026 14:00:00 GMT")
+                    .body("ok".toResponseBody())
+                    .build()
+            })
+            .build()
+
+        client.newCall(Request.Builder().url("https://example.test/ping").build()).execute().close()
+        assertEquals(-15L * 60L * 1000L, interceptor.serverClockOffsetMs)
+        assertEquals(serverUtcMs, interceptor.estimatedServerNowMs())
+    }
+
+    @Test
+    fun localNetworkGuardDetectsLanHostsAndMapsApi36BlockGuidance() {
+        assertTrue(LocalNetworkGuard.isLocalOrLanHost("sensor.local"))
+        assertTrue(LocalNetworkGuard.isLocalOrLanHost("192.168.1.42"))
+        assertTrue(LocalNetworkGuard.isLocalOrLanHost("10.0.2.2"))
+        assertTrue(LocalNetworkGuard.isLocalOrLanHost("172.16.5.10"))
+        assertTrue(LocalNetworkGuard.isLocalOrLanHost("169.254.1.1"))
+        assertTrue(LocalNetworkGuard.isLocalOrLanHost("[fe80::1]"))
+        assertFalse(LocalNetworkGuard.isLocalOrLanHost("172.32.0.1"))
+        assertFalse(LocalNetworkGuard.isLocalOrLanHost("api.weather.gc.ca"))
+
+        val lanBlocked = LocalNetworkGuard.mapErrorIfLanBlocked(
+            host = "192.168.1.50",
+            error = IOException("java.net.SocketException: Operation not permitted (EPERM)"),
+            sdkInt = 36
+        )
+        assertNotNull(lanBlocked)
+        assertTrue(lanBlocked!!.contains("Local Network"))
+
+        assertNull(
+            LocalNetworkGuard.mapErrorIfLanBlocked(
+                host = "api.weather.gc.ca",
+                error = SecurityException("blocked"),
+                sdkInt = 36
+            )
+        )
+    }
+
+    @Test
+    fun defaultUserAgentIncludesAppIdentityAndSupportContact() {
+        val ua = SharedOkHttpFactory.defaultUserAgent()
+        assertTrue(ua.startsWith("GeoSweep/"))
+        assertTrue(ua.contains("https://geosweep.app"))
+        assertTrue(ua.contains("support@geosweep.app"))
+    }
+}
