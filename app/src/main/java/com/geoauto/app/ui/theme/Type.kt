@@ -91,3 +91,34 @@ val GeoSweepTypography = Typography(
         fontFeatureSettings = "tnum"
     )
 )
+
+/** Tabular monospace styles preventing horizontal jitter on live timestamps & telemetry. */
+object GeoSweepMonoStyles {
+    val timestampPill = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+        fontFeatureSettings = "tnum"
+    )
+    val telemetryValue = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        fontFeatureSettings = "tnum"
+    )
+    val coordinateBadge = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontFeatureSettings = "tnum"
+    )
+    val urlInput = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 18.sp
+    )
+}

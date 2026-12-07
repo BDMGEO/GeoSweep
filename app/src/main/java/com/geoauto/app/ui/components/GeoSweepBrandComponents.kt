@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -249,19 +250,20 @@ private fun stopAnimatedDrawableIfSupported(drawable: Drawable?) {
 fun HudGlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.medium,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val extended = GeoSweepTheme.extendedColors
     Surface(
         modifier = modifier,
         shape = shape,
-        color = extended.hudSurface,
+        color = extended.surfaceGlass,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, extended.hudBorder),
+        border = BorderStroke(1.dp, extended.borderSubtle),
         shadowElevation = 6.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(contentPadding),
             content = content
         )
     }

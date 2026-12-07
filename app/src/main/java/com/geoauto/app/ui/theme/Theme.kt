@@ -12,6 +12,25 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+enum class ThemeMode {
+    AUTO,
+    NIGHT_HUD,
+    DAYLIGHT,
+}
+
+@Composable
+fun GeoSweepTheme(
+    themeMode: ThemeMode,
+    content: @Composable () -> Unit
+) {
+    val useDarkTheme = when (themeMode) {
+        ThemeMode.AUTO -> isSystemInDarkTheme()
+        ThemeMode.NIGHT_HUD -> true
+        ThemeMode.DAYLIGHT -> false
+    }
+    GeoSweepTheme(darkTheme = useDarkTheme, content = content)
+}
+
 @Composable
 fun GeoSweepTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -46,6 +65,13 @@ fun GeoSweepTheme(
 
 object GeoSweepTheme {
     val extendedColors: GeoSweepExtendedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalGeoSweepExtendedColors.current
+}
+
+object GeoSweepThemeTokens {
+    val colors: GeoSweepExtendedColors
         @Composable
         @ReadOnlyComposable
         get() = LocalGeoSweepExtendedColors.current

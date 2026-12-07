@@ -26,6 +26,40 @@ val StatusLiveGreen = Color(0xFF10B981)
 val StatusStaleAmber = Color(0xFFF59E0B)
 val StatusErrorRed = Color(0xFFEF4444)
 
+// Night HUD Overhaul Tokens (Dark)
+val NightBgCanvas = Color(0xFF090F1A)
+val NightSurfaceGlass = Color(0xD90F172A) // #0F172A @ 85% alpha
+val NightSurfaceSolid = Color(0xFF0F172A)
+val NightSurfaceElevated = Color(0xFF1E293B)
+val NightBorderSubtle = Color(0xFF334155)
+val NightAccentRadar = Color(0xFF38BDF8)
+val NightAccentPrimary = Color(0xFF0284C7)
+val NightStatusLive = Color(0xFF10B981)
+val NightStatusWarn = Color(0xFFF59E0B)
+val NightStatusError = Color(0xFFEF4444)
+val NightTextPrimary = Color(0xFFF8FAFC)
+val NightTextSecondary = Color(0xFF94A3B8)
+
+// Daylight Overhaul Tokens (Light)
+val DayBgCanvas = Color(0xFFF8FAFC)
+val DaySurfaceGlass = Color(0xEBFFFFFF) // #FFFFFF @ 92% alpha
+val DaySurfaceSolid = Color(0xFFFFFFFF)
+val DaySurfaceElevated = Color(0xFFE2E8F0)
+val DayBorderSubtle = Color(0xFFCBD5E1)
+val DayAccentRadar = Color(0xFF0369A1)
+val DayAccentPrimary = Color(0xFF0369A1)
+val DayStatusLive = Color(0xFF059669)
+val DayStatusWarn = Color(0xFFD97706)
+val DayStatusError = Color(0xFFDC2626)
+
+// Color Universal Design (Okabe-Ito) Radar Legend Stops
+val CudDbzLight = Color(0xFF38BDF8)
+val CudDbzModerate = Color(0xFF0072B2)
+val CudDbzModHeavy = Color(0xFFF0E442)
+val CudDbzHeavy = Color(0xFFE69F00)
+val CudDbzSevere = Color(0xFFCC79A7)
+val CudDbzExtreme = Color(0xFFE11D48)
+
 val GeoSweepDarkColorScheme = darkColorScheme(
     primary = SweepCyan400,
     onPrimary = SweepNavy950,
@@ -95,7 +129,20 @@ data class GeoSweepExtendedColors(
     val staleAmber: Color,
     val errorRed: Color,
     val sweepCyan: Color,
-    val puckBlue: Color
+    val puckBlue: Color,
+    val bgCanvas: Color,
+    val surfaceGlass: Color,
+    val surfaceElevated: Color,
+    val borderSubtle: Color,
+    val accentRadar: Color,
+    val accentPrimary: Color,
+    val statusLive: Color,
+    val statusWarn: Color,
+    val statusError: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val onStatusWarn: Color,
+    val onAccentRadar: Color
 )
 
 internal val DarkGeoSweepExtendedColors = GeoSweepExtendedColors(
@@ -106,7 +153,20 @@ internal val DarkGeoSweepExtendedColors = GeoSweepExtendedColors(
     staleAmber = StatusStaleAmber,
     errorRed = StatusErrorRed,
     sweepCyan = SweepCyan400,
-    puckBlue = SweepBlue600
+    puckBlue = SweepBlue600,
+    bgCanvas = NightBgCanvas,
+    surfaceGlass = NightSurfaceGlass,
+    surfaceElevated = NightSurfaceElevated,
+    borderSubtle = NightBorderSubtle,
+    accentRadar = NightAccentRadar,
+    accentPrimary = NightAccentPrimary,
+    statusLive = NightStatusLive,
+    statusWarn = NightStatusWarn,
+    statusError = NightStatusError,
+    textPrimary = NightTextPrimary,
+    textSecondary = NightTextSecondary,
+    onStatusWarn = NightBgCanvas,
+    onAccentRadar = NightBgCanvas
 )
 
 internal val LightGeoSweepExtendedColors = GeoSweepExtendedColors(
@@ -117,7 +177,20 @@ internal val LightGeoSweepExtendedColors = GeoSweepExtendedColors(
     staleAmber = Color(0xFFB45309),
     errorRed = Color(0xFFB91C1C),
     sweepCyan = DayPrimary,
-    puckBlue = SweepBlue600
+    puckBlue = SweepBlue600,
+    bgCanvas = DayBgCanvas,
+    surfaceGlass = DaySurfaceGlass,
+    surfaceElevated = DaySurfaceElevated,
+    borderSubtle = DayBorderSubtle,
+    accentRadar = DayAccentRadar,
+    accentPrimary = DayAccentPrimary,
+    statusLive = DayStatusLive,
+    statusWarn = DayStatusWarn,
+    statusError = DayStatusError,
+    textPrimary = DayTextPrimary,
+    textSecondary = DayTextSecondary,
+    onStatusWarn = Color.White,
+    onAccentRadar = Color.White
 )
 
 val LocalGeoSweepExtendedColors = staticCompositionLocalOf {

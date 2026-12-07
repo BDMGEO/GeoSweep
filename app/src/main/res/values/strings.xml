@@ -81,5 +81,6 @@
     <string name="cd_open_diagnostics">Open network and cache diagnostics</string>
     <string name="cd_playback_toggle">Toggle 6-hour radar and satellite playback</string>
     <string name="cd_timeline_scrubber">6-hour temporal playback timeline scrubber</string>
+    <string name="widget_description">Glanceable live weather radar and concentric distance rings.</string>
 
 </resources>
