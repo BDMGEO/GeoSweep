@@ -9,172 +9,51 @@ verification.
 
 | Area | Current implementation | Evidence and verification | Status |
 | --- | --- | --- | --- |
-| Android app/build | Single `:app` Gradle project; Kotlin/Compose with `GeoSweepTheme`, `AboutGeoSweepSheet`, MapLibre, Android for Cars, Glance widget, adaptive/legacy Supercell v2 launcher icons, API 31 splash theme, and `proguard-rules.pro`; release signing config via `keystore.properties` or `GEOSWEEP_*` env vars | JDK 17 / SDK 35 `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (24 suites, 104 tests, 0 failures/errors/skips), `:app:assembleDebug`, `:app:lintVitalRelease`, and `:app:assembleRelease` passed; `aapt2 dump badging` verified `application-label:'GeoSweep'` and `res/mipmap-anydpi-v26/ic_launcher.xml` | Build, lint, unit tests, and APK badging verified; refreshed UI not yet emulator-checked |
-| OGC map and identify | OGC tile layer configuration, encrypted persistence of applied endpoint/layers, SatCORPS cloud effective particle size raster preset, EDR identify, CoverageJSON parsing, coordinate-order safeguards | API 35 emulator rendered the basemap and SatCORPS raster; freshness request succeeded. Direct `icoads-sst` EDR returned HTTP 500 in emulator Chrome with `f=json` and `parameter-name=SST`; alternate `obs` returned `invalid provider type` | Map/network rendering verified; EDR blocked by upstream demo service |
-| Network and cache diagnostics | Shared OkHttp, connectivity telemetry, cache statistics, phone diagnostics sheet | Diagnostics sheet opened on Android 35 emulator | UI smoke-tested; metrics need broader device testing |
-| Offline maps | Offline layer policy, composed offline styles, region manager, phone management sheet | API 35 emulator created a region with the loopback style server, but download stayed at `0 / 1`; MapLibre reported `Unable to resolve host "localhost": No address associated with hostname` | Not runtime verified; use numeric loopback URL, then retry download/rendering/pause/resume/delete |
-| Temporal playback/date stamp | Shared phone playback controls for OGC observations and IEM N0Q radar; five-minute radar frames, live two-hour window, selectable 1/3/6-hour archive window, UTC/local timestamp readout, preloaded opacity swaps | `:app:testDebugUnitTest` passed with 74 tests, including six IEM radar timeline, WMS URL, and live-refresh tests; no radar emulator/runtime check performed | Build and unit tests verified; radar network/rendering and playback runtime behavior outstanding |
-| OGC discovery/layer management | Dynamic collection discovery, phone layer-management UI, SatCORPS preset, and optional signed-catalog presets (`CatalogRepository` + `Ed25519CatalogSignatureVerifier` API 33+ + bundled fallback) | API 35 emulator discovered collections from the demo endpoint; SatCORPS freshness (`2026-12-06T16:00 UTC`) and `Catalog presets` (`Bundled fallback` with `Add preset` and `XYZ temporal` indicator) rendered in `OgcLayerManagerSheet`; HTTP 429 `Retry-After` cooldown verified on `emulator-5554` via `10.0.2.2`; `sign_ogc_catalog.py` keygen/sign/verify verified | Runtime verified for discovery, SatCORPS, bundled catalog UI, and 429 backoff; remote signed catalog fetch and scientific data-value validation outstanding |
-| Credentials/configuration | Android Keystore-backed AES-GCM credential storage; encrypted applied endpoint/layer configuration; portable config codec; widget viewport DataStore | Applied OGC configuration survived force-stop/relaunch on API 35. Credential UI showed encrypted storage for the demo origin; authenticated use is unverified because the available endpoint is public and no test credential endpoint was available | Persistence runtime verified; authenticated request outstanding |
-| Location, heading, and rings | Shared location state, sensor fusion, location puck/heading and geodesic rings (`AntimeridianRingSplitter` wired into `RangeRingGeometryBuilder` and `WidgetLocationAndRingsDrawer`) | Emulator simulated location, puck/rings, heading, and foreground service passed; unit tests cover ±180° split `MultiLineString` GeoJSON and continuous widget canvas segments. Physical sensors/GNSS remain unverified | Emulator and antimeridian unit tests verified; physical-device validation outstanding |
-| Android Auto | Car service, surface/presentation renderer (Day/Night `openfreemap` styles), stable-area handling, `CarTimelineStampView` (`GeoSweep` palette + `SixHourTimeline.isLive`), `GeoSweepCarPalette`, `ActionStrip` vector icons, `CarTemplateRenderKey` invalidation decoupling, live location puck/heading/range-ring overlays, foreground location service wiring (`ic_stat_geosweep`, `GeoSweep Active`), release host allowlist (`CarHostValidators.create`) | Renderer and template changes compile, `CarHostValidatorsTest` and `CarTemplateRenderKeyTest` pass, and `aapt2` confirmed non-debuggable release manifest + packaged `hosts_allowlist_sample`. DHU (`extras;google;auto` 2.0.0) installed in SDK, but `GeoAuto_API_35` ships only `AndroidAutoStubPrebuilt` (`1.2.542030-stub`) | Build, unit-test, and release-APK manifest verified; live DHU requires Play-enabled/full Android Auto host |
-| Home-screen widget | Glance widget (`GeoSweepWidgetTheme` colors, compact layout, `GeoSweep Live Map` picker label + preview), persisted viewport (`GeoSweep/0.1.0` User-Agent), background snapshot worker, bounded tile rendering with bottom-right basemap attribution pill, heading/rings | Earlier `GeoAutoMap` 4x2 widget was placed on API 35 launcher and Refresh showed upstream EDR HTTP 500; updated `WidgetUnitTest` passes (7 tests including User-Agent and basemap attribution mapping). Refreshed widget layout/preview not yet re-tested on launcher | Build and unit tests verified; refreshed widget launcher rendering and successful EDR refresh outstanding |
-| GitHub Pages website | Self-contained static bundle in `site/` (13 HTML pages including Press Kit & Support, OGC/EDR/radar/Android Auto guides, `press-kit.zip` built by `tools/build_press_kit.py`, relative `./` and `../` paths, `.nojekyll`, `.well-known/assetlinks.json`, PWA/Open Graph assets), stdlib validator (`tools/validate_site.py`), and `.github/workflows/deploy-pages.yml` (`validate` + `deploy` jobs) | `python tools/validate_site.py` passed (`required_files=40`, `html_files=13`, `sitemap_urls=12`, `markdown_files=18`, `markdown_relative_links=227`, `errors=0`, `press-kit.zip` verified); local `python -m http.server` smoke test returned HTTP 200 across all pages, `press-kit.zip`, `styles.css`, `site.webmanifest`, `.well-known/assetlinks.json`, and `site/assets/*` ([GitHub Pages website](components/github-pages-website.md)) | Implemented, merged to `main`, and locally validated; live GitHub Pages deployment pending repository Pages settings |
+| Android app/build | Single `:app` Gradle project; `applicationId = "app.geosweep"` (`1.0.0`, `versionCode = 10000`, `.debug` suffix), `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`, MapLibre `11.8.0`, Car App `1.7.0`, `useLegacyPackaging = false`, R8 minification + resource shrinking (`proguard-rules.pro` stripping `Log.v`/`Log.d`), `enableV2Signing = true` & `enableV3Signing = true`, debug vs release `network_security_config.xml` split | JDK 17 / SDK 36 `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (34 suites, 153 tests, 0 failures/errors/skips), `:app:assembleDebug`, `:app:lintVitalRelease`, `:app:assembleRelease` (scratch-keystore v2/v3 verified), and `:app:bundleRelease` passed; [`verify_16kb_elf_alignment.py`](../tools/verify_16kb_elf_alignment.py) verified `PT_LOAD p_align=0x4000` (16,384 bytes) on all 6 `arm64-v8a` / `x86_64` `.so` libraries; merged release manifest verified `package="app.geosweep"`, `targetSdkVersion="36"`, `127.0.0.1`-only network config | Build, lint, R8 `.aab`, 16 KB ELF alignment, v2/v3 signing, and unit tests verified; live 16 KB API 36 AVD/device launch outstanding |
+| Phone UX, FTUE & Accessibility | `GeoSweepFtueGate` one-shot safety disclaimer modal + location rationale + non-blocking denied-GPS HUD banner + API 33+ `POST_NOTIFICATIONS` rationale; `MainViewModel` (`SavedStateHandle` camera/follow/timestamp restoration); `DeepLinkParser` (`geosweep://preset`, `https://geosweep.app/open`); `TemporalDateStampOverlay` font-scale `>= 1.3f` reflow + `systemGestureExclusion()`; `>= 48dp` HUD/dock targets, TalkBack semantics, `AccessibilityManager` timeout helper, `BackHandler` predictive back, `ConusCoverageGuard` & tile-error banners, `"Report Bug / Broken Feed"` mailto, `"Privacy Policy"` link | Unit-tested in `GeoSweepFtueGateTest`, `MainViewModelTest`, `DeepLinkParserTest`, `ConusCoverageGuardTest`, `GeoSweepThemeTest`; `:app:connectedDebugAndroidTest` ([`GeoSweepSmokeTest`](../app/src/androidTest/java/com/geoauto/app/GeoSweepSmokeTest.kt)) passed (`1/1`) on `GeoAuto_API_35` (`emulator-5554`); FTUE Safety modal, Location rationale, denied-GPS HUD chip, and bounded retry banner observed on `emulator-5554` | Build, unit tests, Compose smoke test, and API 35 emulator FTUE/HUD verified; 1.5x–2.0x TalkBack physical pass outstanding |
+| OGC map and identify | Privacy-aligned `LiveGeoRepository` (`autoIdentifyWhileDrivingEnabled = false` by default), typed `EdrResult` + `MAX_EDR_BYTES = 512 KiB`, `POINT(lon lat)` (`Locale.US`) + `f=json`, SatCORPS `cloud_eff_particle_size` preset, `RadarColorPalette` (`CUD_COLORBLIND_SAFE` switch), `RangeRingGeometryBuilder` dashed patterns & haloed `1 / 2.5 / 5 mi` labels | `emulator-5554` verified zero auto-EDR calls after > 500 m simulated GPS movement (`39.0707, -75.5602` → `39.0820, -75.5720`), bounded `"EDR telemetry request failed. \| Retry"` UI without bottom-bar clipping on upstream `api.weather.gc.ca` HTTP 400 (`invalid provider type`), and SatCORPS freshness (`2026-12-07T00:00 UTC`). Direct probe of `demo.pygeoapi.io` `icoads-sst` returned HTTP 200 coastal / HTTP 500 inland | Privacy gating, error UI, and SatCORPS freshness runtime verified; reliable public/self-hosted EDR backend outstanding |
+| Network and cache diagnostics | Shared OkHttp with `GeoSweep/1.0.0` `User-Agent`, `followSslRedirects(false)`, `SafeRedirectAndSizeInterceptor` (loopback SSRF redirect block + size caps), `ServerClockInterceptor` (HTTP `Date` offset), `LocalNetworkGuard`, `FairUseBackoffInterceptor`, `NetworkMonitor` pool eviction on transport/VPN handoff, opt-in `DriveTrackLoggingController` | Unit-tested in `NetworkHardeningTest`, `OgcUtilitiesUnitTest`, `DriveTrackLoggingControllerTest`; `emulator-5554` verified HTTP 429 `Retry-After: 30` local cooldown (`SERVER_HITS=1`), opt-in drive track write + `"Delete all drive tracks"` (`Deleted 1 drive track file(s).`), and `48` cached `temporal-iem-nexrad-n0q` tiles (`100%` hit rate) | Unit tests and API 35 emulator HTTP 429 / drive tracks / telemetry verified; multi-transport VPN field handoff outstanding |
+| Offline maps | Numeric loopback `127.0.0.1` (`OfflineStyleFileServer` + legacy `localhost` URL normalization), `filesDir/basemaps` vs `cacheDir/ogc_tiles` partitioning, `StatFs` `requiredBytes + 150 MiB` pre-flight check, API 34+ `OfflineDownloadJobService` (`RUN_USER_INITIATED_JOBS`), `mbgl-offline.db` / `basemaps/` / `cache/` backup exclusions | Unit-tested in `OfflineRegionPolicyTest` & `OfflineStyleComposerTest`; `emulator-5554` created `LoopbackRegion` via `http://127.0.0.1:8765/offline_styles/...json` and observed live download progression (`262 / 417` → `338 / 417 resources · 13.2 MB`) | Numeric loopback download progression runtime verified on API 35; Airplane Mode rendering & pause/resume soak outstanding |
+| Temporal playback/date stamp | `TemporalPlaybackController` refactored to `SlidingRasterFramePool` (`<= 6` mounted slots on phone, `<= 3` in car mode or memory/thermal pressure, `maxZoom = 10f`, `rasterFadeDuration = 0`), `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date` offset), 1-tap radar preset activation in `OgcLayerManagerSheet` | Unit-tested in `TemporalPlaybackControllerTest`, `IemRadarTimelineTest`, `StaleDataPolicyTest`; `emulator-5554` rendered `LIVE` radar badge + `48` cached `temporal-iem-nexrad-n0q` tiles (`100%` hit rate) and 1-tap preset controls | Build, unit tests, and initial live radar frame caching verified; 10-min physical memory/GPU soak outstanding |
+| OGC discovery/layer management | Dynamic collection discovery, `OgcLayerManagerSheet` (CUD radar toggle, 1-tap temporal radar, collapsed `"Advanced / Custom OGC Server"`, friendly catalog label), SatCORPS preset, `CatalogRepository` (`minSupportedAppVersion`, API 33+ Ed25519 + 1-byte tamper fail-closed test, BOM-free `default_ogc_catalog.json`) | `CatalogRepositoryTest` (11 tests including 1-byte tampered Ed25519 fail-closed & `minSupportedAppVersion`); `emulator-5554` verified CUD switch, `"Using built-in verified catalog"`, SatCORPS freshness, and collapsed/expanded `"Advanced / Custom OGC Server"` | Runtime verified for discovery, SatCORPS, CUD/collapsed UI, and 429 backoff; live remote signed catalog fetch outstanding |
+| Credentials/configuration | Android Keystore-backed AES-GCM credential storage (`ogc_credentials.xml` excluded from backups); encrypted applied endpoint/layer configuration; portable config codec | Persistence survived force-stop/relaunch on API 35; unit-tested in `OgcCredentialAesGcmTest` & `OgcCredentialOriginTest` | Persistence runtime verified; live authenticated request outstanding |
+| Location, heading, and rings | Reference-counted location/sensor lease, velocity-adaptive `GnssProfile` (`DRIVING` 2s/5m vs `STATIONARY` 10s/15m), stale-fix coordinate retention, external RTK mock fix support, `AntimeridianRingSplitter`, dashed & haloed `1 / 2.5 / 5 mi` rings | `LiveGeoRepositoryTest` & `RangeRingGeometryBuilderTest` pass; `emulator-5554` verified simulated location, heading, foreground service, and coordinate updates | Emulator and unit tests verified; physical GNSS/magnetometer tunnel test outstanding |
+| Android Auto | `GeoCarAppService` (`NavigationTemplate` passive coexistence with `RoutingInfo`/`Step` removed, EDR via `CarToast` + `stableArea` telemetry), `ParkedPhoneSetupScreen` (`ParkedOnlyOnClickListener` phone handoff), `CarPlaybackPolicy` (Park-only `<= 0.5 m/s` radar gate), `CarMapRenderer` (`30 fps` cap + `OnThermalStatusChangedListener` `10 fps` severe, `isCarMode = true` pool cap, deterministic teardown), `RenderSurfaceArbiter`, `>= 24sp` `CarTimelineStampView`, Day/Night `onCarConfigurationChanged`, release `hosts_allowlist_sample` | `CarAccessibilityTest`, `CarPlaybackPolicyTest`, `CarHostValidatorsTest`, `CarMapRendererStableAreaTest`, `CarTemplateRenderKeyTest` (20 tests across 5 suites) pass; `GeoAuto_API_35` ships only `AndroidAutoStubPrebuilt` (`1.2.542030-stub`) | Build, unit tests, and release allowlist manifest verified; live DHU & real-vehicle protocol ([manual steps](manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21)) outstanding |
+| Home-screen widget | Per-`appWidgetId` isolated `WidgetViewportStore` & `widget_frames/frame_<id>.png` (`onDeleted` cleanup), `SizeMode.Responsive` (`180×110` / `250×110` / `250×220` dp, `48dp` buttons on `>= 240dp`), `WidgetSnapshotWorker` (`NetworkType.CONNECTED`), `"Offline • Cached"` badge, VersaTiles default basemap, `#10B981` `widget_preview_geosweep.xml` | `WidgetUnitTest` (9 tests including per-widget isolation & cleanup) passes; zero crashes in `logcat` during emulator run | Build and unit tests verified; refreshed multi-widget launcher resize & live refresh testing outstanding |
+| GitHub Pages & Release Packs | Reconciled `site/` (14 HTML files, relative `./` paths, effective date Dec 6, 2026, Data Safety table, non-affiliation disclaimer, accessibility skip-link/`:focus-visible`/`prefers-reduced-motion`, `FAQPage` JSON-LD, 6-band Supercell v2 SVG, `app.geosweep` `assetlinks.json`, `/open/` fallback) + `docs/` compliance/QA/runbook packs (`QA_TEST_MATRIX.csv`, `PLAY_CONSOLE_DECLARATIONS_PACK.md`, `RELEASE_SIGNING_RUNBOOK.md`, `SELF_HOSTING_OGC.md`, `MAINTENANCE_RUNBOOK.md`, `cost-and-scaling-runbook.md`, closed-beta templates) | `python tools/validate_site.py` passed (`required_files=40, html_files=14, sitemap_urls=13, markdown_files=26, markdown_relative_links=235, errors=0`) | Reconciled and locally validated; live `geosweep.app` HTTPS deploy, screenshots/video, and Play Console submission outstanding |
 
-## Feature details and outstanding checks
+## Verification record (latest integrated remediation pass)
 
-### Mapping, data, and networking
+Verified in `feat/remediation-all-assessments` with the Miniforge JDK 17 / Android SDK 36 toolchain:
 
-The app has a shared live repository and shared OkHttp client. OGC tile
-templates preserve `{z}/{y}/{x}` ordering, and EDR point requests preserve
-`POINT(lon lat)`. CoverageJSON parsing and coordinate/timeline regression cases
-are covered by local unit tests. Collection discovery has succeeded against the
-configured demo service in an earlier emulator check. DNS and HTTPS access to
-the demo and SatCORPS hosts worked during the current API 35 runtime pass.
+1. **Gradle build, lint, R8, and tests**:
+   - `.\gradlew.bat :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug :app:lintVitalRelease :app:assembleRelease :app:bundleRelease --console=plain`: **BUILD SUCCESSFUL**
+   - Unit tests (`app/build/test-results/testDebugUnitTest/TEST-*.xml`): **34 suites, 153 tests, 0 failures, 0 errors, 0 skipped**.
+   - R8 & bundle outputs: `app/build/outputs/mapping/release/mapping.txt` and `app/build/outputs/bundle/release/app-release.aab` generated cleanly.
+2. **16 KB ELF alignment (`tools/verify_16kb_elf_alignment.py`)**:
+   - `python tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/release/app-release.aab`: **PASSED** on all 6 64-bit native libraries (`libandroidx.graphics.path.so`, `libdatastore_shared_counter.so`, `libmaplibre.so` across `arm64-v8a` and `x86_64`), all reporting `PT_LOAD p_align=0x4000` (16,384 bytes).
+3. **Release signing & merged manifest / network security**:
+   - Ephemeral scratch-keystore `:app:assembleRelease` run confirmed `enableV2Signing: true` and `enableV3Signing: true` in `signing-config-versions.json` (scratch keystore deleted immediately).
+   - Merged release `AndroidManifest.xml` confirmed `package="app.geosweep"`, `versionCode="10000"`, `versionName="1.0.0"`, `android:targetSdkVersion="36"`, `android:minSdkVersion="26"`, non-debuggable.
+   - Merged release `network_security_config.xml` confirmed `cleartextTrafficPermitted="false"`, `<certificates src="system" />`, and single `127.0.0.1` (`includeSubdomains="false"`) with `10.0.2.2` isolated to `src/debug/`.
+4. **Site & catalog integrity**:
+   - `app/src/main/assets/default_ogc_catalog.json` verified UTF-8 without BOM.
+   - `python tools/validate_site.py`: `required_files=40, html_files=14, sitemap_urls=13, markdown_files=26, markdown_relative_links=235, errors=0`.
+5. **Live `GeoAuto_API_35` (`emulator-5554`, API 35) runtime checks on `app.geosweep.debug`**:
+   - **Instrumentation smoke test**: `.\gradlew.bat :app:connectedDebugAndroidTest --console=plain` (`GeoSweepSmokeTest`) **PASSED (`1/1`)**.
+   - **FTUE & denied-GPS flow**: Fresh cold start displayed `Safety & Live Data Notice` (`"I Understand"`), then `Enable Live GPS & Range Rings?` (`"Not Now | Continue"`), and `"Not Now"` opened the interactive map with `"GPS off — viewing map & radar | Enable GPS"`.
+   - **Privacy-aligned EDR & bounded retry UI**: Granting location and moving simulated GPS > 500 m (`39.0707, -75.5602` → `39.0820, -75.5720`) produced **0 automatic EDR requests**. Tapping `"Identify GPS Point"` kept the bottom bar visible and rendered `"EDR telemetry request failed. | Retry"` on upstream `api.weather.gc.ca` HTTP 400 (`invalid provider type`).
+   - **OGC Layer Manager & SatCORPS**: Displayed `"Colorblind-Safe Radar (CUD)"`, `"Using built-in verified catalog"`, 1-tap `"Activate"` radar buttons, SatCORPS freshness (`2026-12-07T00:00 UTC`), and collapsed/expandable `"Advanced / Custom OGC Server"`.
+   - **Numeric loopback `127.0.0.1` offline download**: Creating `LoopbackRegion` via `http://127.0.0.1:8765/offline_styles/...json` progressed past `0 / 1` (`262 / 417` → `338 / 417 resources · 13.2 MB`).
+   - **Opt-in drive track logging**: `files/drive_tracks` was absent by default; enabling `"Record local drive tracks"` + simulated GPS wrote 1 file, and `"Delete all drive tracks"` removed it (`Deleted 1 drive track file(s).`).
+   - **HTTP 429 `Retry-After` cooldown**: Against a local `10.0.2.2:18429` HTTP 429 (`Retry-After: 30`) server, tap 1 hit the server (`SERVER_HITS=1`, `OGC collections HTTP 429: Too Many Requests`) and tap 2 was blocked locally (`OGC collections HTTP 429: GeoSweep local rate-limit cooldown active for 10.0.2.2`).
+   - **Safe Mode 3-start recovery**: 3 rapid launches inside 3.15 s (`geoauto_boot_health.xml`: `1796607103197,1796607104731,1796607106342`) triggered `SafeModeRecoveryScreen`, and `"Restart Normally"` recovered to the normal map after 6 s.
 
-The OGC layer manager now offers a SatCORPS `cloud_eff_particle_size` raster
-preset. It uses the supplied `gcc_geo_leo_spatial` WebMercator tile route,
-`{z}/{y}/{x}` order, and the supplied 0–100 white-to-magenta color scale. When
-the sheet opens, it requests the latest UTC data timestamp from
-`/api/datastores/gcc_geo_leo/freshness` under the `/api/zarr` base path; users
-can refresh it or enter a timestamp manually. A direct freshness request returned
-`latest_data_time=2026-12-06T01:00:00Z`; a tile request at that time returned
-HTTP 200 and a valid 256x256 PNG. The API 35 emulator freshness request
-succeeded and MapLibre displayed the raster. A previously saved layer retained
-the old server-default palette; after removing it and adding the current preset,
-MapLibre requests included `style=raster/custom` and the encoded colormap. A
-broad pink overlay was observed at the current emulator map location, so
-scientific data-value/legend validation remains outstanding.
-The [SatCORPS Zarr API docs](https://satcorps.larc.nasa.gov/api/zarr/docs)
-document the freshness service; the separately linked
-[data-products API docs](https://satcorps.larc.nasa.gov/api/data/docs) do not.
+## Remaining external and target-hardware gates
 
-The demo EDR identify request previously returned HTTP 400 because the app sent
-`f=CoverageJSON`; the demo collection requires `f=json`. The request builder now
-uses `f=json`, and a unit regression test verifies longitude-first `coords` plus
-the format parameter. In the current emulator pass, `icoads-sst/position`
-returned a generic HTTP 500 when requested directly in Chrome with `f=json` and
-`parameter-name=SST`, confirming that the failure is upstream of the app client.
-During a later `GeoAuto_API_35` check at `39.0707, -75.5602`, `icoads-sst`
-intermittently returned a multi-parameter CoverageJSON (`SST`, `AIRT`, `UWND`,
-`VWND`) whose long text summary expanded the bottom HUD card past the bottom of
-the screen (HUD summary truncation/scrolling remains a UI follow-up).
-The alternate `obs` collection returned `invalid provider type`; no working
-alternate EDR collection was found on the configured demo host.
+The following gates require external accounts, live domain hosting, or physical hardware and remain unverified in this emulator/repo session (tracked in [remaining manual steps](manual-steps.md)):
 
-### Offline maps and diagnostics
-
-The phone includes offline-region management, offline style composition,
-network diagnostics, and cache statistics. On API 35, MapLibre rejected the
-original file style URL. A loopback style server now allows region creation and
-survives per-client socket timeouts, but the active region remained at `0 / 1`
-resources because MapLibre could not resolve `localhost` (`No address
-associated with hostname`). A numeric loopback URL with a matching scoped
-network-security exception is the next fix. Download, recovery, deletion, cache
-eviction, and offline rendering remain unverified.
-
-### Temporal playback and Android Auto
-
-Phone playback and date-stamp UI are integrated. The phone's global playback
-selector can switch between OGC observations and IEM N0Q radar, using discrete
-preloaded raster layers with opacity swaps. Radar uses the IEM WMS-T endpoint,
-five-minute UTC timestamps, a three-minute live safety offset, a rolling
-two-hour window, and historical windows of one, three, or six hours from the
-2012 archive start. The live refresh retains overlapping frame sources. The
-timestamp overlay shows local and UTC time. Kotlin compilation passed after
-these changes; the radar endpoint, rendered tiles, archive picker, and playback
-have not yet been exercised on an emulator. Six radar-specific unit tests cover
-five-minute flooring and live safety offset, frame counts and archive boundary,
-WMS request parameters and bbox token, and incremental live-window refresh.
-Historical scan gaps are classified by the HTTP preloader and skipped, but
-MapLibre tile error events are not currently surfaced separately.
-
-Car playback/date-stamp controls are present in the renderer. The car renderer
-installs the shared location/range overlay on its MapLibre style and updates the
-puck, heading, and rings as live repository state changes. The Android Auto
-surface implementation has not been exercised on an Android Auto host. Do not
-claim car map rendering, playback synchronization, touch behavior, or location
-service operation works at runtime until that validation is performed.
-
-### Credentials and configuration persistence
-
-OGC credentials use Android Keystore-backed AES-GCM storage and origin-scoped
-request handling. Applied endpoint/layer configuration is encoded with a
-strict schema and stored as AES-GCM ciphertext in app-private DataStore using a
-separate Android Keystore key; URL query credentials are rejected by the
-configuration codec. Applied configuration restoration survived force-stop and
-relaunch on API 35. The credential UI showed encrypted storage for the demo
-origin, but authenticated use remains unverified because the available demo
-endpoint is public and no test credential endpoint was available.
-
-### Location, heading, rings, and widget
-
-The integrated app contains the location foreground service, heading fusion,
-range-ring overlay, and widget rendering pipeline. An API 35 launcher placed
-the `GeoAutoMap` 4x2 widget and displayed its pan/zoom, GPS, identify, and
-refresh controls. Refresh left the upstream EDR HTTP 500 visible. Location and
-heading checks used simulated emulator state; physical sensors and car-specific
-behavior still require target hardware and an Android Auto host.
-
-## Verification record
-
-Verified with the Conda JDK 17 / Android SDK 35 toolchain:
-
-- Baseline: `:app:compileDebugKotlin`, `:app:testDebugUnitTest` — 25 tests,
-  and `:app:assembleDebug`
-- Clean integrated run:
-  `:app:clean :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain`
-- After adding the SatCORPS preset:
-  `:app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain`
-- Install and launch on Android 35 `GeoAuto_API_35` emulator.
-- Open the Offline Maps sheet and observe its empty-region state.
-- Simulate location and heading; verify the puck/rings and foreground location
-  service. Physical device GNSS and sensor accuracy remain unverified.
-
-The latest integrated run reported 16 suites / 67 tests with zero failures,
-errors, or skips. It produced the debug APK at
-[`app/build/outputs/apk/debug/app-debug.apk`](../app/build/outputs/apk/debug/app-debug.apk).
-
-After wiring live location and range overlays into the car renderer and adding
-encrypted OGC configuration persistence, `:app:compileDebugKotlin`,
-`:app:testDebugUnitTest` (67 tests), and `:app:assembleDebug` passed. An API 35
-AVD was started for follow-up runtime checks, but ADB did not expose a
-connected device during this session; no new phone or Android Auto runtime
-claims are made from that attempt.
-
-The emulator exposed an initialization-order requirement: call
-`MapLibre.getInstance(this)` before `HttpRequestUtil.setOkHttpClient(...)` in
-`GeoAutoApplication`.
-
-The latest emulator network checks could not resolve `demo.pygeoapi.io` or the
-tile hosts. Android Auto host testing was blocked because no DHU/head unit was
-available. Widget placement automation and credential form automation did not
-complete; neither is evidence of a feature failure or runtime pass.
-
-These results are a recorded baseline, not evidence that every runtime path
-listed above works. See [development setup](development.md) for commands and
-[architecture](architecture.md) for system boundaries.
-
-## Git Integration suite integration
-
-Integration of the suite is complete, build/unit-test verified (`:app:testDebugUnitTest` 22 suites / 98 tests, 0 failures, 0 skipped; `:app:assembleDebug`, `:app:lintVitalRelease`, and signed `:app:assembleRelease` succeeded), and partially runtime-verified on `GeoAuto_API_35` (`emulator-5554`, API 35).
-
-**Wired and verified:**
-- `AntimeridianRingSplitter` is wired into `RangeRingGeometryBuilder` (`MultiLineString` GeoJSON) and `WidgetLocationAndRingsDrawer` (split Web Mercator canvas paths, with `WidgetSnapshotRenderer` antimeridian center wrap). Unit-tested for rings centered at `±179.99°`; not visually checked at ±180° on the emulator map.
-- `FairUseBackoffInterceptor` is added to `SharedOkHttpFactory`: HTTP 429/503 triggers a per-host cooldown honoring `Retry-After` (1–300 s, default 10 s). **Runtime verified** on `emulator-5554` via a temporary local server on `10.0.2.2`: the first `"Discover collections"` tap hit the server once (`OGC collections HTTP 429: Too Many Requests`) and the second tap within 30 s was blocked locally (`OGC collections HTTP 429: GeoSweep local rate-limit cooldown active for 10.0.2.2`) with zero additional network requests.
-- `RotatingGeoJsonlLogger` is wired as strictly opt-in via [`DriveTrackLoggingController`](../app/src/main/java/com/geoauto/app/diagnostics/DriveTrackLoggingController.kt) (`LiveGeoRepository`, `AppServicesContainer`, and `NetworkCacheDiagnosticsSheet`), off by default, with an in-app privacy disclosure, a `"Delete all drive tracks"` action, and backup/transfer exclusions in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml). Unit-tested in `DriveTrackLoggingControllerTest` and **runtime verified** on `emulator-5554` (off by default with zero files; toggling on + simulated GPS wrote `files/drive_tracks/drive_track_active.geojsonl`; `"Delete all drive tracks"` removed it).
-- `GeoCarAppService.createHostValidator()` uses `CarHostValidators.create` with `CarHostValidators.shouldAllowAllCarHosts(applicationInfo.flags)`: debuggable builds allow all hosts; release builds enforce `hosts_allowlist_sample`. Verified via `CarHostValidatorsTest` and `aapt2` inspection of the signed `app-release.apk` (non-debuggable manifest + packaged `hosts_allowlist_sample`). DHU (`extras;google;auto` 2.0.0) is installed in the Miniforge SDK, while `GeoAuto_API_35` ships only `AndroidAutoStubPrebuilt` (`1.2.542030-stub`), so live DHU host binding remains untested.
-- `BootHealth.recordStart` runs in `GeoAutoApplication.onCreate` and `MainActivity` shows `SafeModeRecoveryScreen` after 3 starts within 10 s without a healthy mark (cleared after 5 s of stable run). **Runtime verified** on `emulator-5554`: 3 rapid `force-stop`/start cycles completed in 9.39 s (recorded timestamps `5.31 s` apart), displaying `SafeModeRecoveryScreen`; all four recovery actions (`Clear Live Cache`, `Reset to Default Layers`, `Copy Sanitized Diagnostics`, `Restart Normally`) produced their expected UI state, and a subsequent relaunch after 6.5 s opened the normal map screen.
-- `CatalogRepository` and `Ed25519CatalogSignatureVerifier` (API 33+ gated platform Ed25519 so `minSdk` stays 26 with no added crypto dependency; fails closed to bundled asset on API < 33 or when `CATALOG_ED25519_PUBKEY_HEX` is blank) are wired into `AppServicesContainer` and `OgcLayerManagerSheet` (`"Catalog presets"` section) alongside the preserved SatCORPS `cloud_eff_particle_size` preset. Bundled asset `app/src/main/assets/default_ogc_catalog.json` (schema v2, EDR `format: "json"`, BOM-free) is unit-tested, verified with `library/03-android-engineering/tools/sign_ogc_catalog.py` keygen/sign/verify, and observed rendering `"Bundled fallback"` (`CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED`) on `emulator-5554`; live HTTPS remote catalog fetch with a configured public key remains unexercised.
-- `.github/workflows/android-ci.yml` and `.github/workflows/release.yml` (promoted from `library/03-android-engineering/release.yml.proposal`, which was removed) are in place; neither workflow has executed on GitHub.
-
-Details: [OGC utilities](components/ogc-utilities.md), [catalog and CI](components/catalog-and-ci.md), [blockers pack review](components/blockers-pack-review.md). Historical proposals and non-buildable reference code remain under `library/03-android-engineering/proposals/`.
-
-## Brand integration & UI modernization
-
-GeoSweep brand resources, design tokens, and modernized Compose/Car/Glance UI surfaces from `library/` have been integrated into `:app` (build, `:app:lintVitalRelease`, `:app:testDebugUnitTest` 24 suites / 104 tests, and `aapt2 dump badging` verified; live emulator/device visual inspection for the refreshed UI remains outstanding):
-
-- **App identity, icons, and splash**: `AndroidManifest.xml`, `strings.xml`, `widget_strings.xml`, `colors.xml`, and `themes.xml` (`values/`, `values-night/`, and API-31-gated `values-v31/` / `values-night-v31/`) wire the `GeoSweep` display name, adaptive/monochrome Supercell v2 icons (`mipmap-anydpi-v26/` + `mdpi`–`xxxhdpi` legacy/round PNGs), `ic_splash_geosweep`, `ic_stat_geosweep` foreground-service notification icon, `widget_preview_geosweep`, and `app/proguard-rules.pro`. `backup_rules.xml` and `data_extraction_rules.xml` also exclude `ogc_credentials.xml`.
-- **Design system & brand surfaces**: `ui/theme/` (`Color.kt`, `Type.kt`, `Shape.kt`, `Theme.kt`, `GeoSweepIcons.kt`) and `ui/components/GeoSweepBrandComponents.kt` provide calibrated dark/light Material 3 schemes, tabular-numeral (`"tnum"`) telemetry typography, `HudGlassCard`/`HudStatusPill`/`HudMetricTile` primitives, `GeoSweepEmblem`, and API-28-gated `GeoSweepAnimatedLogo` (`R.raw.geosweep_logo_animated`, honoring `ANIMATOR_DURATION_SCALE` and restricted to phone UI). `AboutGeoSweepSheet` surfaces the animated logo, driving safety & latency notice, dynamic data/basemap attributions, privacy summary, `PortableConfigCodec` JSON copy/import, and open-source notices.
-- **Phone HUD & sheets**: `MainActivity` enables edge-to-edge under `GeoSweepTheme`, removes legacy encoding artifacts, honors incoming widget viewport `lat`/`lon`/`zoom` intent extras, groups top-start playback/legend cards cleanly, provides a high-contrast range-ring toggle (`LocationAndRangeOverlayManager`), and bounds/expands `lastIdentifySummary` so long CoverageJSON responses do not push bottom navigation off-screen. `TemporalDateStampOverlay`, `LegendThresholdStatus`, `OgcLayerManagerSheet`, `OfflineMapsSheet`, `NetworkCacheDiagnosticsSheet`, and `SafeModeRecoveryScreen` are styled with `GeoSweepTheme` tokens while preserving existing IDs, privacy disclosures, and test contracts.
-- **Android Auto & Glance widget**: `GeoCarAppService` uses `GeoSweepCarPalette`, `ActionStrip` vector drawables (`ic_auto_*`), and `CarTemplateRenderKey` invalidation deduplication; `CarMapRenderer` switches `openfreemap` dark/light styles; `CarTimelineStampView` uses the GeoSweep palette and `SixHourTimeline.isLive`. `WidgetViewportStore` uses a `GeoSweep/0.1.0` User-Agent and `basemapAttributionForTemplate`, `WidgetSnapshotRenderer` draws non-colliding timestamp and basemap attribution pills, and `GeoMapAppWidget` applies `GeoSweepWidgetTheme` colors.
+- **Android Auto DHU & vehicle testing (`U-21`)**: Live `desktop-head-unit.exe` + physical Android 11–16 phone with full `com.google.android.projection.gearhead` (`hosts_allowlist_sample`, Park-only speed gate, Coolwalk `stableArea`, Day/Night, rotary focus, 10× reconnects, 60-min thermal soak).
+- **Physical GNSS, 16 KB API 36 device & field stress (`U-22`, `U-23`)**: Signed `.aab` launch on a 16 KB API 36 AVD/device, physical GNSS/magnetometer tunnel/VPN handoff drive checks ([QA_TEST_MATRIX.csv](QA_TEST_MATRIX.csv)), and multi-widget launcher resize testing.
+- **Live public/self-hosted EDR default**: `api.weather.gc.ca` (`weather:rdpa:10km:24f`) returns HTTP 400 (`invalid provider type`) because MSC GeoMet exposes no EDR collections; live EDR identify requires configuring a working OGC API - EDR server or deploying a custom NWS-to-EDR bridge.
+- **Hosting, signing secrets, Play Console & Closed Beta (`U-24`–`U-31`)**: `geosweep.app` custom-domain HTTPS deploy & `assetlinks.json` SHA-256 update, Play upload keystore & CI secrets, Ed25519 catalog keypair/remote hosting, real screenshots/promo video, legal entity/`LICENSE`/Trader decisions, Play Console declarations, 14-day/12-tester closed beta, and Google Drive artifact cleanup.

@@ -1,11 +1,13 @@
 # Development setup (Windows, VS Code, and Conda)
 
 The app uses Android Gradle Plugin 8.7.2, Kotlin 2.0.21, Gradle wrapper 8.9,
-JDK 17, and Android SDK Platform 35. Miniforge/Conda keeps the JDK and Android
-SDK isolated from system-wide installs; Android Studio is not required.
+JDK 17, and Android SDK Platform 36 (`compileSdk = 36`, `targetSdk = 36`,
+`minSdk = 26`, `applicationId = "app.geosweep"`, `debug` suffix `.debug`).
+Miniforge/Conda keeps the JDK and Android SDK isolated from system-wide installs;
+Android Studio is not required.
 
 On the configured workstation, `geoauto-android` contains OpenJDK 17 and the
-Android command-line tools, Platform 35, Build-Tools 35.0.0, and Platform-Tools.
+Android command-line tools, Platform 35/36, Build-Tools 35.0.0/36.0.0, and Platform-Tools.
 SDK package availability and accepted licenses may differ on a new machine.
 
 The Conda environment definition is in
@@ -42,6 +44,8 @@ by this project with the Android SDK Manager:
 $sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
 & $sdkmanager --sdk_root="$env:ANDROID_HOME" `
   "platform-tools" `
+  "platforms;android-36" `
+  "build-tools;36.0.0" `
   "platforms;android-35" `
   "build-tools;35.0.0"
 & $sdkmanager --sdk_root="$env:ANDROID_HOME" --licenses
@@ -67,10 +71,13 @@ activated Conda terminal:
 .\gradlew.bat :app:assembleDebug
 ```
 
-To run the compile and unit-test checks as well:
+To run the full compile, unit-test, lint, release APK/AAB, 16 KB ELF alignment, and instrumentation checks:
 
 ```powershell
-.\gradlew.bat :app:compileDebugKotlin :app:testDebugUnitTest
+.\gradlew.bat :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug :app:lintVitalRelease :app:bundleRelease --console=plain
+python tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/release/app-release.aab
+.\gradlew.bat :app:connectedDebugAndroidTest --console=plain
+python tools/validate_site.py
 ```
 
 The first build downloads Gradle and Maven dependencies. The APK is written to
@@ -123,8 +130,8 @@ The GitHub Actions release workflow
 `production-release` environment and expects four repository/environment secrets:
 
 - `GEOSWEEP_RELEASE_KEYSTORE_BASE64` — Base64-encoded release `.jks`/PKCS12 keystore
-- `GEOSWEEP_STORE_PASSWORD` — keystore password
+- `GEOSWEEP_KEYSTORE_PASSWORD` (or `GEOSWEEP_STORE_PASSWORD`) — keystore password
 - `GEOSWEEP_KEY_ALIAS` — signing key alias
 - `GEOSWEEP_KEY_PASSWORD` — key password
 
-Never commit `*.jks`, `*.keystore`, `*.pem`, `offline-keys/`, or `keystore.properties`.
+See [release signing runbook](RELEASE_SIGNING_RUNBOOK.md) for upload-key escrow, v2/v3 signing, and Play App Signing reset steps. Never commit `*.jks`, `*.keystore`, `*.pem`, `offline-keys/`, or `keystore.properties`.

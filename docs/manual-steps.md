@@ -1,56 +1,57 @@
 # Remaining manual steps
 
-This checklist covers the manual, external, and target-hardware steps that require your repository access, signing keys, or physical/Play-enabled devices. For full implementation and verification boundaries, see [implementation status](implementation-status.md).
+This checklist covers the remaining **external, human-only, and target-hardware gates** (`U-21`–`U-31`) that cannot be completed autonomously in a local emulator or repository session. For full implementation and verification boundaries, see [implementation status](implementation-status.md).
 
-## 1. Configure GitHub release secrets
+## 1. Release upload keystore, Play App Signing & GitHub CI/CD secrets (`U-26`)
 
-1. Confirm [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) passes on `main`.
-2. In your GitHub repository settings, create the `production-release` environment used by [`.github/workflows/release.yml`](../.github/workflows/release.yml).
-3. Add these four secrets to `production-release` (see [release signing and secrets](development.md#release-signing-and-secrets)):
-   - `GEOSWEEP_RELEASE_KEYSTORE_BASE64` — Base64-encoded release `.jks` / PKCS12 keystore
-   - `GEOSWEEP_STORE_PASSWORD` — keystore password
-   - `GEOSWEEP_KEY_ALIAS` — signing key alias
-   - `GEOSWEEP_KEY_PASSWORD` — key password
-4. To trigger a signed release build on GitHub, push a `v*.*.*` tag or run the **Signed Release Build** workflow manually (`workflow_dispatch`).
+1. Generate the dedicated Play upload keystore (`geosweep-upload.jks`) offline following [RELEASE_SIGNING_RUNBOOK.md](RELEASE_SIGNING_RUNBOOK.md) and store an encrypted backup in two independent vaults.
+2. Confirm [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) passes on GitHub after pushing.
+3. In GitHub repository settings, create the `production-release` environment used by [`.github/workflows/release.yml`](../.github/workflows/release.yml) and configure:
+   - `GEOSWEEP_RELEASE_KEYSTORE_BASE64`
+   - `GEOSWEEP_KEYSTORE_PASSWORD` (or `GEOSWEEP_STORE_PASSWORD`)
+   - `GEOSWEEP_KEY_ALIAS`
+   - `GEOSWEEP_KEY_PASSWORD`
+4. Run a manual `workflow_dispatch` dry-run of `release.yml`, verify the signed `.aab` (`jarsigner -verify -verbose -certs`), and enroll in Google Play App Signing.
 
-## 2. Hosted signed OGC catalog (optional)
+## 2. Hosted signed OGC catalog & live authenticated OGC server (`U-27`)
 
-1. Generate an offline Ed25519 keypair outside the repository using [`sign_ogc_catalog.py`](../library/03-android-engineering/tools/sign_ogc_catalog.py) (see [catalog signing tools](../library/03-android-engineering/tools/README.md)). Never commit private keys (`*.pem`, `offline-keys/`).
-2. Sign your schema-v2 catalog JSON (`default_ogc_catalog.json` must be UTF-8 without a BOM) and publish the catalog JSON and `.sig` file to your HTTPS host (`CatalogRepository.DEFAULT_REMOTE_CATALOG_URL` / `DEFAULT_REMOTE_SIGNATURE_URL` or updated URLs).
-3. Pass the 64-character hex Ed25519 public key at build time via `GEOSWEEP_CATALOG_PUBKEY_HEX` (Gradle property or environment variable). Without it, builds safely fall back to the bundled asset [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json).
+1. Generate an offline Ed25519 keypair outside the repository using [`sign_ogc_catalog.py`](../library/03-android-engineering/tools/sign_ogc_catalog.py) (never commit `*.pem`, `offline-keys/`).
+2. Sign your BOM-free schema-v2 catalog JSON and publish `catalog.json` + `catalog.json.sig` to your HTTPS host.
+3. Supply the 64-character hex public key at build time via `GEOSWEEP_CATALOG_PUBKEY_HEX`. Without it, builds safely fall back to [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json).
+4. Verify Keystore-backed Bearer/API-key credential headers against a live authenticated OGC/EDR server (or self-hosted NWS-to-EDR bridge such as `edr.geosweep.app`).
 
-## 3. Live Android Auto DHU and head-unit validation
+## 3. Live Android Auto DHU & real-vehicle protocol (`U-21`)
 
-`GeoAuto_API_35` ships only `/product/priv-app/AndroidAutoStubPrebuilt` (`1.2.542030-stub`), which cannot host a DHU connection. To verify [`GeoCarAppService`](../app/src/main/java/com/geoauto/app/car/GeoCarAppService.kt) and host allowlist enforcement live:
+`GeoAuto_API_35` ships only `/product/priv-app/AndroidAutoStubPrebuilt` (`1.2.542030-stub`), which cannot host a DHU connection. On a physical Android 11–16 phone with full `com.google.android.projection.gearhead` (or Play-enabled emulator):
 
-1. Connect a physical Android phone or a Google Play-enabled emulator that has the full Android Auto companion app (`com.google.android.projection.gearhead`) installed and its **Head unit server** running (via Android Auto Developer Settings).
-2. Forward the DHU port and launch `desktop-head-unit.exe` (installed in the Miniforge SDK at `%USERPROFILE%\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\desktop-head-unit.exe`):
+1. Enable Android Auto Developer Settings -> **Start head unit server**.
+2. Forward the DHU port and launch `desktop-head-unit.exe` (`%USERPROFILE%\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\desktop-head-unit.exe`):
 
    ```powershell
    adb forward tcp:5277 tcp:5277
    & "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\desktop-head-unit.exe"
    ```
 
-3. Test both a debuggable build (`ALLOW_ALL_HOSTS_VALIDATOR`) and a signed release build (`hosts_allowlist_sample`) to confirm host validation, surface rendering, `stableArea` padding, and touch/rotary actions.
+3. Install the signed release `.aab` via `bundletool` and verify `hosts_allowlist_sample` host validation, `ParkedPhoneSetupScreen` handoff, Park-only `CarPlaybackPolicy` speed gating (`> 0.5 m/s` -> static), Coolwalk `stableArea` clearance, Day/Night switching, rotary focus, 10× reconnects, and 60-minute thermal soak.
 
-## 4. Remaining target-hardware and endpoint checks
+## 4. Physical GNSS, 16 KB API 36 device & field stress tests (`U-22`, `U-23`)
 
-- **Physical GNSS & compass sensors**: Verify driving vs. stationary heading transitions (`HeadingSensorFusion`) and range rings on physical hardware.
-- **Authenticated OGC endpoint**: Test Keystore-backed Bearer/API-key credentials against a real authenticated OGC/EDR server.
-- **Offline region downloads & IEM radar**: Re-test offline download/pause/resume/delete against a numeric loopback or HTTPS style URL, and exercise live/archive IEM radar playback on a device or emulator.
+- **16 KB API 36 device/AVD (`U-23`)**: Install signed `app-release.aab` via `bundletool` on a 16 KB page-size API 36 AVD or physical Pixel and confirm cold launch + MapLibre rendering (`PT_LOAD p_align=0x4000` is already statically verified).
+- **Physical GNSS, magnetometer, tunnel & VPN handoff (`U-22`)**: Execute [QA_TEST_MATRIX.csv](QA_TEST_MATRIX.csv) (`QA-01`–`QA-28`) on physical Android 11–16 phones (stationarity/driving heading transitions, 3-minute tunnel loss without `(0, 0)` jump, Wi-Fi → 5G → VPN pool eviction, multi-instance launcher widget resizing on Pixel Launcher & One UI, and 10-minute 6h radar VRAM check).
 
-## 5. Enable GitHub Pages and optional `geosweep.app` custom domain
+## 5. Live `geosweep.app` HTTPS deployment, email & analytics (`U-25`)
 
-1. In your GitHub repository, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions** (uses [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) on `main` to validate and upload [`site/`](../site/)).
-2. If Pages was enabled after `main` was already pushed, trigger **Deploy GeoSweep Site to GitHub Pages** manually once via **Actions → Run workflow** (`workflow_dispatch`) and verify the live deployment at `https://bdmgeo.github.io/GeoSweep/`.
-3. *(Optional)* To attach the `geosweep.app` custom domain:
-   - At your DNS registrar, configure GitHub Pages' four apex `A` records (`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and `185.199.111.153`) and an optional `www` `CNAME` pointing to `bdmgeo.github.io`.
-   - Copy or rename [`site/CNAME.example`](../site/CNAME.example) to `site/CNAME` containing `geosweep.app`, or enter `geosweep.app` in **Settings → Pages → Custom domain**.
-   - Once DNS verification completes, enable **Enforce HTTPS** (required for `.app` HSTS compliance).
-   - Update canonical `<link>` tags, Open Graph/Twitter `og:url`/`og:image` tags, `site/robots.txt`, and `site/sitemap.xml` `<loc>` URLs from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.app/`, then re-run `python tools/validate_site.py`.
-   - Align [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with your release Android `applicationId` and real Play App Signing / release keystore SHA-256 fingerprints (`app/build.gradle.kts` currently sets `applicationId = "com.geoauto.app"`, whereas the template in `assetlinks.json` uses the planned `app.geosweep` package name).
+1. Enable **Settings → Pages → GitHub Actions** for [`site/`](../site/) and attach custom domain `geosweep.app` with **Enforce HTTPS**.
+2. Confirm HTTP 200 on `https://geosweep.app/privacy.html`, `https://geosweep.app/terms.html`, `https://geosweep.app/open/`, and `https://geosweep.app/.well-known/assetlinks.json` after replacing the `PENDING_*` SHA-256 fingerprints in [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with your Play App Signing + upload certificate fingerprints.
+3. Provision `support@geosweep.app` with SPF/DKIM/DMARC and (optionally) insert your Cloudflare Web Analytics beacon token in `site/index.html`.
 
-## 6. Repository social preview and Play Console launch checklist
+## 6. Store screenshots, promo video, legal decisions & Play Console (`U-24`, `U-28`, `U-29`, `U-30`)
 
-1. In GitHub **Settings → General → Social preview**, upload [`github-social-preview-1280x640.png`](../library/05-launch-seo-and-legal/github-social-preview-1280x640.png) (and use [`social-header-banner-1500x500.png`](../library/05-launch-seo-and-legal/social-header-banner-1500x500.png) on external social profiles).
-2. Follow [launch and release readiness](launch-and-release-readiness.md) before Play Store Closed Testing, screenshot/DHU demo capture, `targetSdk = 36` upgrade, R8 release verification, or public launch posts.
+1. **Legal/business decisions (`U-29`)**: Choose Organization (LLC + EIN + D-U-N-S) vs Personal Play account, commit root `LICENSE` (Apache-2.0 vs proprietary), finalize monetization/Trader status, and reserve domain/trademark/social handles.
+2. **Demo & ASO captures (`U-24`)**: Capture 4–6 raw phone/widget screenshots (`1080×1920`, 24-bit PNG), 2 generic DHU screenshots (`1280×720`), and a 30–60 s YouTube promo/review video after hardware/DHU checks pass.
+3. **Play Console declarations (`U-28`)**: Submit [PLAY_CONSOLE_DECLARATIONS_PACK.md](PLAY_CONSOLE_DECLARATIONS_PACK.md) (`Data Safety`, `ACCESS_FINE_LOCATION`, `FOREGROUND_SERVICE_LOCATION`, IARC, Non-Gov, No-Ads, Trader status) and Android developer identity verification.
+4. **Closed Beta & Production Access (`U-30`)**: Run the 14-day / 12-tester rollout in [CLOSED_BETA_TRACKER.md](CLOSED_BETA_TRACKER.md), log issues in [TESTER_FEEDBACK_LOG.md](TESTER_FEEDBACK_LOG.md), and submit [PLAY_PRODUCTION_ACCESS_SUBMISSION.md](PLAY_PRODUCTION_ACCESS_SUBMISSION.md).
+
+## 7. Google Drive mirror cleanup (`U-31`)
+
+- Purge compiled `app/build/`, `*.dex`, `*.class`, and `*.flat` artifacts from any synced Google Drive folders and quarantine conceptual v1.1 diagrams (`geosweep-protocol-compatibility-matrix`, `geosweep-georecipe-card`, `geosweep-edr-corridor-4d`) outside active v1.0 launch kits.

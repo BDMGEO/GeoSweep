@@ -14,17 +14,17 @@ The main packages are:
 
 | Package | Responsibility |
 | --- | --- |
-| `data/` | Shared location/identify state, OGC EDR parsing and queries, collection discovery |
-| `catalog/` | Schema-v2 catalog parsing, API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
+| `data/` | Shared location/identify state, adaptive GNSS profiles, OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
+| `catalog/` | Schema-v2 catalog parsing (`minSupportedAppVersion`), API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
 | `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
-| `networking/` | Shared OkHttp setup, connectivity telemetry, cache statistics, credentials |
+| `networking/` | Shared OkHttp setup (`SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, `LocalNetworkGuard`), connectivity telemetry + pool eviction, cache stats, Keystore credentials |
 | `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff, rotating `.geojsonl` writer |
-| `offline/` | Layer policy/configuration, offline region management, style composition |
-| `temporal/` | Six-hour frame timeline and playback state |
-| `map/`, `location/` | Map overlays, heading fusion, and range-ring geometry |
-| `car/` | Android Auto service, surface renderer, and car timeline overlay |
-| `widget/` | Glance UI, viewport persistence, tile snapshot rendering, background refresh |
-| `ui/` | Phone activity (`MainActivity`), `GeoSweepTheme` design tokens (`ui/theme/`), reusable HUD components (`ui/components/`), `AboutGeoSweepSheet`, and Compose overlays/sheets |
+| `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService`), style composition |
+| `temporal/` | Six-hour frame timeline, bounded `SlidingRasterFramePool`, `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
+| `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, `ConusCoverageGuard`, heading fusion |
+| `car/` | Android Auto service (`ParkedPhoneSetupScreen`, `CarPlaybackPolicy` Park-only gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled surface renderer, glanceable `>= 24sp` car timeline |
+| `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive`), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
+| `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepFtueGate`, `DeepLinkParser`, `GeoSweepTheme` tokens, reusable HUD components, `AboutGeoSweepSheet`, and Compose overlays/sheets |
 
 The widget and location/heading/range-ring features are integrated in this
 single app source tree. Their maintained component guides link to the canonical
@@ -35,18 +35,22 @@ files; standalone handoff copies are not part of the Gradle project.
 [`GeoAutoApplication`](../app/src/main/java/com/geoauto/app/GeoAutoApplication.kt)
 initializes `BootHealth` and MapLibre first, then
 [`AppServicesContainer`](../app/src/main/java/com/geoauto/app/AppServicesContainer.kt)
-constructs the shared HTTP client (with `FairUseBackoffInterceptor`),
-telemetry/cache services, credential provider, network monitor, offline cache
-manager, `catalogRepository` (with API 33+ Ed25519 verification and bundled
-asset fallback), and opt-in `driveTrackLogging` (off by default, excluded from
-backups alongside `ogc_credentials.xml` in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
+constructs the shared HTTP client (with `FairUseBackoffInterceptor`, `LocalNetworkGuard`,
+`ServerClockInterceptor`, `SafeRedirectAndSizeInterceptor`, and `GeoSweep` `User-Agent`),
+telemetry/cache services, credential provider, network monitor (registering `httpClient` so
+transport/VPN changes evict stale connections), offline cache manager, `catalogRepository`
+(with API 33+ Ed25519 verification and bundled asset fallback), `renderSurfaceArbiter`, and
+opt-in `driveTrackLogging` (off by default, excluded from backups alongside `ogc_credentials.xml`,
+`mbgl-offline.db`, `basemaps/`, and `cache/` in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
 [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml)).
 MapLibre receives that same OkHttp client through `HttpRequestUtil`.
 
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
-owns the canonical live location and identify state. Phone and car consumers
-acquire/release location updates; the widget consumes persisted viewport state
-and refreshes snapshots through WorkManager. Avoid adding parallel polling or
+owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2s/5m vs `STATIONARY` 10s/15m),
+and identify state. Automatic first-fix / 500 m EDR polling is disabled by default (`autoIdentifyWhileDrivingEnabled = false`)
+so EDR queries run only on explicit user action or opt-in. Phone and car consumers
+acquire/release location updates; the widget consumes per-`appWidgetId` persisted viewport state
+and refreshes snapshots through WorkManager (`NetworkType.CONNECTED`). Avoid adding parallel polling or
 duplicating mutable location state in a presentation layer.
 
 ## Mapping and OGC conventions
@@ -65,28 +69,38 @@ duplicating mutable location state in a presentation layer.
 ## Temporal playback
 
 [`TemporalPlaybackController`](../app/src/main/java/com/geoauto/app/temporal/TemporalPlaybackController.kt)
-owns the phone's shared temporal playback model. It can display the OGC
-observations timeline or Iowa Environmental Mesonet N0Q radar frames through
-the same play, pause, speed, and scrub controls. Radar frames use the
-five-minute WMS-T endpoint and discrete MapLibre raster sources so playback
-switches opacity without replacing the active source. Live radar slides its
-two-hour frame window while retaining the overlapping layers. Historical
+owns the phone's shared temporal playback model backed by
+[`SlidingRasterFramePool`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt).
+It can display the OGC observations timeline or Iowa Environmental Mesonet N0Q radar frames
+through the same play, pause, speed, and scrub controls, while capping mounted MapLibre
+`RasterSource`/`RasterLayer` slots at `<= 6` on phone (`<= 3` in car mode or under memory/thermal
+pressure) and evicting out-of-window frames cleanly. Radar frames use the five-minute WMS-T
+endpoint with `maxZoom = 10f` and `rasterFadeDuration = 0`. Live radar slides its
+two-hour frame window while retaining overlapping frames. Historical
 windows are selectable from one to six hours, with timestamps aligned to UTC
 five-minute boundaries. Frame preloads classify unavailable scans so the
-controller can skip them. Each controller remains scoped to its map style and
-is closed when that style is replaced. The Android Auto renderer continues to
-own its separate presentation timeline.
+controller can skip them, and tile-load errors surface via a dismissible HUD chip.
+Each controller remains scoped to its map style and is closed when that style is replaced.
+The Android Auto renderer owns its separate `isCarMode = true` presentation timeline.
 
 ## Android Auto lifecycle
 
 [`GeoCarAppService`](../app/src/main/java/com/geoauto/app/car/GeoCarAppService.kt)
-connects the car screen lifecycle to a
-[`CarMapRenderer`](../app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt).
-The renderer owns the surface, virtual display (`"GeoSweep"`), presentation, MapView, day/night style,
-and temporal layers, while `CarTemplateRenderKey` decouples high-frequency GPS updates from unnecessary `Screen.invalidate()` calls. Surface size and stable-area changes must be respected;
-release GL/display resources when the surface is destroyed. Implementation is
-present, but Android Auto host behavior remains unverified (see
-[implementation status](implementation-status.md)).
+gates unconfigured sessions with [`ParkedPhoneSetupScreen`](../app/src/main/java/com/geoauto/app/car/ParkedPhoneSetupScreen.kt)
+(using `ParkedOnlyOnClickListener` phone handoff + `"View Map Only"` fallback) and connects the
+car screen lifecycle to [`CarMapRenderer`](../app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt).
+The car service uses `NavigationTemplate` passively without `RoutingInfo`, `Step`, or
+`NavigationManager.navigationStarted()`, surfacing EDR identify via `CarToast` and the
+`stableArea` telemetry line. [`CarPlaybackPolicy`](../app/src/main/java/com/geoauto/app/car/CarPlaybackPolicy.kt)
+enforces a Park-only animation gate (`speed <= 0.5 m/s` or Park gear, failing safe to static
+latest frame while driving). `CarMapRenderer` owns the surface, virtual display (`"GeoSweep"`),
+presentation, MapView (capped at `30 fps` with `PowerManager.OnThermalStatusChangedListener`
+stepping down to `10 fps` on `THERMAL_STATUS_SEVERE`), day/night style (`onCarConfigurationChanged`),
+`RenderSurfaceArbiter`, `>= 24sp` `CarTimelineStampView`, and temporal layers, while `CarTemplateRenderKey`
+decouples high-frequency GPS updates from unnecessary `Screen.invalidate()` calls.
+Surface size and stable-area changes must be respected; release GL/display resources deterministically
+when the surface is destroyed. Implementation is unit-tested, while live Android Auto host
+behavior remains unverified (see [implementation status](implementation-status.md)).
 
 ## Cross-cutting constraints
 
@@ -95,8 +109,12 @@ present, but Android Auto host behavior remains unverified (see
 - `LiveGeoRepository`, `AppServicesContainer`, `MainActivity`,
   `GeoCarAppService`/`CarMapRenderer`, manifest, and Gradle files are shared
   integration points.
-- Keep network security scoped. Do not enable global cleartext traffic to
-  accommodate a development endpoint.
+- Keep network security scoped: production [`network_security_config.xml`](../app/src/main/res/xml/network_security_config.xml)
+  trusts system CAs only with a single cleartext `127.0.0.1` (`includeSubdomains="false"`) for the
+  local offline style server; `10.0.2.2` and user CAs belong strictly in
+  [`src/debug/res/xml/network_security_config.xml`](../app/src/debug/res/xml/network_security_config.xml).
 - Preserve credential confidentiality and origin scoping.
+- Keep `namespace = "com.geoauto.app"` alongside `applicationId = "app.geosweep"` (`1.0.0`, `versionCode = 10000`,
+  `compileSdk`/`targetSdk = 36`) and `useLegacyPackaging = false` with 16 KB-aligned native `.so` libraries.
 - The project-level test and runtime evidence, including known limitations, is
   maintained in [implementation status](implementation-status.md).

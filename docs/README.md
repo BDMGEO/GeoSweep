@@ -19,6 +19,15 @@ app.
 | [Blockers pack review](components/blockers-pack-review.md) | Per-file verdicts for the integrated Git Integration suite; runtime-verified safe-mode guard and release host allowlist |
 | [GitHub Pages website](components/github-pages-website.md) | Static `site/` bundle, design tokens, `tools/validate_site.py`, Pages workflow, and custom-domain cutover |
 | [Launch and release readiness](launch-and-release-readiness.md) | Reconciled Play Store compliance, ASO copy, QA/demo evidence gates, localization, and press-kit assets |
+| [Release signing runbook](RELEASE_SIGNING_RUNBOOK.md) | Upload keystore vs Play App Signing, offline escrow, GitHub secrets, v2/v3 signing, and key reset |
+| [Play Console declarations pack](PLAY_CONSOLE_DECLARATIONS_PACK.md) | Data Safety table, `ACCESS_FINE_LOCATION` and `FOREGROUND_SERVICE_LOCATION` declarations, IARC/Trader checklists |
+| [QA test matrix](QA_TEST_MATRIX.csv) | 28-row phone, widget, offline, and Android Auto physical hardware test matrix (`QA-01`–`QA-28`) |
+| [Self-hosting OGC guide](SELF_HOSTING_OGC.md) | `WebMercatorQuad` `{z}/{y}/{x}`, `CRS84` `POINT(lon lat)`, `f=json`, HTTPS/LAN rules, and signed catalog notes |
+| [Maintenance runbook](MAINTENANCE_RUNBOOK.md) | Quarterly endpoint/catalog, SDK/16 KB ABI, Play Vitals, and web/legal validation cadence |
+| [Cost and scaling runbook](cost-and-scaling-runbook.md) | v1.1 roadmap boundaries and Tier 0/1/2 infrastructure cost thresholds |
+| [Closed beta tracker](CLOSED_BETA_TRACKER.md) | 14-day / 12-tester Google Play Closed Beta rollout plan and tracker |
+| [Tester feedback log](TESTER_FEEDBACK_LOG.md) | Structured closed-beta defect and UX feedback ledger |
+| [Play Production Access submission](PLAY_PRODUCTION_ACCESS_SUBMISSION.md) | Draft Play Console Production Access questionnaire gated on closed-beta metrics |
 | [Documentation maintenance](AGENTS.md) | Instructions for agents editing these pages |
 
 ## Documentation conventions

@@ -36,6 +36,14 @@
 > [implementation status](implementation-status.md) and
 > [architecture](architecture.md) for authoritative details.
 
+> **8-assessment remediation update:** All 124 findings across the 8 follow-up
+> launch, UX/accessibility, policy/privacy, security/build, QA, technical
+> performance, ASO, and GTM assessments were later consolidated and remediated
+> in-repo across build, geospatial/offline, Android Auto, mobile UX/widget, and
+> policy/documentation workstreams. See [implementation status](implementation-status.md)
+> for current verified test/runtime evidence and [remaining manual steps](manual-steps.md)
+> for external Play Console and physical-hardware gates.
+
 ---
 
 ## 1. Consolidated Executive Summary Tables
