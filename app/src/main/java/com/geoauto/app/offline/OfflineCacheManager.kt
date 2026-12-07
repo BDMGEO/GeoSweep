@@ -1,6 +1,7 @@
 package com.geoauto.app.offline
 
 import android.content.Context
+import android.os.StatFs
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,7 +112,10 @@ data class OfflineRegionSummary(
 
 class OfflineCacheManager(
     context: Context,
-    private val limits: OfflineCacheLimits = OfflineCacheLimits()
+    private val limits: OfflineCacheLimits = OfflineCacheLimits(),
+    private val diskSpaceChecker: (requiredBytes: Long) -> Boolean = { required ->
+        hasSufficientDiskSpace(context, required)
+    }
 ) {
     private val appContext = context.applicationContext
     private val mutex = Mutex()
@@ -157,15 +161,25 @@ class OfflineCacheManager(
         require(estimatedBytes <= limits.maxStoredBytes) {
             "Region exceeds the configured offline storage budget."
         }
+        if (!diskSpaceChecker(estimatedBytes)) {
+            val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES) / (1024L * 1024L)
+            val message = "Insufficient disk space for offline download. At least $requiredMb MB free (including 150 MB headroom) is required."
+            _lastError.value = message
+            throw IllegalStateException(message)
+        }
 
         val styleName = "${UUID.randomUUID()}.json"
-        val styleFile = File(File(appContext.filesDir, STYLE_DIRECTORY), styleName)
+        val stylesDir = offlineStylesDir(appContext)
+        val styleFile = File(stylesDir, styleName)
         val composedStyle = withContext(Dispatchers.IO) {
             OfflineStyleComposer.compose(
                 baseStyleJson = request.baseStyleJson,
                 baseStyleUrl = request.baseStyleUrl,
                 cacheableLayers = request.cacheableLayers
             ).also {
+                check(persistentBasemapsDir(appContext).let { dir -> dir.mkdirs() || dir.isDirectory }) {
+                    "Unable to create persistent basemaps directory."
+                }
                 check(styleFile.parentFile?.mkdirs() == true || styleFile.parentFile?.isDirectory == true) {
                     "Unable to create offline style directory."
                 }
@@ -175,7 +189,7 @@ class OfflineCacheManager(
         check(composedStyle.isNotBlank())
 
         try {
-            OfflineStyleFileServer.start(File(appContext.filesDir, STYLE_DIRECTORY))
+            OfflineStyleFileServer.start(stylesDir, legacyStylesDir(appContext))
             withContext(Dispatchers.Main.immediate) {
                 val manager = manager()
                 val existingRegions = listOfflineRegions(manager)
@@ -225,6 +239,14 @@ class OfflineCacheManager(
                 nativeRegions[region.id] = region
                 installObserver(region)
                 region.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                runCatching {
+                    OfflineDownloadScheduler.scheduleDownload(
+                        context = appContext,
+                        regionId = region.id,
+                        regionName = request.name.trim(),
+                        estimatedBytes = estimatedBytes
+                    )
+                }
                 refreshOnMain(manager)
                 region.id
             }
@@ -261,7 +283,16 @@ class OfflineCacheManager(
         withContext(Dispatchers.Main.immediate) {
             val region = requireRegion(regionId)
             regionErrors.remove(regionId)
+            normalizeRegionMetadataIfNeeded(region)
             region.setDownloadState(OfflineRegion.STATE_ACTIVE)
+            runCatching {
+                OfflineDownloadScheduler.scheduleDownload(
+                    context = appContext,
+                    regionId = regionId,
+                    regionName = metadataString(region, META_NAME).ifBlank { "Offline region $regionId" },
+                    estimatedBytes = metadataLong(region, META_ESTIMATED_BYTES)
+                )
+            }
             refreshOnMain(manager())
         }
     }
@@ -273,6 +304,7 @@ class OfflineCacheManager(
             val region = requireRegion(regionId)
             val stylePath = metadataString(region, META_STYLE_FILE)
             region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            runCatching { OfflineDownloadScheduler.cancelDownload(appContext, regionId) }
             deleteNativeRegion(region)
             nativeRegions.remove(regionId)
             observers.remove(regionId)
@@ -283,7 +315,7 @@ class OfflineCacheManager(
     }
 
     private fun manager(): OfflineManager {
-        OfflineStyleFileServer.start(File(appContext.filesDir, STYLE_DIRECTORY))
+        OfflineStyleFileServer.start(offlineStylesDir(appContext), legacyStylesDir(appContext))
         return offlineManager ?: OfflineManager.getInstance(appContext).also { offlineManager = it }
     }
 
@@ -328,7 +360,11 @@ class OfflineCacheManager(
             name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
             styleUrl = metadataString(region, META_STYLE_FILE)
                 .takeIf { it.isNotBlank() }
-                ?.let { metadataString(region, META_STYLE_URL).ifBlank { localOfflineStyleUrl(File(it).name) } },
+                ?.let {
+                    val stored = metadataString(region, META_STYLE_URL)
+                    val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
+                    normalizeLoopbackStyleUrl(resolved)
+                },
             completedResources = status.completedResourceCount,
             requiredResources = status.requiredResourceCount,
             completedTiles = status.completedTileCount,
@@ -344,9 +380,30 @@ class OfflineCacheManager(
             name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
             styleUrl = metadataString(region, META_STYLE_FILE)
                 .takeIf { it.isNotBlank() }
-                ?.let { metadataString(region, META_STYLE_URL).ifBlank { localOfflineStyleUrl(File(it).name) } },
+                ?.let {
+                    val stored = metadataString(region, META_STYLE_URL)
+                    val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
+                    normalizeLoopbackStyleUrl(resolved)
+                },
             error = regionErrors[region.id]
         )
+
+    private fun normalizeRegionMetadataIfNeeded(region: OfflineRegion) {
+        val raw = runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)) }.getOrNull() ?: return
+        val currentUrl = raw.optString(META_STYLE_URL)
+        if (currentUrl.isBlank()) return
+        val normalized = normalizeLoopbackStyleUrl(currentUrl)
+        if (normalized != currentUrl) {
+            raw.put(META_STYLE_URL, normalized)
+            region.updateMetadata(
+                raw.toString().toByteArray(Charsets.UTF_8),
+                object : OfflineRegion.OfflineRegionUpdateMetadataCallback {
+                    override fun onUpdate(metadata: ByteArray) = Unit
+                    override fun onError(error: String) = Unit
+                }
+            )
+        }
+    }
 
     private fun publish(summaries: List<OfflineRegionSummary>) {
         val completedBytes = summaries.sumOf { it.completedBytes }
@@ -474,6 +531,9 @@ class OfflineCacheManager(
 
     companion object {
         private const val TAG = "OfflineCacheManager"
+        const val BASEMAPS_DIRECTORY = "basemaps"
+        const val EPHEMERAL_TILES_DIRECTORY = "ogc_tiles"
+        const val DEFAULT_DISK_HEADROOM_BYTES = 150L * 1024L * 1024L
 
         private fun describeFailure(error: Throwable, fallback: String): String =
             error.message?.takeIf { it.isNotBlank() }
@@ -484,6 +544,50 @@ class OfflineCacheManager(
         private const val META_STYLE_URL = "styleUrl"
         private const val META_ESTIMATED_TILES = "estimatedTiles"
         private const val META_ESTIMATED_BYTES = "estimatedBytes"
+
+        fun persistentBasemapsDir(context: Context): File =
+            File(context.applicationContext.filesDir, BASEMAPS_DIRECTORY)
+
+        fun offlineStylesDir(context: Context): File =
+            File(persistentBasemapsDir(context), STYLE_DIRECTORY)
+
+        private fun legacyStylesDir(context: Context): File =
+            File(context.applicationContext.filesDir, STYLE_DIRECTORY)
+
+        fun ephemeralTileCacheDir(context: Context): File =
+            File(context.applicationContext.cacheDir, EPHEMERAL_TILES_DIRECTORY)
+
+        fun clearEphemeralTileCache(context: Context): Boolean {
+            val dir = ephemeralTileCacheDir(context)
+            return if (!dir.exists()) true else dir.deleteRecursively()
+        }
+
+        fun hasSufficientDiskSpace(
+            context: Context,
+            requiredBytes: Long,
+            headroomBytes: Long = DEFAULT_DISK_HEADROOM_BYTES
+        ): Boolean {
+            val targetDir = persistentBasemapsDir(context).apply { mkdirs() }
+                .takeIf { it.exists() } ?: context.applicationContext.filesDir
+            val availableBytes = runCatching { StatFs(targetDir.path).availableBytes }.getOrDefault(0L)
+            return hasSufficientDiskSpace(availableBytes, requiredBytes, headroomBytes)
+        }
+
+        internal fun hasSufficientDiskSpace(
+            availableBytes: Long,
+            requiredBytes: Long,
+            headroomBytes: Long = DEFAULT_DISK_HEADROOM_BYTES
+        ): Boolean {
+            val safeRequired = requiredBytes.coerceAtLeast(0L)
+            val safeHeadroom = headroomBytes.coerceAtLeast(0L)
+            if (safeRequired > Long.MAX_VALUE - safeHeadroom) return false
+            return availableBytes >= safeRequired + safeHeadroom
+        }
+
+        internal fun normalizeLoopbackStyleUrl(url: String): String =
+            url.replace(Regex("^http://localhost(:\\d+)?(?=/|$)", RegexOption.IGNORE_CASE)) { match ->
+                "http://127.0.0.1${match.groupValues[1]}"
+            }
 
         internal fun localOfflineStyleUrl(fileName: String): String {
             require(fileName.matches(Regex("[a-fA-F0-9-]+\\.json"))) { "Invalid offline style filename." }
@@ -529,13 +633,13 @@ private object OfflineStyleFileServer {
     const val PORT = 8765
     @Volatile private var server: ServerSocket? = null
 
-    @Synchronized fun start(directory: File) {
+    @Synchronized fun start(directory: File, legacyDirectory: File? = null) {
         if (server != null) return
         val socket = try {
             ServerSocket(PORT, 16, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
         } catch (error: Exception) {
-            Log.e("OfflineStyleFileServer", "Could not bind loopback style server on port $PORT", error)
-            throw IllegalStateException("Offline style server could not bind localhost:$PORT: ${error.message}", error)
+            Log.e("OfflineStyleFileServer", "Could not bind loopback style server on 127.0.0.1:$PORT", error)
+            throw IllegalStateException("Offline style server could not bind 127.0.0.1:$PORT: ${error.message}", error)
         }
         server = socket
         Thread({
@@ -552,9 +656,16 @@ private object OfflineStyleFileServer {
                                 ?.substringBefore('?')
                                 ?.substringAfterLast('/')
                                 ?.let { requested -> URLDecoder.decode(requested, Charsets.UTF_8.name()) }
-                            val file = fileName?.takeIf { it.matches(Regex("[a-fA-F0-9-]+\\.json")) }
-                                ?.let { File(directory, it) }
-                                ?.takeIf { it.isFile && it.parentFile == directory }
+                            val validName = fileName?.takeIf { it.matches(Regex("[a-fA-F0-9-]+\\.json")) }
+                            val file = validName?.let { name ->
+                                listOfNotNull(directory, legacyDirectory)
+                                    .asSequence()
+                                    .map { dir -> File(dir, name) to dir }
+                                    .firstOrNull { (candidate, dir) ->
+                                        candidate.isFile && candidate.parentFile == dir
+                                    }
+                                    ?.first
+                            }
                             val bytes = file?.readBytes()
                             if (bytes == null) {
                                 Log.w("OfflineStyleFileServer", "Style request was not found: ${request.getOrNull(1)}")

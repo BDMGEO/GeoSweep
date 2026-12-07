@@ -1,16 +1,183 @@
 package com.geoauto.app.offline
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.job.JobInfo
 import android.app.job.JobParameters
+import android.app.job.JobScheduler
 import android.app.job.JobService
+import android.content.ComponentName
+import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
+import android.util.Log
+import com.geoauto.app.AppServicesContainer
+import com.geoauto.app.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * JobService placeholder for user-initiated offline basemap region downloads (API 34+).
+ * Schedules [OfflineDownloadJobService] using API 34+ user-initiated data transfer jobs
+ * (`setUserInitiated(true)` + `setEstimatedNetworkBytes`) with automatic fallback to a standard
+ * network-constrained [JobInfo] on older Android releases.
  */
-class OfflineDownloadJobService : JobService() {
-    override fun onStartJob(params: JobParameters?): Boolean {
-        jobFinished(params, false)
-        return false
+object OfflineDownloadScheduler {
+    private const val TAG = "OfflineDownloadScheduler"
+    internal const val JOB_ID_BASE = 4100
+    internal const val EXTRA_REGION_ID = "region_id"
+    internal const val EXTRA_REGION_NAME = "region_name"
+    internal const val EXTRA_ESTIMATED_BYTES = "estimated_bytes"
+
+    fun jobIdForRegion(regionId: Long): Int =
+        JOB_ID_BASE + (regionId and 0x7FFF).toInt()
+
+    fun buildJobInfo(
+        context: Context,
+        regionId: Long,
+        regionName: String,
+        estimatedBytes: Long,
+        sdkInt: Int = Build.VERSION.SDK_INT
+    ): JobInfo {
+        val extras = PersistableBundle().apply {
+            putLong(EXTRA_REGION_ID, regionId)
+            putString(EXTRA_REGION_NAME, regionName)
+            putLong(EXTRA_ESTIMATED_BYTES, estimatedBytes.coerceAtLeast(0L))
+        }
+        val builder = JobInfo.Builder(
+            jobIdForRegion(regionId),
+            ComponentName(context.applicationContext, OfflineDownloadJobService::class.java)
+        )
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setExtras(extras)
+
+        if (sdkInt >= Build.VERSION_CODES.P) {
+            builder.setEstimatedNetworkBytes(estimatedBytes.coerceAtLeast(1024L), 1024L)
+        }
+        if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            builder.setUserInitiated(true)
+        }
+        return builder.build()
     }
 
-    override fun onStopJob(params: JobParameters?): Boolean = false
+    fun scheduleDownload(
+        context: Context,
+        regionId: Long,
+        regionName: String,
+        estimatedBytes: Long
+    ): Boolean {
+        val appContext = context.applicationContext
+        val scheduler = appContext.getSystemService(JobScheduler::class.java) ?: return false
+        return try {
+            val jobInfo = buildJobInfo(appContext, regionId, regionName, estimatedBytes)
+            scheduler.schedule(jobInfo) == JobScheduler.RESULT_SUCCESS
+        } catch (error: Exception) {
+            Log.w(TAG, "Unable to schedule offline download job for region $regionId", error)
+            false
+        }
+    }
+
+    fun cancelDownload(context: Context, regionId: Long) {
+        val scheduler = context.applicationContext.getSystemService(JobScheduler::class.java) ?: return
+        runCatching { scheduler.cancel(jobIdForRegion(regionId)) }
+    }
+}
+
+/**
+ * JobService backing offline basemap region downloads, supporting API 34+ user-initiated
+ * data transfer jobs and graceful completion/rescheduling on interruption.
+ */
+class OfflineDownloadJobService : JobService() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val activeJobs = ConcurrentHashMap<Int, Job>()
+
+    override fun onStartJob(params: JobParameters?): Boolean {
+        if (params == null) return false
+
+        val regionId = params.extras.getLong(OfflineDownloadScheduler.EXTRA_REGION_ID, -1L)
+        val regionName = params.extras.getString(OfflineDownloadScheduler.EXTRA_REGION_NAME)
+            ?.takeIf { it.isNotBlank() }
+            ?: "Offline region"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && params.isUserInitiatedJob) {
+            runCatching {
+                setNotification(
+                    params,
+                    params.jobId,
+                    buildProgressNotification(regionName),
+                    JOB_END_NOTIFICATION_POLICY_DETACH
+                )
+            }
+        }
+
+        val job = serviceScope.launch {
+            var reschedule = false
+            try {
+                if (AppServicesContainer.isInitialized) {
+                    val manager = AppServicesContainer.offlineCacheManager
+                    val summaries = manager.refresh()
+                    if (regionId > 0L) {
+                        val target = summaries.firstOrNull { it.id == regionId }
+                        if (target != null && !target.isComplete && !target.isActive && target.error == null) {
+                            manager.resume(regionId)
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "Offline download job failed for region $regionId", error)
+                reschedule = true
+            } finally {
+                activeJobs.remove(params.jobId)
+                jobFinished(params, reschedule)
+            }
+        }
+        activeJobs[params.jobId] = job
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters?): Boolean {
+        params?.jobId?.let { jobId ->
+            activeJobs.remove(jobId)?.cancel()
+        }
+        return true
+    }
+
+    override fun onDestroy() {
+        serviceScope.cancel()
+        activeJobs.clear()
+        super.onDestroy()
+    }
+
+    private fun buildProgressNotification(regionName: String): Notification {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager != null && manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Offline Map Downloads",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Background downloads for offline basemap regions."
+            }
+            manager.createNotificationChannel(channel)
+        }
+        return Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_geosweep)
+            .setContentTitle("Downloading offline map")
+            .setContentText(regionName)
+            .setOngoing(true)
+            .build()
+    }
+
+    private companion object {
+        const val TAG = "OfflineDownloadJobSvc"
+        const val NOTIFICATION_CHANNEL_ID = "geosweep_offline_downloads"
+    }
 }

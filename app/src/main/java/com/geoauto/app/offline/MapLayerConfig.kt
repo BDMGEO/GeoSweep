@@ -27,7 +27,9 @@ data class MapLayerConfig(
     val maxZoom: Double = 22.0,
     val opacity: Float = 1f,
     val enabled: Boolean = true,
-    val vectorStyleLayerType: VectorStyleLayerType = VectorStyleLayerType.LINE
+    val vectorStyleLayerType: VectorStyleLayerType = VectorStyleLayerType.LINE,
+    val attributionText: String = "",
+    val legendUrl: String? = null
 ) {
     init {
         require(id.matches(Regex("[A-Za-z0-9._-]+"))) { "Layer id contains unsupported characters." }
