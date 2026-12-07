@@ -57,13 +57,14 @@ a:hover { color: var(--cyan-300); text-decoration: underline; }
 
 :focus-visible {
   outline: 2px solid var(--cyan-400);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .skip-link {
   position: fixed;
   top: 12px;
-  left: 16px;
+  left: -9999px;
   z-index: 100;
   padding: 10px 16px;
   border-radius: var(--radius-sm);
@@ -71,11 +72,10 @@ a:hover { color: var(--cyan-300); text-decoration: underline; }
   color: #FFFFFF;
   font-weight: 600;
   font-size: 0.9rem;
-  transform: translateY(-200%);
-  transition: transform 0.14s ease;
 }
-.skip-link:focus {
-  transform: translateY(0);
+.skip-link:focus,
+.skip-link:focus-visible {
+  left: 16px;
   color: #FFFFFF;
   text-decoration: none;
 }
@@ -120,7 +120,7 @@ a:hover { color: var(--cyan-300); text-decoration: underline; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 8px 24px;
   font-size: 0.94rem;
 }
 .nav-links a { color: var(--text-secondary); font-weight: 500; }
@@ -420,12 +420,25 @@ details.faq-item {
   padding: 16px 20px;
 }
 details.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
   cursor: pointer;
   font-weight: 600;
   color: var(--text-primary);
   list-style: none;
 }
 details.faq-item summary::-webkit-details-marker { display: none; }
+details.faq-item summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--cyan-400);
+}
+details.faq-item[open] summary::after { content: "−"; }
 details.faq-item p {
   margin: 10px 0 0;
   color: var(--text-secondary);
@@ -451,6 +464,9 @@ details.faq-item p {
 }
 .legal-shell p, .legal-shell li { color: #CBD5E1; font-size: 0.96rem; }
 .legal-shell table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
   width: 100%;
   border-collapse: collapse;
   margin: 16px 0;
@@ -626,10 +642,18 @@ details.faq-item p {
   .hero-grid, .grid-2, .grid-3, .doc-layout { grid-template-columns: 1fr; }
   .doc-nav { position: static; }
   .hero { padding-top: 44px; }
-  .nav-links { gap: 14px; font-size: 0.88rem; }
+  .nav-inner { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+  .nav-links { gap: 8px 14px; font-size: 0.88rem; }
   .legal-shell { padding: 24px 20px; margin: 24px 16px 48px; }
   .doc-shell { padding: 0 16px; margin: 24px auto 48px; }
   .doc-article { padding: 24px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .skip-link,
+  .btn { transition: none; }
+  .btn:hover { transform: none; }
 }
 
 /* Tables inside general section wrappers */
