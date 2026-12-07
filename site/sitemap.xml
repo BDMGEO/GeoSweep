@@ -1,62 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/</loc>
+    <loc>https://geosweep.app/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/features.html</loc>
+    <loc>https://geosweep.app/features.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/press-kit.html</loc>
+    <loc>https://geosweep.app/press-kit.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/support.html</loc>
+    <loc>https://geosweep.app/support.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/docs/</loc>
+    <loc>https://geosweep.app/open/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://geosweep.app/docs/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/docs/ogc-setup.html</loc>
+    <loc>https://geosweep.app/docs/ogc-setup.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/docs/edr-telemetry.html</loc>
+    <loc>https://geosweep.app/docs/edr-telemetry.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/docs/radar-playback.html</loc>
+    <loc>https://geosweep.app/docs/radar-playback.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/docs/android-auto-and-offline.html</loc>
+    <loc>https://geosweep.app/docs/android-auto-and-offline.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/privacy.html</loc>
+    <loc>https://geosweep.app/privacy.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/terms.html</loc>
+    <loc>https://geosweep.app/terms.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://bdmgeo.github.io/GeoSweep/notices.html</loc>
+    <loc>https://geosweep.app/notices.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>

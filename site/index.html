@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GeoSweep — Live Radar, Clouds, &amp; OGC Maps for Android Auto</title>
   <meta name="description" content="Stream real-time weather radar, satellite cloud properties, and open OGC API - Tiles &amp; OGC API - EDR telemetry across Android, home-screen widgets, and Android Auto." />
-  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/" />
+  <link rel="canonical" href="https://geosweep.app/" />
   <meta name="theme-color" content="#090F1A" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
@@ -15,15 +15,15 @@
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="GeoSweep — Real-Time Earth Observation for Android &amp; Android Auto" />
   <meta property="og:description" content="Open-standards OGC API - Tiles &amp; OGC API - EDR viewer with 6-hour radar playback, offline basemaps, 1 mi, 2.5 mi, and 5 mi geodesic range rings, and a resizable home-screen widget." />
-  <meta property="og:url" content="https://bdmgeo.github.io/GeoSweep/" />
-  <meta property="og:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta property="og:url" content="https://geosweep.app/" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="GeoSweep — Live Radar, Clouds, &amp; OGC Maps for Android Auto" />
   <meta name="twitter:description" content="Real-time weather radar, satellite cloud properties, 6-hour playback, and OGC API - EDR telemetry on your phone, widget, and car display." />
-  <meta name="twitter:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -33,9 +33,9 @@
     "alternateName": "GeoSweep: Live Radar & OGC Map",
     "applicationCategory": "WeatherApplication",
     "operatingSystem": "Android 8.0+ (API 26+), Android Auto",
-    "url": "https://bdmgeo.github.io/GeoSweep/",
-    "image": "https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png",
-    "softwareVersion": "0.1.0-draft",
+    "url": "https://geosweep.app/",
+    "image": "https://geosweep.app/og-image-1200x630.png",
+    "softwareVersion": "1.0.0",
     "description": "Native Android and Android Auto application for real-time Earth observation, weather radar, satellite cloud properties, 6-hour temporal playback, and OGC API - Tiles & OGC API - EDR telemetry.",
     "offers": {
       "@type": "Offer",
@@ -89,6 +89,14 @@
           "@type": "Answer",
           "text": "GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device and sent only to OGC or tile servers you explicitly configure, with optional drive track logging (.geojsonl) disabled by default. Offline basemaps and static OGC reference layers are designed to be cached by viewport and zoom range before driving."
         }
+      },
+      {
+        "@type": "Question",
+        "name": "How is GeoSweep different from RadarScope, MyRadar, Weather & Radar, or QField?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "GeoSweep is built on open OGC API - Tiles and OGC API - EDR standards with zero advertising or analytics trackers. Unlike proprietary weather apps (such as RadarScope, MyRadar, or Weather & Radar), you can connect GeoSweep to public agency feeds or your own self-hosted server; unlike full mobile GIS editors (such as QField), it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay alongside Google Maps or Waze."
+        }
       }
     ]
   }
@@ -102,17 +110,23 @@
       <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
   <defs>
     <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
-    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+    <linearGradient id="navSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
   <g clip-path="url(#navClip)">
-    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
-    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
-    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.80"/>
+    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.92"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
   </g>
-  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#navSweep)"/>
+  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
   <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
   <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
   <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
 </svg><span>GeoSweep</span></a>
@@ -131,15 +145,15 @@
       <div class="container hero-grid">
         <div>
           <div class="eyebrow"><span class="live-dot"></span>Open-Standards Earth Observation</div>
-          <h1>Real-time radar, clouds, &amp; OGC telemetry on your phone, widget, and dash.</h1>
+          <h1>Live weather radar and storm distance rings—on your phone, home screen, and car dash.</h1>
           <p class="hero-lead">
-            GeoSweep is a native Android and Android Auto mapping instrument built on MapLibre Native,
-            <strong>OGC API - Tiles</strong>, and <strong>OGC API - Environmental Data Retrieval (EDR)</strong>.
-            Stream live weather radar, satellite cloud properties, and self-hosted spatial feeds without ad trackers or locked-in weather silos.
+            Track approaching storms with 6-hour radar playback, true 1, 2.5, and 5 mi geodesic range rings,
+            and zero ad trackers. Built on MapLibre Native, <strong>OGC API - Tiles</strong>, and
+            <strong>OGC API - EDR</strong> so you can stream public NOAA/NASA feeds or your own self-hosted server.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./features.html">Explore Features</a>
-            <a class="btn btn-secondary" href="./docs/ogc-setup.html">OGC Setup Guide</a>
+            <a class="btn btn-primary" href="mailto:support@geosweep.app?subject=GeoSweep%20Android%20Closed%20Beta">Join Android Closed Beta</a>
+            <a class="btn btn-secondary" href="#ogc">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
             <span>Android 8.0+ (API 26+)</span>
@@ -213,7 +227,7 @@
           </article>
           <article class="card">
             <h3>OGC API - EDR Point Identify</h3>
-            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query <code class="tnum">CoverageJSON</code> observations (temperature, wind, precipitation, and vertical levels) in Imperial or Metric units.</p>
+            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query <code class="tnum">CoverageJSON</code> observations (such as temperature, wind, and precipitation) in Imperial or Metric units.</p>
             <div class="tag-row"><span class="tag">CRS84 POINT(lon lat)</span><span class="tag">CoverageJSON</span></div>
           </article>
           <article class="card">
@@ -244,11 +258,11 @@
         <div class="grid-3">
           <article class="card">
             <h3>Android Smartphone</h3>
-            <p>Full Jetpack Compose and MapLibre Native 11.5.2 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, SatCORPS cloud presets, and Safe Mode startup recovery.</p>
+            <p>Full Jetpack Compose and MapLibre Native 11.8.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, SatCORPS cloud presets, and Safe Mode startup recovery.</p>
           </article>
           <article class="card">
             <h3>Android Auto Dashboard</h3>
-            <p>Passive <code class="tnum">NavigationTemplate</code> viewer built on Android for Cars App Library 1.4.0 that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen and Day/Night maps.</p>
+            <p>Passive <code class="tnum">NavigationTemplate</code> viewer built on Android for Cars App Library 1.7.0 that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen and Day/Night maps.</p>
           </article>
           <article class="card">
             <h3>Resizable Glance Widget</h3>
@@ -297,6 +311,10 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
           <details class="faq-item">
             <summary>Does GeoSweep track my location, and can it work offline?</summary>
             <p>GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to the OGC or tile servers you configure. Optional <code class="tnum">.geojsonl</code> drive track logging is off by default and excluded from cloud backups. Offline basemap caching is designed to preserve map context in dead zones, with region download validation ongoing.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How is GeoSweep different from RadarScope, MyRadar, Weather &amp; Radar, or QField?</summary>
+            <p>GeoSweep is built on open <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> standards with zero advertising or analytics trackers. Unlike proprietary weather apps (such as RadarScope, MyRadar, or Weather &amp; Radar), you can connect GeoSweep to public agency feeds or your own self-hosted <code class="tnum">pygeoapi</code> server; unlike full mobile GIS editors (such as QField), it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay alongside Google Maps or Waze.</p>
           </details>
         </div>
       </div>
