@@ -7,12 +7,22 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import android.view.Gravity
 import android.view.Surface
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.annotation.RequiresApi
+import androidx.car.app.CarContext
 import androidx.car.app.SurfaceContainer
+import androidx.car.app.hardware.CarHardwareManager
+import androidx.car.app.hardware.common.CarValue
+import androidx.car.app.hardware.common.OnCarDataAvailableListener
+import androidx.car.app.hardware.info.CarInfo
+import androidx.car.app.hardware.info.Speed
+import androidx.core.content.ContextCompat
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
@@ -26,8 +36,8 @@ import com.geoauto.app.temporal.TemporalLayerConfig
 import com.geoauto.app.temporal.TemporalPlaybackController
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -35,7 +45,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -79,11 +88,29 @@ internal fun calculateStableInsets(
     )
 }
 
-internal class CarMapRenderer(private val context: Context) {
+internal object CarThermalFpsPolicy {
+    const val BASE_MAX_FPS = 30
+    const val THROTTLED_MAX_FPS = 10
+
+    fun resolveMaxFps(thermalStatus: Int, currentFps: Int): Int =
+        when {
+            thermalStatus >= PowerManager.THERMAL_STATUS_SEVERE -> THROTTLED_MAX_FPS
+            thermalStatus < PowerManager.THERMAL_STATUS_MODERATE -> BASE_MAX_FPS
+            else -> currentFps
+        }
+}
+
+internal class CarMapRenderer(
+    private val context: Context,
+    private val surfaceArbiter: RenderSurfaceArbiter = RenderSurfaceArbiter.Default
+) {
     private val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+    private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private val rendererScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
+    private val _playbackDecision = MutableStateFlow(CarPlaybackPolicy.evaluate(null, null))
+    val playbackDecision: StateFlow<CarPlaybackDecision> = _playbackDecision.asStateFlow()
 
     private var hostSurface: Surface? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -108,6 +135,30 @@ internal class CarMapRenderer(private val context: Context) {
     private var generation = 0
     private var closed = false
 
+    private var currentMaxFps = CarThermalFpsPolicy.BASE_MAX_FPS
+    private var thermalListener: Any? = null
+    private var carInfo: CarInfo? = null
+    private var hardwareSpeedRegistered = false
+    private var hardwareSpeedMps: Float? = null
+    private var isParkGearEngaged: Boolean? = null
+    private var currentIsDarkMode =
+        (context as? CarContext)?.isDarkMode
+            ?: ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES)
+    private var appliedStyleIsDark: Boolean? = null
+
+    private val hardwareSpeedListener = OnCarDataAvailableListener<Speed> { speed ->
+        val raw = speed.rawSpeedMetersPerSecond
+        val display = speed.displaySpeedMetersPerSecond
+        val resolved = when {
+            raw.status == CarValue.STATUS_SUCCESS && raw.value != null -> raw.value
+            display.status == CarValue.STATUS_SUCCESS && display.value != null -> display.value
+            else -> null
+        }
+        hardwareSpeedMps = resolved
+        reEvaluatePlaybackPolicy()
+    }
+
     fun onSurfaceAvailable(container: SurfaceContainer) {
         if (closed) {
             return
@@ -131,6 +182,9 @@ internal class CarMapRenderer(private val context: Context) {
         surfaceHeight = container.height
         surfaceDpi = container.dpi.takeIf { it > 0 } ?: context.resources.displayMetrics.densityDpi
         if (virtualDisplay == null) ensureDisplay() else resizeDisplay()
+        if (virtualDisplay != null) {
+            surfaceArbiter.onCarSurfaceAvailable()
+        }
         applyStableArea()
     }
 
@@ -148,6 +202,9 @@ internal class CarMapRenderer(private val context: Context) {
         surfaceHeight = container.height
         surfaceDpi = container.dpi.takeIf { it > 0 } ?: surfaceDpi
         resizeDisplay()
+        if (virtualDisplay != null) {
+            surfaceArbiter.onCarSurfaceAvailable()
+        }
         applyStableArea()
     }
 
@@ -166,17 +223,32 @@ internal class CarMapRenderer(private val context: Context) {
 
     fun onHostStarted() {
         hostStarted = true
+        startHardwareSpeedMonitoring()
+        reEvaluatePlaybackPolicy()
         startMapView()
     }
 
     fun onHostStopped() {
         hostStarted = false
+        stopHardwareSpeedMonitoring()
         temporalController?.pause()
         pauseMapView()
     }
 
+    fun applyNightMode(isDarkMode: Boolean) {
+        if (closed) return
+        currentIsDarkMode = isDarkMode
+        timelineStamp?.applyNightMode(isDarkMode)
+        val loadedMap = map ?: return
+        val view = mapView ?: return
+        if (appliedStyleIsDark != isDarkMode) {
+            applyMapStyle(loadedMap, view, generation, isDarkMode, resetCamera = false)
+        }
+    }
+
     fun updateState(newState: LiveGeoState) {
         state = newState
+        reEvaluatePlaybackPolicy()
         timelineStamp?.setSummary(newState.lastIdentifySummary)
         activeStyle?.let { style ->
             ogcLayerStyleController.apply(style, newState.ogcLayers)
@@ -185,6 +257,10 @@ internal class CarMapRenderer(private val context: Context) {
     }
 
     fun togglePlayback() {
+        if (!_playbackDecision.value.allowAnimatedRadar) {
+            enforceStaticRadarFrame()
+            return
+        }
         val controller = temporalController ?: return
         if (controller.state.value.isPlaying) {
             controller.pause()
@@ -257,6 +333,7 @@ internal class CarMapRenderer(private val context: Context) {
     fun close() {
         if (closed) return
         closed = true
+        stopHardwareSpeedMonitoring()
         destroyDisplay()
         rendererScope.cancel()
         hostSurface = null
@@ -286,6 +363,7 @@ internal class CarMapRenderer(private val context: Context) {
             mapPresentation.show()
             startMapView()
             applyStableArea()
+            surfaceArbiter.onCarSurfaceAvailable()
         } catch (error: RuntimeException) {
             Log.w(TAG, "Unable to initialize the car map surface", error)
             destroyDisplay()
@@ -306,10 +384,14 @@ internal class CarMapRenderer(private val context: Context) {
 
     private fun createMapView(displayContext: Context, mapPresentation: Presentation) {
         MapLibre.getInstance(context.applicationContext)
+        registerThermalListener()
 
         val root = FrameLayout(displayContext)
-        val view = MapView(displayContext)
+        val view = MapView(displayContext).apply {
+            setMaximumFps(currentMaxFps)
+        }
         val stamp = CarTimelineStampView(displayContext).apply {
+            applyNightMode(currentIsDarkMode)
             setSummary(state.lastIdentifySummary)
             setSurfaceDpi(surfaceDpi)
         }
@@ -333,33 +415,42 @@ internal class CarMapRenderer(private val context: Context) {
         mapView = view
         view.onCreate(null)
 
-        val isNightMode =
-            (displayContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-        val styleUrl = if (isNightMode) DARK_STYLE_URL else LIGHT_STYLE_URL
-
         val mapGeneration = generation
         view.getMapAsync { loadedMap ->
             if (closed || mapGeneration != generation || mapView !== view) return@getMapAsync
-            loadedMap.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
-                if (closed || mapGeneration != generation || mapView !== view) return@setStyle
-                activeStyle = style
-                ogcLayerStyleController.reset()
-                val tileSet = TileSet("2.2.0", state.ogcTileTemplateUrl).apply {
-                    minZoom = 0f
-                    maxZoom = 18f
+            map = loadedMap
+            applyMapStyle(loadedMap, view, mapGeneration, currentIsDarkMode, resetCamera = true)
+        }
+    }
+
+    private fun applyMapStyle(
+        loadedMap: MapLibreMap,
+        view: MapView,
+        mapGeneration: Int,
+        isDarkMode: Boolean,
+        resetCamera: Boolean
+    ) {
+        val styleUrl = if (isDarkMode) DARK_STYLE_URL else LIGHT_STYLE_URL
+        appliedStyleIsDark = isDarkMode
+        loadedMap.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+            if (closed || mapGeneration != generation || mapView !== view) return@setStyle
+            activeStyle = style
+            ogcLayerStyleController.reset()
+            val tileSet = TileSet("2.2.0", state.ogcTileTemplateUrl).apply {
+                minZoom = 0f
+                maxZoom = 18f
+            }
+            style.addSource(RasterSource("car-ogc-tiles-src", tileSet, 256))
+            style.addLayer(
+                RasterLayer("car-ogc-tiles-layer", "car-ogc-tiles-src").apply {
+                    setProperties(PropertyFactory.rasterOpacity(0.65f))
                 }
-                style.addSource(RasterSource("car-ogc-tiles-src", tileSet, 256))
-                style.addLayer(
-                    RasterLayer("car-ogc-tiles-layer", "car-ogc-tiles-src").apply {
-                        setProperties(PropertyFactory.rasterOpacity(0.65f))
-                    }
-                )
-                ogcLayerStyleController.apply(style, state.ogcLayers)
-                locationOverlayManager.installLayers(style)
-                updateLocationOverlay(style, state)
-                map = loadedMap
-                startTemporalPlayback(style)
+            )
+            ogcLayerStyleController.apply(style, state.ogcLayers)
+            locationOverlayManager.installLayers(style)
+            updateLocationOverlay(style, state)
+            startTemporalPlayback(style)
+            if (resetCamera) {
                 val target = if (
                     state.latitude.isFinite() && state.latitude in -90.0..90.0 &&
                     state.longitude.isFinite() && state.longitude in -180.0..180.0
@@ -372,8 +463,8 @@ internal class CarMapRenderer(private val context: Context) {
                     .target(target)
                     .zoom(DEFAULT_ZOOM)
                     .build()
-                applyStableArea()
             }
+            applyStableArea()
         }
     }
 
@@ -467,24 +558,122 @@ internal class CarMapRenderer(private val context: Context) {
 
     private fun destroyDisplay() {
         generation += 1
+        unregisterThermalListener()
+        stopHardwareSpeedMonitoring()
+        temporalController?.pause()
         disposeTemporalPlayback()
         pauseMapView()
         map = null
         activeStyle = null
+        appliedStyleIsDark = null
         ogcLayerStyleController.reset()
         mapView?.onDestroy()
-        mapView = null
-        timelineStamp = null
         try {
             presentation?.dismiss()
         } catch (_: RuntimeException) {
         }
-        presentation = null
         virtualDisplay?.release()
+        mapView = null
+        timelineStamp = null
+        presentation = null
         virtualDisplay = null
         surfaceWidth = 0
         surfaceHeight = 0
         surfaceDpi = 0
+        surfaceArbiter.onCarSurfaceDestroyed()
+    }
+
+    private fun startHardwareSpeedMonitoring() {
+        if (hardwareSpeedRegistered) return
+        val carContext = context as? CarContext ?: return
+        val apiLevel = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
+        if (apiLevel < 3) return
+        try {
+            val hardwareManager = carContext.getCarService(CarHardwareManager::class.java)
+            val info = hardwareManager.carInfo
+            info.addSpeedListener(ContextCompat.getMainExecutor(carContext), hardwareSpeedListener)
+            carInfo = info
+            hardwareSpeedRegistered = true
+        } catch (error: SecurityException) {
+            Log.w(TAG, "Car speed telemetry permission unavailable; falling back to GNSS speed.", error)
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "CarHardwareManager speed telemetry unavailable; falling back to GNSS speed.", error)
+        }
+    }
+
+    private fun stopHardwareSpeedMonitoring() {
+        if (!hardwareSpeedRegistered) {
+            hardwareSpeedMps = null
+            return
+        }
+        try {
+            carInfo?.removeSpeedListener(hardwareSpeedListener)
+        } catch (_: RuntimeException) {
+        }
+        carInfo = null
+        hardwareSpeedRegistered = false
+        hardwareSpeedMps = null
+    }
+
+    private fun reEvaluatePlaybackPolicy() {
+        val effectiveSpeed = hardwareSpeedMps ?: state.speedMps.takeIf { state.hasGpsFix }
+        val decision = CarPlaybackPolicy.evaluate(
+            speedMps = effectiveSpeed,
+            isParkGearEngaged = isParkGearEngaged
+        )
+        _playbackDecision.value = decision
+        if (!decision.allowAnimatedRadar) {
+            enforceStaticRadarFrame()
+        }
+    }
+
+    private fun enforceStaticRadarFrame() {
+        val controller = temporalController ?: return
+        controller.pause()
+        val lastIndex = controller.state.value.timestamps.lastIndex
+        if (lastIndex >= 0 && controller.state.value.currentFrameIndex != lastIndex) {
+            controller.seekTo(lastIndex)
+        }
+    }
+
+    private fun registerThermalListener() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (thermalListener != null) return
+        val pm = powerManager ?: return
+        currentMaxFps = CarThermalFpsPolicy.resolveMaxFps(
+            thermalStatus = runCatching { pm.currentThermalStatus }.getOrDefault(PowerManager.THERMAL_STATUS_NONE),
+            currentFps = CarThermalFpsPolicy.BASE_MAX_FPS
+        )
+        registerThermalListenerApi29(pm)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun registerThermalListenerApi29(pm: PowerManager) {
+        val listener = PowerManager.OnThermalStatusChangedListener { status ->
+            val nextFps = CarThermalFpsPolicy.resolveMaxFps(status, currentMaxFps)
+            if (nextFps != currentMaxFps) {
+                currentMaxFps = nextFps
+                mapView?.setMaximumFps(nextFps)
+            }
+        }
+        try {
+            pm.addThermalStatusListener(ContextCompat.getMainExecutor(context), listener)
+            thermalListener = listener
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Unable to register PowerManager thermal status listener.", error)
+        }
+    }
+
+    private fun unregisterThermalListener() {
+        val listener = thermalListener ?: return
+        thermalListener = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val pm = powerManager ?: return
+            try {
+                pm.removeThermalStatusListener(listener as PowerManager.OnThermalStatusChangedListener)
+            } catch (_: RuntimeException) {
+            }
+        }
     }
 
     private fun startTemporalPlayback(style: Style) {
@@ -518,6 +707,9 @@ internal class CarMapRenderer(private val context: Context) {
                     )
                 )
                 controller.seekTo(controller.state.value.timestamps.lastIndex)
+                if (!_playbackDecision.value.allowAnimatedRadar) {
+                    enforceStaticRadarFrame()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
