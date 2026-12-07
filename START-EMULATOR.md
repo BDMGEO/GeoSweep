@@ -11,12 +11,19 @@ to finish. The APK will be at
 
 ## 2. Start the emulator
 
-Open a PowerShell terminal in the project folder and run:
+Open an interactive PowerShell terminal on your desktop in the project folder
+and run:
 
 ```powershell
 $sdk = "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk"
-& "$sdk\emulator\emulator.exe" -avd GeoAuto_API_35
+& "$sdk\emulator\emulator.exe" -avd GeoAuto_API_35 -no-snapshot -no-audio -gpu swiftshader_indirect
 ```
+
+> [!NOTE]
+> `-gpu swiftshader_indirect` avoids a black MapLibre map surface caused by
+> `glClientWaitSync failed` on the default Intel host GLES translator.
+> `-no-snapshot -no-audio` prevents snapshot-callback and audio-init exits on
+> Windows.
 
 Leave this terminal open while using the emulator. Wait for the Android home
 screen to appear.
@@ -47,6 +54,23 @@ do {
 
 Grant the requested permissions in the emulator. To stop it, close the
 emulator window.
+
+## Troubleshooting
+
+- **Black map (basemap, rings, and radar missing):** Relaunch the emulator with
+  `-gpu swiftshader_indirect`. On Windows, the default `Intel(R) Graphics`
+  OpenGL ES translator can fail with `glClientWaitSync failed` in `logcat`,
+  leaving the MapLibre GL surface black even when tiles download normally.
+- **Emulator exits or stalls on snapshot load:** Keep `-no-snapshot -no-audio`
+  in the launch command. If it fails with lock-file access-denied errors, use
+  the `-read-only` + `ANDROID_USER_HOME` recovery steps in
+  [AGENTS.md](AGENTS.md).
+- **No internet / DNS behind VPN:** Toggle Wi-Fi with
+  `& $adb -s $serial shell "svc wifi disable; svc wifi enable"`, or add
+  `-dns-server 8.8.8.8,1.1.1.1` to the `emulator.exe` command.
+- **Stale or archive radar view:** Tap **Live radar** at the top-left if
+  **Archive** is selected, and make sure your Windows clock is set to the
+  current date so live timestamps match current feeds.
 
 ## Share test results
 
