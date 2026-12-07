@@ -1,12 +1,22 @@
 package com.geoauto.app.ui
 
 import android.Manifest
+import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -31,12 +41,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -47,6 +61,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +74,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,14 +85,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.geoauto.app.AppServicesContainer
+import com.geoauto.app.R
 import com.geoauto.app.config.OgcMapConfiguration
 import com.geoauto.app.config.OgcMapConfigurationStore
 import com.geoauto.app.config.PhysicalUnit
@@ -84,8 +111,13 @@ import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
 import com.geoauto.app.data.network.SatcorpsDataFreshnessClient
+import com.geoauto.app.location.LocationForegroundService
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
+import com.geoauto.app.map.RadarColorMode
+import com.geoauto.app.map.RadarColorPalette
+import com.geoauto.app.map.RadarColorPaletteRepository
+import com.geoauto.app.widget.GeoMapAppWidgetReceiver
 import com.geoauto.app.networking.LayerCacheStats
 import com.geoauto.app.networking.NetworkCacheDiagnosticsSheet
 import com.geoauto.app.networking.NetworkStats
@@ -142,12 +174,14 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
     private var mapView: MapView? = null
     private var widgetLaunchTarget by mutableStateOf<WidgetLaunchTarget?>(null)
+    private var deepLinkTarget by mutableStateOf<DeepLinkTarget?>(null)
+    private var autoSetupHandoffNonce by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         MapLibre.getInstance(this)
-        widgetLaunchTarget = extractWidgetTarget(intent)
+        handleIncomingIntent(intent)
 
         setContent {
             GeoSweepTheme {
@@ -188,6 +222,8 @@ class MainActivity : ComponentActivity() {
                             widgetTargetLat = widgetLaunchTarget?.latitude,
                             widgetTargetLon = widgetLaunchTarget?.longitude,
                             widgetTargetZoom = widgetLaunchTarget?.zoom,
+                            deepLinkTarget = deepLinkTarget,
+                            autoSetupHandoffNonce = autoSetupHandoffNonce,
                             onMapViewCreated = { mapView = it },
                             onMapViewDisposed = { if (mapView === it) mapView = null }
                         )
@@ -200,7 +236,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
         widgetLaunchTarget = extractWidgetTarget(intent)
+        deepLinkTarget = DeepLinkParser.parse(intent?.dataString)
+        if (intent?.getBooleanExtra(GeoSweepFtueGate.EXTRA_AUTO_SETUP_HANDOFF, false) == true) {
+            autoSetupHandoffNonce += 1
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -245,14 +289,28 @@ fun GeoMapPhoneScreen(
     widgetTargetLat: Double? = null,
     widgetTargetLon: Double? = null,
     widgetTargetZoom: Double? = null,
+    deepLinkTarget: DeepLinkTarget? = null,
+    autoSetupHandoffNonce: Int = 0,
     onMapViewCreated: (MapView) -> Unit = {},
     onMapViewDisposed: (MapView) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val compositionScope = rememberCoroutineScope()
+    val mainViewModel: MainViewModel = viewModel()
+    val savedCameraLat by mainViewModel.cameraLat.collectAsState()
+    val savedCameraLon by mainViewModel.cameraLon.collectAsState()
+    val savedCameraZoom by mainViewModel.cameraZoom.collectAsState()
+    val savedFollowModeName by mainViewModel.followMode.collectAsState()
+    val savedTimestampIso by mainViewModel.selectedTimestampIso.collectAsState()
+    val keepScreenOn by mainViewModel.keepScreenOn.collectAsState()
     val state by LiveGeoRepository.state.collectAsState()
     val ogcConfigurationStore = remember(context) { OgcMapConfigurationStore(context) }
+    val ftueGate = remember(context) { GeoSweepFtueGate(context) }
+    val ftueState by ftueGate.state.collectAsState()
+    val radarPaletteRepo = remember(context) { RadarColorPaletteRepository(context) }
+    var radarColorMode by remember(radarPaletteRepo) { mutableStateOf(radarPaletteRepo.loadMode()) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val networkStats by AppServicesContainer.networkMonitor.state.collectAsState()
     val cacheStats by AppServicesContainer.cacheStats.state.collectAsState()
     val driveTrackState by AppServicesContainer.driveTrackLogging.state.collectAsState()
@@ -261,6 +319,19 @@ fun GeoMapPhoneScreen(
     }
     val isDarkTheme = isSystemInDarkTheme()
     val latestState = rememberUpdatedState(state)
+    val latestFtueState = rememberUpdatedState(ftueState)
+
+    DisposableEffect(keepScreenOn, context) {
+        val window = (context as? Activity)?.window
+        if (keepScreenOn) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
 
     LaunchedEffect(ogcConfigurationStore) {
         val saved = withContext(Dispatchers.IO) { ogcConfigurationStore.load() }
@@ -282,11 +353,20 @@ fun GeoMapPhoneScreen(
     val locationOverlayManager = remember(mapView) { LocationAndRangeOverlayManager() }
     val ogcLayerStyleController = remember(mapView) { OgcLayerStyleController() }
     val hasWidgetTarget = widgetTargetLat != null && widgetTargetLon != null
+    val hasDeepLinkCoords = deepLinkTarget?.latitude != null && deepLinkTarget.longitude != null
     var cameraFollowMode by remember {
-        mutableStateOf(if (hasWidgetTarget) CameraFollowMode.FREE_PAN else CameraFollowMode.HEADING_UP)
+        mutableStateOf(
+            if (hasWidgetTarget || hasDeepLinkCoords) {
+                CameraFollowMode.FREE_PAN
+            } else {
+                runCatching { CameraFollowMode.valueOf(savedFollowModeName) }
+                    .getOrDefault(CameraFollowMode.HEADING_UP)
+            }
+        )
     }
     var showRangeRings by remember { mutableStateOf(true) }
     var highContrastRings by remember { mutableStateOf(false) }
+    var isForegroundTracking by remember { mutableStateOf(false) }
     var showOfflineMaps by remember { mutableStateOf(false) }
     var showNetworkDiagnostics by remember { mutableStateOf(false) }
     var showOgcLayerManager by remember { mutableStateOf(false) }
@@ -295,6 +375,7 @@ fun GeoMapPhoneScreen(
     var radarHistoryEnd by remember { mutableStateOf(IemRadarTimeline.liveEnd()) }
     var radarHistoryHours by remember { mutableStateOf(1) }
     var lockedCameraBearing by remember { mutableFloatStateOf(0f) }
+    var hasStartedRadarPlayback by remember { mutableStateOf(false) }
     val latestShowRangeRings = rememberUpdatedState(showRangeRings)
     val latestHighContrastRings = rememberUpdatedState(highContrastRings)
     val latestCameraFollowMode = rememberUpdatedState(cameraFollowMode)
@@ -305,6 +386,7 @@ fun GeoMapPhoneScreen(
             null
         }
     )
+    val latestDeepLinkTarget = rememberUpdatedState(deepLinkTarget)
     val temporalStateFlow = remember(temporalPlaybackController) {
         temporalPlaybackController?.state ?: MutableStateFlow(PlaybackState())
     }
@@ -313,29 +395,65 @@ fun GeoMapPhoneScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
-        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        ) {
+        val activity = context as? Activity
+        val shouldShowRationale = activity?.let {
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                it,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) || ActivityCompat.shouldShowRequestPermissionRationale(
+                it,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        } ?: false
+        ftueGate.onLocationPermissionResult(
+            granted = granted,
+            shouldShowRequestRationale = shouldShowRationale
+        )
+        if (granted) {
             LiveGeoRepository.acquireLocationUpdates(context, context)
         }
     }
 
-    LaunchedEffect(Unit) {
-        val hasFine = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        val hasCoarse = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!hasFine && !hasCoarse) {
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        if (hasLocationPermission(context)) {
+            LocationForegroundService.start(context)
+            isForegroundTracking = true
+        }
+    }
+
+    LaunchedEffect(cameraFollowMode) {
+        mainViewModel.updateFollowMode(cameraFollowMode.name)
+    }
+
+    LaunchedEffect(autoSetupHandoffNonce) {
+        val hasPerm = hasLocationPermission(context)
+        if (autoSetupHandoffNonce > 0) {
+            ftueGate.onAutoSetupHandoff(hasLocationPermission = hasPerm)
+        } else {
+            ftueGate.syncInitialState(hasLocationPermission = hasPerm, autoSetupHandoff = false)
+        }
+    }
+
+    LaunchedEffect(ftueState.locationPermissionRequestNonce) {
+        if (ftueState.locationPermissionRequestNonce > 0) {
             permissionLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION
                 )
             )
+        }
+    }
+
+    LaunchedEffect(ftueState.notificationPermissionRequestNonce) {
+        if (ftueState.notificationPermissionRequestNonce > 0 &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
@@ -350,7 +468,9 @@ fun GeoMapPhoneScreen(
                 mapView.onStart()
                 started = true
             }
-            LiveGeoRepository.acquireLocationUpdates(context, ownerToken)
+            if (hasLocationPermission(context) && latestFtueState.value.hasAcceptedSafetyNotice) {
+                LiveGeoRepository.acquireLocationUpdates(context, ownerToken)
+            }
         }
 
         fun onResume() {
@@ -441,7 +561,7 @@ fun GeoMapPhoneScreen(
         val style = activeStyle ?: return@LaunchedEffect
         val controller = TemporalPlaybackController(
             scope = compositionScope,
-            layerPort = StyleTemporalLayerPort(style),
+            layerPort = StyleTemporalLayerPort(style, radarColorMode),
             preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient)
         )
         temporalPlaybackController = controller
@@ -488,7 +608,11 @@ fun GeoMapPhoneScreen(
                     observedTimestamps = timestamps
                 )
             }
-            controller.seekTo(controller.state.value.timestamps.lastIndex)
+            val loadedTimestamps = controller.state.value.timestamps
+            val restoredIndex = savedTimestampIso?.let { iso ->
+                loadedTimestamps.indexOfFirst { it.toString() == iso }.takeIf { it >= 0 }
+            }
+            controller.seekTo(restoredIndex ?: loadedTimestamps.lastIndex)
             awaitCancellation()
         } finally {
             withContext(NonCancellable) {
@@ -497,6 +621,56 @@ fun GeoMapPhoneScreen(
             if (temporalPlaybackController === controller) {
                 temporalPlaybackController = null
             }
+        }
+    }
+
+    LaunchedEffect(temporalPlaybackState.currentFrameIndex, temporalPlaybackState.timestamps) {
+        val currentIso = temporalPlaybackState.currentTimestamp?.toString()
+        if (currentIso != null) {
+            mainViewModel.updateSelectedTimestampIso(currentIso)
+        }
+    }
+
+    LaunchedEffect(activeStyle, radarColorMode, temporalPlaybackState.timestamps) {
+        val style = activeStyle ?: return@LaunchedEffect
+        style.layers.forEach { layer ->
+            if (layer is RasterLayer && layer.id.contains("iem-nexrad-n0q")) {
+                RadarColorPalette.applyTo(layer, radarColorMode)
+            }
+        }
+    }
+
+    LaunchedEffect(temporalPlaybackState.isPlaying, playbackLayer) {
+        if (temporalPlaybackState.isPlaying && playbackLayer != TemporalPlaybackLayer.OBSERVATIONS) {
+            hasStartedRadarPlayback = true
+        }
+    }
+
+    LaunchedEffect(hasStartedRadarPlayback) {
+        if (!hasStartedRadarPlayback || ftueGate.hasPromptedWidgetPin()) return@LaunchedEffect
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        if (!appWidgetManager.isRequestPinAppWidgetSupported) return@LaunchedEffect
+        ftueGate.markWidgetPinPrompted()
+        val timeoutMs = recommendedHudTimeoutMillis(context, 8_000L)
+        val dismissJob = compositionScope.launch {
+            delay(timeoutMs)
+            snackbarHostState.currentSnackbarData?.dismiss()
+        }
+        val result = try {
+            snackbarHostState.showSnackbar(
+                message = "Pin the GeoSweep Live Map widget to your home screen?",
+                actionLabel = "Pin Widget",
+                duration = SnackbarDuration.Indefinite
+            )
+        } finally {
+            dismissJob.cancel()
+        }
+        if (result == SnackbarResult.ActionPerformed) {
+            appWidgetManager.requestPinAppWidget(
+                ComponentName(context, GeoMapAppWidgetReceiver::class.java),
+                null,
+                null
+            )
         }
     }
 
@@ -571,6 +745,50 @@ fun GeoMapPhoneScreen(
         )
     }
 
+    LaunchedEffect(mapLibreMap, deepLinkTarget) {
+        val target = deepLinkTarget ?: return@LaunchedEffect
+        target.radarColorMode?.let { mode ->
+            radarColorMode = mode
+            radarPaletteRepo.saveMode(mode)
+        }
+        when (target.playbackMode) {
+            "observations" -> playbackLayer = TemporalPlaybackLayer.OBSERVATIONS
+            "radar_historical" -> playbackLayer = TemporalPlaybackLayer.RADAR_HISTORICAL
+            "radar_live" -> playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+        }
+        if (target.presetId == "iem-nexrad-n0q") {
+            playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+        }
+        target.ogcEndpoint?.let { endpoint ->
+            LiveGeoRepository.configureOgcLayers(endpoint, latestState.value.ogcLayers)
+        }
+        val map = mapLibreMap ?: return@LaunchedEffect
+        val lat = target.latitude ?: return@LaunchedEffect
+        val lon = target.longitude ?: return@LaunchedEffect
+        cameraFollowMode = CameraFollowMode.FREE_PAN
+        map.moveCamera(
+            CameraUpdateFactory.newCameraPosition(
+                CameraPosition.Builder()
+                    .target(LatLng(lat, lon))
+                    .zoom(target.zoom ?: 10.0)
+                    .build()
+            )
+        )
+    }
+
+    BackHandler(
+        enabled = showOfflineMaps || showNetworkDiagnostics || showOgcLayerManager ||
+            showAboutSheet || temporalPlaybackState.isPlaying
+    ) {
+        when {
+            showOfflineMaps -> showOfflineMaps = false
+            showNetworkDiagnostics -> showNetworkDiagnostics = false
+            showOgcLayerManager -> showOgcLayerManager = false
+            showAboutSheet -> showAboutSheet = false
+            temporalPlaybackState.isPlaying -> temporalPlaybackController?.pause()
+        }
+    }
+
     LaunchedEffect(
         activeStyle,
         state.latitude,
@@ -598,14 +816,22 @@ fun GeoMapPhoneScreen(
                     getMapAsync { map ->
                         mapLibreMap = map
                         val initialWidget = latestWidgetTarget.value
+                        val initialDeepLink = latestDeepLinkTarget.value
+                        val initLat = initialWidget?.latitude
+                            ?: initialDeepLink?.latitude
+                            ?: savedCameraLat
+                            ?: latestState.value.latitude
+                        val initLon = initialWidget?.longitude
+                            ?: initialDeepLink?.longitude
+                            ?: savedCameraLon
+                            ?: latestState.value.longitude
+                        val initZoom = initialWidget?.zoom
+                            ?: initialDeepLink?.zoom
+                            ?: savedCameraZoom
+                            ?: 10.0
                         map.cameraPosition = CameraPosition.Builder()
-                            .target(
-                                LatLng(
-                                    initialWidget?.latitude ?: latestState.value.latitude,
-                                    initialWidget?.longitude ?: latestState.value.longitude
-                                )
-                            )
-                            .zoom(initialWidget?.zoom ?: 10.0)
+                            .target(LatLng(initLat, initLon))
+                            .zoom(initZoom)
                             .build()
                         map.addOnMapClickListener { point ->
                             LiveGeoRepository.identifyAt(point.longitude, point.latitude)
@@ -616,6 +842,12 @@ fun GeoMapPhoneScreen(
                                 latestCameraFollowMode.value != CameraFollowMode.FREE_PAN
                             ) {
                                 cameraFollowMode = CameraFollowMode.FREE_PAN
+                            }
+                        }
+                        map.addOnCameraIdleListener {
+                            val pos = map.cameraPosition
+                            pos.target?.let { target ->
+                                mainViewModel.updateCamera(target.latitude, target.longitude, pos.zoom)
                             }
                         }
                     }
@@ -643,6 +875,7 @@ fun GeoMapPhoneScreen(
                     networkStats = networkStats,
                     playbackLayer = playbackLayer,
                     radarHistoryHours = radarHistoryHours,
+                    radarColorMode = radarColorMode,
                     onSelectPlaybackLayer = { selected ->
                         playbackLayer = selected
                         if (selected == TemporalPlaybackLayer.RADAR_HISTORICAL) {
@@ -658,6 +891,24 @@ fun GeoMapPhoneScreen(
                     },
                     onOpenAbout = { showAboutSheet = true }
                 )
+
+                if (ftueState.showGpsOffBanner) {
+                    GpsOffHudBanner(
+                        openSettings = ftueState.openAppSettingsForLocation,
+                        onActionClick = {
+                            if (ftueState.openAppSettingsForLocation) {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", context.packageName, null)
+                                    )
+                                )
+                            } else {
+                                ftueGate.onEnableGpsTapped(hasLocationPermission(context))
+                            }
+                        }
+                    )
+                }
 
                 state.lastIdentifyCoverage?.toLegendReading()?.let { reading ->
                     LegendThresholdStatus(
@@ -676,6 +927,8 @@ fun GeoMapPhoneScreen(
                 cameraFollowMode = cameraFollowMode,
                 showRangeRings = showRangeRings,
                 highContrastRings = highContrastRings,
+                keepScreenOn = keepScreenOn,
+                isForegroundTracking = isForegroundTracking,
                 temporalPlaybackState = temporalPlaybackState,
                 onRecenter = { cameraFollowMode = CameraFollowMode.HEADING_UP },
                 onToggleOrientation = {
@@ -686,6 +939,25 @@ fun GeoMapPhoneScreen(
                     }
                 },
                 onToggleHighContrastRings = { highContrastRings = !highContrastRings },
+                onToggleKeepScreenOn = { mainViewModel.setKeepScreenOn(!keepScreenOn) },
+                onToggleForegroundTracking = {
+                    if (isForegroundTracking) {
+                        LocationForegroundService.stop(context)
+                        isForegroundTracking = false
+                    } else if (!hasLocationPermission(context)) {
+                        ftueGate.onEnableGpsTapped(false)
+                    } else {
+                        val needsNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+                        if (ftueGate.onStartForegroundTrackingRequested(needsNotifications)) {
+                            LocationForegroundService.start(context)
+                            isForegroundTracking = true
+                        }
+                    }
+                },
                 onTogglePlayPause = {
                     if (temporalPlaybackState.isPlaying) {
                         temporalPlaybackController?.pause()
@@ -709,6 +981,8 @@ fun GeoMapPhoneScreen(
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            SnackbarHost(hostState = snackbarHostState)
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -814,6 +1088,15 @@ fun GeoMapPhoneScreen(
                 },
                 freshnessClient = satcorpsFreshnessClient,
                 catalogRepository = AppServicesContainer.catalogRepository,
+                radarColorMode = radarColorMode,
+                onRadarColorModeChange = { nextMode ->
+                    radarColorMode = nextMode
+                    radarPaletteRepo.saveMode(nextMode)
+                },
+                onActivateTemporalPreset = { _ ->
+                    playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+                    temporalPlaybackController?.play()
+                },
                 onDismiss = { showOgcLayerManager = false }
             )
         }
@@ -839,6 +1122,123 @@ fun GeoMapPhoneScreen(
                 onDismiss = { showAboutSheet = false }
             )
         }
+
+        if (ftueState.showSafetyModal) {
+            AlertDialog(
+                onDismissRequest = {},
+                properties = DialogProperties(
+                    dismissOnBackPress = false,
+                    dismissOnClickOutside = false
+                ),
+                title = { Text(text = stringResource(R.string.safety_modal_title)) },
+                text = { Text(text = stringResource(R.string.safety_modal_body)) },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            ftueGate.onSafetyAccepted(hasLocationPermission(context))
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.safety_modal_accept))
+                    }
+                }
+            )
+        } else if (ftueState.showLocationRationale) {
+            AlertDialog(
+                onDismissRequest = { ftueGate.onLocationRationaleDismissed() },
+                title = { Text(text = stringResource(R.string.location_rationale_title)) },
+                text = { Text(text = stringResource(R.string.location_rationale_body)) },
+                confirmButton = {
+                    Button(
+                        onClick = { ftueGate.onLocationRationaleConfirmed() },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.location_rationale_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { ftueGate.onLocationRationaleDismissed() },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.location_rationale_dismiss))
+                    }
+                }
+            )
+        } else if (ftueState.showNotificationRationale) {
+            AlertDialog(
+                onDismissRequest = { ftueGate.onNotificationRationaleDismissed() },
+                title = { Text(text = stringResource(R.string.notification_rationale_title)) },
+                text = { Text(text = stringResource(R.string.notification_rationale_body)) },
+                confirmButton = {
+                    Button(
+                        onClick = { ftueGate.onNotificationRationaleConfirmed() },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.notification_rationale_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            ftueGate.onNotificationRationaleDismissed()
+                            if (hasLocationPermission(context)) {
+                                LocationForegroundService.start(context)
+                                isForegroundTracking = true
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.notification_rationale_dismiss))
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GpsOffHudBanner(
+    openSettings: Boolean,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extendedColors = GeoSweepTheme.extendedColors
+    val enableGpsCd = stringResource(R.string.cd_enable_gps_range_rings)
+    HudGlassCard(modifier = modifier.widthIn(max = 310.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.gps_off_banner_text),
+                style = MaterialTheme.typography.labelMedium,
+                color = extendedColors.staleAmber,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            AssistChip(
+                onClick = onActionClick,
+                label = {
+                    Text(
+                        text = stringResource(
+                            if (openSettings) R.string.gps_off_chip_settings else R.string.gps_off_chip_enable
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                },
+                modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .semantics { contentDescription = enableGpsCd },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = extendedColors.hudElevatedSurface,
+                    labelColor = MaterialTheme.colorScheme.primary
+                )
+            )
+        }
     }
 }
 
@@ -848,6 +1248,7 @@ private fun TopBrandPlaybackCard(
     networkStats: NetworkStats,
     playbackLayer: TemporalPlaybackLayer,
     radarHistoryHours: Int,
+    radarColorMode: RadarColorMode,
     onSelectPlaybackLayer: (TemporalPlaybackLayer) -> Unit,
     onCycleHistoryHours: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -880,7 +1281,7 @@ private fun TopBrandPlaybackCard(
                 )
                 IconButton(
                     onClick = onOpenAbout,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Icon(
                         imageVector = GeoSweepIcons.InfoShield,
@@ -931,7 +1332,11 @@ private fun TopBrandPlaybackCard(
                 )
                 if (playbackLayer != TemporalPlaybackLayer.OBSERVATIONS) {
                     Text(
-                        text = "NOAA / IEM NEXRAD",
+                        text = if (radarColorMode == RadarColorMode.CUD_COLORBLIND_SAFE) {
+                            "NOAA / IEM · CUD"
+                        } else {
+                            "NOAA / IEM NEXRAD"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -961,7 +1366,7 @@ private fun PlaybackSourceChip(
                 maxLines = 1
             )
         },
-        modifier = Modifier.height(30.dp),
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
         shape = RoundedCornerShape(8.dp),
         colors = FilterChipDefaults.filterChipColors(
             containerColor = extendedColors.hudElevatedSurface,
@@ -983,10 +1388,14 @@ private fun MapControlDock(
     cameraFollowMode: CameraFollowMode,
     showRangeRings: Boolean,
     highContrastRings: Boolean,
+    keepScreenOn: Boolean,
+    isForegroundTracking: Boolean,
     temporalPlaybackState: PlaybackState,
     onRecenter: () -> Unit,
     onToggleOrientation: () -> Unit,
     onToggleHighContrastRings: () -> Unit,
+    onToggleKeepScreenOn: () -> Unit,
+    onToggleForegroundTracking: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onCycleSpeed: () -> Unit,
     modifier: Modifier = Modifier
@@ -1022,6 +1431,18 @@ private fun MapControlDock(
                 )
             }
             DockControlButton(
+                label = if (isForegroundTracking) "Bg GPS On" else "Bg GPS",
+                icon = GeoSweepIcons.NavigationArrow,
+                highlighted = isForegroundTracking,
+                onClick = onToggleForegroundTracking
+            )
+            DockControlButton(
+                label = if (keepScreenOn) "Screen On" else "Keep On",
+                icon = GeoSweepIcons.CheckCircle,
+                highlighted = keepScreenOn,
+                onClick = onToggleKeepScreenOn
+            )
+            DockControlButton(
                 label = if (temporalPlaybackState.isPlaying) "Pause" else "Play",
                 icon = if (temporalPlaybackState.isPlaying) GeoSweepIcons.Pause else GeoSweepIcons.Play,
                 enabled = hasFrames,
@@ -1051,9 +1472,9 @@ private fun DockControlButton(
         enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
-            .height(34.dp),
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp),
         shape = RoundedCornerShape(8.dp),
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (highlighted) {
                 MaterialTheme.colorScheme.primaryContainer
@@ -1090,22 +1511,28 @@ private fun BasemapAttributionPill(onClick: () -> Unit) {
     val extendedColors = GeoSweepTheme.extendedColors
     Surface(
         modifier = Modifier
-            .widthIn(max = 152.dp)
+            .widthIn(min = 48.dp, max = 160.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Map attribution and About GeoSweep" },
         shape = RoundedCornerShape(8.dp),
         color = extendedColors.hudSurface,
         border = BorderStroke(1.dp, extendedColors.hudBorder),
         shadowElevation = 4.dp
     ) {
-        Text(
-            text = "© OpenFreeMap · © OSM",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = "© OpenFreeMap · © OSM",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -1212,6 +1639,27 @@ private fun BottomTelemetryHudCard(
                 }
             }
 
+            if (isEdrRetryableError(state.lastIdentifySummary)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "EDR telemetry request failed.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extendedColors.errorRed,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = onIdentifyCurrentPosition,
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Text("Retry")
+                    }
+                }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "Network: ${networkStats.transport.name.lowercase(Locale.ROOT)} · " +
@@ -1243,7 +1691,17 @@ private fun BottomTelemetryHudCard(
             ) {
                 OutlinedButton(
                     onClick = onToggleRangeRings,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = "Concentric distance rings"
+                            stateDescription = if (showRangeRings) {
+                                "On: 1, 2.5, and 5 mile geodesic rings visible"
+                            } else {
+                                "Off"
+                            }
+                        },
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) {
@@ -1261,7 +1719,9 @@ private fun BottomTelemetryHudCard(
                 }
                 Button(
                     onClick = onIdentifyCurrentPosition,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) {
@@ -1316,6 +1776,7 @@ private fun BottomSheetNavPill(
 ) {
     TextButton(
         onClick = onClick,
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         shape = RoundedCornerShape(8.dp)
     ) {
@@ -1397,7 +1858,8 @@ private fun installMapOverlays(
 }
 
 private class StyleTemporalLayerPort(
-    private val style: Style
+    private val style: Style,
+    private val radarColorMode: RadarColorMode
 ) : MapLibreTemporalLayerPort {
     override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
         if (style.getSource(spec.sourceId) != null) return
@@ -1408,6 +1870,9 @@ private class StyleTemporalLayerPort(
         style.addSource(RasterSource(spec.sourceId, tileSet, spec.tileSize))
         val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
             setProperties(PropertyFactory.rasterOpacity(0f))
+            if (spec.rasterLayerId.contains("iem-nexrad-n0q")) {
+                RadarColorPalette.applyTo(this, radarColorMode)
+            }
         }
         val firstSymbolLayer = style.layers.firstOrNull { it is SymbolLayer }
         if (firstSymbolLayer != null) {
@@ -1463,6 +1928,28 @@ private fun showRadarDateTimePicker(
         datePicker.maxDate = System.currentTimeMillis()
     }.show()
 }
+
+private fun hasLocationPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+internal fun recommendedHudTimeoutMillis(context: Context, baseTimeoutMs: Long = 5_000L): Long {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return baseTimeoutMs
+    val manager = context.getSystemService(AccessibilityManager::class.java) ?: return baseTimeoutMs
+    val flags = AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT
+    return manager.getRecommendedTimeoutMillis(baseTimeoutMs.toInt(), flags).toLong()
+        .coerceAtLeast(baseTimeoutMs)
+}
+
+internal fun isEdrRetryableError(summary: String): Boolean =
+    summary.startsWith("EDR Error", ignoreCase = true) ||
+        summary.contains("EDR timeout", ignoreCase = true)
 
 private const val HEADING_COURSE_SPEED_MPS = 2.0f
 private const val CAMERA_ANIMATION_MS = 700

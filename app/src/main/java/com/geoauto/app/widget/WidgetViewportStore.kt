@@ -1,15 +1,20 @@
 package com.geoauto.app.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.File
 import java.net.URI
 import java.util.Locale
 
@@ -24,13 +29,21 @@ data class WidgetViewport(
     val heightPx: Int = 420,
     val basemapTileTemplateUrl: String = WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL,
     val userAgent: String = WidgetViewportStore.DEFAULT_USER_AGENT,
-    val lastRenderedEpochMs: Long = 0L
+    val lastRenderedEpochMs: Long = 0L,
+    val offlineCached: Boolean = false,
+    val lastUpdatedMs: Long = 0L
 )
 
 object WidgetViewportStore {
+    const val DEFAULT_APP_WIDGET_ID = AppWidgetManager.INVALID_APPWIDGET_ID
     const val DEFAULT_BASEMAP_TILE_TEMPLATE_URL =
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    const val DEFAULT_USER_AGENT = "GeoSweep/0.1.0 (Android; com.geoauto.app home-screen widget)"
+        "https://tiles.versatiles.org/tiles/osm/{z}/{x}/{y}.png"
+    const val DEFAULT_USER_AGENT = "GeoSweep/1.0.0 (Android; app.geosweep home-screen widget)"
+
+    fun frameFile(context: Context, appWidgetId: Int = DEFAULT_APP_WIDGET_ID): File {
+        val dir = File(context.filesDir, "widget_frames").apply { mkdirs() }
+        return File(dir, "frame_${appWidgetId}.png")
+    }
 
     fun basemapAttributionForTemplate(templateUrl: String): String {
         val trimmed = templateUrl.trim()
@@ -41,6 +54,7 @@ object WidgetViewportStore {
             }.getOrNull()
         val host = parsedHost?.trim()?.lowercase(Locale.US).orEmpty()
         return when {
+            host.contains("versatiles.org") -> "© VersaTiles · © OSM"
             host.contains("openstreetmap.org") -> "© OpenStreetMap"
             host.contains("openfreemap.org") -> "© OpenFreeMap · © OSM"
             host.contains("maplibre.org") -> "© MapLibre"
@@ -49,79 +63,142 @@ object WidgetViewportStore {
         }
     }
 
-    private val KEY_LAT = doublePreferencesKey("lat")
-    private val KEY_LON = doublePreferencesKey("lon")
-    private val KEY_ZOOM = intPreferencesKey("zoom")
-    private val KEY_FOLLOW_GPS = booleanPreferencesKey("follow_gps")
-    private val KEY_WIDTH_PX = intPreferencesKey("width_px")
-    private val KEY_HEIGHT_PX = intPreferencesKey("height_px")
-    private val KEY_BASEMAP_TEMPLATE = androidx.datastore.preferences.core.stringPreferencesKey("basemap_tile_template_url")
-    private val KEY_USER_AGENT = androidx.datastore.preferences.core.stringPreferencesKey("user_agent")
-    private val KEY_LAST_RENDERED = longPreferencesKey("last_rendered_ms")
+    private fun latKey(appWidgetId: Int) = doublePreferencesKey("widget_${appWidgetId}_lat")
+    private fun lonKey(appWidgetId: Int) = doublePreferencesKey("widget_${appWidgetId}_lon")
+    private fun zoomKey(appWidgetId: Int) = intPreferencesKey("widget_${appWidgetId}_zoom")
+    private fun followGpsKey(appWidgetId: Int) = booleanPreferencesKey("widget_${appWidgetId}_follow_gps")
+    private fun widthPxKey(appWidgetId: Int) = intPreferencesKey("widget_${appWidgetId}_width_px")
+    private fun heightPxKey(appWidgetId: Int) = intPreferencesKey("widget_${appWidgetId}_height_px")
+    private fun basemapTemplateKey(appWidgetId: Int) =
+        stringPreferencesKey("widget_${appWidgetId}_basemap_tile_template_url")
+    private fun userAgentKey(appWidgetId: Int) =
+        stringPreferencesKey("widget_${appWidgetId}_user_agent")
+    private fun lastRenderedKey(appWidgetId: Int) =
+        longPreferencesKey("widget_${appWidgetId}_last_rendered_ms")
+    private fun offlineCachedKey(appWidgetId: Int) =
+        booleanPreferencesKey("widget_${appWidgetId}_offline_cached")
+    private fun lastUpdatedMsKey(appWidgetId: Int) =
+        longPreferencesKey("widget_${appWidgetId}_last_updated_ms")
 
-    suspend fun get(context: Context): WidgetViewport {
-        return context.widgetDataStore.data.map { prefs ->
+    suspend fun get(context: Context, appWidgetId: Int = DEFAULT_APP_WIDGET_ID): WidgetViewport =
+        getFromDataStore(context.widgetDataStore, appWidgetId)
+
+    internal suspend fun getFromDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int
+    ): WidgetViewport {
+        return dataStore.data.map { prefs ->
             WidgetViewport(
-                latitude = prefs[KEY_LAT] ?: 39.0707,
-                longitude = prefs[KEY_LON] ?: -75.5602,
-                zoom = prefs[KEY_ZOOM] ?: 10,
-                followGps = prefs[KEY_FOLLOW_GPS] ?: true,
-                widthPx = prefs[KEY_WIDTH_PX] ?: 720,
-                heightPx = prefs[KEY_HEIGHT_PX] ?: 420,
-                basemapTileTemplateUrl = prefs[KEY_BASEMAP_TEMPLATE] ?: DEFAULT_BASEMAP_TILE_TEMPLATE_URL,
-                userAgent = prefs[KEY_USER_AGENT] ?: DEFAULT_USER_AGENT,
-                lastRenderedEpochMs = prefs[KEY_LAST_RENDERED] ?: 0L
+                latitude = prefs[latKey(appWidgetId)] ?: 39.0707,
+                longitude = prefs[lonKey(appWidgetId)] ?: -75.5602,
+                zoom = prefs[zoomKey(appWidgetId)] ?: 10,
+                followGps = prefs[followGpsKey(appWidgetId)] ?: true,
+                widthPx = prefs[widthPxKey(appWidgetId)] ?: 720,
+                heightPx = prefs[heightPxKey(appWidgetId)] ?: 420,
+                basemapTileTemplateUrl = prefs[basemapTemplateKey(appWidgetId)]
+                    ?: DEFAULT_BASEMAP_TILE_TEMPLATE_URL,
+                userAgent = prefs[userAgentKey(appWidgetId)] ?: DEFAULT_USER_AGENT,
+                lastRenderedEpochMs = prefs[lastRenderedKey(appWidgetId)] ?: 0L,
+                offlineCached = prefs[offlineCachedKey(appWidgetId)] ?: false,
+                lastUpdatedMs = prefs[lastUpdatedMsKey(appWidgetId)] ?: 0L
             )
         }.first()
     }
 
-    suspend fun updateCenter(context: Context, lat: Double, lon: Double, followGps: Boolean? = null) {
-        context.widgetDataStore.edit { prefs ->
+    suspend fun updateCenter(
+        context: Context,
+        lat: Double,
+        lon: Double,
+        followGps: Boolean? = null,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ) {
+        updateCenterInDataStore(context.widgetDataStore, appWidgetId, lat, lon, followGps)
+    }
+
+    internal suspend fun updateCenterInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        lat: Double,
+        lon: Double,
+        followGps: Boolean? = null
+    ) {
+        dataStore.edit { prefs ->
             val (boundedLat, boundedLon) = normalizeCenter(lat, lon)
-            prefs[KEY_LAT] = boundedLat
-            prefs[KEY_LON] = boundedLon
+            prefs[latKey(appWidgetId)] = boundedLat
+            prefs[lonKey(appWidgetId)] = boundedLon
             if (followGps != null) {
-                prefs[KEY_FOLLOW_GPS] = followGps
+                prefs[followGpsKey(appWidgetId)] = followGps
             }
         }
     }
 
-    suspend fun panByFraction(context: Context, dLatFactor: Double, dLonFactor: Double) {
-        val current = get(context)
+    suspend fun panByFraction(
+        context: Context,
+        dLatFactor: Double,
+        dLonFactor: Double,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ) {
+        val current = get(context, appWidgetId)
         // Scale pan step inversely with Web Mercator zoom level
         val spanDeg = 180.0 / (1 shl current.zoom.coerceIn(2, 17))
         updateCenter(
             context = context,
             lat = current.latitude + (spanDeg * dLatFactor),
             lon = current.longitude + (spanDeg * dLonFactor),
-            followGps = false
+            followGps = false,
+            appWidgetId = appWidgetId
         )
     }
 
-    suspend fun adjustZoom(context: Context, delta: Int) {
-        val current = get(context)
-        context.widgetDataStore.edit { prefs ->
-            prefs[KEY_ZOOM] = normalizeZoom(current.zoom + delta)
+    suspend fun adjustZoom(
+        context: Context,
+        delta: Int,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ) {
+        adjustZoomInDataStore(context.widgetDataStore, appWidgetId, delta)
+    }
+
+    internal suspend fun adjustZoomInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        delta: Int
+    ) {
+        val current = getFromDataStore(dataStore, appWidgetId)
+        dataStore.edit { prefs ->
+            prefs[zoomKey(appWidgetId)] = normalizeZoom(current.zoom + delta)
         }
     }
 
-    suspend fun setFollowGps(context: Context, enabled: Boolean, currentLat: Double, currentLon: Double) {
+    suspend fun setFollowGps(
+        context: Context,
+        enabled: Boolean,
+        currentLat: Double,
+        currentLon: Double,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ) {
         context.widgetDataStore.edit { prefs ->
-            prefs[KEY_FOLLOW_GPS] = enabled
+            prefs[followGpsKey(appWidgetId)] = enabled
             if (enabled) {
-                prefs[KEY_LAT] = currentLat
-                prefs[KEY_LON] = currentLon
+                val (boundedLat, boundedLon) = normalizeCenter(currentLat, currentLon)
+                prefs[latKey(appWidgetId)] = boundedLat
+                prefs[lonKey(appWidgetId)] = boundedLon
             }
         }
     }
 
-    suspend fun updateDimensions(context: Context, widthPx: Int, heightPx: Int): Boolean {
+    suspend fun updateDimensions(
+        context: Context,
+        widthPx: Int,
+        heightPx: Int,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ): Boolean {
         var changed = false
         context.widgetDataStore.edit { prefs ->
             val (boundedWidth, boundedHeight) = normalizeDimensions(widthPx, heightPx)
-            changed = prefs[KEY_WIDTH_PX] != boundedWidth || prefs[KEY_HEIGHT_PX] != boundedHeight
-            prefs[KEY_WIDTH_PX] = boundedWidth
-            prefs[KEY_HEIGHT_PX] = boundedHeight
+            changed = prefs[widthPxKey(appWidgetId)] != boundedWidth ||
+                prefs[heightPxKey(appWidgetId)] != boundedHeight
+            prefs[widthPxKey(appWidgetId)] = boundedWidth
+            prefs[heightPxKey(appWidgetId)] = boundedHeight
         }
         return changed
     }
@@ -131,7 +208,21 @@ object WidgetViewportStore {
      * Supports XYZ `{z}/{x}/{y}` and OGC `{tileMatrix}/{tileRow}/{tileCol}` templates;
      * OGC placeholders are expanded in row-before-column order.
      */
-    suspend fun setBasemapConfig(context: Context, tileTemplateUrl: String, userAgent: String) {
+    suspend fun setBasemapConfig(
+        context: Context,
+        tileTemplateUrl: String,
+        userAgent: String,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ) {
+        setBasemapConfigInDataStore(context.widgetDataStore, appWidgetId, tileTemplateUrl, userAgent)
+    }
+
+    internal suspend fun setBasemapConfigInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        tileTemplateUrl: String,
+        userAgent: String
+    ) {
         val template = tileTemplateUrl.trim().ifBlank { DEFAULT_BASEMAP_TILE_TEMPLATE_URL }
         val agent = userAgent.trim().ifBlank { DEFAULT_USER_AGENT }
         validateBasemapTemplate(template)
@@ -139,15 +230,80 @@ object WidgetViewportStore {
             "User-Agent must be printable ASCII and no longer than 256 characters"
         }
 
-        context.widgetDataStore.edit { prefs ->
-            prefs[KEY_BASEMAP_TEMPLATE] = template
-            prefs[KEY_USER_AGENT] = agent
+        dataStore.edit { prefs ->
+            prefs[basemapTemplateKey(appWidgetId)] = template
+            prefs[userAgentKey(appWidgetId)] = agent
         }
     }
 
-    suspend fun markRendered(context: Context, epochMs: Long = System.currentTimeMillis()) {
-        context.widgetDataStore.edit { prefs ->
-            prefs[KEY_LAST_RENDERED] = epochMs
+    suspend fun markRendered(
+        context: Context,
+        epochMs: Long = System.currentTimeMillis(),
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ) {
+        markRenderedInDataStore(context.widgetDataStore, appWidgetId, epochMs)
+    }
+
+    internal suspend fun markRenderedInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        epochMs: Long
+    ) {
+        dataStore.edit { prefs ->
+            prefs[lastRenderedKey(appWidgetId)] = epochMs
+            prefs[lastUpdatedMsKey(appWidgetId)] = epochMs
+            prefs[offlineCachedKey(appWidgetId)] = false
+        }
+    }
+
+    suspend fun markOfflineCached(
+        context: Context,
+        appWidgetId: Int,
+        offlineCached: Boolean
+    ) {
+        markOfflineCachedInDataStore(context.widgetDataStore, appWidgetId, offlineCached)
+    }
+
+    internal suspend fun markOfflineCachedInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        offlineCached: Boolean
+    ) {
+        dataStore.edit { prefs ->
+            prefs[offlineCachedKey(appWidgetId)] = offlineCached
+        }
+    }
+
+    suspend fun deleteWidgetState(context: Context, appWidgetId: Int) {
+        deleteWidgetStateFromDataStore(
+            dataStore = context.widgetDataStore,
+            frameFile = frameFile(context, appWidgetId),
+            appWidgetId = appWidgetId
+        )
+    }
+
+    internal suspend fun deleteWidgetStateFromDataStore(
+        dataStore: DataStore<Preferences>,
+        frameFile: File,
+        appWidgetId: Int
+    ) {
+        dataStore.edit { prefs ->
+            prefs.remove(latKey(appWidgetId))
+            prefs.remove(lonKey(appWidgetId))
+            prefs.remove(zoomKey(appWidgetId))
+            prefs.remove(followGpsKey(appWidgetId))
+            prefs.remove(widthPxKey(appWidgetId))
+            prefs.remove(heightPxKey(appWidgetId))
+            prefs.remove(basemapTemplateKey(appWidgetId))
+            prefs.remove(userAgentKey(appWidgetId))
+            prefs.remove(lastRenderedKey(appWidgetId))
+            prefs.remove(offlineCachedKey(appWidgetId))
+            prefs.remove(lastUpdatedMsKey(appWidgetId))
+        }
+        runCatching {
+            if (frameFile.exists()) {
+                frameFile.delete()
+            }
         }
     }
 

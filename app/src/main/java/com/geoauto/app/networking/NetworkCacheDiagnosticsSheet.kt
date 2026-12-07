@@ -1,15 +1,21 @@
 package com.geoauto.app.networking
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,10 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.geoauto.app.BuildConfig
 import com.geoauto.app.diagnostics.DriveTrackLoggingState
 import com.geoauto.app.ui.components.HudMetricTile
 import com.geoauto.app.ui.components.HudStatusPill
@@ -64,8 +72,10 @@ fun NetworkCacheDiagnosticsSheet(
     onToggleDriveTrackLogging: ((Boolean) -> Unit)? = null,
     onDeleteDriveTracks: (() -> Int)? = null
 ) {
+    val context = LocalContext.current
     var clearFeedback by remember { mutableStateOf<CacheClearResult?>(null) }
     var trackDeleteFeedback by remember { mutableStateOf<String?>(null) }
+    var reportFeedback by remember { mutableStateOf<String?>(null) }
 
     val extendedColors = GeoSweepTheme.extendedColors
     val transportColor = when (networkStats.transport) {
@@ -112,7 +122,10 @@ fun NetworkCacheDiagnosticsSheet(
                     text = transportLabel(networkStats),
                     color = transportColor
                 )
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
                     Icon(
                         imageVector = GeoSweepIcons.Close,
                         contentDescription = "Close",
@@ -212,18 +225,53 @@ fun NetworkCacheDiagnosticsSheet(
                     ) {
                         OutlinedButton(
                             onClick = onResetNetworkStats,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
                             shape = GeoSweepShapes.small
                         ) {
                             Text("Reset network", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = onResetSessionCounters,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
                             shape = GeoSweepShapes.small
                         ) {
                             Text("Reset counters", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val body = buildRedactedDiagnosticsEmailBody(networkStats)
+                            val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = Uri.parse("mailto:support@geosweep.app")
+                                putExtra(Intent.EXTRA_SUBJECT, "GeoSweep Diagnostics Report (v${BuildConfig.VERSION_NAME})")
+                                putExtra(Intent.EXTRA_TEXT, body)
+                            }
+                            try {
+                                context.startActivity(intent)
+                                reportFeedback = null
+                            } catch (_: ActivityNotFoundException) {
+                                reportFeedback = "No email app available to send diagnostics."
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        shape = GeoSweepShapes.small
+                    ) {
+                        Text("Report Bug / Broken Feed")
+                    }
+
+                    reportFeedback?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }
@@ -472,4 +520,20 @@ internal fun formatBandwidth(downstreamKbps: Int, upstreamKbps: Int): String {
         if (kbps <= 0) "--" else "${((kbps / 1000.0) * 10.0).roundToInt() / 10.0} Mbps"
 
     return "${mbps(downstreamKbps)} down / ${mbps(upstreamKbps)} up"
+}
+
+internal fun buildRedactedDiagnosticsEmailBody(networkStats: NetworkStats): String {
+    val sanitizedFailure = networkStats.lastFailure
+        ?.replace(Regex("https?://[^\\s?]+\\?[^\\s]+"), "[redacted-url]")
+        ?.take(200)
+        ?: "None"
+    return buildString {
+        appendLine("GeoSweep Redacted Diagnostics (no credentials or GPS coordinates included)")
+        appendLine("App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        appendLine("Android SDK: ${Build.VERSION.SDK_INT}")
+        appendLine("Transport: ${transportLabel(networkStats)} (${if (networkStats.isMetered) "metered" else "unmetered"})")
+        appendLine("Last HTTP Latency: ${networkStats.lastLatencyMs} ms")
+        appendLine("Session Requests / Failures: ${networkStats.sessionRequests} / ${networkStats.recentFailureCount}")
+        appendLine("Recent Failure: $sanitizedFailure")
+    }
 }

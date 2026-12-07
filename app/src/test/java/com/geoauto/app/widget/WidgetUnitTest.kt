@@ -1,13 +1,24 @@
 package com.geoauto.app.widget
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import kotlin.math.hypot
 
 class WidgetUnitTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
     @Test
     fun viewportPersistenceNormalizesCenterZoomAndDimensions() {
         val (lat, lon) = WidgetViewportStore.normalizeCenter(90.0, 190.0)
@@ -134,6 +145,11 @@ class WidgetUnitTest {
     @Test
     fun widgetStoreUsesGeoSweepUserAgentAndBasemapAttributions() {
         assertTrue(WidgetViewportStore.DEFAULT_USER_AGENT.startsWith("GeoSweep/"))
+        assertTrue(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL.contains("versatiles.org"))
+        assertEquals(
+            "© VersaTiles · © OSM",
+            WidgetViewportStore.basemapAttributionForTemplate(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL)
+        )
         assertEquals(
             "© OpenStreetMap",
             WidgetViewportStore.basemapAttributionForTemplate("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
@@ -151,5 +167,63 @@ class WidgetUnitTest {
             WidgetViewportStore.basemapAttributionForTemplate("https://tiles.example.org/{z}/{x}/{y}.png")
         )
         assertEquals("© Basemap", WidgetViewportStore.basemapAttributionForTemplate(""))
+    }
+
+    @Test
+    fun perWidgetViewportIsolationAndDeletionPreserveSiblingInstances() = runBlocking {
+        val dsDir = tempFolder.newFolder("ds")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = scope,
+            produceFile = { File(dsDir, "widget_test.preferences_pb") }
+        )
+        try {
+            WidgetViewportStore.updateCenterInDataStore(dataStore, appWidgetId = 101, lat = 40.0, lon = -105.0, followGps = false)
+            WidgetViewportStore.adjustZoomInDataStore(dataStore, appWidgetId = 101, delta = 2)
+            WidgetViewportStore.markRenderedInDataStore(dataStore, appWidgetId = 101, epochMs = 1_700_000_000_000L)
+
+            WidgetViewportStore.updateCenterInDataStore(dataStore, appWidgetId = 202, lat = 35.2, lon = -97.4, followGps = true)
+            WidgetViewportStore.markOfflineCachedInDataStore(dataStore, appWidgetId = 202, offlineCached = true)
+
+            val vp101 = WidgetViewportStore.getFromDataStore(dataStore, 101)
+            val vp202 = WidgetViewportStore.getFromDataStore(dataStore, 202)
+            assertEquals(40.0, vp101.latitude, 0.0001)
+            assertEquals(-105.0, vp101.longitude, 0.0001)
+            assertEquals(12, vp101.zoom)
+            assertFalse(vp101.followGps)
+            assertFalse(vp101.offlineCached)
+            assertEquals(1_700_000_000_000L, vp101.lastUpdatedMs)
+
+            assertEquals(35.2, vp202.latitude, 0.0001)
+            assertEquals(-97.4, vp202.longitude, 0.0001)
+            assertEquals(10, vp202.zoom)
+            assertTrue(vp202.followGps)
+            assertTrue(vp202.offlineCached)
+
+            val frame101 = File(dsDir, "frame_101.png").apply { writeText("png-101") }
+            val frame202 = File(dsDir, "frame_202.png").apply { writeText("png-202") }
+
+            WidgetViewportStore.deleteWidgetStateFromDataStore(dataStore, frame101, appWidgetId = 101)
+
+            assertFalse(frame101.exists())
+            assertTrue(frame202.exists())
+            val reset101 = WidgetViewportStore.getFromDataStore(dataStore, 101)
+            assertEquals(39.0707, reset101.latitude, 0.0001)
+            val still202 = WidgetViewportStore.getFromDataStore(dataStore, 202)
+            assertEquals(35.2, still202.latitude, 0.0001)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun widgetWorkerUsesPerInstanceUniqueWorkNameAndOfflineBadgeFormatting() {
+        assertEquals("geosweep_widget_42", WidgetSnapshotWorker.uniqueWorkName(42))
+        assertEquals("LIVE", formatWidgetStatusPill(offlineCached = false, lastUpdatedMs = 1_700_000_000_000L))
+        assertEquals("Offline • Cached", formatWidgetStatusPill(offlineCached = true, lastUpdatedMs = 0L))
+        assertTrue(
+            formatWidgetStatusPill(offlineCached = true, lastUpdatedMs = 1_700_000_000_000L)
+                .startsWith("Offline • Cached ")
+        )
     }
 }

@@ -1,5 +1,6 @@
 package com.geoauto.app.ui
 
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -109,12 +113,12 @@ fun TemporalDateStampOverlay(
     }
 
     val cardModifier = if (embedded) {
-        modifier.widthIn(min = 156.dp, max = 250.dp)
+        modifier.widthIn(min = 180.dp, max = 340.dp)
     } else {
         Modifier
             .safeDrawingPadding()
             .padding(start = 12.dp, bottom = bottomOffset)
-            .widthIn(min = 156.dp, max = 250.dp)
+            .widthIn(min = 180.dp, max = 340.dp)
     }
 
     val cardContent: @Composable () -> Unit = {
@@ -156,41 +160,65 @@ private fun TemporalStampCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val isLargeFontScale = LocalDensity.current.fontScale >= 1.3f
+    val tnumLabelLarge = MaterialTheme.typography.labelLarge
+        .merge(TelemetryNumericStyle)
+        .merge(TextStyle(fontFeatureSettings = "tnum"))
+    val tnumLabelSmall = MaterialTheme.typography.labelSmall
+        .merge(TelemetryNumericStyle)
+        .merge(TextStyle(fontFeatureSettings = "tnum"))
+
     HudGlassCard(
-        modifier = modifier.semantics {
+        modifier = modifier.semantics(mergeDescendants = true) {
             contentDescription = "Temporal frame $localDateTime, $relativeLabel, $utcDateTime"
         },
         shape = GeoSweepShapes.medium
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = localDateTime,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelLarge.merge(TelemetryNumericStyle),
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.size(8.dp))
-                FreshnessBadge(isLive = latestIsLive)
+            if (isLargeFontScale) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = localDateTime,
+                        style = tnumLabelLarge,
+                        color = colors.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip
+                    )
+                    FreshnessBadge(isLive = latestIsLive)
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = localDateTime,
+                        modifier = Modifier.weight(1f),
+                        style = tnumLabelLarge,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    FreshnessBadge(isLive = latestIsLive)
+                }
             }
             Text(
                 text = relativeLabel,
-                style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
+                style = tnumLabelSmall,
                 color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = if (isLargeFontScale) 2 else 1,
+                overflow = if (isLargeFontScale) TextOverflow.Clip else TextOverflow.Ellipsis
             )
             Text(
                 text = utcDateTime,
-                style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
+                style = tnumLabelSmall,
                 color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = if (isLargeFontScale) 2 else 1,
+                overflow = if (isLargeFontScale) TextOverflow.Clip else TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(2.dp))
             TimelineChart(
@@ -229,10 +257,17 @@ private fun TimelineChart(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val animatedProgress = progress.coerceIn(0f, 1f)
 
+    val gestureExclusionModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        Modifier.systemGestureExclusion()
+    } else {
+        Modifier
+    }
+
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(22.dp)
+            .height(28.dp)
+            .then(gestureExclusionModifier)
             .semantics {
                 contentDescription = "Six-hour playback timeline, current position $relativeLabel"
             }

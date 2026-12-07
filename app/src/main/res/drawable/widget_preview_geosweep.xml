@@ -38,6 +38,19 @@
         android:strokeLineCap="round"
         android:strokeWidth="1.5" />
 
+    <!-- Supercell v2 Stepped Return Paths inside Sweep Sector -->
+    <path
+        android:pathData="M134,64 A13,13 0 0,1 138,70 L145,67 A21,21 0 0,0 139,58 Z"
+        android:fillColor="#6610B981" />
+    <path
+        android:pathData="M142,54 A26,26 0 0,1 150,67 L157,63 A34,34 0 0,0 147,48 Z"
+        android:fillColor="#88F59E0B" />
+    <path
+        android:pathData="M147,47 A35,35 0 0,1 158,63"
+        android:strokeColor="#FDE047"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.4" />
+
     <!-- Dashed Outer Range Ring (r=44 around 125,74, 8 segments) -->
     <path
         android:pathData="M125,30 A44,44 0 0,1 151.6,39.0 M162.1,50.5 A44,44 0 0,1 168.7,79.2 M164.6,93.2 A44,44 0 0,1 143.9,113.7 M129.9,117.7 A44,44 0 0,1 101.4,111.1 M89.7,100.7 A44,44 0 0,1 81.2,70.9 M84.5,56.8 A44,44 0 0,1 107.1,33.8"
@@ -83,7 +96,7 @@
         android:fillColor="#E2E8F0"
         android:pathData="M26,18 L72,18 A2,2 0 0,1 74,20 L74,20 A2,2 0 0,1 72,22 L26,22 A2,2 0 0,1 24,20 L24,20 A2,2 0 0,1 26,18 Z" />
     <path
-        android:fillColor="#16A34A"
+        android:fillColor="#10B981"
         android:pathData="M206,15 L230,15 A4,4 0 0,1 234,19 L234,21 A4,4 0 0,1 230,25 L206,25 A4,4 0 0,1 202,21 L202,19 A4,4 0 0,1 206,15 Z" />
 
     <!-- Bottom Pill Bar (#0F172A with #334155 border) -->

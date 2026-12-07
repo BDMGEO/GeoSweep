@@ -11,12 +11,16 @@ import kotlin.math.sin
 
 data class RangeRingSpec(
     val miles: Double,
-    val label: String
+    val label: String,
+    val dashPattern: List<Float> = emptyList()
 ) {
     val meters: Double get() = miles * METERS_PER_MILE
 
     init {
         require(miles.isFinite() && miles >= 0.0) { "Ring distance must be finite and non-negative" }
+        require(dashPattern.all { it.isFinite() && it > 0f }) {
+            "Dash pattern lengths must be finite and positive"
+        }
     }
 
     private companion object {
@@ -30,9 +34,9 @@ data class RangeRingSpec(
 object RangeRingGeometryBuilder {
 
     val DEFAULT_RINGS = listOf(
-        RangeRingSpec(1.0, "1 mi"),
-        RangeRingSpec(2.5, "2.5 mi"),
-        RangeRingSpec(5.0, "5 mi")
+        RangeRingSpec(1.0, "1 mi", emptyList()),
+        RangeRingSpec(2.5, "2.5 mi", listOf(8f, 4f)),
+        RangeRingSpec(5.0, "5 mi", listOf(2f, 4f))
     )
 
     private const val EARTH_RADIUS_METERS = 6_371_008.8
@@ -44,12 +48,18 @@ object RangeRingGeometryBuilder {
         ring: RangeRingSpec
     ): List<List<LonLat>> {
         validateCenter(centerLat, centerLon)
-        val vertices = (0..VERTEX_COUNT).map { i ->
-            val bearingDeg = (i % VERTEX_COUNT) * (360.0 / VERTEX_COUNT)
-            val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, bearingDeg)
-            LonLat(lon = lon, lat = lat)
-        }
+        val vertices = sampleRingVertices(centerLat, centerLon, ring)
         return AntimeridianRingSplitter.splitAtAntimeridian(vertices)
+    }
+
+    private fun sampleRingVertices(
+        centerLat: Double,
+        centerLon: Double,
+        ring: RangeRingSpec
+    ): List<LonLat> = (0..VERTEX_COUNT).map { i ->
+        val bearingDeg = (i % VERTEX_COUNT) * (360.0 / VERTEX_COUNT)
+        val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, bearingDeg)
+        LonLat(lon = lon, lat = lat)
     }
 
     fun buildRingsGeoJson(
@@ -81,6 +91,7 @@ object RangeRingGeometryBuilder {
             val properties = JSONObject().apply {
                 put("miles", ring.miles)
                 put("label", ring.label)
+                put("dashPattern", JSONArray(ring.dashPattern.map { it.toDouble() }))
             }
             features.put(feature(properties, geometry))
         }
@@ -97,10 +108,15 @@ object RangeRingGeometryBuilder {
         val features = JSONArray()
 
         for (ring in rings) {
-            val (labelLat, labelLon) = destinationPoint(centerLat, centerLon, ring.meters, 0.0)
+            val northernmost = sampleRingVertices(centerLat, centerLon, ring)
+                .maxByOrNull { it.lat }
+                ?: run {
+                    val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, 0.0)
+                    LonLat(lon = lon, lat = lat)
+                }
             val geometry = JSONObject().apply {
                 put("type", "Point")
-                put("coordinates", JSONArray().put(labelLon).put(labelLat))
+                put("coordinates", JSONArray().put(northernmost.lon).put(northernmost.lat))
             }
             val properties = JSONObject().apply {
                 put("label", ring.label)
