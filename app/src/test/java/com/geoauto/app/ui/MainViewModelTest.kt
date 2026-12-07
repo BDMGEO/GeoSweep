@@ -1,0 +1,43 @@
+package com.geoauto.app.ui
+
+import androidx.lifecycle.SavedStateHandle
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MainViewModelTest {
+
+    @Test
+    fun savedStateHandleRestoresAndBoundsCameraFollowModeTimestampAndKeepScreenOn() {
+        val handle = SavedStateHandle()
+        val viewModel = MainViewModel(handle)
+
+        assertEquals(MainViewModel.DEFAULT_FOLLOW_MODE, viewModel.followMode.value)
+        assertFalse(viewModel.keepScreenOn.value)
+
+        viewModel.updateCamera(lat = 39.7392, lon = -104.9903, zoom = 12.5)
+        viewModel.updateFollowMode("FREE_PAN")
+        viewModel.updateSelectedTimestampIso("2026-12-07T00:30:00Z")
+        viewModel.setKeepScreenOn(true)
+
+        val restored = MainViewModel(handle)
+        assertEquals(39.7392, restored.cameraLat.value ?: 0.0, 0.0001)
+        assertEquals(-104.9903, restored.cameraLon.value ?: 0.0, 0.0001)
+        assertEquals(12.5, restored.cameraZoom.value ?: 0.0, 0.0001)
+        assertEquals("FREE_PAN", restored.followMode.value)
+        assertEquals("2026-12-07T00:30:00Z", restored.selectedTimestampIso.value)
+        assertTrue(restored.keepScreenOn.value)
+
+        // Invalid coordinates are ignored
+        restored.updateCamera(lat = 120.0, lon = -104.0, zoom = 10.0)
+        assertEquals(39.7392, restored.cameraLat.value ?: 0.0, 0.0001)
+    }
+
+    @Test
+    fun edrRetryHelperDetectsRetryableErrors() {
+        assertTrue(isEdrRetryableError("EDR Error: HTTP 500"))
+        assertTrue(isEdrRetryableError("EDR timeout — tap to retry"))
+        assertFalse(isEdrRetryableError("SST: 14.2 °C"))
+    }
+}
