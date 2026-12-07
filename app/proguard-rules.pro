@@ -37,3 +37,25 @@
 -dontwarn okio.**
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
+
+# Strip verbose and debug logging in release builds
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+}
+
+# GeoJSON & GeoSweep domain / model / DTO classes
+-keep class com.mapbox.geojson.** { *; }
+-dontwarn com.mapbox.geojson.**
+-keep class com.geoauto.app.ogc.** { *; }
+-keep class com.geoauto.app.catalog.** { *; }
+-keep class com.geoauto.app.offline.** { *; }
+-keep class com.geoauto.app.widget.** { *; }
+-keep class com.geoauto.app.car.** { *; }
+
+# WorkManager classes and worker constructors
+-keep class androidx.work.** { *; }
+-keepclassmembers class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
