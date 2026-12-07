@@ -3,6 +3,7 @@ package com.geoauto.app
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,7 +33,9 @@ class GeoSweepSmokeTest {
         }
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("GeoSweep").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Identify GPS Point").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Map layers").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Point identify").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Zoom in").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Radar timeline scrubber").assertIsDisplayed()
     }
 }

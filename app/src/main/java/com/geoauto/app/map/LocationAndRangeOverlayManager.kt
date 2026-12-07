@@ -161,6 +161,7 @@ class LocationAndRangeOverlayManager {
         isSignalLost: Boolean = false,
         unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL,
     ) {
+        if (!style.isFullyLoaded) return
         require(latitude.isFinite() && latitude in -90.0..90.0)
         require(longitude.isFinite() && longitude in -180.0..180.0)
         require(headingDegrees.isFinite())
@@ -266,6 +267,7 @@ class LocationAndRangeOverlayManager {
      * Places or moves the crisp point-identify crosshair pin at [latitude], [longitude].
      */
     fun updateIdentifyCrosshair(style: Style, latitude: Double, longitude: Double) {
+        if (!style.isFullyLoaded) return
         require(latitude.isFinite() && latitude in -90.0..90.0)
         require(longitude.isFinite() && longitude in -180.0..180.0)
 
@@ -282,6 +284,7 @@ class LocationAndRangeOverlayManager {
      * Hides and clears the point-identify crosshair pin from the map.
      */
     fun clearIdentifyCrosshair(style: Style) {
+        if (!style.isFullyLoaded) return
         style.getSourceAs<GeoJsonSource>(SRC_IDENTIFY_CROSSHAIR)?.setGeoJson(EMPTY_FEATURE_COLLECTION)
         IDENTIFY_LAYERS.forEach { layerId ->
             style.getLayer(layerId)?.setProperties(PropertyFactory.visibility(Property.NONE))

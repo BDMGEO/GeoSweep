@@ -119,8 +119,11 @@ fun MainMapHudScreen(
                 .padding(horizontal = GeoSweepSpacing.md, vertical = GeoSweepSpacing.sm),
         ) {
             // Top-center status stack (Timestamp pill + optional 429 chip + optional signal-loss chip + optional banner)
+            // Keep 58dp horizontal clearance so banners never overlap the 48dp left/right rail buttons.
             Column(
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 58.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(GeoSweepSpacing.sm),
             ) {

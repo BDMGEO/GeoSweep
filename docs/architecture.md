@@ -14,17 +14,18 @@ The main packages are:
 
 | Package | Responsibility |
 | --- | --- |
+| `config/` | Persisted UI theme (`ThemeMode`) and unit (`MeasurementSystem`) preferences via `GeoSweepPreferencesStore` |
 | `data/` | Shared location/identify state, adaptive GNSS profiles, OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
 | `catalog/` | Schema-v2 catalog parsing (`minSupportedAppVersion`), API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
 | `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
 | `networking/` | Shared OkHttp setup (`SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, `LocalNetworkGuard`), connectivity telemetry + pool eviction, cache stats, Keystore credentials |
-| `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff, rotating `.geojsonl` writer |
+| `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff (`BackoffCooldownState`), rotating `.geojsonl` writer |
 | `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService`), style composition |
 | `temporal/` | Six-hour frame timeline, bounded `SlidingRasterFramePool`, `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
-| `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, `ConusCoverageGuard`, heading fusion |
-| `car/` | Android Auto service (`ParkedPhoneSetupScreen`, `CarPlaybackPolicy` Park-only gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled surface renderer, glanceable `>= 24sp` car timeline |
-| `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive`), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
-| `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepFtueGate`, `DeepLinkParser`, `GeoSweepTheme` tokens, reusable HUD components, `AboutGeoSweepSheet`, and Compose overlays/sheets |
+| `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion |
+| `car/` | Android Auto service (`ParkedPhoneSetupScreen`, `CarPlaybackPolicy` Park-only gate, `RenderSurfaceArbiter`, 4-action navigation strip + zoom strip), 30 fps / thermal-throttled surface renderer, glanceable `>= 24sp` car timeline |
+| `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive` compact & 4-pill layouts), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
+| `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`), `MainMapHudScreen`, `MapHudEdgeStateOverlays`, `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen`, `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
 
 The widget and location/heading/range-ring features are integrated in this
 single app source tree. Their maintained component guides link to the canonical

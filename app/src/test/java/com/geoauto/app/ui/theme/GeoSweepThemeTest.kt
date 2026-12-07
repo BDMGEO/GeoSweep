@@ -1,6 +1,7 @@
 package com.geoauto.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,6 +26,20 @@ class GeoSweepThemeTest {
         assertEquals("tnum", GeoSweepTypography.labelMedium.fontFeatureSettings)
         assertEquals("tnum", GeoSweepTypography.labelSmall.fontFeatureSettings)
         assertEquals("tnum", TelemetryNumericStyle.fontFeatureSettings)
+        assertEquals("tnum", GeoSweepMonoStyles.timestampPill.fontFeatureSettings)
+        assertEquals("tnum", GeoSweepMonoStyles.telemetryValue.fontFeatureSettings)
+        assertEquals("tnum", GeoSweepMonoStyles.coordinateBadge.fontFeatureSettings)
+    }
+
+    @Test
+    fun spacingAndOverhaulExtendedTokensMatchDesignSpec() {
+        assertEquals(48.dp, GeoSweepSpacing.minTouchTarget)
+        assertEquals(38.dp, GeoSweepSpacing.slimZoomPillVisualWidth)
+        assertEquals(NightBgCanvas, DarkGeoSweepExtendedColors.bgCanvas)
+        assertEquals(NightAccentRadar, DarkGeoSweepExtendedColors.accentRadar)
+        assertEquals(DayBgCanvas, LightGeoSweepExtendedColors.bgCanvas)
+        assertEquals(DayAccentRadar, LightGeoSweepExtendedColors.accentRadar)
+        assertEquals(3, ThemeMode.entries.size)
     }
 
     @Test

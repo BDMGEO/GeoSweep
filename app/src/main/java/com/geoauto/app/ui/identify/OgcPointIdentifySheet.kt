@@ -143,7 +143,7 @@ fun PointIdentifySheetContent(
                     border = BorderStroke(1.dp, colors.accentRadar.copy(alpha = 0.35f)),
                 ) {
                     Text(
-                        text = crs84Point,
+                        text = formatDisplayCrs84Point(crs84Point),
                         style = GeoSweepMonoStyles.coordinateBadge,
                         color = colors.accentRadar,
                         maxLines = 1,
@@ -160,7 +160,7 @@ fun PointIdentifySheetContent(
                 ),
                 selectedOption = unitSystem,
                 onSelect = onSelectUnitSystem,
-                modifier = Modifier.widthIn(min = 156.dp, max = 180.dp),
+                modifier = Modifier.widthIn(min = 136.dp, max = 156.dp),
             )
         }
 
@@ -479,6 +479,18 @@ private object IdentifyIcons {
             }
         }.build()
     }
+}
+
+private val CRS84_POINT_REGEX = Regex(
+    """^POINT\(\s*([-+]?\d+(?:\.\d+)?)\s+([-+]?\d+(?:\.\d+)?)\s*\)$""",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun formatDisplayCrs84Point(raw: String): String {
+    val match = CRS84_POINT_REGEX.matchEntire(raw.trim()) ?: return raw
+    val lon = match.groupValues[1].toDoubleOrNull() ?: return raw
+    val lat = match.groupValues[2].toDoubleOrNull() ?: return raw
+    return String.format(Locale.US, "POINT(%.4f %.4f)", lon, lat)
 }
 
 @Preview(name = "PointIdentify Night", showBackground = true)

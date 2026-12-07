@@ -452,7 +452,7 @@ private fun GeoSweepPhoneRoot(
         identifyCoords = lat to lon
         identifyInProgress = true
         showIdentifySheet = true
-        latestActiveStyle.value?.let { style ->
+        latestActiveStyle.value?.takeIf { it.isFullyLoaded }?.let { style ->
             locationOverlayManager.updateIdentifyCrosshair(style, lat, lon)
         }
         LiveGeoRepository.identifyAt(lon, lat)
@@ -552,6 +552,11 @@ private fun GeoSweepPhoneRoot(
                 mapView.onResume()
                 resumed = true
             }
+            val hasPerm = hasLocationPermission(context)
+            ftueGate.syncInitialState(hasLocationPermission = hasPerm, autoSetupHandoff = false)
+            if (hasPerm && latestFtueState.value.hasAcceptedSafetyNotice) {
+                LiveGeoRepository.acquireLocationUpdates(context, ownerToken)
+            }
         }
 
         fun onPause() {
@@ -616,6 +621,7 @@ private fun GeoSweepPhoneRoot(
     LaunchedEffect(mapLibreMap, useDarkTheme, state.ogcTileTemplateUrl) {
         val map = mapLibreMap ?: return@LaunchedEffect
         val styleUri = if (useDarkTheme) DARK_STYLE_URI else LIGHT_STYLE_URI
+        activeStyle = null
         map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
             ogcLayerStyleController.reset()
             installMapOverlays(
@@ -632,12 +638,12 @@ private fun GeoSweepPhoneRoot(
     }
 
     LaunchedEffect(activeStyle, basemapEnabled, basemapOpacity) {
-        val style = activeStyle ?: return@LaunchedEffect
+        val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         applyBasemapVisibility(style, basemapEnabled, basemapOpacity)
     }
 
     LaunchedEffect(activeStyle, state.ogcLayers) {
-        val style = activeStyle ?: return@LaunchedEffect
+        val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         ogcLayerStyleController.apply(style, state.ogcLayers)
     }
 
@@ -650,7 +656,7 @@ private fun GeoSweepPhoneRoot(
         radarHistoryHours,
         playbackRetryNonce,
     ) {
-        val style = activeStyle ?: return@LaunchedEffect
+        val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         val controller = TemporalPlaybackController(
             scope = compositionScope,
             layerPort = StyleTemporalLayerPort(style, radarColorMode),
@@ -734,7 +740,7 @@ private fun GeoSweepPhoneRoot(
     }
 
     LaunchedEffect(activeStyle, radarColorMode, temporalPlaybackState.timestamps) {
-        val style = activeStyle ?: return@LaunchedEffect
+        val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         style.layers.forEach { layer ->
             if (layer is RasterLayer && layer.id.contains("iem-nexrad-n0q")) {
                 RadarColorPalette.applyTo(layer, radarColorMode)
@@ -892,7 +898,7 @@ private fun GeoSweepPhoneRoot(
         useDarkTheme,
         unitSystem,
     ) {
-        val style = activeStyle ?: return@LaunchedEffect
+        val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         locationOverlayManager.updateLocationAndRings(
             style = style,
             latitude = state.latitude,
