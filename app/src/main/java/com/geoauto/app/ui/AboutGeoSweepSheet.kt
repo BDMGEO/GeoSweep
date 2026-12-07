@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -71,6 +74,7 @@ fun AboutGeoSweepSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val extendedColors = GeoSweepTheme.extendedColors
 
@@ -134,7 +138,10 @@ fun AboutGeoSweepSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
                     Icon(
                         imageVector = GeoSweepIcons.Close,
                         contentDescription = "Close",
@@ -211,6 +218,28 @@ fun AboutGeoSweepSheet(
                     BulletLine("GPS position and heading stay on-device except direct HTTP requests to your configured OGC/tile servers.")
                     BulletLine("Optional private OGC credentials are encrypted locally via Android Keystore (AES-GCM).")
                     BulletLine("Opt-in local drive track logging is off by default and excluded from cloud/device backups.")
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Privacy Policy")
+                    }
+                    OutlinedButton(
+                        onClick = { uriHandler.openUri(TERMS_OF_SERVICE_URL) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Terms")
+                    }
                 }
             }
 
@@ -434,6 +463,9 @@ private fun buildSanitizedPortableConfig(
         unitPreference = UnitPreference.IMPERIAL
     )
 }
+
+private const val PRIVACY_POLICY_URL = "https://geosweep.app/privacy.html"
+private const val TERMS_OF_SERVICE_URL = "https://geosweep.app/terms.html"
 
 private fun friendlyImportError(rawMessage: String?): String = when {
     rawMessage.isNullOrBlank() -> "Invalid configuration JSON."

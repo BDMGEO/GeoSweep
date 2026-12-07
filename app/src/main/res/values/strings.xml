@@ -56,6 +56,20 @@
     <string name="safety_modal_body">GeoSweep displays real-time radar, satellite, and OGC environmental feeds from public or user-configured servers.\n\n• Drive Safely: Never interact with your phone while driving; obey all local traffic laws and use Android Auto controls only when safe.\n• Not for Life-Safety Alerts: Weather, radar, and environmental feeds can lag real-time conditions. GeoSweep is an informational geospatial viewer and is not a substitute for official NWS/NOAA emergency warnings.</string>
     <string name="safety_modal_accept">I Understand</string>
 
+    <!-- FTUE & Permission Rationales -->
+    <string name="location_rationale_title">Enable Live GPS &amp; Range Rings?</string>
+    <string name="location_rationale_body">GeoSweep uses your GPS location to center the map, draw 1 / 2.5 / 5 mile geodesic rings, and query nearby environmental telemetry.</string>
+    <string name="location_rationale_confirm">Continue</string>
+    <string name="location_rationale_dismiss">Not Now</string>
+    <string name="gps_off_banner_text">GPS off — viewing map &amp; radar</string>
+    <string name="gps_off_chip_enable">Enable GPS</string>
+    <string name="gps_off_chip_settings">Settings</string>
+    <string name="cd_enable_gps_range_rings">Enable GPS for Range Rings</string>
+    <string name="notification_rationale_title">Background Tracking Notification</string>
+    <string name="notification_rationale_body">Allow notifications so GeoSweep can display an ongoing status indicator while live GPS tracking runs in the background.</string>
+    <string name="notification_rationale_confirm">Allow</string>
+    <string name="notification_rationale_dismiss">Skip</string>
+
     <!-- About & Open-Source Attribution -->
     <string name="about_title">About GeoSweep</string>
     <string name="about_attribution_body">GeoSweep — Real-Time Earth Observation.\n\nPowered by MapLibre Native for Android (BSD-2-Clause License).\nBuilt on open geospatial standards: OGC API - Tiles (WebMercatorQuad) and OGC API - Environmental Data Retrieval (EDR) (CoverageJSON, CRS84).\n\nAdditional open-source libraries: OkHttp (Apache 2.0), Kotlin Coroutines (Apache 2.0), AndroidX Jetpack Compose, Material 3, Glance, WorkManager, DataStore, Security Crypto, and Car App Library (Apache 2.0).\n\nBasemap and environmental data attributions apply per user-configured server (e.g., © OpenStreetMap contributors, NOAA/NWS, NASA Earthdata / SatCORPS, or user-hosted pygeoapi services).</string>
