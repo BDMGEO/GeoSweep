@@ -6,9 +6,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Looper
+import android.os.SystemClock
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.location.HeadingSensorFusion
 import com.geoauto.app.offline.MapLayerConfig
+import com.google.android.gms.location.LocationAvailability
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -27,6 +29,59 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+enum class GnssProfile(val intervalMs: Long, val minDistanceMeters: Float) {
+    DRIVING(intervalMs = 2_000L, minDistanceMeters = 5f),
+    STATIONARY(intervalMs = 10_000L, minDistanceMeters = 15f)
+}
+
+internal class GnssProfileTracker(
+    initialProfile: GnssProfile = GnssProfile.DRIVING
+) {
+    var currentProfile: GnssProfile = initialProfile
+        private set
+    private var lowSpeedSinceElapsedMs: Long? = null
+
+    fun update(speedMps: Float, elapsedRealtimeMs: Long): GnssProfile {
+        val safeSpeed = if (speedMps.isFinite() && speedMps >= 0f) speedMps else 0f
+        when (currentProfile) {
+            GnssProfile.DRIVING -> {
+                if (safeSpeed < STATIONARY_SPEED_THRESHOLD_MPS) {
+                    val since = lowSpeedSinceElapsedMs
+                    if (since == null) {
+                        lowSpeedSinceElapsedMs = elapsedRealtimeMs
+                    } else if (elapsedRealtimeMs - since >= STATIONARY_DWELL_MS) {
+                        currentProfile = GnssProfile.STATIONARY
+                    }
+                } else {
+                    lowSpeedSinceElapsedMs = null
+                }
+            }
+            GnssProfile.STATIONARY -> {
+                if (safeSpeed > DRIVING_PROMOTE_SPEED_MPS) {
+                    currentProfile = GnssProfile.DRIVING
+                    lowSpeedSinceElapsedMs = null
+                }
+            }
+        }
+        return currentProfile
+    }
+
+    fun reset() {
+        currentProfile = GnssProfile.DRIVING
+        lowSpeedSinceElapsedMs = null
+    }
+
+    companion object {
+        const val STATIONARY_SPEED_THRESHOLD_MPS = 1.0f
+        const val DRIVING_PROMOTE_SPEED_MPS = 1.5f
+        const val STATIONARY_DWELL_MS = 30_000L
+    }
+}
 
 private const val DEFAULT_OGC_BASE_URL = "https://api.weather.gc.ca"
 private const val DEFAULT_EDR_BASE_URL = "https://api.weather.gc.ca"
@@ -43,6 +98,9 @@ data class LiveGeoState(
     val bearing: Float = 0f,
     val speedMps: Float = 0f,
     val hasGpsFix: Boolean = false,
+    val locationStale: Boolean = false,
+    val gnssProfile: GnssProfile = GnssProfile.DRIVING,
+    val autoIdentifyWhileDrivingEnabled: Boolean = false,
     val fusedHeadingDegrees: Float = 0f,
     val headingSource: String = "COMPASS",
     val ogcTileTemplateUrl: String = DEFAULT_OGC_TILE_TEMPLATE_URL,
@@ -65,13 +123,15 @@ object LiveGeoRepository {
     private val activeConsumers = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
     private val legacyConsumer = Any()
     private val identifyRequestId = AtomicLong()
+    private val gnssProfileTracker = GnssProfileTracker()
 
     private var fusedClient: com.google.android.gms.location.FusedLocationProviderClient? = null
     private var locationCallback: LocationCallback? = null
     private var headingSensorFusion: HeadingSensorFusion? = null
     private var headingJob: Job? = null
     private var callbackGeneration = 0L
-    private var lastAutoEdrLocation: Location? = null
+    private var lastAutoEdrLatLon: Pair<Double, Double>? = null
+    private var lastFinePermission = false
 
     /**
      * Acquires one location/sensor lease for [consumer]. Identity-based leases make repeated
@@ -122,47 +182,61 @@ object LiveGeoRepository {
 
         val hasFinePermission = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
-        val request = LocationRequest.Builder(
-            if (hasFinePermission) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-            2000L
-        )
-            .setMinUpdateDistanceMeters(5f)
-            .build()
+        lastFinePermission = hasFinePermission
+        gnssProfileTracker.reset()
+        val initialProfile = gnssProfileTracker.currentProfile
+        _state.update { it.copy(gnssProfile = initialProfile) }
+        val request = buildLocationRequest(hasFinePermission, initialProfile)
 
         val generation = ++callbackGeneration
         val client = LocationServices.getFusedLocationProviderClient(context)
         val fusion = HeadingSensorFusion(context)
         val callback = object : LocationCallback() {
+            override fun onLocationAvailability(availability: LocationAvailability) {
+                if (!availability.isLocationAvailable) {
+                    synchronized(lock) {
+                        if (generation != callbackGeneration || activeConsumers.isEmpty()) return
+                        markLocationStaleLocked()
+                    }
+                }
+            }
+
             override fun onLocationResult(result: LocationResult) {
                 val location = result.lastLocation ?: return
+                // Accept both hardware and mock locations so external Bluetooth/USB RTK GNSS receivers work.
+                val speedMps = if (location.hasSpeed()) location.speed else 0f
+                val elapsedMs = SystemClock.elapsedRealtime()
+                var profileChangedTo: GnssProfile? = null
+                var isValidFix = false
                 val shouldIdentify = synchronized(lock) {
                     if (generation != callbackGeneration || activeConsumers.isEmpty()) {
                         return
                     }
-                    fusion.onLocationUpdate(location)
+                    val prevProfile = gnssProfileTracker.currentProfile
+                    val valid = isValidCoordinate(location.latitude, location.longitude)
+                    isValidFix = valid
+                    if (valid) {
+                        fusion.onLocationUpdate(location)
+                    }
                     val reading = fusion.heading.value
-                    _state.update { current ->
-                        current.copy(
-                            latitude = location.latitude,
-                            longitude = location.longitude,
-                            bearing = if (location.hasBearing()) location.bearing else current.bearing,
-                            speedMps = if (location.hasSpeed()) location.speed else 0f,
-                            hasGpsFix = true,
-                            fusedHeadingDegrees = reading.trueHeadingDegrees,
-                            headingSource = reading.source
-                        )
+                    val triggered = applyFixLocked(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        bearingDegrees = if (location.hasBearing()) location.bearing else null,
+                        speedMps = speedMps,
+                        elapsedRealtimeMs = elapsedMs,
+                        fusedHeadingDegrees = reading.trueHeadingDegrees,
+                        headingSource = reading.source
+                    )
+                    if (gnssProfileTracker.currentProfile != prevProfile) {
+                        profileChangedTo = gnssProfileTracker.currentProfile
                     }
-
-                    val previous = lastAutoEdrLocation
-                    if (previous == null || location.distanceTo(previous) >= AUTO_EDR_DISTANCE_METERS) {
-                        lastAutoEdrLocation = Location(location)
-                        true
-                    } else {
-                        false
-                    }
+                    triggered
                 }
-                if (AppServicesContainer.isInitialized) {
-                    val speedMps = if (location.hasSpeed()) location.speed else 0f
+                profileChangedTo?.let { newProfile ->
+                    reconfigureLocationRequest(newProfile)
+                }
+                if (isValidFix && AppServicesContainer.isInitialized) {
                     val headingDeg = _state.value.fusedHeadingDegrees
                     val timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
                     scope.launch(Dispatchers.IO) {
@@ -221,8 +295,157 @@ object LiveGeoRepository {
         headingJob = null
         headingSensorFusion?.stop()
         headingSensorFusion = null
-        lastAutoEdrLocation = null
-        _state.update { it.copy(hasGpsFix = false) }
+        lastAutoEdrLatLon = null
+        gnssProfileTracker.reset()
+        _state.update { it.copy(hasGpsFix = false, gnssProfile = GnssProfile.DRIVING) }
+    }
+
+    private fun buildLocationRequest(hasFinePermission: Boolean, profile: GnssProfile): LocationRequest =
+        LocationRequest.Builder(
+            if (hasFinePermission) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            profile.intervalMs
+        )
+            .setMinUpdateDistanceMeters(profile.minDistanceMeters)
+            .build()
+
+    @SuppressLint("MissingPermission")
+    private fun reconfigureLocationRequest(profile: GnssProfile) {
+        val client: com.google.android.gms.location.FusedLocationProviderClient
+        val callback: LocationCallback
+        val fine: Boolean
+        synchronized(lock) {
+            client = fusedClient ?: return
+            callback = locationCallback ?: return
+            fine = lastFinePermission
+        }
+        try {
+            client.requestLocationUpdates(
+                buildLocationRequest(fine, profile),
+                callback,
+                Looper.getMainLooper()
+            )
+        } catch (_: SecurityException) {
+            synchronized(lock) { stopLocationUpdatesLocked() }
+        }
+    }
+
+    fun setAutoIdentifyWhileDrivingEnabled(enabled: Boolean) {
+        synchronized(lock) {
+            if (!enabled) {
+                lastAutoEdrLatLon = null
+            }
+            _state.update { it.copy(autoIdentifyWhileDrivingEnabled = enabled) }
+        }
+    }
+
+    fun identifyExplicitlyAt(lon: Double, lat: Double) {
+        identifyAt(lon, lat)
+    }
+
+    internal fun processFixForState(
+        latitude: Double,
+        longitude: Double,
+        bearingDegrees: Float? = null,
+        speedMps: Float = 0f,
+        elapsedRealtimeMs: Long = 0L,
+        triggerEdr: (Double, Double) -> Unit = { lon, lat -> identifyAt(lon, lat) }
+    ): Boolean {
+        val shouldIdentify = synchronized(lock) {
+            applyFixLocked(
+                latitude = latitude,
+                longitude = longitude,
+                bearingDegrees = bearingDegrees,
+                speedMps = speedMps,
+                elapsedRealtimeMs = elapsedRealtimeMs,
+                fusedHeadingDegrees = _state.value.fusedHeadingDegrees,
+                headingSource = _state.value.headingSource
+            )
+        }
+        if (shouldIdentify) {
+            triggerEdr(longitude, latitude)
+        }
+        return shouldIdentify
+    }
+
+    internal fun markLocationStale() {
+        synchronized(lock) {
+            markLocationStaleLocked()
+        }
+    }
+
+    internal fun resetForTests() {
+        synchronized(lock) {
+            stopLocationUpdatesLocked()
+            lastAutoEdrLatLon = null
+            gnssProfileTracker.reset()
+            _state.value = LiveGeoState()
+        }
+    }
+
+    private fun markLocationStaleLocked() {
+        _state.update { current ->
+            current.copy(locationStale = true)
+        }
+    }
+
+    private fun applyFixLocked(
+        latitude: Double,
+        longitude: Double,
+        bearingDegrees: Float?,
+        speedMps: Float,
+        elapsedRealtimeMs: Long,
+        fusedHeadingDegrees: Float,
+        headingSource: String
+    ): Boolean {
+        if (!isValidCoordinate(latitude, longitude)) {
+            markLocationStaleLocked()
+            return false
+        }
+        val nextProfile = gnssProfileTracker.update(speedMps, elapsedRealtimeMs)
+        val safeSpeed = if (speedMps.isFinite() && speedMps >= 0f) speedMps else 0f
+        _state.update { current ->
+            current.copy(
+                latitude = latitude,
+                longitude = longitude,
+                bearing = bearingDegrees?.takeIf { it.isFinite() } ?: current.bearing,
+                speedMps = safeSpeed,
+                hasGpsFix = true,
+                locationStale = false,
+                gnssProfile = nextProfile,
+                fusedHeadingDegrees = fusedHeadingDegrees,
+                headingSource = headingSource
+            )
+        }
+
+        if (!_state.value.autoIdentifyWhileDrivingEnabled) {
+            return false
+        }
+        val previous = lastAutoEdrLatLon
+        return if (previous == null ||
+            haversineMeters(previous.first, previous.second, latitude, longitude) >= AUTO_EDR_DISTANCE_METERS
+        ) {
+            lastAutoEdrLatLon = latitude to longitude
+            true
+        } else {
+            false
+        }
+    }
+
+    private fun isValidCoordinate(latitude: Double, longitude: Double): Boolean =
+        latitude.isFinite() &&
+            longitude.isFinite() &&
+            latitude in -90.0..90.0 &&
+            longitude in -180.0..180.0 &&
+            !(latitude == 0.0 && longitude == 0.0)
+
+    private fun haversineMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val earthRadiusM = 6_371_000.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
+            sin(dLon / 2) * sin(dLon / 2)
+        return 2.0 * earthRadiusM * atan2(sqrt(a), sqrt(1.0 - a))
     }
 
     fun identifyAt(lon: Double, lat: Double) {
