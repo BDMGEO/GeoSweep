@@ -23,3 +23,11 @@ offline-keys/
 keystore.properties
 *.jks
 *.keystore
+
+# Build / key / package artifacts (never commit)
+*.apks
+*.dex
+*.class
+*.crt
+*.p12
+build-output/

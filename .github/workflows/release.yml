@@ -22,18 +22,20 @@ jobs:
           cache: 'gradle'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0'
+          packages: 'platforms;android-36 build-tools;36.0.0'
       - run: chmod +x ./gradlew
-      - run: ./gradlew --no-daemon :app:testDebugUnitTest
 
       - name: Write keystore (secrets only; never committed)
         env:
           KEYSTORE_BASE64: ${{ secrets.GEOSWEEP_RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.GEOSWEEP_STORE_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.GEOSWEEP_KEYSTORE_PASSWORD || secrets.GEOSWEEP_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.GEOSWEEP_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.GEOSWEEP_KEY_PASSWORD }}
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "keystore secret missing"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "keystore password secret missing"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "key alias secret missing"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "key password secret missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           {
             echo "storeFile=$RUNNER_TEMP/release.jks"
@@ -42,7 +44,13 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
 
-      - run: ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
+      - name: Run unit tests, lintVitalRelease, and build signed release bundle and APK
+        env:
+          GEOSWEEP_CATALOG_PUBKEY_HEX: ${{ secrets.GEOSWEEP_CATALOG_PUBKEY_HEX }}
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintVitalRelease :app:bundleRelease :app:assembleRelease
+
+      - name: Verify 16 KB ELF page alignment
+        run: python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/release/app-release.aab
 
       - uses: actions/upload-artifact@v4
         with:

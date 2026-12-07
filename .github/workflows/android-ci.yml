@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Unit tests and debug APK (JDK 17, SDK 35)
+    name: Unit tests, lint, release bundle & 16 KB check (JDK 17, SDK 36)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,20 +27,20 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      # Installs the SDK on the runner; the project compiles against Platform 35.
+      # Installs the SDK on the runner; the project compiles against Platform 36.
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0'
+          packages: 'platforms;android-36 build-tools;36.0.0'
 
       - name: Make wrapper executable
         run: chmod +x ./gradlew
 
       # Gradle 8.9 wrapper / AGP 8.7.2 / Kotlin 2.0.21 are pinned by the repository.
-      - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Run unit tests, lintVitalRelease, release bundle, and debug APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintVitalRelease :app:bundleRelease :app:assembleDebug
 
-      - name: Assemble debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Verify 16 KB ELF page alignment
+        run: python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/release/app-release.aab
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
