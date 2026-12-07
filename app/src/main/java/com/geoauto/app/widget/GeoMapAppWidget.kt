@@ -5,20 +5,19 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -27,7 +26,6 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.components.FilledButton
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -42,24 +40,30 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
-import androidx.glance.material3.ColorProviders
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import com.geoauto.app.R
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.ui.MainActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * Responsive Jetpack Glance radar widget:
+ * - Compact (< 230dp width, e.g. 2x2): Map snapshot + Header + LIVE/Offline pill only (zero action buttons).
+ * - Wide (>= 230dp width, e.g. 4x2+): Adds 4 equal-weight 48dp action buttons (Zoom Out, Zoom In, Recenter, Refresh).
+ */
 class GeoMapAppWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
         setOf(
-            DpSize(180.dp, 110.dp),
-            DpSize(250.dp, 110.dp),
+            DpSize(180.dp, 140.dp),
+            DpSize(250.dp, 140.dp),
             DpSize(250.dp, 220.dp)
         )
     )
@@ -72,13 +76,11 @@ class GeoMapAppWidget : GlanceAppWidget() {
         }
         val viewport = WidgetViewportStore.get(context, appWidgetId)
         provideContent {
-            GlanceTheme(colors = GeoSweepWidgetTheme.colorProviders) {
-                WidgetMapContent(
-                    context = context,
-                    appWidgetId = appWidgetId,
-                    viewport = viewport
-                )
-            }
+            WidgetMapContent(
+                context = context,
+                appWidgetId = appWidgetId,
+                viewport = viewport
+            )
         }
     }
 }
@@ -90,9 +92,7 @@ private fun WidgetMapContent(
     viewport: WidgetViewport
 ) {
     val size = LocalSize.current
-    val state = LiveGeoRepository.state.value
-    val isCompact = size.width < 240.dp
-    val isLarge = size.width >= 240.dp && size.height >= 200.dp
+    val showWideControls = size.width >= 230.dp
     val snapshotFile = WidgetViewportStore.frameFile(context, appWidgetId)
     val snapshotLastModified = snapshotFile.lastModified()
     val snapshotBitmap = remember(snapshotLastModified, viewport.lastRenderedEpochMs) {
@@ -106,313 +106,194 @@ private fun WidgetMapContent(
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
 
-    val statusLabel = formatWidgetStatusPill(
+    val statusLabel = formatWidgetDisplayStatusPill(
         offlineCached = viewport.offlineCached,
         lastUpdatedMs = viewport.lastUpdatedMs
     )
     val statusBackground = if (viewport.offlineCached) {
-        GeoSweepWidgetTheme.StatusAmberContainer
+        Color(0xFFF59E0B)
     } else {
-        GeoSweepWidgetTheme.StatusLiveGreenContainer
-    }
-    val statusTextColor = if (viewport.offlineCached) {
-        GeoSweepWidgetTheme.StatusAmberText
-    } else {
-        GeoSweepWidgetTheme.StatusLiveGreen
-    }
-
-    if (isCompact) {
-        Box(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(GlanceTheme.colors.background)
-                .cornerRadius(16.dp)
-                .clickable(actionStartActivity(openMapIntent))
-                .semantics {
-                    contentDescription = "GeoSweep map widget, $statusLabel. Double tap to open GeoSweep."
-                }
-        ) {
-            if (snapshotBitmap != null) {
-                Image(
-                    provider = ImageProvider(snapshotBitmap),
-                    contentDescription = "Real-time geospatial map",
-                    contentScale = ContentScale.Crop,
-                    modifier = GlanceModifier.fillMaxSize()
-                )
-            } else {
-                Box(
-                    modifier = GlanceModifier
-                        .fillMaxSize()
-                        .background(GlanceTheme.colors.surface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "GeoSweep",
-                        style = TextStyle(
-                            color = GlanceTheme.colors.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                    )
-                }
-            }
-
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .padding(8.dp),
-                contentAlignment = Alignment.TopStart
-            ) {
-                WidgetStatusBadge(
-                    label = statusLabel,
-                    backgroundColor = statusBackground,
-                    textColor = statusTextColor
-                )
-            }
-        }
-        return
+        Color(0xFF10B981)
     }
 
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.background)
-            .cornerRadius(16.dp)
-    ) {
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .padding(6.dp)
-        ) {
-            if (isLarge) {
-                Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .background(GlanceTheme.colors.surfaceVariant)
-                        .cornerRadius(10.dp)
-                        .clickable(actionStartActivity(openMapIntent))
-                        .semantics {
-                            contentDescription = "Open GeoSweep at %.4f, %.4f".format(
-                                Locale.US,
-                                viewport.latitude,
-                                viewport.longitude
-                            )
-                        }
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "GeoSweep",
-                        style = TextStyle(
-                            color = GlanceTheme.colors.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
-                        )
-                    )
-                    Spacer(modifier = GlanceModifier.width(6.dp))
-                    WidgetStatusBadge(
-                        label = statusLabel,
-                        backgroundColor = statusBackground,
-                        textColor = statusTextColor
-                    )
-                    Spacer(modifier = GlanceModifier.width(6.dp))
-                    Text(
-                        text = if (state.lastIdentifySummary.isNotBlank()) {
-                            state.lastIdentifySummary
-                        } else {
-                            "%.4f, %.4f · z%d".format(
-                                Locale.US,
-                                viewport.latitude,
-                                viewport.longitude,
-                                viewport.zoom
-                            )
-                        },
-                        maxLines = 1,
-                        modifier = GlanceModifier.defaultWeight(),
-                        style = TextStyle(
-                            color = GlanceTheme.colors.onSurfaceVariant,
-                            fontSize = 11.sp
-                        )
-                    )
-                }
-                Spacer(modifier = GlanceModifier.height(4.dp))
+            .cornerRadius(20.dp)
+            .background(ColorProvider(Color(0xFF090F1A)))
+            .clickable(actionStartActivity(openMapIntent))
+            .semantics {
+                contentDescription = "GeoSweep map widget, $statusLabel. Double tap to open GeoSweep."
             }
-
+    ) {
+        if (snapshotBitmap != null) {
+            Image(
+                provider = ImageProvider(snapshotBitmap),
+                contentDescription = "GeoSweep live radar snapshot",
+                contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.fillMaxSize()
+            )
+        } else {
             Box(
                 modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .defaultWeight()
-                    .background(GlanceTheme.colors.surface)
-                    .cornerRadius(10.dp)
-                    .clickable(actionStartActivity(openMapIntent))
-                    .semantics {
-                        contentDescription = "Open GeoSweep map at current widget location"
-                    },
+                    .fillMaxSize()
+                    .background(ColorProvider(Color(0xFF090F1A))),
                 contentAlignment = Alignment.Center
             ) {
-                if (snapshotBitmap != null) {
-                    Image(
-                        provider = ImageProvider(snapshotBitmap),
-                        contentDescription = "Real-time geospatial map",
-                        contentScale = ContentScale.Crop,
-                        modifier = GlanceModifier.fillMaxSize()
+                Text(
+                    text = if (showWideControls) "Tap Sync to load radar" else "GeoSweep Radar",
+                    style = TextStyle(
+                        color = ColorProvider(Color(0xFF94A3B8)),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
                     )
-                } else {
+                )
+            }
+        }
+
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.Top
+        ) {
+            // Top Header Row
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .background(ColorProvider(Color(0xCC0F172A)))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    provider = ImageProvider(R.mipmap.ic_launcher_round),
+                    contentDescription = null,
+                    modifier = GlanceModifier
+                        .width(16.dp)
+                        .height(16.dp)
+                )
+                Spacer(modifier = GlanceModifier.width(6.dp))
+                Text(
+                    text = "GeoSweep",
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = ColorProvider(Color(0xFFF8FAFC)),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                Spacer(modifier = GlanceModifier.defaultWeight())
+                Box(
+                    modifier = GlanceModifier
+                        .cornerRadius(999.dp)
+                        .background(ColorProvider(statusBackground))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
                     Text(
-                        text = "Tap Refresh to load map",
+                        text = statusLabel,
+                        maxLines = 1,
                         style = TextStyle(
-                            color = GlanceTheme.colors.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                            color = ColorProvider(Color(0xFF090F1A)),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     )
                 }
+            }
 
-                if (!isLarge) {
+            Spacer(modifier = GlanceModifier.defaultWeight())
+
+            if (viewport.offlineCached && !showWideControls) {
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                ) {
                     Box(
                         modifier = GlanceModifier
-                            .fillMaxSize()
-                            .padding(6.dp),
-                        contentAlignment = Alignment.TopStart
+                            .fillMaxWidth()
+                            .cornerRadius(10.dp)
+                            .background(ColorProvider(Color(0xCC090F1A)))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        WidgetStatusBadge(
-                            label = statusLabel,
-                            backgroundColor = statusBackground,
-                            textColor = statusTextColor
+                        Text(
+                            text = "Showing cached radar data • No connection",
+                            maxLines = 2,
+                            style = TextStyle(
+                                color = ColorProvider(Color(0xFFF59E0B)),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
                         )
                     }
                 }
             }
 
-            Spacer(modifier = GlanceModifier.height(4.dp))
-
-            if (isLarge) {
+            if (showWideControls) {
                 Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FilledButton(
-                        text = "N",
-                        onClick = actionRunCallback<PanNorthAction>(),
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .height(48.dp)
-                            .semantics { contentDescription = "Pan map north" }
+                    WidgetActionPill(
+                        label = "−",
+                        action = actionRunCallback<ZoomOutAction>(),
+                        accessibleLabel = "Zoom out widget map",
+                        modifier = GlanceModifier.defaultWeight(),
+                        fontSize = 15.sp
                     )
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    FilledButton(
-                        text = "S",
-                        onClick = actionRunCallback<PanSouthAction>(),
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .height(48.dp)
-                            .semantics { contentDescription = "Pan map south" }
+                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    WidgetActionPill(
+                        label = "+",
+                        action = actionRunCallback<ZoomInAction>(),
+                        accessibleLabel = "Zoom in widget map",
+                        modifier = GlanceModifier.defaultWeight(),
+                        fontSize = 15.sp
                     )
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    FilledButton(
-                        text = "W",
-                        onClick = actionRunCallback<PanWestAction>(),
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .height(48.dp)
-                            .semantics { contentDescription = "Pan map west" }
+                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    WidgetActionPill(
+                        label = "GPS",
+                        action = actionRunCallback<RecenterWidgetAction>(),
+                        accessibleLabel = "Recenter widget map on GPS location",
+                        modifier = GlanceModifier.defaultWeight()
                     )
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    FilledButton(
-                        text = "E",
-                        onClick = actionRunCallback<PanEastAction>(),
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .height(48.dp)
-                            .semantics { contentDescription = "Pan map east" }
+                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    WidgetActionPill(
+                        label = "Sync",
+                        action = actionRunCallback<RefreshWidgetMapAction>(),
+                        accessibleLabel = "Refresh widget map snapshot",
+                        modifier = GlanceModifier.defaultWeight()
                     )
                 }
-                Spacer(modifier = GlanceModifier.height(4.dp))
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilledButton(
-                        text = "+",
-                        onClick = actionRunCallback<ZoomInAction>(),
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .height(48.dp)
-                            .semantics { contentDescription = "Zoom in map" }
-                    )
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    FilledButton(
-                        text = "-",
-                        onClick = actionRunCallback<ZoomOutAction>(),
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .height(48.dp)
-                            .semantics { contentDescription = "Zoom out map" }
-                    )
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    FilledButton(
-                        text = if (viewport.followGps) "GPS: ON" else "GPS: OFF",
-                        onClick = actionRunCallback<ToggleFollowGpsAction>(),
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .height(48.dp)
-                            .semantics {
-                                contentDescription = if (viewport.followGps) {
-                                    "Disable GPS auto-follow"
-                                } else {
-                                    "Enable GPS auto-follow"
-                                }
-                            }
-                    )
-                }
-                Spacer(modifier = GlanceModifier.height(4.dp))
-            }
-
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledButton(
-                    text = "Identify",
-                    onClick = actionRunCallback<IdentifyWidgetLocationAction>(),
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .height(48.dp)
-                        .semantics { contentDescription = "Identify environmental telemetry at widget center" }
-                )
-                Spacer(modifier = GlanceModifier.width(6.dp))
-                FilledButton(
-                    text = "Refresh",
-                    onClick = actionRunCallback<RefreshWidgetMapAction>(),
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .height(48.dp)
-                        .semantics { contentDescription = "Refresh widget map snapshot" }
-                )
             }
         }
     }
 }
 
 @Composable
-private fun WidgetStatusBadge(
+private fun WidgetActionPill(
     label: String,
-    backgroundColor: Color,
-    textColor: Color
+    action: Action,
+    accessibleLabel: String,
+    modifier: GlanceModifier,
+    fontSize: TextUnit = 12.sp
 ) {
     Box(
-        modifier = GlanceModifier
-            .background(backgroundColor)
-            .cornerRadius(8.dp)
-            .padding(horizontal = 7.dp, vertical = 3.dp)
+        modifier = modifier
+            .height(48.dp)
+            .cornerRadius(12.dp)
+            .background(ColorProvider(Color(0xD91E293B)))
+            .clickable(action)
+            .semantics { contentDescription = accessibleLabel },
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             maxLines = 1,
             style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
+                color = ColorProvider(Color(0xFFF8FAFC)),
+                fontSize = fontSize,
+                fontWeight = FontWeight.Medium
             )
         )
     }
@@ -425,73 +306,16 @@ internal fun formatWidgetStatusPill(offlineCached: Boolean, lastUpdatedMs: Long)
     return "Offline • Cached $timeText"
 }
 
-private object GeoSweepWidgetTheme {
-    private val SweepNavy950 = Color(0xFF090F1A)
-    private val SweepSlate900 = Color(0xFF0F172A)
-    private val SweepSlate800 = Color(0xFF1E293B)
-    private val SweepCyan400 = Color(0xFF38BDF8)
-    private val SweepBlue600 = Color(0xFF0284C7)
-
-    val StatusLiveGreen = Color(0xFF10B981)
-    val StatusLiveGreenContainer = Color(0xCC064E3B)
-    val StatusAmberText = Color(0xFFF59E0B)
-    val StatusAmberContainer = Color(0xCC78350F)
-
-    private val DayBackground = Color(0xFFF1F5F9)
-    private val DaySurface = Color(0xFFF8FAFC)
-    private val DaySurfaceVariant = Color(0xFFE2E8F0)
-    private val DayPrimary = Color(0xFF0284C7)
-
-    private val lightColors = lightColorScheme(
-        primary = DayPrimary,
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFE0F2FE),
-        onPrimaryContainer = Color(0xFF082F49),
-        secondary = SweepBlue600,
-        onSecondary = Color.White,
-        secondaryContainer = DaySurfaceVariant,
-        onSecondaryContainer = Color(0xFF0F172A),
-        background = DayBackground,
-        onBackground = Color(0xFF0F172A),
-        surface = DaySurface,
-        onSurface = Color(0xFF0F172A),
-        surfaceVariant = DaySurfaceVariant,
-        onSurfaceVariant = Color(0xFF334155),
-        outline = Color(0xFFCBD5E1)
-    )
-
-    private val darkColors = darkColorScheme(
-        primary = SweepCyan400,
-        onPrimary = Color(0xFF062033),
-        primaryContainer = SweepBlue600,
-        onPrimaryContainer = Color.White,
-        secondary = SweepBlue600,
-        onSecondary = Color.White,
-        secondaryContainer = SweepSlate800,
-        onSecondaryContainer = Color(0xFFF1F5F9),
-        background = SweepNavy950,
-        onBackground = Color(0xFFF1F5F9),
-        surface = SweepSlate900,
-        onSurface = Color(0xFFF1F5F9),
-        surfaceVariant = SweepSlate800,
-        onSurfaceVariant = Color(0xFFCBD5E1),
-        outline = Color(0xFF334155)
-    )
-
-    val colorProviders by lazy {
-        ColorProviders(
-            light = lightColors,
-            dark = darkColors
-        )
+internal fun formatWidgetDisplayStatusPill(offlineCached: Boolean, lastUpdatedMs: Long): String {
+    val timeText = if (lastUpdatedMs > 0L) {
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastUpdatedMs))
+    } else {
+        null
     }
-}
-
-class IdentifyWidgetLocationAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        val vp = WidgetViewportStore.get(context, appWidgetId)
-        LiveGeoRepository.identifyAt(vp.longitude, vp.latitude)
-        GeoMapAppWidget().update(context, glanceId)
+    return if (offlineCached) {
+        if (timeText != null) "Offline - $timeText" else "Offline - Cached"
+    } else {
+        if (timeText != null) "LIVE $timeText" else "LIVE"
     }
 }
 
@@ -502,50 +326,17 @@ class RefreshWidgetMapAction : ActionCallback {
     }
 }
 
-class ToggleFollowGpsAction : ActionCallback {
+class RecenterWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        val vp = WidgetViewportStore.get(context, appWidgetId)
         val live = LiveGeoRepository.state.value
         WidgetViewportStore.setFollowGps(
             context = context,
-            enabled = !vp.followGps,
+            enabled = true,
             currentLat = live.latitude,
             currentLon = live.longitude,
             appWidgetId = appWidgetId
         )
-        WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
-    }
-}
-
-class PanNorthAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        WidgetViewportStore.panByFraction(context, dLatFactor = 0.35, dLonFactor = 0.0, appWidgetId = appWidgetId)
-        WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
-    }
-}
-
-class PanSouthAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        WidgetViewportStore.panByFraction(context, dLatFactor = -0.35, dLonFactor = 0.0, appWidgetId = appWidgetId)
-        WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
-    }
-}
-
-class PanEastAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        WidgetViewportStore.panByFraction(context, dLatFactor = 0.0, dLonFactor = 0.35, appWidgetId = appWidgetId)
-        WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
-    }
-}
-
-class PanWestAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        WidgetViewportStore.panByFraction(context, dLatFactor = 0.0, dLonFactor = -0.35, appWidgetId = appWidgetId)
         WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
     }
 }

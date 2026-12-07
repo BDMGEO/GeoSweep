@@ -1,0 +1,679 @@
+package com.geoauto.app.ui.diagnostics
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.geoauto.app.BuildConfig
+import com.geoauto.app.R
+import com.geoauto.app.catalog.CatalogSource
+import com.geoauto.app.diagnostics.DiagnosticsLogger
+import com.geoauto.app.networking.CacheStatsTracker
+import com.geoauto.app.networking.NetworkMonitor
+import com.geoauto.app.networking.NetworkStats
+import com.geoauto.app.networking.NetworkTransport
+import com.geoauto.app.networking.SharedOkHttpFactory
+import com.geoauto.app.offline.OfflineCacheManager
+import com.geoauto.app.ui.theme.GeoSweepIcons
+import com.geoauto.app.ui.theme.GeoSweepMonoStyles
+import com.geoauto.app.ui.theme.GeoSweepShapes
+import com.geoauto.app.ui.theme.GeoSweepTheme
+import com.geoauto.app.ui.theme.GeoSweepThemeTokens
+import com.geoauto.app.ui.theme.ThemeMode
+import kotlin.math.roundToInt
+
+data class DiagnosticsUiState(
+    val transportLabel: String = "Wi-Fi",
+    val isOffline: Boolean = false,
+    val isUnmetered: Boolean = true,
+    val latencyMs: Int? = 42,
+    val catalogVerified: Boolean = true,
+    val activeBasemapLabel: String = "OpenFreeMap Dark",
+    val backoffStatusLabel: String = "Clear",
+    val isBackoffActive: Boolean = false,
+    val ephemeralCacheMb: Int = 0,
+    val persistentBasemapsMb: Int = 0,
+    val isCheckingEndpoints: Boolean = false,
+    val feedbackMessage: String? = null,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiagnosticsSheet(
+    networkMonitor: NetworkMonitor,
+    cacheStats: CacheStatsTracker,
+    offlineCacheManager: OfflineCacheManager,
+    diagnosticsLogger: DiagnosticsLogger,
+    catalogSource: CatalogSource?,
+    activeBasemapLabel: String,
+    backoffCooldownSeconds: Long? = null,
+    isCheckingEndpoints: Boolean = false,
+    endpointCheckMessage: String? = null,
+    onRunEndpointCheck: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val networkStats by networkMonitor.state.collectAsState()
+    val layerCacheStats by cacheStats.state.collectAsState()
+    val persistentBytes by offlineCacheManager.storageUsedBytes.collectAsState()
+    val activeBackoff by SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldown.collectAsState()
+    var localFeedback by remember { mutableStateOf<String?>(null) }
+
+    val resolvedBackoffSeconds = backoffCooldownSeconds
+        ?: activeBackoff?.let {
+            SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds()?.toLong() ?: 0L
+        }
+        ?: 0L
+
+    val ephemeralBytes = remember(layerCacheStats, localFeedback) {
+        val sharedCacheSize = runCatching {
+            SharedOkHttpFactory.sharedCache(context).size().coerceAtLeast(0L)
+        }.getOrDefault(0L)
+        if (sharedCacheSize > 0L) {
+            sharedCacheSize
+        } else {
+            (layerCacheStats.values.sumOf { it.diskSizeMb } * 1024.0 * 1024.0).toLong()
+        }
+    }
+
+    val uiState = remember(
+        networkStats,
+        catalogSource,
+        activeBasemapLabel,
+        resolvedBackoffSeconds,
+        ephemeralBytes,
+        persistentBytes,
+        isCheckingEndpoints,
+        localFeedback,
+        endpointCheckMessage,
+    ) {
+        buildDiagnosticsUiState(
+            networkStats = networkStats,
+            catalogSource = catalogSource,
+            activeBasemapLabel = activeBasemapLabel,
+            backoffCooldownSeconds = resolvedBackoffSeconds,
+            ephemeralCacheBytes = ephemeralBytes,
+            persistentBasemapsBytes = persistentBytes,
+            isCheckingEndpoints = isCheckingEndpoints,
+            feedbackMessage = endpointCheckMessage ?: localFeedback,
+        )
+    }
+
+    DiagnosticsSheet(
+        state = uiState,
+        onClearEphemeralCache = {
+            val result = clearEphemeralCaches(context, cacheStats)
+            localFeedback = result
+        },
+        onExportRedactedLog = {
+            val exported = exportRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
+            localFeedback = if (exported) {
+                "Copied redacted diagnostics log to clipboard."
+            } else {
+                "Unable to access clipboard for diagnostics export."
+            }
+        },
+        onRunEndpointCheck = {
+            localFeedback = null
+            onRunEndpointCheck()
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiagnosticsSheet(
+    state: DiagnosticsUiState,
+    onClearEphemeralCache: () -> Unit,
+    onExportRedactedLog: () -> Unit,
+    onRunEndpointCheck: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = GeoSweepShapes.large,
+        containerColor = colors.surfaceGlass.copy(alpha = 0.97f),
+        tonalElevation = 0.dp,
+    ) {
+        DiagnosticsSheetContent(
+            state = state,
+            onClearEphemeralCache = onClearEphemeralCache,
+            onExportRedactedLog = onExportRedactedLog,
+            onRunEndpointCheck = onRunEndpointCheck,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
+fun DiagnosticsSheetContent(
+    state: DiagnosticsUiState,
+    onClearEphemeralCache: () -> Unit,
+    onExportRedactedLog: () -> Unit,
+    onRunEndpointCheck: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    val transportDotColor = when {
+        state.isOffline -> colors.statusError
+        state.transportLabel.contains("VPN", ignoreCase = true) -> colors.statusLive
+        else -> colors.statusLive
+    }
+    val meteringColor = if (state.isUnmetered) colors.statusLive else colors.statusWarn
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Diagnostics",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = "GEOSWEEP NETWORK & OGC",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                )
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_close),
+                    contentDescription = "Close diagnostics",
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        // Card 1: Network & Transport (strictly ONE Unmetered/Metered badge)
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.borderSubtle),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Network & Transport",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                    )
+                    Icon(
+                        imageVector = GeoSweepIcons.NetworkPulse,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(transportDotColor),
+                        )
+                        Text(
+                            text = state.transportLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = meteringColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, meteringColor.copy(alpha = 0.45f)),
+                    ) {
+                        Text(
+                            text = if (state.isUnmetered) "Unmetered" else "Metered",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = meteringColor,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Latency: ",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                    Text(
+                        text = state.latencyMs?.let { "$it ms" } ?: "—",
+                        style = GeoSweepMonoStyles.coordinateBadge,
+                        color = if (state.isOffline) colors.textSecondary else colors.statusLive,
+                    )
+                }
+            }
+        }
+
+        // Card 2: OGC Catalog & Backoff
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.borderSubtle),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "OGC Catalog & Backoff",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_shield_verified),
+                        contentDescription = null,
+                        tint = if (state.catalogVerified) colors.statusLive else colors.statusWarn,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = if (state.catalogVerified) {
+                            "Signed Catalog Verified (Ed25519)"
+                        } else {
+                            "Bundled Catalog Active"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary,
+                    )
+                }
+                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                DiagKeyValueRow(
+                    label = "Basemap Active:",
+                    value = state.activeBasemapLabel,
+                    valueColor = colors.textPrimary,
+                )
+                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                DiagKeyValueRow(
+                    label = "Fair-Use Backoff:",
+                    value = state.backoffStatusLabel,
+                    valueColor = if (state.isBackoffActive) colors.statusWarn else colors.statusLive,
+                )
+            }
+        }
+
+        // Card 3: Cache & Storage
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.borderSubtle),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Cache & Storage",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "Ephemeral Radar Cache",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                            )
+                            Text(
+                                text = "${state.ephemeralCacheMb} MB",
+                                style = GeoSweepMonoStyles.coordinateBadge,
+                                color = colors.textPrimary,
+                            )
+                        }
+                        HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "Persistent Basemaps",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                            )
+                            Text(
+                                text = "${state.persistentBasemapsMb} MB",
+                                style = GeoSweepMonoStyles.coordinateBadge,
+                                color = colors.textPrimary,
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onClearEphemeralCache,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text("Clear Cache", maxLines = 1)
+                    }
+                }
+            }
+        }
+
+        if (!state.feedbackMessage.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = colors.statusLive.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, colors.statusLive.copy(alpha = 0.45f)),
+            ) {
+                Text(
+                    text = state.feedbackMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textPrimary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+
+        // Bottom action row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedButton(
+                onClick = onExportRedactedLog,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.borderSubtle),
+            ) {
+                Text(
+                    text = "Export Redacted Log",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Button(
+                onClick = onRunEndpointCheck,
+                enabled = !state.isCheckingEndpoints,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.accentPrimary,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Text(
+                    text = if (state.isCheckingEndpoints) "Checking…" else "Run Endpoint Check",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagKeyValueRow(
+    label: String,
+    value: String,
+    valueColor: Color,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+        )
+        Text(
+            text = value,
+            style = GeoSweepMonoStyles.coordinateBadge,
+            color = valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+fun buildDiagnosticsUiState(
+    networkStats: NetworkStats,
+    catalogSource: CatalogSource?,
+    activeBasemapLabel: String,
+    backoffCooldownSeconds: Long = 0L,
+    ephemeralCacheBytes: Long = 0L,
+    persistentBasemapsBytes: Long = 0L,
+    isCheckingEndpoints: Boolean = false,
+    feedbackMessage: String? = null,
+): DiagnosticsUiState {
+    val transportLabel = when (networkStats.transport) {
+        NetworkTransport.WIFI -> "Wi-Fi"
+        NetworkTransport.CELLULAR -> "5G"
+        NetworkTransport.VPN -> "VPN"
+        NetworkTransport.OFFLINE -> "Offline"
+        NetworkTransport.UNKNOWN -> "Unknown"
+    }
+    val latency = networkStats.lastLatencyMs.takeIf { it > 0L }?.toInt()
+    val backoffActive = backoffCooldownSeconds > 0L
+    val backoffLabel = if (backoffActive) "Cooldown ${backoffCooldownSeconds}s" else "Clear"
+    return DiagnosticsUiState(
+        transportLabel = transportLabel,
+        isOffline = networkStats.transport == NetworkTransport.OFFLINE,
+        isUnmetered = !networkStats.isMetered,
+        latencyMs = latency,
+        catalogVerified = catalogSource == CatalogSource.REMOTE_VERIFIED,
+        activeBasemapLabel = activeBasemapLabel.ifBlank { "OpenFreeMap Dark" },
+        backoffStatusLabel = backoffLabel,
+        isBackoffActive = backoffActive,
+        ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
+        persistentBasemapsMb = (persistentBasemapsBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
+        isCheckingEndpoints = isCheckingEndpoints,
+        feedbackMessage = feedbackMessage,
+    )
+}
+
+fun formatRedactedDiagnosticsLog(
+    diagnosticsLogger: DiagnosticsLogger,
+    state: DiagnosticsUiState,
+): String = buildString {
+    appendLine("GeoSweep Redacted Diagnostics (metadata only)")
+    appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+    appendLine("Transport: ${state.transportLabel} (${if (state.isUnmetered) "Unmetered" else "Metered"})")
+    appendLine("Latency: ${state.latencyMs?.let { "$it ms" } ?: "—"}")
+    appendLine("Catalog: ${if (state.catalogVerified) "Signed Catalog Verified (Ed25519)" else "Bundled Catalog Active"}")
+    appendLine("Basemap Active: ${state.activeBasemapLabel}")
+    appendLine("Fair-Use Backoff: ${state.backoffStatusLabel}")
+    appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
+    appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
+    val events = diagnosticsLogger.recentEvents()
+    appendLine("Recent HTTP Events (${events.size}):")
+    events.forEach { event ->
+        appendLine("${event.timestampMillis} ${event.method} ${event.url} status=${event.statusCode ?: "-"} ${event.durationMillis}ms")
+    }
+}
+
+private fun exportRedactedDiagnosticsLog(
+    context: Context,
+    diagnosticsLogger: DiagnosticsLogger,
+    state: DiagnosticsUiState,
+): Boolean {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+    val text = formatRedactedDiagnosticsLog(diagnosticsLogger, state)
+    clipboard.setPrimaryClip(ClipData.newPlainText("GeoSweep Redacted Diagnostics", text))
+    return true
+}
+
+private fun clearEphemeralCaches(
+    context: Context,
+    cacheStats: CacheStatsTracker,
+): String {
+    val httpCleared = runCatching {
+        SharedOkHttpFactory.sharedCache(context).evictAll()
+        true
+    }.getOrDefault(false)
+    val tileDirCleared = runCatching {
+        OfflineCacheManager.clearEphemeralTileCache(context)
+    }.getOrDefault(false)
+    cacheStats.resetSessionCounters()
+    return if (httpCleared || tileDirCleared) {
+        "Ephemeral radar cache cleared; saved offline basemaps preserved."
+    } else {
+        "Unable to clear ephemeral cache."
+    }
+}
+
+@Preview(name = "Diagnostics Night", showBackground = true)
+@Composable
+private fun DiagnosticsNightPreview() {
+    GeoSweepTheme(ThemeMode.NIGHT_HUD) {
+        Surface(color = GeoSweepThemeTokens.colors.surfaceGlass) {
+            DiagnosticsSheetContent(
+                state = DiagnosticsUiState(
+                    transportLabel = "5G + Tailscale VPN",
+                    isUnmetered = true,
+                    latencyMs = 42,
+                    catalogVerified = true,
+                    activeBasemapLabel = "OpenFreeMap Dark",
+                    backoffStatusLabel = "Clear",
+                    ephemeralCacheMb = 28,
+                    persistentBasemapsMb = 142,
+                ),
+                onClearEphemeralCache = {},
+                onExportRedactedLog = {},
+                onRunEndpointCheck = {},
+                onDismiss = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Diagnostics Daylight", showBackground = true)
+@Composable
+private fun DiagnosticsDaylightPreview() {
+    GeoSweepTheme(ThemeMode.DAYLIGHT) {
+        Surface(color = GeoSweepThemeTokens.colors.surfaceGlass) {
+            DiagnosticsSheetContent(
+                state = DiagnosticsUiState(
+                    transportLabel = "5G",
+                    isUnmetered = false,
+                    latencyMs = 88,
+                    catalogVerified = false,
+                    activeBasemapLabel = "OpenFreeMap Positron",
+                    backoffStatusLabel = "Cooldown 24s",
+                    isBackoffActive = true,
+                    ephemeralCacheMb = 14,
+                    persistentBasemapsMb = 96,
+                ),
+                onClearEphemeralCache = {},
+                onExportRedactedLog = {},
+                onRunEndpointCheck = {},
+                onDismiss = {},
+            )
+        }
+    }
+}

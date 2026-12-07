@@ -8,6 +8,7 @@ import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
+import androidx.car.app.model.CarColor
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Template
@@ -52,6 +53,7 @@ class ParkedPhoneSetupScreen(carContext: CarContext) : Screen(carContext), Defau
     override fun onGetTemplate(): Template {
         val setupOnPhoneAction = Action.Builder()
             .setTitle(ACTION_SETUP_ON_PHONE)
+            .setBackgroundColor(CarColor.PRIMARY)
             .setOnClickListener(
                 ParkedOnlyOnClickListener.create {
                     val handoffIntent = Intent(carContext, MainActivity::class.java).apply {

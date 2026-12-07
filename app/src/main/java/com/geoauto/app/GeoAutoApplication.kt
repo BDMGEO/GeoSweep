@@ -9,8 +9,10 @@ class GeoAutoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         BootHealth.recordStart(this)
-        MapLibre.getInstance(this)
         AppServicesContainer.initialize(this)
-        HttpRequestUtil.setOkHttpClient(AppServicesContainer.httpClient)
+        if (!BootHealth.safeMode) {
+            MapLibre.getInstance(this)
+            HttpRequestUtil.setOkHttpClient(AppServicesContainer.httpClient)
+        }
     }
 }

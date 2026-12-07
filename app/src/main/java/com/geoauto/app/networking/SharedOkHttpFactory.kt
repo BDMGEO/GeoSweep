@@ -14,6 +14,7 @@ object SharedOkHttpFactory {
     const val HTTP_CACHE_MAX_BYTES = 250L * 1024L * 1024L
 
     val serverClockInterceptor = ServerClockInterceptor()
+    val fairUseBackoffInterceptor = FairUseBackoffInterceptor()
 
     private var sharedClient: OkHttpClient? = null
     private var sharedCache: Cache? = null
@@ -42,7 +43,7 @@ object SharedOkHttpFactory {
             .followSslRedirects(false)
             .addInterceptor(UserAgentInterceptor())
             .addInterceptor(LocalNetworkGuard.GuardInterceptor())
-            .addInterceptor(FairUseBackoffInterceptor())
+            .addInterceptor(fairUseBackoffInterceptor)
             .addInterceptor(serverClockInterceptor)
             .addInterceptor(TelemetryInterceptor(telemetry))
             .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())

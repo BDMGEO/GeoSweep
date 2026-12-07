@@ -1,5 +1,6 @@
 package com.geoauto.app.map
 
+import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.ogc.AntimeridianRingSplitter
 import com.geoauto.app.ogc.LonLat
 import org.json.JSONArray
@@ -38,6 +39,17 @@ object RangeRingGeometryBuilder {
         RangeRingSpec(2.5, "2.5 mi", listOf(8f, 4f)),
         RangeRingSpec(5.0, "5 mi", listOf(2f, 4f))
     )
+
+    private val METRIC_RINGS = listOf(
+        RangeRingSpec(1.0, "1.6 km", emptyList()),
+        RangeRingSpec(2.5, "4.0 km", listOf(8f, 4f)),
+        RangeRingSpec(5.0, "8.0 km", listOf(2f, 4f))
+    )
+
+    fun ringsFor(unitSystem: MeasurementSystem): List<RangeRingSpec> = when (unitSystem) {
+        MeasurementSystem.IMPERIAL -> DEFAULT_RINGS
+        MeasurementSystem.METRIC -> METRIC_RINGS
+    }
 
     private const val EARTH_RADIUS_METERS = 6_371_008.8
     private const val VERTEX_COUNT = 72

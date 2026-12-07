@@ -108,6 +108,7 @@ internal object CarNavigationTemplateFactory {
         zoomInIcon: CarIcon,
         zoomOutIcon: CarIcon,
         recenterIcon: CarIcon,
+        ringsIcon: CarIcon? = null,
         isPlaying: Boolean,
         playbackDecision: CarPlaybackDecision,
         includeMapActionStrip: Boolean,
@@ -116,7 +117,8 @@ internal object CarNavigationTemplateFactory {
         onBlockedPlayback: () -> Unit,
         onZoomIn: () -> Unit,
         onZoomOut: () -> Unit,
-        onRecenter: () -> Unit
+        onRecenter: () -> Unit,
+        onToggleRangeRings: (() -> Unit)? = null,
     ): NavigationTemplate {
         val spec = describe(
             identifyTitle = identifyTitle,
@@ -140,7 +142,23 @@ internal object CarNavigationTemplateFactory {
             }
             .build()
 
-        val actionStrip = ActionStrip.Builder()
+        // Car App Library NavigationTemplate enforces <= 4 actions on ActionStrip.
+        val actionStripBuilder = ActionStrip.Builder()
+            .addAction(
+                Action.Builder()
+                    .setIcon(recenterIcon)
+                    .setOnClickListener { onRecenter() }
+                    .build()
+            )
+        if (ringsIcon != null && onToggleRangeRings != null) {
+            actionStripBuilder.addAction(
+                Action.Builder()
+                    .setIcon(ringsIcon)
+                    .setOnClickListener { onToggleRangeRings() }
+                    .build()
+            )
+        }
+        val actionStrip = actionStripBuilder
             .addAction(
                 Action.Builder()
                     .setTitle(spec.identifyAction.title)
@@ -156,7 +174,7 @@ internal object CarNavigationTemplateFactory {
             .setBackgroundColor(spec.backgroundColor)
 
         if (spec.includeMapActionStrip) {
-            // Car App Library requires mapActionStrip actions to have an icon and no title.
+            // Compact + / - zoom only (panning handled via SurfaceCallback.onScroll).
             val mapActionStrip = ActionStrip.Builder()
                 .addAction(
                     Action.Builder()
@@ -168,12 +186,6 @@ internal object CarNavigationTemplateFactory {
                     Action.Builder()
                         .setIcon(zoomOutIcon)
                         .setOnClickListener { onZoomOut() }
-                        .build()
-                )
-                .addAction(
-                    Action.Builder()
-                        .setIcon(recenterIcon)
-                        .setOnClickListener { onRecenter() }
                         .build()
                 )
                 .build()
@@ -373,14 +385,15 @@ class GeoMapCarScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
 
         return CarNavigationTemplateFactory.build(
             identifyTitle = hostContext.getString(R.string.auto_action_identify),
-            identifyIcon = carIcon(R.drawable.ic_auto_identify, GeoSweepCarPalette.IdentifyAccent),
+            identifyIcon = carIcon(R.drawable.ic_hud_identify, GeoSweepCarPalette.IdentifyAccent),
             playTitle = hostContext.getString(R.string.auto_action_play_6h),
             pauseTitle = hostContext.getString(R.string.auto_action_pause_6h),
-            playIcon = carIcon(R.drawable.ic_auto_play_6h),
-            pauseIcon = carIcon(R.drawable.ic_auto_pause_6h),
-            zoomInIcon = carIcon(R.drawable.ic_auto_zoom_in),
-            zoomOutIcon = carIcon(R.drawable.ic_auto_zoom_out),
-            recenterIcon = carIcon(R.drawable.ic_auto_recenter),
+            playIcon = carIcon(R.drawable.ic_hud_play),
+            pauseIcon = carIcon(R.drawable.ic_hud_pause),
+            zoomInIcon = carIcon(R.drawable.ic_hud_zoom_in),
+            zoomOutIcon = carIcon(R.drawable.ic_hud_zoom_out),
+            recenterIcon = carIcon(R.drawable.ic_hud_recenter),
+            ringsIcon = carIcon(R.drawable.ic_hud_rings),
             isPlaying = isPlaying,
             playbackDecision = playbackDecision,
             includeMapActionStrip = hostContext.carAppApiLevel >= 2,
@@ -398,7 +411,15 @@ class GeoMapCarScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
             },
             onZoomIn = { mapRenderer.zoomBy(1.0) },
             onZoomOut = { mapRenderer.zoomBy(-1.0) },
-            onRecenter = { mapRenderer.recenter() }
+            onRecenter = { mapRenderer.recenter() },
+            onToggleRangeRings = {
+                val visible = mapRenderer.toggleRangeRings()
+                CarToast.makeText(
+                    hostContext,
+                    if (visible) "Range rings shown" else "Range rings hidden",
+                    CarToast.LENGTH_SHORT
+                ).show()
+            }
         )
     }
 

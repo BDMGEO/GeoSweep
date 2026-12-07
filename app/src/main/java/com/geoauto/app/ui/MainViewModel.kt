@@ -2,11 +2,14 @@ package com.geoauto.app.ui
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Preserves phone map viewport, camera follow mode, active playback frame timestamp, and
- * keep-screen-on preference across configuration changes and process death via [SavedStateHandle].
+ * Preserves phone map viewport, camera follow mode, active playback frame timestamp,
+ * keep-screen-on preference, theme/unit selection, and identify inspect state across
+ * configuration changes and process death via [SavedStateHandle].
  */
 class MainViewModel(
     private val savedStateHandle: SavedStateHandle
@@ -19,6 +22,14 @@ class MainViewModel(
     val selectedTimestampIso: StateFlow<String?> =
         savedStateHandle.getStateFlow(KEY_SELECTED_TIMESTAMP_ISO, null)
     val keepScreenOn: StateFlow<Boolean> = savedStateHandle.getStateFlow(KEY_KEEP_SCREEN_ON, false)
+    val themeModeName: StateFlow<String> =
+        savedStateHandle.getStateFlow(KEY_THEME_MODE, ThemeMode.AUTO.name)
+    val unitSystemName: StateFlow<String> =
+        savedStateHandle.getStateFlow(KEY_UNIT_SYSTEM, MeasurementSystem.IMPERIAL.name)
+    val isIdentifyModeActive: StateFlow<Boolean> =
+        savedStateHandle.getStateFlow(KEY_IDENTIFY_MODE_ACTIVE, false)
+    val dismissedBackoffUntilMs: StateFlow<Long> =
+        savedStateHandle.getStateFlow(KEY_DISMISSED_BACKOFF_UNTIL_MS, 0L)
 
     fun updateCamera(lat: Double, lon: Double, zoom: Double) {
         if (!lat.isFinite() || !lon.isFinite() || !zoom.isFinite()) return
@@ -40,6 +51,22 @@ class MainViewModel(
         savedStateHandle[KEY_KEEP_SCREEN_ON] = enabled
     }
 
+    fun setThemeMode(mode: ThemeMode) {
+        savedStateHandle[KEY_THEME_MODE] = mode.name
+    }
+
+    fun setUnitSystem(unitSystem: MeasurementSystem) {
+        savedStateHandle[KEY_UNIT_SYSTEM] = unitSystem.name
+    }
+
+    fun setIdentifyModeActive(active: Boolean) {
+        savedStateHandle[KEY_IDENTIFY_MODE_ACTIVE] = active
+    }
+
+    fun dismissBackoffUntil(retryUntilEpochMs: Long) {
+        savedStateHandle[KEY_DISMISSED_BACKOFF_UNTIL_MS] = retryUntilEpochMs
+    }
+
     companion object {
         const val KEY_CAMERA_LAT = "cameraLat"
         const val KEY_CAMERA_LON = "cameraLon"
@@ -47,6 +74,10 @@ class MainViewModel(
         const val KEY_FOLLOW_MODE = "followMode"
         const val KEY_SELECTED_TIMESTAMP_ISO = "selectedTimestampIso"
         const val KEY_KEEP_SCREEN_ON = "keepScreenOn"
+        const val KEY_THEME_MODE = "themeMode"
+        const val KEY_UNIT_SYSTEM = "unitSystem"
+        const val KEY_IDENTIFY_MODE_ACTIVE = "identifyModeActive"
+        const val KEY_DISMISSED_BACKOFF_UNTIL_MS = "dismissedBackoffUntilMs"
         const val DEFAULT_FOLLOW_MODE = "HEADING_UP"
     }
 }

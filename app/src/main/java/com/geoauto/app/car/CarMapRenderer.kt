@@ -146,6 +146,7 @@ internal class CarMapRenderer(
             ?: ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES)
     private var appliedStyleIsDark: Boolean? = null
+    private var showRangeRings: Boolean = true
 
     private val hardwareSpeedListener = OnCarDataAvailableListener<Speed> { speed ->
         val raw = speed.rawSpeedMetersPerSecond
@@ -306,6 +307,14 @@ internal class CarMapRenderer(
         val zoom = (currentMap.cameraPosition.zoom + delta.coerceIn(-1.0, 1.0))
             .coerceIn(MIN_ZOOM, MAX_ZOOM)
         currentMap.animateCamera(CameraUpdateFactory.zoomTo(zoom))
+    }
+
+    fun toggleRangeRings(): Boolean {
+        showRangeRings = !showRangeRings
+        activeStyle?.let { style ->
+            updateLocationOverlay(style, state)
+        }
+        return showRangeRings
     }
 
     fun recenter() {
@@ -526,7 +535,10 @@ internal class CarMapRenderer(
                 style = style,
                 latitude = latitude,
                 longitude = longitude,
-                headingDegrees = heading
+                headingDegrees = heading,
+                showRings = showRangeRings,
+                isDarkTheme = currentIsDarkMode,
+                isSignalLost = liveState.locationStale
             )
         }
     }

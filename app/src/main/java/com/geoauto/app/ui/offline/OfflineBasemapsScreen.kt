@@ -1,0 +1,1112 @@
+package com.geoauto.app.ui.offline
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.os.StatFs
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.geoauto.app.R
+import com.geoauto.app.offline.OfflineBounds
+import com.geoauto.app.offline.OfflineCacheManager
+import com.geoauto.app.offline.OfflineDownloadScheduler
+import com.geoauto.app.offline.OfflineRegionRequest
+import com.geoauto.app.offline.OfflineRegionSummary
+import com.geoauto.app.ui.components.SegmentedOptionRow
+import com.geoauto.app.ui.theme.GeoSweepMonoStyles
+import com.geoauto.app.ui.theme.GeoSweepTheme
+import com.geoauto.app.ui.theme.GeoSweepThemeTokens
+import com.geoauto.app.ui.theme.ThemeMode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+enum class OfflineZoomPreset(
+    val label: String,
+    val minZoom: Double,
+    val maxZoom: Double,
+) {
+    REGIONAL_Z4_Z12("Z4–Z12", 4.0, 12.0),
+    DETAILED_Z6_Z14("Z6–Z14", 6.0, 14.0),
+}
+
+data class ActiveOfflineDownload(
+    val id: Long,
+    val regionName: String,
+    val zoomRangeLabel: String,
+    val completedResources: Long,
+    val requiredResources: Long,
+    val completedTiles: Long,
+    val isPaused: Boolean,
+    val error: String? = null,
+) {
+    val progress: Float
+        get() = if (requiredResources > 0L) {
+            (completedResources.toFloat() / requiredResources).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+}
+
+data class SavedOfflineRegion(
+    val id: Long,
+    val name: String,
+    val sizeLabel: String,
+)
+
+private val ArrowBackIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ArrowBack",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(19f, 12f)
+            horizontalLineTo(5f)
+            moveTo(12f, 19f)
+            lineTo(5f, 12f)
+            lineTo(12f, 5f)
+        }
+    }.build()
+}
+
+private val CheckIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "Check",
+        defaultWidth = 16.dp,
+        defaultHeight = 16.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2.4f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(5f, 12.5f)
+            lineTo(9.5f, 17f)
+            lineTo(19f, 7.5f)
+        }
+    }.build()
+}
+
+@Composable
+fun OfflineBasemapsScreen(
+    manager: OfflineCacheManager,
+    onBack: () -> Unit,
+    requestForRegion: suspend (name: String, minZoom: Double, maxZoom: Double) -> OfflineRegionRequest?,
+    modifier: Modifier = Modifier,
+    viewportBounds: OfflineBounds? = null,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val regions by manager.regions.collectAsState()
+    val storageUsedBytes by manager.storageUsedBytes.collectAsState()
+    val managerError by manager.lastError.collectAsState()
+
+    var selectedZoomPreset by rememberSaveable { mutableStateOf(OfflineZoomPreset.REGIONAL_Z4_Z12) }
+    var wifiUnmeteredOnly by rememberSaveable { mutableStateOf(true) }
+    var showOptionsDialog by remember { mutableStateOf(false) }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var regionNameInput by rememberSaveable { mutableStateOf("") }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var dismissedManagerError by remember { mutableStateOf<String?>(null) }
+    var isBusy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(manager) {
+        isBusy = true
+        try {
+            manager.refresh()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            actionError = error.message ?: "Saved offline regions could not be loaded."
+        } finally {
+            isBusy = false
+        }
+    }
+
+    val freeBytes = remember(regions, storageUsedBytes) {
+        readAvailableBasemapBytes(context)
+    }
+    val storageFraction = remember(storageUsedBytes, manager.storageLimitBytes) {
+        (storageUsedBytes.toFloat() / manager.storageLimitBytes.coerceAtLeast(1L)).coerceIn(0f, 1f)
+    }
+
+    val activeDownloads = remember(regions, selectedZoomPreset) {
+        regions.filterNot { it.isComplete }.map { summary ->
+            ActiveOfflineDownload(
+                id = summary.id,
+                regionName = summary.name,
+                zoomRangeLabel = selectedZoomPreset.label,
+                completedResources = summary.completedResources,
+                requiredResources = summary.requiredResources,
+                completedTiles = summary.completedTiles,
+                isPaused = !summary.isActive,
+                error = summary.error,
+            )
+        }
+    }
+    val savedRegions = remember(regions) {
+        regions.filter { it.isComplete }.map { summary ->
+            SavedOfflineRegion(
+                id = summary.id,
+                name = summary.name,
+                sizeLabel = formatStorageMegabytes(summary.completedBytes),
+            )
+        }
+    }
+
+    fun performAction(block: suspend () -> Unit) {
+        scope.launch {
+            isBusy = true
+            actionError = null
+            dismissedManagerError = managerError
+            try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                actionError = error.message ?: "Offline basemap operation failed."
+            } finally {
+                isBusy = false
+            }
+        }
+    }
+
+    val visibleError = actionError ?: managerError?.takeUnless { it == dismissedManagerError }
+
+    OfflineBasemapsScreenContent(
+        modifier = modifier,
+        viewportLabel = viewportBounds?.let(::formatViewportBoundsLabel),
+        usedStorageLabel = "${formatStorageMegabytes(storageUsedBytes)} used",
+        freeStorageLabel = "${formatStorageSize(freeBytes)} free",
+        storageFraction = storageFraction,
+        activeDownloads = activeDownloads,
+        savedRegions = savedRegions,
+        zoomPresetLabel = selectedZoomPreset.label,
+        wifiUnmeteredOnly = wifiUnmeteredOnly,
+        errorMessage = visibleError,
+        isBusy = isBusy,
+        onDismissError = {
+            actionError = null
+            dismissedManagerError = managerError
+        },
+        onBack = onBack,
+        onOpenOptions = { showOptionsDialog = true },
+        onTogglePauseDownload = { regionId ->
+            val target = regions.firstOrNull { it.id == regionId } ?: return@OfflineBasemapsScreenContent
+            if (!target.isActive && wifiUnmeteredOnly && isNetworkMeteredOrOffline(context)) {
+                actionError = "Wi-Fi / Unmetered only is enabled. Connect to an unmetered network or update download options."
+                return@OfflineBasemapsScreenContent
+            }
+            performAction {
+                if (target.isActive) {
+                    manager.pause(regionId)
+                } else {
+                    manager.resume(regionId)
+                }
+            }
+        },
+        onDeleteRegion = { regionId ->
+            performAction { manager.deleteRegion(regionId) }
+        },
+        onDownloadCurrentViewport = {
+            if (wifiUnmeteredOnly && isNetworkMeteredOrOffline(context)) {
+                actionError = "Wi-Fi / Unmetered only is enabled. Connect to an unmetered network or disable the toggle via Tune."
+                return@OfflineBasemapsScreenContent
+            }
+            regionNameInput = suggestRegionName(viewportBounds, regions.size + 1)
+            showCreateDialog = true
+        },
+    )
+
+    if (showOptionsDialog) {
+        DownloadOptionsDialog(
+            selectedZoomPreset = selectedZoomPreset,
+            wifiUnmeteredOnly = wifiUnmeteredOnly,
+            onSelectZoomPreset = { selectedZoomPreset = it },
+            onToggleWifiOnly = { wifiUnmeteredOnly = it },
+            onDismiss = { showOptionsDialog = false },
+        )
+    }
+
+    if (showCreateDialog) {
+        CreateRegionDialog(
+            regionName = regionNameInput,
+            zoomPreset = selectedZoomPreset,
+            wifiUnmeteredOnly = wifiUnmeteredOnly,
+            onNameChange = { regionNameInput = it },
+            onDismiss = { showCreateDialog = false },
+            onConfirm = {
+                val trimmed = regionNameInput.trim()
+                if (trimmed.isEmpty()) return@CreateRegionDialog
+                showCreateDialog = false
+                performAction {
+                    val request = requestForRegion(
+                        trimmed,
+                        selectedZoomPreset.minZoom,
+                        selectedZoomPreset.maxZoom,
+                    ) ?: throw IllegalStateException("Current map viewport is unavailable.")
+                    val finalRequest = if (
+                        request.minZoom != selectedZoomPreset.minZoom ||
+                        request.maxZoom != selectedZoomPreset.maxZoom
+                    ) {
+                        request.copy(
+                            name = trimmed,
+                            minZoom = selectedZoomPreset.minZoom,
+                            maxZoom = selectedZoomPreset.maxZoom,
+                        )
+                    } else {
+                        request.copy(name = trimmed)
+                    }
+                    val regionId = manager.createRegion(finalRequest)
+                    OfflineDownloadScheduler.scheduleDownload(
+                        context = context,
+                        regionId = regionId,
+                        regionName = finalRequest.name,
+                        estimatedBytes = OfflineCacheManager.estimateTileCount(
+                            bounds = finalRequest.bounds,
+                            minZoom = finalRequest.minZoom.toInt(),
+                            maxZoom = finalRequest.maxZoom.toInt(),
+                        ) * 24L * 1024L,
+                    )
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OfflineBasemapsScreenContent(
+    usedStorageLabel: String,
+    freeStorageLabel: String,
+    storageFraction: Float,
+    activeDownloads: List<ActiveOfflineDownload>,
+    savedRegions: List<SavedOfflineRegion>,
+    onBack: () -> Unit,
+    onOpenOptions: () -> Unit,
+    onTogglePauseDownload: (Long) -> Unit,
+    onDeleteRegion: (Long) -> Unit,
+    onDownloadCurrentViewport: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewportLabel: String? = null,
+    zoomPresetLabel: String = OfflineZoomPreset.REGIONAL_Z4_Z12.label,
+    wifiUnmeteredOnly: Boolean = true,
+    errorMessage: String? = null,
+    isBusy: Boolean = false,
+    onDismissError: () -> Unit = {},
+) {
+    val colors = GeoSweepThemeTokens.colors
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.bgCanvas,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "GeoSweep Offline Basemaps",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = ArrowBackIcon,
+                            contentDescription = "Back",
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenOptions) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_hud_tune),
+                            contentDescription = "Download options",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.bgCanvas,
+                    titleContentColor = colors.textPrimary,
+                    navigationIconContentColor = colors.textPrimary,
+                ),
+            )
+        },
+        bottomBar = {
+            Surface(
+                color = colors.bgCanvas,
+                shadowElevation = 8.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Button(
+                        onClick = onDownloadCurrentViewport,
+                        enabled = !isBusy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.accentPrimary,
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        Text(
+                            text = "Download Current Viewport",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Text(
+                        text = "$zoomPresetLabel • ${if (wifiUnmeteredOnly) "Wi-Fi / Unmetered only" else "Any network"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (!errorMessage.isNullOrBlank()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.statusError.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, colors.statusError.copy(alpha = 0.45f)),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = errorMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = onDismissError) {
+                                Text("Dismiss", color = colors.accentRadar)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 1. MAP PREVIEW with cyan dashed bounding box
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "MAP PREVIEW",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(172.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.surfaceElevated),
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            // Subtle vector-grid reference behind dashed capture frame
+                            val gridColor = colors.borderSubtle.copy(alpha = 0.28f)
+                            val cols = 6
+                            val rows = 4
+                            for (c in 1 until cols) {
+                                val x = size.width * (c.toFloat() / cols)
+                                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                            }
+                            for (r in 1 until rows) {
+                                val y = size.height * (r.toFloat() / rows)
+                                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                            }
+
+                            val padX = size.width * 0.22f
+                            val padY = size.height * 0.14f
+                            drawRect(
+                                color = colors.accentRadar,
+                                topLeft = Offset(padX, padY),
+                                size = Size(size.width - padX * 2, size.height - padY * 2),
+                                style = Stroke(
+                                    width = 2.5.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f)),
+                                ),
+                            )
+                        }
+                        if (!viewportLabel.isNullOrBlank()) {
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(10.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                color = colors.surfaceGlass,
+                                border = BorderStroke(1.dp, colors.borderSubtle),
+                            ) {
+                                Text(
+                                    text = viewportLabel,
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Persistent Basemaps storage meter
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surfaceElevated,
+                    border = BorderStroke(1.dp, colors.borderSubtle),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = "Persistent Basemaps",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                        )
+                        LinearProgressIndicator(
+                            progress = { storageFraction.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = colors.accentRadar,
+                            trackColor = colors.borderSubtle,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = colors.bgCanvas.copy(alpha = 0.55f),
+                                border = BorderStroke(1.dp, colors.borderSubtle),
+                            ) {
+                                Text(
+                                    text = usedStorageLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                            Text(
+                                text = freeStorageLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. ACTIVE DOWNLOADS section
+            if (activeDownloads.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "ACTIVE DOWNLOADS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                    )
+                }
+                items(activeDownloads, key = { "active-${it.id}" }) { download ->
+                    ActiveDownloadCard(
+                        download = download,
+                        enabled = !isBusy,
+                        onTogglePause = { onTogglePauseDownload(download.id) },
+                        onDelete = { onDeleteRegion(download.id) },
+                    )
+                }
+            }
+
+            // 4. SAVED REGIONS section
+            item {
+                Text(
+                    text = "SAVED REGIONS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                )
+            }
+
+            if (savedRegions.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.surfaceElevated,
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                    ) {
+                        Text(
+                            text = if (isBusy) "Loading saved basemap regions…" else "No saved offline basemap regions yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                        )
+                    }
+                }
+            } else {
+                items(savedRegions, key = { "saved-${it.id}" }) { region ->
+                    SavedRegionRow(
+                        region = region,
+                        enabled = !isBusy,
+                        onDelete = { onDeleteRegion(region.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveDownloadCard(
+    download: ActiveOfflineDownload,
+    enabled: Boolean,
+    onTogglePause: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    val progressPct = (download.progress * 100f).roundToInt().coerceIn(0, 100)
+    val countText = if (download.completedTiles > 0L && download.requiredResources > 0L) {
+        "${download.completedTiles} / ${download.requiredResources} tiles"
+    } else {
+        "${download.completedResources} / ${download.requiredResources} resources"
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = download.regionName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = colors.accentRadar.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, colors.accentRadar.copy(alpha = 0.65f)),
+                        ) {
+                            Text(
+                                text = download.zoomRangeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = countText,
+                        style = GeoSweepMonoStyles.coordinateBadge,
+                        color = colors.textSecondary,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { download.progress },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = if (download.isPaused) colors.statusWarn else colors.accentRadar,
+                            trackColor = colors.borderSubtle,
+                        )
+                        Text(
+                            text = "$progressPct%",
+                            style = GeoSweepMonoStyles.coordinateBadge,
+                            color = colors.textPrimary,
+                        )
+                    }
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onTogglePause,
+                        enabled = enabled,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (download.isPaused) R.drawable.ic_hud_play else R.drawable.ic_hud_pause,
+                                ),
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = if (download.isPaused) "Resume" else "Pause",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textSecondary,
+                            )
+                        }
+                    }
+                    if (!download.error.isNullOrBlank()) {
+                        TextButton(onClick = onDelete, enabled = enabled) {
+                            Text("Remove", color = colors.statusError, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+
+            if (!download.error.isNullOrBlank()) {
+                Text(
+                    text = download.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.statusError,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedRegionRow(
+    region: SavedOfflineRegion,
+    enabled: Boolean,
+    onDelete: () -> Unit,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = region.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = region.sizeLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = colors.statusLive.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, colors.statusLive.copy(alpha = 0.55f)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "Offline Ready",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.statusLive,
+                    )
+                    Icon(
+                        imageVector = CheckIcon,
+                        contentDescription = null,
+                        tint = colors.statusLive,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+            }
+            IconButton(
+                onClick = onDelete,
+                enabled = enabled,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete_trash),
+                    contentDescription = "Delete ${region.name}",
+                    tint = colors.statusError,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadOptionsDialog(
+    selectedZoomPreset: OfflineZoomPreset,
+    wifiUnmeteredOnly: Boolean,
+    onSelectZoomPreset: (OfflineZoomPreset) -> Unit,
+    onToggleWifiOnly: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surfaceGlass.copy(alpha = 0.98f),
+        title = {
+            Text(
+                text = "Offline Download Options",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Zoom Range",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                    )
+                    SegmentedOptionRow(
+                        options = OfflineZoomPreset.entries.map { it to it.label },
+                        selectedOption = selectedZoomPreset,
+                        onSelect = onSelectZoomPreset,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = if (selectedZoomPreset == OfflineZoomPreset.REGIONAL_Z4_Z12) {
+                            "Regional corridor coverage with smaller storage footprint."
+                        } else {
+                            "Higher street-level detail for smaller coastal or metro areas."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Wi-Fi / Unmetered only",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.textPrimary,
+                        )
+                        Text(
+                            text = "Pause downloads when on metered cellular connections.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(
+                        checked = wifiUnmeteredOnly,
+                        onCheckedChange = onToggleWifiOnly,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = colors.statusLive,
+                            checkedThumbColor = colors.bgCanvas,
+                        ),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Done")
+            }
+        },
+    )
+}
+
+@Composable
+private fun CreateRegionDialog(
+    regionName: String,
+    zoomPreset: OfflineZoomPreset,
+    wifiUnmeteredOnly: Boolean,
+    onNameChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surfaceGlass.copy(alpha = 0.98f),
+        title = {
+            Text(
+                text = "Download Current Viewport",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = regionName,
+                    onValueChange = onNameChange,
+                    label = { Text("Region Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = "Zoom: ${zoomPreset.label} • ${if (wifiUnmeteredOnly) "Wi-Fi / Unmetered only" else "Any network"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = regionName.isNotBlank(),
+            ) {
+                Text("Start Download")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
+}
+
+private fun readAvailableBasemapBytes(context: Context): Long = runCatching {
+    val dir = OfflineCacheManager.persistentBasemapsDir(context).apply { mkdirs() }
+        .takeIf { it.exists() } ?: context.applicationContext.filesDir
+    StatFs(dir.path).availableBytes
+}.getOrDefault(0L)
+
+private fun isNetworkMeteredOrOffline(context: Context): Boolean {
+    val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java) ?: return false
+    val active = cm.activeNetwork ?: return true
+    return cm.isActiveNetworkMetered
+}
+
+private fun formatViewportBoundsLabel(bounds: OfflineBounds): String {
+    val latCenter = (bounds.south + bounds.north) / 2.0
+    val lonCenter = (bounds.west + bounds.east) / 2.0
+    val latHem = if (latCenter >= 0) "N" else "S"
+    val lonHem = if (lonCenter >= 0) "E" else "W"
+    return String.format(
+        Locale.US,
+        "%.2f°%s, %.2f°%s",
+        abs(latCenter),
+        latHem,
+        abs(lonCenter),
+        lonHem,
+    )
+}
+
+private fun suggestRegionName(bounds: OfflineBounds?, index: Int): String =
+    if (bounds != null) {
+        "Viewport ${formatViewportBoundsLabel(bounds)}"
+    } else {
+        "Offline Region $index"
+    }
+
+private fun formatStorageMegabytes(bytes: Long): String {
+    val mb = bytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
+    return if (mb >= 10.0) {
+        String.format(Locale.US, "%.0f MB", mb)
+    } else {
+        String.format(Locale.US, "%.1f MB", mb)
+    }
+}
+
+private fun formatStorageSize(bytes: Long): String {
+    val safe = bytes.coerceAtLeast(0L)
+    val gb = safe / (1024.0 * 1024.0 * 1024.0)
+    return if (gb >= 1.0) {
+        String.format(Locale.US, "%.1f GB", gb)
+    } else {
+        formatStorageMegabytes(safe)
+    }
+}
+
+@Preview(name = "OfflineBasemaps Night", showBackground = true)
+@Composable
+private fun OfflineBasemapsNightPreview() {
+    GeoSweepTheme(ThemeMode.NIGHT_HUD) {
+        OfflineBasemapsScreenContent(
+            viewportLabel = "38.94°N, 75.81°W",
+            usedStorageLabel = "142 MB used",
+            freeStorageLabel = "4.2 GB free",
+            storageFraction = 0.08f,
+            activeDownloads = listOf(
+                ActiveOfflineDownload(
+                    id = 1L,
+                    regionName = "Delaware Coast Region",
+                    zoomRangeLabel = "Z4–Z12",
+                    completedResources = 124L,
+                    requiredResources = 182L,
+                    completedTiles = 124L,
+                    isPaused = false,
+                ),
+            ),
+            savedRegions = listOf(
+                SavedOfflineRegion(
+                    id = 2L,
+                    name = "Chesapeake Corridor",
+                    sizeLabel = "96 MB",
+                ),
+            ),
+            onBack = {},
+            onOpenOptions = {},
+            onTogglePauseDownload = {},
+            onDeleteRegion = {},
+            onDownloadCurrentViewport = {},
+        )
+    }
+}
+
+@Preview(name = "OfflineBasemaps Daylight", showBackground = true)
+@Composable
+private fun OfflineBasemapsDaylightPreview() {
+    GeoSweepTheme(ThemeMode.DAYLIGHT) {
+        OfflineBasemapsScreenContent(
+            viewportLabel = "38.94°N, 75.81°W",
+            usedStorageLabel = "142 MB used",
+            freeStorageLabel = "4.2 GB free",
+            storageFraction = 0.08f,
+            activeDownloads = emptyList(),
+            savedRegions = listOf(
+                SavedOfflineRegion(
+                    id = 2L,
+                    name = "Chesapeake Corridor",
+                    sizeLabel = "96 MB",
+                ),
+            ),
+            onBack = {},
+            onOpenOptions = {},
+            onTogglePauseDownload = {},
+            onDeleteRegion = {},
+            onDownloadCurrentViewport = {},
+        )
+    }
+}
