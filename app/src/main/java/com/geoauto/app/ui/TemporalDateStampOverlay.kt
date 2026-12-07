@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.data.SixHourTimeline
+import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.ui.components.HudGlassCard
 import com.geoauto.app.ui.components.HudStatusPill
 import com.geoauto.app.ui.theme.GeoSweepShapes
@@ -68,6 +69,7 @@ fun TemporalDateStampOverlay(
     modifier: Modifier = Modifier,
     bottomOffset: Dp = 176.dp,
     staleAfter: Duration = Duration.ofMinutes(10),
+    serverClockOffsetMs: Long = 0L,
     embedded: Boolean = false,
     onFrameSelected: (Int) -> Unit = {}
 ) {
@@ -84,7 +86,12 @@ fun TemporalDateStampOverlay(
     }
 
     val now = remember(clockTick) { Instant.now() }
-    val latestIsLive = SixHourTimeline.isLive(latestTimestamp, now, staleAfter)
+    val latestIsLive = !StaleDataPolicy.isStale(
+        dataTimestamp = latestTimestamp,
+        deviceNow = now,
+        serverClockOffsetMs = serverClockOffsetMs,
+        threshold = staleAfter
+    )
     val progress = remember(timestamps, validFrameIndex) {
         timelineProgress(timestamps, validFrameIndex)
     }

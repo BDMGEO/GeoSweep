@@ -681,7 +681,8 @@ internal class CarMapRenderer(
         val controller = TemporalPlaybackController(
             scope = rendererScope,
             layerPort = StyleTemporalLayerPort(style),
-            preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient)
+            preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient),
+            isCarMode = true
         )
         temporalController = controller
         temporalStateJob = rendererScope.launch {
@@ -743,7 +744,7 @@ internal class CarMapRenderer(
                 spec.sourceId,
                 TileSet("2.2.0", spec.tileUrlTemplate).apply {
                     minZoom = 0f
-                    maxZoom = 18f
+                    maxZoom = spec.maxZoom
                 },
                 spec.tileSize
             )
@@ -751,7 +752,10 @@ internal class CarMapRenderer(
             try {
                 style.addLayer(
                     RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
-                        setProperties(PropertyFactory.rasterOpacity(0f))
+                        setProperties(
+                            PropertyFactory.rasterOpacity(0f),
+                            PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat())
+                        )
                     }
                 )
             } catch (error: RuntimeException) {

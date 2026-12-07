@@ -1,6 +1,7 @@
 package com.geoauto.app
 
 import android.content.Context
+import com.geoauto.app.car.RenderSurfaceArbiter
 import com.geoauto.app.catalog.CatalogRepository
 import com.geoauto.app.catalog.Ed25519CatalogSignatureVerifier
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
@@ -38,6 +39,8 @@ object AppServicesContainer {
         private set
     lateinit var driveTrackLogging: DriveTrackLoggingController
         private set
+    val renderSurfaceArbiter: RenderSurfaceArbiter
+        get() = RenderSurfaceArbiter.Default
     val diagnosticsLogger = DiagnosticsLogger()
 
     @Synchronized
@@ -54,7 +57,10 @@ object AppServicesContainer {
             cacheTracker = cacheStats,
             credentialProvider = credentialProvider
         )
-        networkMonitor = NetworkMonitor(appContext, networkTelemetry).also { it.start() }
+        networkMonitor = NetworkMonitor(appContext, networkTelemetry).also {
+            it.registerHttpClient(httpClient)
+            it.start()
+        }
         offlineCacheManager = OfflineCacheManager(appContext)
         catalogRepository = CatalogRepository(
             httpClient = httpClient,

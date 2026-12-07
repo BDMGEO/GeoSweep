@@ -5,10 +5,12 @@ import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
+import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -112,6 +114,7 @@ import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
 import com.geoauto.app.data.network.SatcorpsDataFreshnessClient
 import com.geoauto.app.location.LocationForegroundService
+import com.geoauto.app.map.ConusCoverageGuard
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
 import com.geoauto.app.map.RadarColorMode
@@ -122,6 +125,7 @@ import com.geoauto.app.networking.LayerCacheStats
 import com.geoauto.app.networking.NetworkCacheDiagnosticsSheet
 import com.geoauto.app.networking.NetworkStats
 import com.geoauto.app.networking.NetworkTransport
+import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
@@ -376,6 +380,9 @@ fun GeoMapPhoneScreen(
     var radarHistoryHours by remember { mutableStateOf(1) }
     var lockedCameraBearing by remember { mutableFloatStateOf(0f) }
     var hasStartedRadarPlayback by remember { mutableStateOf(false) }
+    var updateAvailableBanner by remember { mutableStateOf(false) }
+    var mapTileErrorBanner by remember { mutableStateOf<String?>(null) }
+    var playbackRetryNonce by remember { mutableIntStateOf(0) }
     val latestShowRangeRings = rememberUpdatedState(showRangeRings)
     val latestHighContrastRings = rememberUpdatedState(highContrastRings)
     val latestCameraFollowMode = rememberUpdatedState(cameraFollowMode)
@@ -391,6 +398,43 @@ fun GeoMapPhoneScreen(
         temporalPlaybackController?.state ?: MutableStateFlow(PlaybackState())
     }
     val temporalPlaybackState by temporalStateFlow.collectAsState()
+    val temporalTileErrorFlow = remember(temporalPlaybackController) {
+        temporalPlaybackController?.tileErrorMessage ?: MutableStateFlow<String?>(null)
+    }
+    val temporalTileError by temporalTileErrorFlow.collectAsState()
+
+    LaunchedEffect(Unit) {
+        val catalogResult = withContext(Dispatchers.IO) {
+            runCatching { AppServicesContainer.catalogRepository.resolveCatalog() }.getOrNull()
+        }
+        if (catalogResult?.updateRequired == true) {
+            updateAvailableBanner = true
+        }
+    }
+
+    DisposableEffect(context) {
+        val appContext = context.applicationContext
+        val trimCallbacks = object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+                    level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+                ) {
+                    temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                }
+            }
+
+            override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() {
+                temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+            }
+        }
+        appContext.registerComponentCallbacks(trimCallbacks)
+        onDispose {
+            appContext.unregisterComponentCallbacks(trimCallbacks)
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -488,6 +532,10 @@ fun GeoMapPhoneScreen(
         }
 
         fun onStop() {
+            if (AppServicesContainer.renderSurfaceArbiter.isCarSurfaceActive.value) {
+                temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                temporalPlaybackController?.pause()
+            }
             if (started) {
                 mapView.onStop()
                 started = false
@@ -556,7 +604,7 @@ fun GeoMapPhoneScreen(
 
     LaunchedEffect(
         activeStyle, state.ogcTileTemplateUrl, compositionScope,
-        playbackLayer, radarHistoryEnd, radarHistoryHours
+        playbackLayer, radarHistoryEnd, radarHistoryHours, playbackRetryNonce
     ) {
         val style = activeStyle ?: return@LaunchedEffect
         val controller = TemporalPlaybackController(
@@ -813,6 +861,9 @@ fun GeoMapPhoneScreen(
             modifier = Modifier.fillMaxSize(),
             factory = {
                 mapView.apply {
+                    addOnDidFailLoadingMapListener { error ->
+                        mapTileErrorBanner = error.ifBlank { "Map tile load degraded" }
+                    }
                     getMapAsync { map ->
                         mapLibreMap = map
                         val initialWidget = latestWidgetTarget.value
@@ -891,6 +942,84 @@ fun GeoMapPhoneScreen(
                     },
                     onOpenAbout = { showAboutSheet = true }
                 )
+
+                if (updateAvailableBanner) {
+                    HudGlassCard(modifier = Modifier.widthIn(max = 310.dp)) {
+                        Text(
+                            text = "Update Available: catalog requires a newer GeoSweep release.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = GeoSweepTheme.extendedColors.staleAmber
+                        )
+                    }
+                }
+
+                if (playbackLayer != TemporalPlaybackLayer.OBSERVATIONS &&
+                    !ConusCoverageGuard.isInsideConus(
+                        savedCameraLat ?: state.latitude,
+                        savedCameraLon ?: state.longitude
+                    )
+                ) {
+                    HudGlassCard(modifier = Modifier.widthIn(max = 310.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "US NEXRAD outside current viewport.",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = GeoSweepTheme.extendedColors.staleAmber,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            AssistChip(
+                                onClick = { playbackLayer = TemporalPlaybackLayer.OBSERVATIONS },
+                                label = { Text("Global Layer", maxLines = 1) },
+                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            )
+                        }
+                    }
+                }
+
+                val activeTileError = temporalTileError ?: mapTileErrorBanner
+                if (activeTileError != null) {
+                    HudGlassCard(modifier = Modifier.widthIn(max = 310.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = activeTileError,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = GeoSweepTheme.extendedColors.errorRed,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            TextButton(
+                                onClick = {
+                                    temporalPlaybackController?.clearTileError()
+                                    mapTileErrorBanner = null
+                                    playbackRetryNonce += 1
+                                },
+                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            ) {
+                                Text("Retry")
+                            }
+                            TextButton(
+                                onClick = {
+                                    temporalPlaybackController?.clearTileError()
+                                    mapTileErrorBanner = null
+                                },
+                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            ) {
+                                Text("Dismiss")
+                            }
+                        }
+                    }
+                }
 
                 if (ftueState.showGpsOffBanner) {
                     GpsOffHudBanner(
@@ -995,6 +1124,7 @@ fun GeoMapPhoneScreen(
                     TemporalDateStampOverlay(
                         timestamps = temporalPlaybackState.timestamps,
                         currentFrameIndex = temporalPlaybackState.currentFrameIndex,
+                        serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
                         embedded = true,
                         onFrameSelected = { temporalPlaybackController?.seekTo(it) }
                     )
@@ -1865,11 +1995,14 @@ private class StyleTemporalLayerPort(
         if (style.getSource(spec.sourceId) != null) return
         val tileSet = TileSet("2.2.0", spec.tileUrlTemplate).apply {
             minZoom = 0f
-            maxZoom = 18f
+            maxZoom = spec.maxZoom
         }
         style.addSource(RasterSource(spec.sourceId, tileSet, spec.tileSize))
         val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
-            setProperties(PropertyFactory.rasterOpacity(0f))
+            setProperties(
+                PropertyFactory.rasterOpacity(0f),
+                PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat())
+            )
             if (spec.rasterLayerId.contains("iem-nexrad-n0q")) {
                 RadarColorPalette.applyTo(this, radarColorMode)
             }
