@@ -130,7 +130,7 @@ class LocationAndRangeOverlayManager {
                 SymbolLayer(LAYER_USER_ARROW, SRC_USER_LOC).apply {
                     setProperties(
                         PropertyFactory.iconImage(ICON_HEADING_ARROW),
-                        PropertyFactory.iconSize(0.85f),
+                        PropertyFactory.iconSize(1.05f),
                         PropertyFactory.iconRotate(Expression.get("heading")),
                         PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                         PropertyFactory.iconAllowOverlap(true),
@@ -349,10 +349,10 @@ class LocationAndRangeOverlayManager {
         val canvas = Canvas(bitmap)
         val centerX = size / 2f
         val arrowPath = Path().apply {
-            moveTo(centerX, 6f)
-            lineTo(centerX + 16f, 30f)
-            lineTo(centerX, 23f)
-            lineTo(centerX - 16f, 30f)
+            moveTo(centerX, 4f)
+            lineTo(centerX + 18f, 32f)
+            lineTo(centerX, 24f)
+            lineTo(centerX - 18f, 32f)
             close()
         }
         canvas.drawPath(

@@ -25,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -50,7 +51,9 @@ import com.geoauto.app.BuildConfig
 import com.geoauto.app.R
 import com.geoauto.app.catalog.CatalogSource
 import com.geoauto.app.diagnostics.DiagnosticsLogger
+import com.geoauto.app.networking.CachePolicy
 import com.geoauto.app.networking.CacheStatsTracker
+import com.geoauto.app.networking.LayerCacheStats
 import com.geoauto.app.networking.NetworkMonitor
 import com.geoauto.app.networking.NetworkStats
 import com.geoauto.app.networking.NetworkTransport
@@ -69,12 +72,20 @@ data class DiagnosticsUiState(
     val isOffline: Boolean = false,
     val isUnmetered: Boolean = true,
     val latencyMs: Int? = 42,
+    val sessionRequests: Int = 0,
+    val recentFailureCount: Int = 0,
+    val sessionBytesDownloaded: Long = 0L,
+    val sessionBytesUploaded: Long = 0L,
+    val downstreamKbps: Int = 0,
+    val upstreamKbps: Int = 0,
+    val lastFailure: String? = null,
     val catalogVerified: Boolean = true,
     val activeBasemapLabel: String = "OpenFreeMap Dark",
     val backoffStatusLabel: String = "Clear",
     val isBackoffActive: Boolean = false,
     val ephemeralCacheMb: Int = 0,
     val persistentBasemapsMb: Int = 0,
+    val layerCacheStats: List<LayerCacheStats> = emptyList(),
     val isCheckingEndpoints: Boolean = false,
     val feedbackMessage: String? = null,
 )
@@ -120,6 +131,7 @@ fun DiagnosticsSheet(
 
     val uiState = remember(
         networkStats,
+        layerCacheStats,
         catalogSource,
         activeBasemapLabel,
         resolvedBackoffSeconds,
@@ -136,6 +148,7 @@ fun DiagnosticsSheet(
             backoffCooldownSeconds = resolvedBackoffSeconds,
             ephemeralCacheBytes = ephemeralBytes,
             persistentBasemapsBytes = persistentBytes,
+            layerCacheStats = layerCacheStats,
             isCheckingEndpoints = isCheckingEndpoints,
             feedbackMessage = endpointCheckMessage ?: localFeedback,
         )
@@ -146,6 +159,18 @@ fun DiagnosticsSheet(
         onClearEphemeralCache = {
             val result = clearEphemeralCaches(context, cacheStats)
             localFeedback = result
+        },
+        onClearLayerCache = { layerId ->
+            val result = cacheStats.clearLayerCache(layerId)
+            localFeedback = result.message
+        },
+        onResetNetworkStats = {
+            networkMonitor.resetSessionStats()
+            localFeedback = "Network session stats reset."
+        },
+        onResetCacheCounters = {
+            cacheStats.resetSessionCounters()
+            localFeedback = "Tile cache hit/miss counters reset."
         },
         onExportRedactedLog = {
             val exported = exportRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
@@ -171,6 +196,9 @@ fun DiagnosticsSheet(
     onExportRedactedLog: () -> Unit,
     onRunEndpointCheck: () -> Unit,
     onDismiss: () -> Unit,
+    onClearLayerCache: (String) -> Unit = {},
+    onResetNetworkStats: () -> Unit = {},
+    onResetCacheCounters: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -187,6 +215,9 @@ fun DiagnosticsSheet(
             onExportRedactedLog = onExportRedactedLog,
             onRunEndpointCheck = onRunEndpointCheck,
             onDismiss = onDismiss,
+            onClearLayerCache = onClearLayerCache,
+            onResetNetworkStats = onResetNetworkStats,
+            onResetCacheCounters = onResetCacheCounters,
         )
     }
 }
@@ -199,6 +230,9 @@ fun DiagnosticsSheetContent(
     onRunEndpointCheck: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onClearLayerCache: (String) -> Unit = {},
+    onResetNetworkStats: () -> Unit = {},
+    onResetCacheCounters: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val transportDotColor = when {
@@ -327,6 +361,57 @@ fun DiagnosticsSheetContent(
                         color = if (state.isOffline) colors.textSecondary else colors.statusLive,
                     )
                 }
+
+                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                DiagKeyValueRow(
+                    label = "Requests / Failures:",
+                    value = "${state.sessionRequests} / ${state.recentFailureCount}",
+                    valueColor = if (state.recentFailureCount > 0) colors.statusWarn else colors.textPrimary,
+                )
+                DiagKeyValueRow(
+                    label = "Session Down / Up:",
+                    value = "${formatMegabytes(state.sessionBytesDownloaded)} / ${formatMegabytes(state.sessionBytesUploaded)}",
+                    valueColor = colors.textPrimary,
+                )
+                DiagKeyValueRow(
+                    label = "Link Bandwidth:",
+                    value = formatBandwidth(state.downstreamKbps, state.upstreamKbps),
+                    valueColor = colors.textPrimary,
+                )
+                state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
+                    Text(
+                        text = "Recent failure: $failure",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.statusError,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onResetNetworkStats,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text("Reset Network", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = onResetCacheCounters,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text("Reset Counters", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
 
@@ -454,6 +539,98 @@ fun DiagnosticsSheetContent(
             }
         }
 
+        // Card 4: Per-Layer Tile Cache & Hit Rate
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.borderSubtle),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Per-Layer Tile Cache",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                )
+                if (state.layerCacheStats.isEmpty()) {
+                    Text(
+                        text = "No cacheable tile layers registered yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                } else {
+                    state.layerCacheStats.forEachIndexed { index, layer ->
+                        if (index > 0) {
+                            HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                        }
+                        val isOfflineCacheable = layer.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
+                        val policyColor = if (isOfflineCacheable) colors.statusLive else colors.accentPrimary
+                        val policyLabel = if (isOfflineCacheable) "Offline cacheable" else "Realtime only"
+                        val hitRateFraction = (layer.hitRatePercent / 100f).coerceIn(0f, 1f)
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = layer.layerName.ifBlank { layer.layerId },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = policyColor.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, policyColor.copy(alpha = 0.4f)),
+                                ) {
+                                    Text(
+                                        text = policyLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = policyColor,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Disk: ${"%.2f".format(layer.diskSizeMb)} MB  •  Tiles: ${layer.cachedTileCount}  •  Hit: ${layer.hitRatePercent}%",
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = colors.textSecondary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(
+                                    onClick = { onClearLayerCache(layer.layerId) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, colors.borderSubtle),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                ) {
+                                    Text("Clear", maxLines = 1)
+                                }
+                            }
+                            LinearProgressIndicator(
+                                progress = { hitRateFraction },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = colors.accentPrimary,
+                                trackColor = colors.borderSubtle.copy(alpha = 0.4f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         if (!state.feedbackMessage.isNullOrBlank()) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -548,6 +725,7 @@ fun buildDiagnosticsUiState(
     backoffCooldownSeconds: Long = 0L,
     ephemeralCacheBytes: Long = 0L,
     persistentBasemapsBytes: Long = 0L,
+    layerCacheStats: Map<String, LayerCacheStats> = emptyMap(),
     isCheckingEndpoints: Boolean = false,
     feedbackMessage: String? = null,
 ): DiagnosticsUiState {
@@ -566,16 +744,39 @@ fun buildDiagnosticsUiState(
         isOffline = networkStats.transport == NetworkTransport.OFFLINE,
         isUnmetered = !networkStats.isMetered,
         latencyMs = latency,
+        sessionRequests = networkStats.sessionRequests,
+        recentFailureCount = networkStats.recentFailureCount,
+        sessionBytesDownloaded = networkStats.sessionBytesDownloaded,
+        sessionBytesUploaded = networkStats.sessionBytesUploaded,
+        downstreamKbps = networkStats.downstreamKbps,
+        upstreamKbps = networkStats.upstreamKbps,
+        lastFailure = networkStats.lastFailure,
         catalogVerified = catalogSource == CatalogSource.REMOTE_VERIFIED,
         activeBasemapLabel = activeBasemapLabel.ifBlank { "OpenFreeMap Dark" },
         backoffStatusLabel = backoffLabel,
         isBackoffActive = backoffActive,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
         persistentBasemapsMb = (persistentBasemapsBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
+        layerCacheStats = layerCacheStats.toSortedMap().values.toList(),
         isCheckingEndpoints = isCheckingEndpoints,
         feedbackMessage = feedbackMessage,
     )
 }
+
+private fun formatMegabytes(bytes: Long): String {
+    val mb = bytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
+    return "${"%.2f".format(mb)} MB"
+}
+
+private fun formatBandwidth(downstreamKbps: Int, upstreamKbps: Int): String =
+    if (downstreamKbps <= 0 && upstreamKbps <= 0) {
+        "—"
+    } else {
+        "↓${formatKbps(downstreamKbps)} / ↑${formatKbps(upstreamKbps)}"
+    }
+
+private fun formatKbps(kbps: Int): String =
+    if (kbps >= 1000) "${"%.1f".format(kbps / 1000.0)} Mbps" else "$kbps kbps"
 
 fun formatRedactedDiagnosticsLog(
     diagnosticsLogger: DiagnosticsLogger,

@@ -427,7 +427,7 @@ private fun GeoSweepPhoneRoot(
     var catalogSource by remember { mutableStateOf<com.geoauto.app.catalog.CatalogSource?>(null) }
     var isCheckingEndpoints by remember { mutableStateOf(false) }
     var endpointCheckMessage by remember { mutableStateOf<String?>(null) }
-    var currentZoom by remember { mutableStateOf(savedCameraZoom ?: 10.0) }
+    var currentZoom by remember { mutableStateOf(savedCameraZoom ?: DEFAULT_FOLLOW_ZOOM) }
     var rateLimitRetrySeconds by remember { mutableStateOf<Int?>(null) }
 
     val latestShowRangeRings = rememberUpdatedState(showRangeRings)
@@ -825,8 +825,7 @@ private fun GeoSweepPhoneRoot(
             }
             CameraFollowMode.FREE_PAN -> return@LaunchedEffect
         }
-        val zoom = if (state.speedMps >= HEADING_COURSE_SPEED_MPS) 15.0 else 16.0
-        currentZoom = zoom
+        val zoom = currentZoom.coerceIn(2.0, 18.0)
         map.animateCamera(
             CameraUpdateFactory.newCameraPosition(
                 CameraPosition.Builder()
@@ -1075,7 +1074,7 @@ private fun GeoSweepPhoneRoot(
                                         val initZoom = initialWidget?.zoom
                                             ?: initialDeepLink?.zoom
                                             ?: savedCameraZoom
-                                            ?: 10.0
+                                            ?: DEFAULT_FOLLOW_ZOOM
                                         currentZoom = initZoom
                                         map.cameraPosition = CameraPosition.Builder()
                                             .target(LatLng(initLat, initLon))
@@ -1783,5 +1782,6 @@ private val UTC_HM_FORMATTER: DateTimeFormatter =
 
 private const val HEADING_COURSE_SPEED_MPS = 2.0f
 private const val CAMERA_ANIMATION_MS = 700
+private const val DEFAULT_FOLLOW_ZOOM = 11.5
 private const val LIGHT_STYLE_URI = "https://tiles.openfreemap.org/styles/bright"
 private const val DARK_STYLE_URI = "https://tiles.openfreemap.org/styles/dark"
