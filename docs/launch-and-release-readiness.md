@@ -92,10 +92,10 @@ Upload **24-bit PNG or JPEG** captures with **no alpha channel and no device fra
 
 | Slot | Surface | Status | Play Console Alt Text (`<= 140 chars`) | Char Count |
 | :---: | :--- | :--- | :--- | :---: |
-| **1** | Phone (Dark) | Pending external execution | `Dark mode map showing live weather radar over concentric 1, 2.5, and 5 mile range rings with a blue GPS heading arrow.` | 117 |
-| **2** | Android Auto (DHU) | Pending external execution | `Generic Android Auto display showing GeoSweep live radar overlay with Identify and Play 6h action buttons.` | 105 |
+| **1** | Phone (Dark) | Pending external execution | `Dark mode map showing live weather radar over concentric 1, 2.5, and 5 mile range rings with a blue GPS heading arrow.` | 118 |
+| **2** | Android Auto (DHU) | Pending external execution | `Generic Android Auto display showing GeoSweep live radar overlay with Identify and Play 6h action buttons.` | 106 |
 | **3** | Phone (Playback) | Pending external execution | `Map playing a 6-hour radar loop with a bottom-left date stamp and moving-dot timeline indicator.` | 96 |
-| **4** | Phone (EDR) | Pending external execution | `Phone map with bottom telemetry card displaying temperature, wind speed, and precipitation from OGC API - EDR.` | 108 |
+| **4** | Phone (EDR) | Pending external execution | `Phone map with bottom telemetry card displaying temperature, wind speed, and precipitation from OGC API - EDR.` | 110 |
 | **5** | Phone Home Screen | Pending external execution | `Android home screen showing a resized GeoSweep live radar widget with directional pan, zoom, and Identify buttons.` | 114 |
 | **6** | Phone (Offline/Diagnostics) | Pending external execution | `Offline map region download sheet and network diagnostics showing active transport, latency, and per-layer cache size.` | 118 |
 
