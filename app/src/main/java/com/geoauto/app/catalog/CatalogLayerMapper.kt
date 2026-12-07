@@ -38,7 +38,8 @@ object CatalogLayerMapper {
                 } else {
                     CachePolicy.REALTIME_NETWORK_ONLY
                 },
-                opacity = layer.defaultOpacity.coerceIn(0f, 1f)
+                opacity = layer.defaultOpacity.coerceIn(0f, 1f),
+                attributionText = layer.attribution
             )
         }.getOrNull()
     }

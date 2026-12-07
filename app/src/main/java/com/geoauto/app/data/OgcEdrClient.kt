@@ -8,8 +8,37 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+
+sealed interface EdrResult {
+    data class Success(
+        val summary: String,
+        val timestampIso: String?,
+        val rawJson: String,
+        val coverage: CoverageJson? = null
+    ) : EdrResult
+
+    data class RateLimited(
+        val retryAfterSeconds: Long,
+        val message: String
+    ) : EdrResult
+
+    data class UpstreamError(
+        val httpCode: Int,
+        val message: String,
+        val retryable: Boolean
+    ) : EdrResult
+
+    data class Offline(
+        val message: String
+    ) : EdrResult
+}
 
 data class EdrIdentifyResult(
     val lon: Double,
@@ -165,18 +194,18 @@ class OgcEdrClient(
     private val credentialProvider: OgcCredentialProvider = NoOgcCredentialProvider
 ) {
     /**
-     * Queries an OGC API - EDR collection at POINT(lon lat) in CRS84.
-     * WKT coordinate order is longitude first, latitude second.
+     * Queries an OGC API - EDR collection at POINT(lon lat) in CRS84 and returns a structured
+     * [EdrResult] distinguishing offline, rate-limited, and upstream errors.
      */
-    suspend fun queryPosition(
+    suspend fun queryPositionResult(
         collectionId: String,
         lon: Double,
         lat: Double,
         parameters: List<String> = emptyList(),
         datetime: String? = null,
         z: String? = null
-    ): Result<EdrIdentifyResult> = withContext(Dispatchers.IO) {
-        runCatching {
+    ): EdrResult = withContext(Dispatchers.IO) {
+        try {
             require(lon.isFinite() && lat.isFinite()) { "Coordinates must be finite" }
             require(lon in -180.0..180.0) { "Longitude must be between -180 and 180" }
             require(lat in -90.0..90.0) { "Latitude must be between -90 and 90" }
@@ -200,20 +229,127 @@ class OgcEdrClient(
             applyCredentials(requestBuilder, url)
 
             httpClient.newCall(requestBuilder.build()).execute().use { response ->
-                if (!response.isSuccessful) {
-                    error("EDR HTTP ${response.code}: ${response.message}")
+                when {
+                    response.code == 429 || response.code == 503 -> {
+                        val retryAfter = parseRetryAfterSeconds(response.header("Retry-After")) ?: 10L
+                        EdrResult.RateLimited(
+                            retryAfterSeconds = retryAfter,
+                            message = "EDR HTTP ${response.code}: ${response.message}"
+                        )
+                    }
+                    !response.isSuccessful -> {
+                        EdrResult.UpstreamError(
+                            httpCode = response.code,
+                            message = "EDR HTTP ${response.code}: ${response.message}",
+                            retryable = response.code >= 500 || response.code == 408
+                        )
+                    }
+                    else -> {
+                        val responseBody = response.body
+                            ?: return@use EdrResult.UpstreamError(response.code, "Empty EDR response", retryable = false)
+                        val declaredLength = responseBody.contentLength()
+                        if (declaredLength > MAX_EDR_BYTES) {
+                            return@use EdrResult.UpstreamError(
+                                httpCode = response.code,
+                                message = "EDR response exceeded ${MAX_EDR_BYTES / 1024L} KiB limit",
+                                retryable = false
+                            )
+                        }
+                        val body = readBoundedUtf8(responseBody, MAX_EDR_BYTES)
+                            ?: return@use EdrResult.UpstreamError(
+                                httpCode = response.code,
+                                message = "EDR response exceeded ${MAX_EDR_BYTES / 1024L} KiB limit",
+                                retryable = false
+                            )
+                        if (body.isEmpty()) {
+                            return@use EdrResult.UpstreamError(response.code, "Empty EDR response", retryable = false)
+                        }
+                        val coverage = CoverageJsonParser.parse(body)
+                        val timestampIso = coverage.axes["t"]?.values?.lastOrNull()?.let { value ->
+                            (value as? CoverageValue.TextValue)?.value
+                        }
+                        EdrResult.Success(
+                            summary = coverage.toSummary(),
+                            timestampIso = timestampIso,
+                            rawJson = body,
+                            coverage = coverage
+                        )
+                    }
                 }
-                val body = response.body?.string() ?: error("Empty EDR response")
-                val coverage = CoverageJsonParser.parse(body)
-                EdrIdentifyResult(
+            }
+        } catch (error: IOException) {
+            EdrResult.Offline(error.message ?: "Network unavailable")
+        } catch (error: IllegalArgumentException) {
+            EdrResult.UpstreamError(0, error.message ?: "Invalid EDR request", retryable = false)
+        } catch (error: Exception) {
+            EdrResult.UpstreamError(0, error.message ?: "Malformed EDR response", retryable = false)
+        }
+    }
+
+    /**
+     * Queries an OGC API - EDR collection at POINT(lon lat) in CRS84.
+     * WKT coordinate order is longitude first, latitude second.
+     */
+    suspend fun queryPosition(
+        collectionId: String,
+        lon: Double,
+        lat: Double,
+        parameters: List<String> = emptyList(),
+        datetime: String? = null,
+        z: String? = null
+    ): Result<EdrIdentifyResult> {
+        return runCatching {
+            require(lon.isFinite() && lat.isFinite()) { "Coordinates must be finite" }
+            require(lon in -180.0..180.0) { "Longitude must be between -180 and 180" }
+            require(lat in -90.0..90.0) { "Latitude must be between -90 and 90" }
+            require(parameters.all { it.isNotBlank() && ',' !in it }) {
+                "Parameter names must be non-blank and cannot contain commas"
+            }
+            require(collectionId.isNotBlank()) { "Collection ID must not be blank" }
+
+            when (val result = queryPositionResult(collectionId, lon, lat, parameters, datetime, z)) {
+                is EdrResult.Success -> EdrIdentifyResult(
                     lon = lon,
                     lat = lat,
-                    valuesSummary = coverage.toSummary(),
-                    rawJson = body,
-                    coverage = coverage
+                    valuesSummary = result.summary,
+                    rawJson = result.rawJson,
+                    coverage = result.coverage
                 )
+                is EdrResult.RateLimited -> error(result.message)
+                is EdrResult.UpstreamError -> error(result.message)
+                is EdrResult.Offline -> error(result.message)
             }
         }
+    }
+
+    private fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
+        val stream = body.byteStream()
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray().toString(Charsets.UTF_8)
+    }
+
+    private fun parseRetryAfterSeconds(header: String?): Long? {
+        if (header.isNullOrBlank()) return null
+        header.trim().toLongOrNull()?.let { return it.coerceIn(1L, 300L) }
+        return runCatching {
+            val targetMs = ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME)
+                .toInstant()
+                .toEpochMilli()
+            ((targetMs - System.currentTimeMillis()) / 1000L).coerceIn(1L, 300L)
+        }.getOrNull()
+    }
+
+    companion object {
+        const val MAX_EDR_BYTES = 512L * 1024L
     }
 
     private fun collectionUrl(collectionId: String): HttpUrl.Builder {

@@ -9,6 +9,7 @@ data class OgcCatalogDocument(
     val schemaVersion: Int,
     val catalogVersion: String,
     val generatedAtUtc: String,
+    val minSupportedAppVersion: String? = null,
     val defaultViewport: CatalogViewport,
     val basemaps: List<CatalogBasemap>,
     val layers: List<CatalogLayer>,

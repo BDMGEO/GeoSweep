@@ -1,5 +1,6 @@
 package com.geoauto.app.catalog
 
+import com.geoauto.app.BuildConfig
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -18,6 +19,7 @@ data class CatalogLoadResult(
     val catalog: OgcCatalogDocument,
     val source: CatalogSource,
     val diagnosticCode: String,
+    val updateRequired: Boolean = false,
 )
 
 /** Strict org.json parser/validator for schemaVersion 2 catalogs. */
@@ -43,6 +45,7 @@ object OgcCatalogParser {
             schemaVersion = schemaVersion,
             catalogVersion = root.getString("catalogVersion"),
             generatedAtUtc = root.getString("generatedAtUtc"),
+            minSupportedAppVersion = root.str("minSupportedAppVersion")?.trim()?.takeIf { it.isNotEmpty() },
             defaultViewport = CatalogViewport(
                 vp.getDouble("lat"), vp.getDouble("lon"), vp.getDouble("zoom"),
             ),
@@ -130,16 +133,19 @@ class CatalogRepository(
     private val readBundledAssetJson: () -> String,
     private val remoteCatalogUrl: String = DEFAULT_REMOTE_CATALOG_URL,
     private val remoteSignatureUrl: String = DEFAULT_REMOTE_SIGNATURE_URL,
+    private val currentAppVersion: String = BuildConfig.VERSION_NAME,
 ) {
     private val cachedCatalogFile = File(cacheDir, "cached_catalog_v1.json")
     private val cachedEtagFile = File(cacheDir, "cached_catalog_v1.etag")
 
     fun resolveCatalog(): CatalogLoadResult {
         if (!signatureVerifier.isSupported) {
+            val bundled = OgcCatalogParser.parseAndValidate(readBundledAssetJson())
             return CatalogLoadResult(
-                OgcCatalogParser.parseAndValidate(readBundledAssetJson()),
-                CatalogSource.BUNDLED_ASSET_FALLBACK,
-                "CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED",
+                catalog = bundled,
+                source = CatalogSource.BUNDLED_ASSET_FALLBACK,
+                diagnosticCode = "CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED",
+                updateRequired = isAppUpdateRequired(currentAppVersion, bundled.minSupportedAppVersion),
             )
         }
 
@@ -147,13 +153,18 @@ class CatalogRepository(
 
         loadCachedCatalog()?.let { cached ->
             return CatalogLoadResult(
-                cached, CatalogSource.LOCAL_CACHE_FALLBACK, "CATALOG_REMOTE_FAILED_USED_CACHE",
+                catalog = cached,
+                source = CatalogSource.LOCAL_CACHE_FALLBACK,
+                diagnosticCode = "CATALOG_REMOTE_FAILED_USED_CACHE",
+                updateRequired = isAppUpdateRequired(currentAppVersion, cached.minSupportedAppVersion),
             )
         }
+        val bundled = OgcCatalogParser.parseAndValidate(readBundledAssetJson())
         return CatalogLoadResult(
-            OgcCatalogParser.parseAndValidate(readBundledAssetJson()),
-            CatalogSource.BUNDLED_ASSET_FALLBACK,
-            "CATALOG_USED_BUNDLED_ASSET",
+            catalog = bundled,
+            source = CatalogSource.BUNDLED_ASSET_FALLBACK,
+            diagnosticCode = "CATALOG_USED_BUNDLED_ASSET",
+            updateRequired = isAppUpdateRequired(currentAppVersion, bundled.minSupportedAppVersion),
         )
     }
 
@@ -173,7 +184,10 @@ class CatalogRepository(
             if (response.code == 304) {
                 val cached = loadCachedCatalog() ?: return null
                 return CatalogLoadResult(
-                    cached, CatalogSource.LOCAL_CACHE_NOT_MODIFIED, "CATALOG_HTTP_304_NOT_MODIFIED",
+                    catalog = cached,
+                    source = CatalogSource.LOCAL_CACHE_NOT_MODIFIED,
+                    diagnosticCode = "CATALOG_HTTP_304_NOT_MODIFIED",
+                    updateRequired = isAppUpdateRequired(currentAppVersion, cached.minSupportedAppVersion),
                 )
             }
             if (!response.isSuccessful) return null
@@ -190,7 +204,12 @@ class CatalogRepository(
             cacheDir.mkdirs()
             cachedCatalogFile.writeBytes(payload)
             response.header("ETag")?.let { cachedEtagFile.writeText(it) }
-            return CatalogLoadResult(parsed, CatalogSource.REMOTE_VERIFIED, "CATALOG_REMOTE_VERIFIED_OK")
+            return CatalogLoadResult(
+                catalog = parsed,
+                source = CatalogSource.REMOTE_VERIFIED,
+                diagnosticCode = "CATALOG_REMOTE_VERIFIED_OK",
+                updateRequired = isAppUpdateRequired(currentAppVersion, parsed.minSupportedAppVersion),
+            )
         }
     }
 
@@ -203,5 +222,26 @@ class CatalogRepository(
         const val MAX_CATALOG_BYTES = 512 * 1024
         const val DEFAULT_REMOTE_CATALOG_URL = "https://geosweep.app/catalog/v1.json"
         const val DEFAULT_REMOTE_SIGNATURE_URL = "https://geosweep.app/catalog/v1.json.sig"
+
+        fun isAppUpdateRequired(currentVersion: String, minSupportedVersion: String?): Boolean {
+            val minVer = parseVersionTuple(minSupportedVersion) ?: return false
+            val curVer = parseVersionTuple(currentVersion) ?: return false
+            val maxLen = maxOf(curVer.size, minVer.size)
+            for (i in 0 until maxLen) {
+                val curPart = curVer.getOrElse(i) { 0 }
+                val minPart = minVer.getOrElse(i) { 0 }
+                if (curPart < minPart) return true
+                if (curPart > minPart) return false
+            }
+            return false
+        }
+
+        private fun parseVersionTuple(raw: String?): List<Int>? {
+            val clean = raw?.trim()?.substringBefore('-')?.substringBefore('+')
+                ?.takeIf { it.isNotEmpty() } ?: return null
+            val parts = clean.split('.')
+            if (parts.isEmpty()) return null
+            return parts.map { part -> part.toIntOrNull() ?: return null }
+        }
     }
 }
