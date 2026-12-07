@@ -63,12 +63,13 @@ import kotlin.math.roundToInt
 
 data class MainMapHudUiState(
     val freshnessStatus: RadarFreshnessStatus = RadarFreshnessStatus.LIVE,
-    val timestampLabel: String = "19:55 UTC",
+    val timestampLabel: String = "7:55 PM",
     val isRangeRingsEnabled: Boolean = true,
     val isFollowModeActive: Boolean = true,
     val isIdentifyModeActive: Boolean = false,
     val isPlaying: Boolean = false,
     val timelinePosition: Float = 1f, // 0f = -6h, 1f = Now
+    val minPlayablePosition: Float = 0f, // Earliest loaded/available slice fraction
     val canZoomIn: Boolean = true,
     val canZoomOut: Boolean = true,
     val rateLimitRetrySeconds: Int? = null,
@@ -238,6 +239,7 @@ fun MainMapHudScreen(
                 RadarTimelineScrubber(
                     isPlaying = state.isPlaying,
                     position = state.timelinePosition,
+                    minPlayablePosition = state.minPlayablePosition,
                     timestampLabel = state.timestampLabel,
                     playbackSpeedLabel = state.playbackSpeedLabel,
                     onTogglePlayback = onTogglePlayback,
@@ -343,6 +345,7 @@ private fun HudRailButton(
 private fun RadarTimelineScrubber(
     isPlaying: Boolean,
     position: Float,
+    minPlayablePosition: Float,
     timestampLabel: String,
     playbackSpeedLabel: String?,
     onTogglePlayback: () -> Unit,
@@ -352,7 +355,9 @@ private fun RadarTimelineScrubber(
     modifier: Modifier = Modifier,
 ) {
     val colors = GeoSweepThemeTokens.colors
-    val isHistorical = position < 0.98f
+    val clampedMin = minPlayablePosition.coerceIn(0f, 1f)
+    val clampedPosition = position.coerceIn(clampedMin, 1f)
+    val isHistorical = clampedPosition < 0.98f
 
     HudGlassCard(
         modifier = modifier,
@@ -390,8 +395,8 @@ private fun RadarTimelineScrubber(
 
             Column(modifier = Modifier.weight(1f)) {
                 Slider(
-                    value = position,
-                    onValueChange = onScrub,
+                    value = clampedPosition,
+                    onValueChange = { next -> onScrub(next.coerceIn(clampedMin, 1f)) },
                     onValueChangeFinished = onScrubFinished,
                     valueRange = 0f..1f,
                     colors = SliderDefaults.colors(

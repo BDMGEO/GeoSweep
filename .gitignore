@@ -31,3 +31,6 @@ keystore.properties
 *.crt
 *.p12
 build-output/
+
+$ Other
+.kotlin/sessions/*.salive

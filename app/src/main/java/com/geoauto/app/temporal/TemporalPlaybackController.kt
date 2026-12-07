@@ -26,6 +26,7 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val SIX_HOURS_SECONDS = 6L * 60L * 60L
 private const val MAX_GENERATED_FRAMES = 36
@@ -126,7 +127,8 @@ data class PlaybackState(
     val isBuffering: Boolean = false,
     val framesLoaded: Int = 0,
     val totalFrames: Int = 0,
-    val missingFrameIndices: Set<Int> = emptySet()
+    val missingFrameIndices: Set<Int> = emptySet(),
+    val firstPlayableFrameIndex: Int? = null
 ) {
     val currentTimestamp: Instant?
         get() = timestamps.getOrNull(currentFrameIndex)
@@ -201,7 +203,9 @@ class TemporalPlaybackController(
                         activeIndex = currentIdx,
                         tileSize = config.tileSize,
                         maxZoom = maxZoomFor(config),
-                        rasterFadeDurationMs = 0L
+                        rasterFadeDurationMs = 0L,
+                        explicitWindowIndices = playableWindowIndicesLocked(currentIdx, currentFrames.size),
+                        protectedIndex = visibleFrameIndex
                     )
                     val visible = visibleFrameIndex?.let(currentFrames::getOrNull)
                     if (visible != null && !framePool.isMounted(visible.rasterLayerId)) {
@@ -253,6 +257,7 @@ class TemporalPlaybackController(
         }
         val installedFrames = timeline.map { timestamp -> createFrame(config, timestamp) }
 
+        val initialIndex = (timeline.size - 1).coerceAtLeast(0)
         synchronized(lock) {
             if (nextGeneration != generation) return
             layer = config
@@ -261,9 +266,11 @@ class TemporalPlaybackController(
             availability.clear()
             _tileErrorMessage.value = null
             _state.value = PlaybackState(
+                currentFrameIndex = initialIndex,
                 timestamps = timeline,
                 isBuffering = timeline.isNotEmpty(),
-                totalFrames = timeline.size
+                totalFrames = timeline.size,
+                firstPlayableFrameIndex = null
             )
         }
 
@@ -273,10 +280,11 @@ class TemporalPlaybackController(
                     if (nextGeneration == generation) {
                         framePool.syncWindow(
                             frames = installedFrames,
-                            activeIndex = 0,
+                            activeIndex = initialIndex,
                             tileSize = config.tileSize,
                             maxZoom = maxZoomFor(config),
-                            rasterFadeDurationMs = 0L
+                            rasterFadeDurationMs = 0L,
+                            explicitWindowIndices = playableWindowIndicesLocked(initialIndex, installedFrames.size)
                         )
                     }
                 }
@@ -285,20 +293,27 @@ class TemporalPlaybackController(
             }
         }
 
-        preloadJob = scope.launch {
-            val semaphore = Semaphore(maxConcurrentPreloads.coerceAtLeast(1))
-            coroutineScope {
-                installedFrames.forEachIndexed { index, frame ->
-                    async {
-                        semaphore.withPermit {
-                            val result = try {
-                                preloader.preload(config, frame)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) {
-                                FrameAvailability.FAILED
+        if (installedFrames.isNotEmpty()) {
+            preloadJob = scope.launch {
+                val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), installedFrames.size)
+                // Atomic descending cursor guarantees strict newest-to-oldest dispatch across workers.
+                val cursor = AtomicInteger(installedFrames.lastIndex)
+                coroutineScope {
+                    repeat(workerCount) {
+                        launch {
+                            while (true) {
+                                val index = cursor.getAndDecrement()
+                                if (index < 0) break
+                                val frame = installedFrames[index]
+                                val result = try {
+                                    preloader.preload(config, frame)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    FrameAvailability.FAILED
+                                }
+                                onFramePreloaded(nextGeneration, index, result)
                             }
-                            onFramePreloaded(nextGeneration, index, result)
                         }
                     }
                 }
@@ -366,7 +381,8 @@ class TemporalPlaybackController(
                     currentFrameIndex = nextCurrentIndex,
                     totalFrames = timeline.size,
                     framesLoaded = availability.values.count { it == FrameAvailability.AVAILABLE },
-                    missingFrameIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys
+                    missingFrameIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys,
+                    firstPlayableFrameIndex = firstAvailableIndexLocked()
                 )
             }
         }
@@ -384,7 +400,9 @@ class TemporalPlaybackController(
                             activeIndex = nextCurrentIndex,
                             tileSize = config.tileSize,
                             maxZoom = maxZoomFor(config),
-                            rasterFadeDurationMs = 0L
+                            rasterFadeDurationMs = 0L,
+                            explicitWindowIndices = playableWindowIndicesLocked(nextCurrentIndex, nextFramesSnapshot.size),
+                            protectedIndex = visibleFrameIndex
                         )
                     }
                 }
@@ -393,12 +411,17 @@ class TemporalPlaybackController(
             }
         }
         if (added.isNotEmpty()) {
+            val newestFirstAdded = added.sortedByDescending { it.first }
             preloadJob = scope.launch {
-                val semaphore = Semaphore(maxConcurrentPreloads.coerceAtLeast(1))
+                val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), newestFirstAdded.size)
+                val cursor = AtomicInteger(0)
                 coroutineScope {
-                    added.forEach { (index, frame) ->
-                        async {
-                            semaphore.withPermit {
+                    repeat(workerCount) {
+                        launch {
+                            while (true) {
+                                val pos = cursor.getAndIncrement()
+                                if (pos >= newestFirstAdded.size) break
+                                val (index, frame) = newestFirstAdded[pos]
                                 val result = try {
                                     preloader.preload(config, frame)
                                 } catch (cancelled: CancellationException) {
@@ -436,15 +459,22 @@ class TemporalPlaybackController(
         val boundedIndex: Int
         synchronized(lock) {
             if (frames.isEmpty()) return
-            boundedIndex = index.coerceIn(0, frames.lastIndex)
+            val rawBounded = index.coerceIn(0, frames.lastIndex)
+            val firstPlayable = firstAvailableIndexLocked()
+            // Never allow seeking into empty/unloaded slices before the first available timestep.
+            boundedIndex = if (firstPlayable != null && rawBounded < firstPlayable) {
+                firstPlayable
+            } else {
+                rawBounded
+            }
             _state.value = _state.value.copy(
                 currentFrameIndex = boundedIndex,
                 isBuffering = availability[boundedIndex] == null
             )
         }
         scope.launch {
-            syncWindowTo(boundedIndex)
             activateIfAvailable(boundedIndex)
+            syncWindowTo(boundedIndex)
         }
     }
 
@@ -502,34 +532,92 @@ class TemporalPlaybackController(
                 return
             }
 
-            val nextIndex = (current.currentFrameIndex + 1) % currentFrames.size
-            val status = synchronized(lock) { availability[nextIndex] }
-            if (status == null) {
+            // Only step through frames whose imagery is loaded; unloaded, missing, or failed
+            // slices (including not-yet-loaded history before the first loaded timestep) are
+            // skipped so the loop never shows an empty map.
+            val nextIndex = synchronized(lock) {
+                nextPlayableIndex(current.currentFrameIndex, currentFrames.size)
+            }
+            if (nextIndex == null) {
                 _state.value = _state.value.copy(isBuffering = true)
                 delay(100L)
                 continue
             }
-            if (status == FrameAvailability.AVAILABLE) {
-                _state.value = _state.value.copy(currentFrameIndex = nextIndex, isBuffering = false)
-                syncWindowTo(nextIndex)
-                activateIfAvailable(nextIndex)
-                val duration = (frameDurationMs / current.playbackSpeed.multiplier).toLong().coerceAtLeast(1L)
-                if (nextIndex == currentFrames.lastIndex) {
-                    delay(duration)
-                    delay(_state.value.loopPauseMs)
-                } else {
-                    delay(duration)
-                }
-            } else {
-                synchronized(lock) {
-                    _state.value = _state.value.copy(
-                        currentFrameIndex = nextIndex,
-                        isBuffering = false
-                    )
-                }
-                if (nextIndex == currentFrames.lastIndex) delay(_state.value.loopPauseMs)
+            _state.value = _state.value.copy(currentFrameIndex = nextIndex, isBuffering = false)
+            activateIfAvailable(nextIndex)
+            syncWindowTo(nextIndex)
+            val duration = (frameDurationMs / current.playbackSpeed.multiplier).toLong().coerceAtLeast(1L)
+            delay(duration)
+            if (nextIndex == lastAvailableIndexSnapshot(currentFrames.size)) {
+                delay(_state.value.loopPauseMs)
             }
         }
+    }
+
+    /** Must be called while holding [lock]. */
+    private fun firstAvailableIndexLocked(): Int? =
+        availability.entries
+            .asSequence()
+            .filter { it.value == FrameAvailability.AVAILABLE }
+            .minOfOrNull { it.key }
+
+    private fun lastAvailableIndexSnapshot(size: Int): Int = synchronized(lock) {
+        availability.entries
+            .asSequence()
+            .filter { it.value == FrameAvailability.AVAILABLE }
+            .maxOfOrNull { it.key }
+            ?: (size - 1).coerceAtLeast(0)
+    }
+
+    /** Must be called while holding [lock]. */
+    private fun playableWindowIndicesLocked(activeIndex: Int, totalFrames: Int): List<Int> {
+        if (totalFrames <= 0) return emptyList()
+        val cap = framePool.capacity
+        val center = activeIndex.coerceIn(0, totalFrames - 1)
+        val ordered = ArrayList<Int>(cap)
+        ordered.add(center)
+        visibleFrameIndex?.takeIf { it in 0 until totalFrames && it !in ordered }?.let(ordered::add)
+
+        // Pre-mount upcoming AVAILABLE playable frames (including wrapping from newest to
+        // firstAvailableIndexLocked) so loop wraps never flash an unmounted empty frame.
+        var cursor = center
+        val lookaheadLimit = (cap - ordered.size).coerceAtLeast(0)
+        repeat(lookaheadLimit) {
+            val next = nextPlayableIndex(cursor, totalFrames) ?: return@repeat
+            if (next !in ordered) {
+                ordered.add(next)
+            }
+            cursor = next
+        }
+
+        // Fill any remaining slots newest-first around center so initial newest-to-oldest loads warm up cleanly.
+        if (ordered.size < cap) {
+            for (step in 1 until totalFrames) {
+                if (ordered.size >= cap) break
+                val olderNeighbor = center - step
+                if (olderNeighbor >= 0 && olderNeighbor !in ordered) {
+                    ordered.add(olderNeighbor)
+                }
+            }
+        }
+        if (ordered.size < cap) {
+            for (idx in (totalFrames - 1) downTo 0) {
+                if (ordered.size >= cap) break
+                if (idx !in ordered) ordered.add(idx)
+            }
+        }
+        return ordered
+    }
+
+    /** Must be called while holding [lock]. */
+    private fun nextPlayableIndex(currentIndex: Int, size: Int): Int? {
+        if (size <= 0) return null
+        for (step in 1..size) {
+            val candidate = (currentIndex + step) % size
+            if (candidate == currentIndex) return null
+            if (availability[candidate] == FrameAvailability.AVAILABLE) return candidate
+        }
+        return null
     }
 
     private fun createFrame(config: TemporalLayerConfig, timestamp: Instant): TemporalFrame {
@@ -558,10 +646,12 @@ class TemporalPlaybackController(
             availability[index] = result
             val loadedCount = availability.values.count { it == FrameAvailability.AVAILABLE }
             val missing = availability.filterValues { it == FrameAvailability.MISSING }.keys
+            val firstPlayable = firstAvailableIndexLocked()
             val selectedStatus = availability[_state.value.currentFrameIndex]
             _state.value = _state.value.copy(
                 framesLoaded = loadedCount,
                 missingFrameIndices = missing,
+                firstPlayableFrameIndex = firstPlayable,
                 isBuffering = _state.value.isPlaying && selectedStatus == null
             )
             if (result == FrameAvailability.FAILED) {
@@ -595,7 +685,9 @@ class TemporalPlaybackController(
                             activeIndex = index,
                             tileSize = config.tileSize,
                             maxZoom = maxZoomFor(config),
-                            rasterFadeDurationMs = 0L
+                            rasterFadeDurationMs = 0L,
+                            explicitWindowIndices = playableWindowIndicesLocked(index, currentFrames.size),
+                            protectedIndex = visibleFrameIndex
                         )
                         val visible = visibleFrameIndex?.let(currentFrames::getOrNull)
                         if (visible != null && !framePool.isMounted(visible.rasterLayerId)) {
@@ -627,19 +719,25 @@ class TemporalPlaybackController(
             try {
                 synchronized(lock) {
                     if (!framePool.isMounted(frame.rasterLayerId)) {
+                        val prevIdx = previous?.let { prev ->
+                            currentFrames.indexOfFirst { it.rasterLayerId == prev.rasterLayerId }.takeIf { it >= 0 }
+                        }
                         framePool.syncWindow(
                             frames = currentFrames,
                             activeIndex = index,
                             tileSize = config.tileSize,
                             maxZoom = maxZoomFor(config),
-                            rasterFadeDurationMs = 0L
+                            rasterFadeDurationMs = 0L,
+                            explicitWindowIndices = playableWindowIndicesLocked(index, currentFrames.size),
+                            protectedIndex = prevIdx
                         )
                     }
                 }
+                // Show the new frame before hiding the old one so swaps never flash empty.
+                layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
                 if (previous != null && previous.rasterLayerId != frame.rasterLayerId) {
                     layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
                 }
-                layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
             } catch (error: Exception) {
                 _tileErrorMessage.value = error.message ?: "Unable to activate temporal tile layer"
             }
@@ -866,17 +964,25 @@ private fun parseInstant(value: String?): Instant? {
  * still owns viewport tile loading. HTTP 404 and 204 classify a timestamp as a skippable gap.
  */
 class OkHttpTemporalFramePreloader(
-    private val httpClient: OkHttpClient = OkHttpClient()
+    private val httpClient: OkHttpClient = OkHttpClient(),
+    private val probeBboxEpsg3857: String = "-9800000,4700000,-9700000,4800000"
 ) : TemporalFramePreloader {
     override suspend fun preload(
         layer: TemporalLayerConfig,
         frame: TemporalFrame
     ): FrameAvailability = withContext(Dispatchers.IO) {
-        val url = frame.tileUrlTemplate
+        val baseProbeUrl = frame.tileUrlTemplate
             .replace("{z}", layer.probeTile.z.toString())
             .replace("{y}", layer.probeTile.y.toString())
             .replace("{x}", layer.probeTile.x.toString())
-            .replace("{bbox-epsg-3857}", "-14000000,2500000,-13900000,2600000")
+            .replace("{bbox-epsg-3857}", probeBboxEpsg3857)
+        val url = if (layer.wmsTimeParameter) {
+            baseProbeUrl
+                .replace("WIDTH=256", "WIDTH=32")
+                .replace("HEIGHT=256", "HEIGHT=32")
+        } else {
+            baseProbeUrl
+        }
         val request = Request.Builder()
             .url(url)
             .header("Accept", "image/png, image/webp")

@@ -108,8 +108,13 @@ class OgcLayerStyleController {
     }
 
     private fun addStyleLayer(style: Style, layer: Layer) {
-        if (style.getLayer(SAFE_LAYER_ANCHOR_ID) != null) {
-            style.addLayerBelow(layer, SAFE_LAYER_ANCHOR_ID)
+        val anchorId = when {
+            style.getLayer(SAFE_LAYER_CASING_ANCHOR_ID) != null -> SAFE_LAYER_CASING_ANCHOR_ID
+            style.getLayer(SAFE_LAYER_ANCHOR_ID) != null -> SAFE_LAYER_ANCHOR_ID
+            else -> null
+        }
+        if (anchorId != null) {
+            style.addLayerBelow(layer, anchorId)
         } else {
             style.addLayer(layer)
         }
@@ -146,6 +151,7 @@ class OgcLayerStyleController {
 
     private companion object {
         const val LAYER_ID_PREFIX = "geoauto-user-"
+        const val SAFE_LAYER_CASING_ANCHOR_ID = "geoauto-range-rings-casing"
         const val SAFE_LAYER_ANCHOR_ID = "geoauto-range-rings-line"
         const val VECTOR_COLOR = "#38BDF8"
         const val VECTOR_LINE_WIDTH = 2.5f

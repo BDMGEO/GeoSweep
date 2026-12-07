@@ -14,6 +14,7 @@ internal class HeadingFusionState {
     private var lastGpsCourseDegrees: Float? = null
     private var smoothedHeading: Float = 0f
     private var hasInitialHeading: Boolean = false
+    private var hasEmitted: Boolean = false
     private var compassAccuracyReliable: Boolean = false
 
     fun setMode(mode: HeadingMode) {
@@ -33,7 +34,10 @@ internal class HeadingFusionState {
         if (hasBearing && hasSpeed && speedMetersPerSecond >= DRIVING_SPEED_THRESHOLD_MPS) {
             lastGpsCourseTimeMs = nowMs
             lastGpsCourseDegrees = bearingDegrees
-            if (mode != HeadingMode.COMPASS_ONLY) emitGpsCourse(bearingDegrees)
+            if (mode != HeadingMode.COMPASS_ONLY) {
+                val alpha = if (mode == HeadingMode.AUTO) GPS_AUTO_SMOOTHING_ALPHA else SMOOTHING_ALPHA
+                emitSmoothed(bearingDegrees, "GPS_COURSE", alpha)
+            }
         } else if (mode == HeadingMode.GPS_ONLY && hasBearing) {
             lastGpsCourseDegrees = bearingDegrees
             lastGpsCourseTimeMs = nowMs
@@ -58,17 +62,27 @@ internal class HeadingFusionState {
         lastGpsCourseTimeMs != 0L && nowMs - lastGpsCourseTimeMs < GPS_COURSE_FRESHNESS_MS
 
     private fun emitGpsCourse(degrees: Float) {
-        emitSmoothed(degrees, "GPS_COURSE")
+        emitSmoothed(degrees, "GPS_COURSE", SMOOTHING_ALPHA)
     }
 
-    private fun emitSmoothed(targetDegrees: Float, source: String) {
+    private fun emitSmoothed(targetDegrees: Float, source: String, alpha: Float = SMOOTHING_ALPHA) {
         val normalizedTarget = (targetDegrees % 360f + 360f) % 360f
         if (!hasInitialHeading) {
             smoothedHeading = normalizedTarget
             hasInitialHeading = true
         } else {
-            smoothedHeading = lerpAngleDegrees(smoothedHeading, normalizedTarget, SMOOTHING_ALPHA)
+            smoothedHeading = lerpAngleDegrees(smoothedHeading, normalizedTarget, alpha)
         }
+        val previous = _heading.value
+        if (hasEmitted &&
+            previous.source == source &&
+            previous.isCompassAccuracyReliable == compassAccuracyReliable &&
+            abs((smoothedHeading - previous.trueHeadingDegrees + 540f) % 360f - 180f) < MIN_EMIT_DELTA_DEGREES
+        ) {
+            // Avoid flooding the UI/map with sub-degree updates from a 60 Hz sensor.
+            return
+        }
+        hasEmitted = true
         _heading.value = HeadingReading(
             trueHeadingDegrees = smoothedHeading,
             source = source,
@@ -86,5 +100,7 @@ internal class HeadingFusionState {
         const val DRIVING_SPEED_THRESHOLD_MPS = 2.0f
         const val GPS_COURSE_FRESHNESS_MS = 3_000L
         const val SMOOTHING_ALPHA = 0.25f
+        const val GPS_AUTO_SMOOTHING_ALPHA = 0.78f
+        const val MIN_EMIT_DELTA_DEGREES = 1.0f
     }
 }

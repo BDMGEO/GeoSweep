@@ -297,6 +297,64 @@ class TemporalPlaybackControllerTest {
         }
     }
 
+    @Test
+    fun preloadsNewestToOldestAndBlocksEmptySlicesBeforeFirstTimestep() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = (0L until 6L).map { start.plusSeconds(it * 300L) }
+        val preloadOrder = CopyOnWriteArrayList<Instant>()
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        // Slices 0 and 1 before first available timestep (index 2) are empty/missing.
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                preloadOrder += frame.timestamp
+                if (frame.timestamp < timestamps[2]) FrameAvailability.MISSING
+                else FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined,
+            frameDurationMs = 40L,
+            maxConcurrentPreloads = 1
+        )
+
+        try {
+            controller.loadTimeline(
+                config(),
+                now = timestamps.last(),
+                observedTimestamps = timestamps
+            )
+            // Starts on newest frame immediately
+            assertEquals(5, controller.state.value.currentFrameIndex)
+
+            awaitCondition {
+                controller.state.value.framesLoaded == 4 &&
+                    controller.state.value.missingFrameIndices.size == 2
+            }
+
+            // With maxConcurrentPreloads = 1, preload strictly executed newest-to-oldest
+            assertEquals(timestamps.reversed(), preloadOrder.toList())
+            assertEquals(2, controller.state.value.firstPlayableFrameIndex)
+
+            // Seeking into empty slices 0 or 1 before first timestep (2) clamps to 2
+            controller.seekTo(0)
+            assertEquals(2, controller.state.value.currentFrameIndex)
+            awaitCondition { port.opacities[frameLayerId(timestamps[2])] == 1f }
+
+            // Playing from newest frame (5) wraps seamlessly to first playable timestep (2), never 0 or 1
+            controller.seekTo(5)
+            awaitCondition { port.opacities[frameLayerId(timestamps[5])] == 1f }
+            controller.setLoopPause(0L)
+            controller.play()
+            awaitCondition { controller.state.value.currentFrameIndex == 2 }
+            assertEquals(1f, port.opacities[frameLayerId(timestamps[2])] ?: 0f, 0f)
+        } finally {
+            controller.pause()
+            controller.close()
+            scope.cancel()
+        }
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)

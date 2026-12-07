@@ -456,12 +456,15 @@ object LiveGeoRepository {
             baseUrl = current.edrBaseUrl,
             credentialProvider = AppServicesContainer.credentialProvider
         )
+        // Publish the in-flight state synchronously so the UI never treats the previous
+        // result as the answer for this new point while the request is being launched.
+        _state.update {
+            it.copy(
+                lastIdentifySummary = String.format(Locale.US, "Querying EDR @ %.4f, %.4f...", lat, lon),
+                lastIdentifyCoverage = null
+            )
+        }
         scope.launch {
-            if (identifyRequestId.get() == requestId) {
-                _state.update {
-                    it.copy(lastIdentifySummary = String.format(Locale.US, "Querying EDR @ %.4f, %.4f...", lat, lon))
-                }
-            }
             val result = client.queryPositionResult(
                 collectionId = current.edrCollectionId,
                 lon = lon,

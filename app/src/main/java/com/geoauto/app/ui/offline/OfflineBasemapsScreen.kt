@@ -1,8 +1,11 @@
 package com.geoauto.app.ui.offline
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.PointF
 import android.net.ConnectivityManager
 import android.os.StatFs
+import android.view.MotionEvent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -64,11 +68,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.geoauto.app.R
 import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineCacheManager
@@ -82,6 +91,14 @@ import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -170,6 +187,8 @@ fun OfflineBasemapsScreen(
     requestForRegion: suspend (name: String, minZoom: Double, maxZoom: Double) -> OfflineRegionRequest?,
     modifier: Modifier = Modifier,
     viewportBounds: OfflineBounds? = null,
+    previewStyleUrl: String? = null,
+    requestForBounds: (suspend (name: String, bounds: OfflineBounds?, minZoom: Double, maxZoom: Double) -> OfflineRegionRequest?)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -185,6 +204,7 @@ fun OfflineBasemapsScreen(
     var actionError by remember { mutableStateOf<String?>(null) }
     var dismissedManagerError by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
+    var activeCaptureBounds by remember(viewportBounds) { mutableStateOf(viewportBounds) }
 
     LaunchedEffect(manager) {
         isBusy = true
@@ -251,7 +271,7 @@ fun OfflineBasemapsScreen(
 
     OfflineBasemapsScreenContent(
         modifier = modifier,
-        viewportLabel = viewportBounds?.let(::formatViewportBoundsLabel),
+        viewportLabel = activeCaptureBounds?.let(::formatViewportBoundsLabel),
         usedStorageLabel = "${formatStorageMegabytes(storageUsedBytes)} used",
         freeStorageLabel = "${formatStorageSize(freeBytes)} free",
         storageFraction = storageFraction,
@@ -261,6 +281,17 @@ fun OfflineBasemapsScreen(
         wifiUnmeteredOnly = wifiUnmeteredOnly,
         errorMessage = visibleError,
         isBusy = isBusy,
+        previewMapSlot = if (previewStyleUrl != null && !LocalInspectionMode.current) {
+            {
+                OfflineViewportMapPreview(
+                    styleUrl = previewStyleUrl,
+                    initialBounds = viewportBounds,
+                    onCaptureBoundsChanged = { captured -> activeCaptureBounds = captured },
+                )
+            }
+        } else {
+            null
+        },
         onDismissError = {
             actionError = null
             dismissedManagerError = managerError
@@ -289,7 +320,7 @@ fun OfflineBasemapsScreen(
                 actionError = "Wi-Fi / Unmetered only is enabled. Connect to an unmetered network or disable the toggle via Tune."
                 return@OfflineBasemapsScreenContent
             }
-            regionNameInput = suggestRegionName(viewportBounds, regions.size + 1)
+            regionNameInput = suggestRegionName(activeCaptureBounds, regions.size + 1)
             showCreateDialog = true
         },
     )
@@ -316,11 +347,20 @@ fun OfflineBasemapsScreen(
                 if (trimmed.isEmpty()) return@CreateRegionDialog
                 showCreateDialog = false
                 performAction {
-                    val request = requestForRegion(
-                        trimmed,
-                        selectedZoomPreset.minZoom,
-                        selectedZoomPreset.maxZoom,
-                    ) ?: throw IllegalStateException("Current map viewport is unavailable.")
+                    val request = if (requestForBounds != null) {
+                        requestForBounds(
+                            trimmed,
+                            activeCaptureBounds,
+                            selectedZoomPreset.minZoom,
+                            selectedZoomPreset.maxZoom,
+                        )
+                    } else {
+                        requestForRegion(
+                            trimmed,
+                            selectedZoomPreset.minZoom,
+                            selectedZoomPreset.maxZoom,
+                        )
+                    } ?: throw IllegalStateException("Current map viewport is unavailable.")
                     val finalRequest = if (
                         request.minZoom != selectedZoomPreset.minZoom ||
                         request.maxZoom != selectedZoomPreset.maxZoom
@@ -370,6 +410,7 @@ fun OfflineBasemapsScreenContent(
     errorMessage: String? = null,
     isBusy: Boolean = false,
     onDismissError: () -> Unit = {},
+    previewMapSlot: (@Composable () -> Unit)? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
     Scaffold(
@@ -483,37 +524,62 @@ fun OfflineBasemapsScreenContent(
                 }
             }
 
-            // 1. MAP PREVIEW with cyan dashed bounding box
+            // 1. MAP PREVIEW with live MapLibre TextureView + cyan dashed bounding box
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "MAP PREVIEW",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textSecondary,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "MAP PREVIEW",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textSecondary,
+                        )
+                        if (previewMapSlot != null) {
+                            Text(
+                                text = "Pan or zoom to frame download",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.accentRadar,
+                            )
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(172.dp)
+                            .height(216.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(colors.surfaceElevated),
                     ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            // Subtle vector-grid reference behind dashed capture frame
-                            val gridColor = colors.borderSubtle.copy(alpha = 0.28f)
-                            val cols = 6
-                            val rows = 4
-                            for (c in 1 until cols) {
-                                val x = size.width * (c.toFloat() / cols)
-                                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                        if (previewMapSlot != null) {
+                            previewMapSlot()
+                        } else {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                // Fallback vector-grid reference for @Preview / headless inspection
+                                val gridColor = colors.borderSubtle.copy(alpha = 0.28f)
+                                val cols = 6
+                                val rows = 4
+                                for (c in 1 until cols) {
+                                    val x = size.width * (c.toFloat() / cols)
+                                    drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                                }
+                                for (r in 1 until rows) {
+                                    val y = size.height * (r.toFloat() / rows)
+                                    drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                                }
                             }
-                            for (r in 1 until rows) {
-                                val y = size.height * (r.toFloat() / rows)
-                                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                            }
+                        }
 
-                            val padX = size.width * 0.22f
-                            val padY = size.height * 0.14f
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val padX = size.width * PREVIEW_CAPTURE_INSET_X
+                            val padY = size.height * PREVIEW_CAPTURE_INSET_Y
+                            drawRect(
+                                color = colors.bgCanvas.copy(alpha = 0.45f),
+                                topLeft = Offset(padX, padY),
+                                size = Size(size.width - padX * 2, size.height - padY * 2),
+                                style = Stroke(width = 4.5.dp.toPx()),
+                            )
                             drawRect(
                                 color = colors.accentRadar,
                                 topLeft = Offset(padX, padY),
@@ -991,6 +1057,177 @@ private fun CreateRegionDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Cancel")
+            }
+        },
+    )
+}
+
+private const val PREVIEW_CAPTURE_INSET_X = 0.14f
+private const val PREVIEW_CAPTURE_INSET_Y = 0.14f
+
+@SuppressLint("ClickableViewAccessibility")
+@Composable
+private fun OfflineViewportMapPreview(
+    styleUrl: String,
+    initialBounds: OfflineBounds?,
+    onCaptureBoundsChanged: (OfflineBounds) -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val initialCenterLat = initialBounds?.let { (it.south + it.north) / 2.0 } ?: 39.0707
+    val initialCenterLon = initialBounds?.let { (it.west + it.east) / 2.0 } ?: -75.5602
+
+    val previewMapView = remember(context) {
+        val options = MapLibreMapOptions.createFromAttributes(context)
+            .textureMode(true)
+            .compassEnabled(false)
+            .logoEnabled(false)
+            .attributionEnabled(false)
+            .rotateGesturesEnabled(false)
+            .tiltGesturesEnabled(false)
+            .camera(
+                CameraPosition.Builder()
+                    .target(LatLng(initialCenterLat, initialCenterLon))
+                    .zoom(9.2)
+                    .build(),
+            )
+        MapView(context, options).apply {
+            onCreate(null)
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+        }
+    }
+
+    var previewMap by remember(previewMapView) { mutableStateOf<MapLibreMap?>(null) }
+    var hasFramedInitialBounds by remember(previewMapView) { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, previewMapView) {
+        var started = false
+        var resumed = false
+        var destroyed = false
+
+        fun startIfNeeded() {
+            if (!started) {
+                previewMapView.onStart()
+                started = true
+            }
+        }
+        fun resumeIfNeeded() {
+            if (!resumed) {
+                previewMapView.onResume()
+                resumed = true
+            }
+        }
+        fun pauseIfNeeded() {
+            if (resumed) {
+                previewMapView.onPause()
+                resumed = false
+            }
+        }
+        fun stopIfNeeded() {
+            if (started) {
+                previewMapView.onStop()
+                started = false
+            }
+        }
+
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> startIfNeeded()
+                Lifecycle.Event.ON_RESUME -> resumeIfNeeded()
+                Lifecycle.Event.ON_PAUSE -> pauseIfNeeded()
+                Lifecycle.Event.ON_STOP -> stopIfNeeded()
+                Lifecycle.Event.ON_DESTROY -> {
+                    pauseIfNeeded()
+                    stopIfNeeded()
+                    if (!destroyed) {
+                        previewMapView.onDestroy()
+                        destroyed = true
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) startIfNeeded()
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) resumeIfNeeded()
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            pauseIfNeeded()
+            stopIfNeeded()
+            if (!destroyed) {
+                previewMapView.onDestroy()
+                destroyed = true
+            }
+        }
+    }
+
+    LaunchedEffect(previewMap, styleUrl) {
+        val map = previewMap ?: return@LaunchedEffect
+        map.setStyle(Style.Builder().fromUri(styleUrl))
+    }
+
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = {
+            previewMapView.apply {
+                getMapAsync { map ->
+                    previewMap = map
+                    map.setStyle(Style.Builder().fromUri(styleUrl))
+                    if (!hasFramedInitialBounds && initialBounds != null) {
+                        hasFramedInitialBounds = true
+                        post {
+                            val w = width
+                            val h = height
+                            if (w > 0 && h > 0) {
+                                val padH = (w * PREVIEW_CAPTURE_INSET_X).roundToInt().coerceAtLeast(16)
+                                val padV = (h * PREVIEW_CAPTURE_INSET_Y).roundToInt().coerceAtLeast(16)
+                                runCatching {
+                                    val llBounds = LatLngBounds.from(
+                                        initialBounds.north.coerceIn(-85.0, 85.0),
+                                        initialBounds.east.coerceIn(-180.0, 180.0),
+                                        initialBounds.south.coerceIn(-85.0, 85.0),
+                                        initialBounds.west.coerceIn(-180.0, 180.0),
+                                    )
+                                    map.moveCamera(
+                                        CameraUpdateFactory.newLatLngBounds(llBounds, padH, padV, padH, padV),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    map.addOnCameraIdleListener {
+                        val w = width.toFloat()
+                        val h = height.toFloat()
+                        if (w <= 0f || h <= 0f) return@addOnCameraIdleListener
+                        runCatching {
+                            val topLeft = map.projection.fromScreenLocation(
+                                PointF(w * PREVIEW_CAPTURE_INSET_X, h * PREVIEW_CAPTURE_INSET_Y),
+                            )
+                            val bottomRight = map.projection.fromScreenLocation(
+                                PointF(w * (1f - PREVIEW_CAPTURE_INSET_X), h * (1f - PREVIEW_CAPTURE_INSET_Y)),
+                            )
+                            val south = minOf(topLeft.latitude, bottomRight.latitude).coerceIn(-85.0, 85.0)
+                            val north = maxOf(topLeft.latitude, bottomRight.latitude).coerceIn(-85.0, 85.0)
+                            val west = minOf(topLeft.longitude, bottomRight.longitude).coerceIn(-180.0, 180.0)
+                            val east = maxOf(topLeft.longitude, bottomRight.longitude).coerceIn(-180.0, 180.0)
+                            if (south < north && west < east) {
+                                onCaptureBoundsChanged(
+                                    OfflineBounds(south = south, west = west, north = north, east = east),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
     )

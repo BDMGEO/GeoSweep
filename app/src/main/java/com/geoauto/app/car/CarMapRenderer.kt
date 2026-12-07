@@ -28,10 +28,12 @@ import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
+import com.geoauto.app.map.RangeRingGeometryBuilder
+import com.geoauto.app.temporal.IemRadarTimeline
+import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
 import com.geoauto.app.temporal.PlaybackState
-import com.geoauto.app.temporal.TemporalCollectionExtentClient
 import com.geoauto.app.temporal.TemporalLayerConfig
 import com.geoauto.app.temporal.TemporalPlaybackController
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
@@ -51,14 +53,18 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 import java.time.Duration
+import kotlin.math.cos
 import kotlin.math.ln
+import kotlin.math.log2
 
 internal data class StableInsets(
     val left: Int,
@@ -320,15 +326,15 @@ internal class CarMapRenderer(
     fun recenter() {
         if (!hostStarted) return
         val currentMap = map ?: return
-        val zoom = currentMap.cameraPosition.zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
-        val target = if (
-            state.latitude.isFinite() && state.latitude in -90.0..90.0 &&
+        val validCoords = state.latitude.isFinite() && state.latitude in -90.0..90.0 &&
             state.longitude.isFinite() && state.longitude in -180.0..180.0
-        ) {
+        val target = if (validCoords) {
             LatLng(state.latitude, state.longitude)
         } else {
             currentMap.cameraPosition.target
         }
+        val zoom = carRingsFitZoom(if (validCoords) state.latitude else DEFAULT_LATITUDE)
+            .coerceIn(MIN_ZOOM, MAX_ZOOM)
         currentMap.animateCamera(
             CameraUpdateFactory.newCameraPosition(
                 CameraPosition.Builder()
@@ -395,8 +401,17 @@ internal class CarMapRenderer(
         MapLibre.getInstance(context.applicationContext)
         registerThermalListener()
 
+        val initLat = state.latitude.takeIf { it.isFinite() && it in -90.0..90.0 } ?: DEFAULT_LATITUDE
+        val initLon = state.longitude.takeIf { it.isFinite() && it in -180.0..180.0 } ?: DEFAULT_LONGITUDE
+        val initialOptions = MapLibreMapOptions.createFromAttributes(displayContext)
+            .camera(
+                CameraPosition.Builder()
+                    .target(LatLng(initLat, initLon))
+                    .zoom(carRingsFitZoom(initLat))
+                    .build()
+            )
         val root = FrameLayout(displayContext)
-        val view = MapView(displayContext).apply {
+        val view = MapView(displayContext, initialOptions).apply {
             setMaximumFps(currentMaxFps)
         }
         val stamp = CarTimelineStampView(displayContext).apply {
@@ -445,32 +460,18 @@ internal class CarMapRenderer(
             if (closed || mapGeneration != generation || mapView !== view) return@setStyle
             activeStyle = style
             ogcLayerStyleController.reset()
-            val tileSet = TileSet("2.2.0", state.ogcTileTemplateUrl).apply {
-                minZoom = 0f
-                maxZoom = 18f
-            }
-            style.addSource(RasterSource("car-ogc-tiles-src", tileSet, 256))
-            style.addLayer(
-                RasterLayer("car-ogc-tiles-layer", "car-ogc-tiles-src").apply {
-                    setProperties(PropertyFactory.rasterOpacity(0.65f))
-                }
-            )
-            ogcLayerStyleController.apply(style, state.ogcLayers)
             locationOverlayManager.installLayers(style)
+            ogcLayerStyleController.apply(style, state.ogcLayers)
             updateLocationOverlay(style, state)
             startTemporalPlayback(style)
             if (resetCamera) {
-                val target = if (
-                    state.latitude.isFinite() && state.latitude in -90.0..90.0 &&
+                val validCoords = state.latitude.isFinite() && state.latitude in -90.0..90.0 &&
                     state.longitude.isFinite() && state.longitude in -180.0..180.0
-                ) {
-                    LatLng(state.latitude, state.longitude)
-                } else {
-                    LatLng(DEFAULT_LATITUDE, DEFAULT_LONGITUDE)
-                }
+                val targetLat = if (validCoords) state.latitude else DEFAULT_LATITUDE
+                val targetLon = if (validCoords) state.longitude else DEFAULT_LONGITUDE
                 loadedMap.cameraPosition = CameraPosition.Builder()
-                    .target(target)
-                    .zoom(DEFAULT_ZOOM)
+                    .target(LatLng(targetLat, targetLon))
+                    .zoom(carRingsFitZoom(targetLat))
                     .build()
             }
             applyStableArea()
@@ -705,19 +706,20 @@ internal class CarMapRenderer(
         }
         temporalLoadJob = rendererScope.launch {
             try {
-                controller.loadFromCollection(
+                val end = IemRadarTimeline.liveEnd()
+                val timestamps = IemRadarTimeline.range(end, Duration.ofHours(6))
+                controller.loadTimeline(
                     config = TemporalLayerConfig(
-                        layerId = "geoauto-observations",
-                        layerName = "Observations",
-                        tileUrlTemplate = state.ogcTileTemplateUrl,
-                        collectionId = "obs",
-                        cadence = Duration.ofMinutes(10),
-                        opacity = 0.65f
+                        layerId = "iem-nexrad-n0q",
+                        layerName = "IEM NEXRAD N0Q",
+                        tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+                        cadence = IemRadarTimeline.CADENCE,
+                        maxFrames = 73,
+                        opacity = 0.72f,
+                        wmsTimeParameter = true
                     ),
-                    extentClient = TemporalCollectionExtentClient(
-                        baseUrl = state.edrBaseUrl,
-                        httpClient = AppServicesContainer.httpClient
-                    )
+                    now = end,
+                    observedTimestamps = timestamps
                 )
                 controller.seekTo(controller.state.value.timestamps.lastIndex)
                 if (!_playbackDecision.value.allowAnimatedRadar) {
@@ -762,14 +764,21 @@ internal class CarMapRenderer(
             )
             style.addSource(source)
             try {
-                style.addLayer(
-                    RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
-                        setProperties(
-                            PropertyFactory.rasterOpacity(0f),
-                            PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat())
-                        )
-                    }
-                )
+                val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
+                    setProperties(
+                        PropertyFactory.rasterOpacity(0f),
+                        PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat())
+                    )
+                }
+                val firstSymbol = style.layers.firstOrNull { it is SymbolLayer }
+                when {
+                    firstSymbol != null -> style.addLayerBelow(layer, firstSymbol.id)
+                    style.getLayer("geoauto-range-rings-casing") != null ->
+                        style.addLayerBelow(layer, "geoauto-range-rings-casing")
+                    style.getLayer("geoauto-range-rings-line") != null ->
+                        style.addLayerBelow(layer, "geoauto-range-rings-line")
+                    else -> style.addLayer(layer)
+                }
             } catch (error: RuntimeException) {
                 runCatching { style.removeSource(spec.sourceId) }
                 throw error
@@ -788,11 +797,26 @@ internal class CarMapRenderer(
         }
     }
 
+    private fun carRingsFitZoom(latitude: Double): Double {
+        val dpi = surfaceDpi.takeIf { it > 0 } ?: 160
+        val scale = dpi / 160.0
+        val stable = stableArea?.takeUnless { it.isEmpty }
+        val usableWidthDp = ((stable?.width() ?: surfaceWidth).takeIf { it > 0 } ?: 800) / scale
+        val usableHeightDp = ((stable?.height() ?: surfaceHeight).takeIf { it > 0 } ?: 420) / scale
+        val minDp = minOf(usableWidthDp, usableHeightDp).coerceAtLeast(220.0)
+        val outerRadiusMeters = RangeRingGeometryBuilder.DEFAULT_RINGS.maxOf { it.meters }
+        val requiredMeters = outerRadiusMeters * 2.0 * 1.32
+        val cosLat = cos(Math.toRadians(latitude.coerceIn(-85.0, 85.0)))
+        val zoom = log2(EARTH_CIRCUMFERENCE_METERS * cosLat * minDp / (512.0 * requiredMeters))
+        return zoom.takeIf { it.isFinite() }?.coerceIn(MIN_ZOOM, MAX_ZOOM) ?: DEFAULT_ZOOM
+    }
+
     private companion object {
         const val TAG = "CarMapRenderer"
         const val DARK_STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
         const val LIGHT_STYLE_URL = "https://tiles.openfreemap.org/styles/bright"
-        const val DEFAULT_ZOOM = 10.0
+        const val DEFAULT_ZOOM = 9.8
+        const val EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
         const val DEFAULT_LATITUDE = 39.0707
         const val DEFAULT_LONGITUDE = -75.5602
         const val MIN_ZOOM = 3.0

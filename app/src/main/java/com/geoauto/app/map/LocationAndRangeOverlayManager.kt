@@ -41,14 +41,26 @@ class LocationAndRangeOverlayManager {
         if (style.getSource(SRC_RING_LABELS) == null) style.addSource(GeoJsonSource(SRC_RING_LABELS))
         if (style.getSource(SRC_USER_LOC) == null) style.addSource(GeoJsonSource(SRC_USER_LOC))
 
+        if (style.getLayer(LAYER_RINGS_CASING) == null) {
+            style.addLayer(
+                LineLayer(LAYER_RINGS_CASING, SRC_RINGS).apply {
+                    setProperties(
+                        PropertyFactory.lineColor(BRAND_SLATE_900),
+                        PropertyFactory.lineWidth(4.0f),
+                        PropertyFactory.lineOpacity(0.38f)
+                    )
+                }
+            )
+        }
+
         if (style.getLayer(LAYER_RINGS_LINE) == null) {
             style.addLayer(
                 LineLayer(LAYER_RINGS_LINE, SRC_RINGS).apply {
-                    setFilter(Expression.eq(Expression.get("miles"), Expression.literal(1.0)))
+                    setFilter(Expression.eq(Expression.get("ringId"), Expression.literal("ring-0")))
                     setProperties(
-                        PropertyFactory.lineColor("#38BDF8"),
-                        PropertyFactory.lineWidth(2.0f),
-                        PropertyFactory.lineOpacity(0.85f)
+                        PropertyFactory.lineColor(BRAND_SWEEP_CYAN),
+                        PropertyFactory.lineWidth(2.5f),
+                        PropertyFactory.lineOpacity(0.92f)
                     )
                 }
             )
@@ -57,11 +69,11 @@ class LocationAndRangeOverlayManager {
         if (style.getLayer(LAYER_RINGS_LINE_MID) == null) {
             style.addLayer(
                 LineLayer(LAYER_RINGS_LINE_MID, SRC_RINGS).apply {
-                    setFilter(Expression.eq(Expression.get("miles"), Expression.literal(2.5)))
+                    setFilter(Expression.eq(Expression.get("ringId"), Expression.literal("ring-1")))
                     setProperties(
-                        PropertyFactory.lineColor("#38BDF8"),
-                        PropertyFactory.lineWidth(2.0f),
-                        PropertyFactory.lineOpacity(0.85f),
+                        PropertyFactory.lineColor(BRAND_SWEEP_CYAN),
+                        PropertyFactory.lineWidth(2.2f),
+                        PropertyFactory.lineOpacity(0.84f),
                         PropertyFactory.lineDasharray(arrayOf(8f, 4f))
                     )
                 }
@@ -71,12 +83,12 @@ class LocationAndRangeOverlayManager {
         if (style.getLayer(LAYER_RINGS_LINE_OUTER) == null) {
             style.addLayer(
                 LineLayer(LAYER_RINGS_LINE_OUTER, SRC_RINGS).apply {
-                    setFilter(Expression.eq(Expression.get("miles"), Expression.literal(5.0)))
+                    setFilter(Expression.eq(Expression.get("ringId"), Expression.literal("ring-2")))
                     setProperties(
-                        PropertyFactory.lineColor("#38BDF8"),
+                        PropertyFactory.lineColor(BRAND_SWEEP_CYAN),
                         PropertyFactory.lineWidth(2.0f),
-                        PropertyFactory.lineOpacity(0.85f),
-                        PropertyFactory.lineDasharray(arrayOf(2f, 4f))
+                        PropertyFactory.lineOpacity(0.74f),
+                        PropertyFactory.lineDasharray(arrayOf(6f, 4f))
                     )
                 }
             )
@@ -87,10 +99,11 @@ class LocationAndRangeOverlayManager {
                 SymbolLayer(LAYER_RING_LABELS, SRC_RING_LABELS).apply {
                     setProperties(
                         PropertyFactory.textField(Expression.get("label")),
-                        PropertyFactory.textSize(13f),
+                        PropertyFactory.textFont(RING_LABEL_FONT_STACK),
+                        PropertyFactory.textSize(12.5f),
                         PropertyFactory.textColor("#F8FAFC"),
-                        PropertyFactory.textHaloColor("#090F1A"),
-                        PropertyFactory.textHaloWidth(2.0f),
+                        PropertyFactory.textHaloColor(BRAND_SLATE_900),
+                        PropertyFactory.textHaloWidth(1.8f),
                         PropertyFactory.textAnchor(Property.TEXT_ANCHOR_BOTTOM),
                         PropertyFactory.textOffset(arrayOf(0f, -0.35f)),
                         PropertyFactory.textAllowOverlap(true),
@@ -104,22 +117,10 @@ class LocationAndRangeOverlayManager {
             style.addLayer(
                 CircleLayer(LAYER_USER_HALO, SRC_USER_LOC).apply {
                     setProperties(
-                        PropertyFactory.circleRadius(18f),
-                        PropertyFactory.circleColor("#38BDF8"),
-                        PropertyFactory.circleOpacity(0.28f)
-                    )
-                }
-            )
-        }
-
-        if (style.getLayer(LAYER_USER_DOT) == null) {
-            style.addLayer(
-                CircleLayer(LAYER_USER_DOT, SRC_USER_LOC).apply {
-                    setProperties(
-                        PropertyFactory.circleRadius(7.5f),
-                        PropertyFactory.circleColor("#0284C7"),
-                        PropertyFactory.circleStrokeWidth(2.5f),
-                        PropertyFactory.circleStrokeColor("#FFFFFF")
+                        PropertyFactory.circleRadius(20f),
+                        PropertyFactory.circleColor(BRAND_SWEEP_CYAN),
+                        PropertyFactory.circleOpacity(0.28f),
+                        PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)
                     )
                 }
             )
@@ -130,9 +131,10 @@ class LocationAndRangeOverlayManager {
                 SymbolLayer(LAYER_USER_ARROW, SRC_USER_LOC).apply {
                     setProperties(
                         PropertyFactory.iconImage(ICON_HEADING_ARROW),
-                        PropertyFactory.iconSize(1.05f),
+                        PropertyFactory.iconSize(1.0f),
                         PropertyFactory.iconRotate(Expression.get("heading")),
                         PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                        PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
                         PropertyFactory.iconAllowOverlap(true),
                         PropertyFactory.iconIgnorePlacement(true)
                     )
@@ -176,10 +178,6 @@ class LocationAndRangeOverlayManager {
             style.getLayer(LAYER_USER_HALO)?.setProperties(
                 PropertyFactory.circleOpacity(haloOpacity)
             )
-            style.getLayer(LAYER_USER_DOT)?.setProperties(
-                PropertyFactory.circleOpacity(markerOpacity),
-                PropertyFactory.circleStrokeOpacity(markerOpacity)
-            )
             style.getLayer(LAYER_USER_ARROW)?.setProperties(
                 PropertyFactory.iconOpacity(markerOpacity)
             )
@@ -188,6 +186,7 @@ class LocationAndRangeOverlayManager {
 
         if (!showRings) {
             if (lastShowRings != false) {
+                style.getLayer(LAYER_RINGS_CASING)?.setProperties(PropertyFactory.visibility(Property.NONE))
                 RING_LINE_LAYERS.forEach { layerId ->
                     style.getLayer(layerId)?.setProperties(PropertyFactory.visibility(Property.NONE))
                 }
@@ -204,29 +203,33 @@ class LocationAndRangeOverlayManager {
             val ringColor = when {
                 highContrastRings && isDarkTheme -> "#F8FAFC"
                 highContrastRings && !isDarkTheme -> "#0F172A"
-                isDarkTheme -> "#38BDF8"
-                else -> "#0369A1"
+                else -> BRAND_SWEEP_CYAN
             }
-            val ringOpacity = if (highContrastRings) 0.95f else 0.85f
-            val labelTextColor = when {
-                !isDarkTheme -> "#0F172A"
-                highContrastRings -> "#FFFFFF"
-                else -> "#F8FAFC"
+            val casingOpacity = when {
+                highContrastRings -> 0.18f
+                isDarkTheme -> 0.34f
+                else -> 0.52f
             }
-            val labelHaloColor = if (isDarkTheme) "#090F1A" else "#FFFFFF"
+            // Brand spec: light ring labels with a dark #0F172A halo in both themes.
+            val labelTextColor = if (highContrastRings && !isDarkTheme) "#0F172A" else "#F8FAFC"
+            val labelHaloColor = if (highContrastRings && !isDarkTheme) "#FFFFFF" else BRAND_SLATE_900
 
-            RING_LINE_LAYERS.forEach { layerId ->
+            style.getLayer(LAYER_RINGS_CASING)?.setProperties(
+                PropertyFactory.visibility(Property.VISIBLE),
+                PropertyFactory.lineOpacity(casingOpacity)
+            )
+            RING_OPACITY_BY_LAYER.forEach { (layerId, baseOpacity) ->
                 style.getLayer(layerId)?.setProperties(
                     PropertyFactory.visibility(Property.VISIBLE),
                     PropertyFactory.lineColor(ringColor),
-                    PropertyFactory.lineOpacity(ringOpacity)
+                    PropertyFactory.lineOpacity(if (highContrastRings) 0.95f else baseOpacity)
                 )
             }
             style.getLayer(LAYER_RING_LABELS)?.setProperties(
                 PropertyFactory.visibility(Property.VISIBLE),
                 PropertyFactory.textColor(labelTextColor),
                 PropertyFactory.textHaloColor(labelHaloColor),
-                PropertyFactory.textHaloWidth(2.0f)
+                PropertyFactory.textHaloWidth(1.8f)
             )
             lastShowRings = true
             lastHighContrastRings = highContrastRings
@@ -344,32 +347,50 @@ class LocationAndRangeOverlayManager {
     }
 
     private fun createHeadingArrowBitmap(): Bitmap {
-        val size = 96
+        // Brand spec (geosweep-supercell-v2-icon-512x512.svg):
+        // SweepBlue600 (#0284C7) directional chevron + centered GPS puck dot with crisp white
+        // round-joined strokes, pivoting symmetrically around the exact center (cx, cy).
+        val size = 128
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val centerX = size / 2f
+        val cx = size / 2f
+        val cy = size / 2f
+
+        val dotRadius = 13.5f
+        // Brand ratios from SVG (r=25.5 -> tip=-85, wing=(+-28, -38), notch=(0, -49))
         val arrowPath = Path().apply {
-            moveTo(centerX, 4f)
-            lineTo(centerX + 18f, 32f)
-            lineTo(centerX, 24f)
-            lineTo(centerX - 18f, 32f)
+            moveTo(cx, cy - 45f)
+            lineTo(cx + 15.5f, cy - 20f)
+            lineTo(cx, cy - 26f)
+            lineTo(cx - 15.5f, cy - 20f)
             close()
         }
-        canvas.drawPath(
-            arrowPath,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(2, 132, 199)
-                style = Paint.Style.FILL
-            }
-        )
-        canvas.drawPath(
-            arrowPath,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                style = Paint.Style.STROKE
-                strokeWidth = 3f
-            }
-        )
+
+        val whiteArrowStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 6.5f
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+        }
+        val brandBlueFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(2, 132, 199) // SweepBlue600 (#0284C7)
+            style = Paint.Style.FILL
+        }
+        val whiteDotStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 4.6f
+        }
+
+        // 1. Directional heading arrow (white halo stroke, then SweepBlue600 fill)
+        canvas.drawPath(arrowPath, whiteArrowStroke)
+        canvas.drawPath(arrowPath, brandBlueFill)
+
+        // 2. Centered GPS dot (SweepBlue600 fill + crisp white border)
+        canvas.drawCircle(cx, cy, dotRadius, brandBlueFill)
+        canvas.drawCircle(cx, cy, dotRadius, whiteDotStroke)
+
         return bitmap
     }
 
@@ -429,6 +450,7 @@ class LocationAndRangeOverlayManager {
         const val SRC_USER_LOC = "geoauto-user-loc-src"
         const val SRC_IDENTIFY_CROSSHAIR = "map_identify_crosshair"
 
+        const val LAYER_RINGS_CASING = "geoauto-range-rings-casing"
         const val LAYER_RINGS_LINE = "geoauto-range-rings-line"
         const val LAYER_RINGS_LINE_MID = "geoauto-range-rings-line-mid"
         const val LAYER_RINGS_LINE_OUTER = "geoauto-range-rings-line-outer"
@@ -437,16 +459,23 @@ class LocationAndRangeOverlayManager {
             LAYER_RINGS_LINE_MID,
             LAYER_RINGS_LINE_OUTER
         )
+        val RING_OPACITY_BY_LAYER = mapOf(
+            LAYER_RINGS_LINE to 0.92f,
+            LAYER_RINGS_LINE_MID to 0.84f,
+            LAYER_RINGS_LINE_OUTER to 0.74f
+        )
+        val RING_LABEL_FONT_STACK = arrayOf("Noto Sans Regular")
         const val LAYER_RING_LABELS = "geoauto-range-labels-symbol"
         const val LAYER_USER_HALO = "geoauto-user-halo-circle"
-        const val LAYER_USER_DOT = "geoauto-user-dot-circle"
         const val LAYER_USER_ARROW = "geoauto-user-arrow-symbol"
 
         const val LAYER_IDENTIFY_RING = "map_identify_crosshair_ring"
         const val LAYER_IDENTIFY_SYMBOL = "map_identify_crosshair_symbol"
         val IDENTIFY_LAYERS = listOf(LAYER_IDENTIFY_RING, LAYER_IDENTIFY_SYMBOL)
 
-        const val ICON_HEADING_ARROW = "geoauto-heading-arrow-icon"
+        const val ICON_HEADING_ARROW = "geoauto-heading-puck-icon-v3"
+        const val BRAND_SWEEP_CYAN = "#38BDF8"
+        const val BRAND_SLATE_900 = "#0F172A"
         const val ICON_IDENTIFY_CROSSHAIR = "geoauto-identify-crosshair-icon"
         const val EMPTY_FEATURE_COLLECTION = "{\"type\":\"FeatureCollection\",\"features\":[]}"
     }

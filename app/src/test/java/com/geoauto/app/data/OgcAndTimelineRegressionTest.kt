@@ -160,4 +160,66 @@ class OgcAndTimelineRegressionTest {
             url
         )
     }
+
+    @Test
+    fun nwsPointTelemetryClientResolvesStationObservationIntoCoverageJson() = runBlocking {
+        val pointsJson = """
+            {
+              "properties": {
+                "observationStations": "https://api.weather.gov/gridpoints/PHI/42,37/stations",
+                "forecastHourly": "https://api.weather.gov/gridpoints/PHI/42,37/forecast/hourly"
+              }
+            }
+        """.trimIndent()
+        val stationsJson = """
+            {
+              "features": [
+                {
+                  "id": "https://api.weather.gov/stations/KDOV",
+                  "properties": { "stationIdentifier": "KDOV" }
+                }
+              ]
+            }
+        """.trimIndent()
+        val obsJson = """
+            {
+              "properties": {
+                "timestamp": "2026-12-07T04:00:00+00:00",
+                "temperature": { "value": 20.0, "unitCode": "wmoUnit:degC" },
+                "dewpoint": { "value": 14.0, "unitCode": "wmoUnit:degC" },
+                "windSpeed": { "value": 18.0, "unitCode": "wmoUnit:km_h-1" },
+                "windDirection": { "value": 315.0, "unitCode": "wmoUnit:degree_(angle)" },
+                "relativeHumidity": { "value": 68.0, "unitCode": "wmoUnit:percent" }
+              }
+            }
+        """.trimIndent()
+
+        val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val path = chain.request().url.encodedPath
+            val body = when {
+                path.startsWith("/points/") -> pointsJson
+                path.endsWith("/stations") -> stationsJson
+                path.endsWith("/observations/latest") -> obsJson
+                else -> "{}"
+            }
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(body.toResponseBody("application/geo+json".toMediaType()))
+                .build()
+        }).build()
+
+        val response = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = -75.5602, lat = 39.0707)
+        assertEquals("NOAA / NWS (KDOV)", response.attribution)
+        assertTrue(response.result is EdrResult.Success)
+        val success = response.result as EdrResult.Success
+        val coverage = success.coverage!!
+        assertTrue(coverage.ranges.containsKey("temp"))
+        assertTrue(coverage.ranges.containsKey("uwnd"))
+        assertTrue(coverage.ranges.containsKey("vwnd"))
+        assertTrue(coverage.ranges.containsKey("dew"))
+        assertTrue(coverage.ranges.containsKey("rh"))
+    }
 }

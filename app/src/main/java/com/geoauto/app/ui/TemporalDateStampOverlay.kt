@@ -108,11 +108,6 @@ fun TemporalDateStampOverlay(
             .withZone(ZoneId.systemDefault())
             .format(activeTimestamp)
     }
-    val utcDateTime = remember(activeTimestamp) {
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", Locale.ROOT)
-            .withZone(ZoneId.of("UTC"))
-            .format(activeTimestamp)
-    }
     val relativeLabel = if (validFrameIndex == timestamps.lastIndex && latestIsLive) {
         "LIVE"
     } else {
@@ -131,7 +126,6 @@ fun TemporalDateStampOverlay(
     val cardContent: @Composable () -> Unit = {
         TemporalStampCard(
             localDateTime = localDateTime,
-            utcDateTime = utcDateTime,
             relativeLabel = relativeLabel,
             latestIsLive = latestIsLive,
             animatedProgress = animatedProgress,
@@ -157,7 +151,6 @@ fun TemporalDateStampOverlay(
 @Composable
 private fun TemporalStampCard(
     localDateTime: String,
-    utcDateTime: String,
     relativeLabel: String,
     latestIsLive: Boolean,
     animatedProgress: Float,
@@ -177,7 +170,7 @@ private fun TemporalStampCard(
 
     HudGlassCard(
         modifier = modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Temporal frame $localDateTime, $relativeLabel, $utcDateTime"
+            contentDescription = "Temporal frame $localDateTime, $relativeLabel"
         },
         shape = GeoSweepShapes.medium
     ) {
@@ -215,13 +208,6 @@ private fun TemporalStampCard(
             }
             Text(
                 text = relativeLabel,
-                style = tnumLabelSmall,
-                color = colors.onSurfaceVariant,
-                maxLines = if (isLargeFontScale) 2 else 1,
-                overflow = if (isLargeFontScale) TextOverflow.Clip else TextOverflow.Ellipsis
-            )
-            Text(
-                text = utcDateTime,
                 style = tnumLabelSmall,
                 color = colors.onSurfaceVariant,
                 maxLines = if (isLargeFontScale) 2 else 1,

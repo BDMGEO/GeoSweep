@@ -83,7 +83,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,6 +187,7 @@ fun OgcLayerManagerContent(
     val colors = GeoSweepThemeTokens.colors
 
     var satcorpsLatestTime by remember { mutableStateOf<String?>(null) }
+    var satcorpsLatestDisplayTime by remember { mutableStateOf<String?>(null) }
     var satcorpsFreshnessOk by remember { mutableStateOf<Boolean?>(null) }
     var satcorpsPendingOpacity by remember { mutableFloatStateOf(0.8f) }
     var satcorpsError by remember { mutableStateOf<String?>(null) }
@@ -196,6 +200,9 @@ fun OgcLayerManagerContent(
         freshnessClient.fetchLatestDataTime().fold(
             onSuccess = { instant ->
                 satcorpsLatestTime = formatSatcorpsTileTime(instant)
+                satcorpsLatestDisplayTime = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+                    .withZone(ZoneId.systemDefault())
+                    .format(instant)
                 satcorpsFreshnessOk = true
                 satcorpsError = null
             },
@@ -333,7 +340,7 @@ fun OgcLayerManagerContent(
             val satcorpsEnabled = satcorpsLayer?.enabled == true
             val satcorpsOpacity = satcorpsLayer?.opacity ?: satcorpsPendingOpacity
             val satcorpsSubtitle = when {
-                satcorpsLatestTime != null -> "Cloud Particle Size · ${satcorpsLatestTime}Z"
+                satcorpsLatestDisplayTime != null -> "Cloud Particle Size · $satcorpsLatestDisplayTime"
                 freshnessClient != null && satcorpsFreshnessOk == null ->
                     "Cloud Particle Size · Checking latest…"
                 else -> "Cloud Particle Size"

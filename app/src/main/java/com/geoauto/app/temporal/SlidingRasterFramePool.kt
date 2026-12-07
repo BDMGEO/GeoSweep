@@ -35,14 +35,17 @@ class SlidingRasterFramePool(
 
     fun isMounted(rasterLayerId: String): Boolean = mounted.containsKey(rasterLayerId)
 
-    fun windowIndices(totalFrames: Int, activeIndex: Int): IntRange {
-        if (totalFrames <= 0) return IntRange.EMPTY
+    /**
+     * Window around [activeIndex] that wraps at the timeline ends, so the loop from the newest
+     * frame back to the oldest stays mounted (and pre-rendered) for a seamless wrap.
+     */
+    fun windowIndices(totalFrames: Int, activeIndex: Int): List<Int> {
+        if (totalFrames <= 0) return emptyList()
         val center = activeIndex.coerceIn(0, totalFrames - 1)
-        return if (isCarMode || severePressure) {
-            maxOf(0, center - 1)..minOf(totalFrames - 1, center + 1)
-        } else {
-            maxOf(0, center - 1)..minOf(totalFrames - 1, center + 3)
-        }
+        val ahead = if (isCarMode || severePressure) 1 else 3
+        return (-1..ahead)
+            .map { offset -> Math.floorMod(center + offset, totalFrames) }
+            .distinct()
     }
 
     fun syncWindow(
@@ -50,16 +53,24 @@ class SlidingRasterFramePool(
         activeIndex: Int,
         tileSize: Int,
         maxZoom: Float,
-        rasterFadeDurationMs: Long = 0L
+        rasterFadeDurationMs: Long = 0L,
+        explicitWindowIndices: List<Int>? = null,
+        protectedIndex: Int? = null
     ) {
         if (frames.isEmpty()) {
             clearAll()
             return
         }
 
-        val range = windowIndices(frames.size, activeIndex)
+        val currentCap = capacity
+        val range = (explicitWindowIndices ?: windowIndices(frames.size, activeIndex))
+            .filter { it in frames.indices }
+            .distinct()
+            .take(currentCap)
         val desiredFrames = range.map { frames[it] }
         val desiredIds = desiredFrames.mapTo(mutableSetOf()) { it.rasterLayerId }
+        val protectedLayerId = protectedIndex?.let { frames.getOrNull(it)?.rasterLayerId }
+        val activeLayerId = frames.getOrNull(activeIndex)?.rasterLayerId
 
         val iterator = mounted.entries.iterator()
         while (iterator.hasNext()) {
@@ -70,13 +81,14 @@ class SlidingRasterFramePool(
             }
         }
 
-        val currentCap = capacity
         for (frame in desiredFrames) {
             if (mounted.containsKey(frame.rasterLayerId)) continue
             while (mounted.size >= currentCap) {
-                val eldest = mounted.entries.firstOrNull() ?: break
-                layerPort.removeRasterFrame(eldest.value.sourceId, eldest.value.rasterLayerId)
-                mounted.remove(eldest.key)
+                val evictCandidate = mounted.entries.firstOrNull { entry ->
+                    entry.key != activeLayerId && entry.key != protectedLayerId
+                } ?: mounted.entries.firstOrNull() ?: break
+                layerPort.removeRasterFrame(evictCandidate.value.sourceId, evictCandidate.value.rasterLayerId)
+                mounted.remove(evictCandidate.key)
             }
             layerPort.addRasterFrame(
                 TemporalRasterFrameSpec(
@@ -128,9 +140,13 @@ class MapLibreSlidingRasterLayerPort(
             )
         }
         try {
-            val firstSymbolLayer = style.layers.firstOrNull { it is SymbolLayer }
+            val firstSymbolLayer = style.layers.firstOrNull {
+                it is SymbolLayer && !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_")
+            }
             if (firstSymbolLayer != null) {
                 style.addLayerBelow(layer, firstSymbolLayer.id)
+            } else if (style.getLayer("geoauto-range-rings-casing") != null) {
+                style.addLayerBelow(layer, "geoauto-range-rings-casing")
             } else if (style.getLayer("geoauto-range-rings-line") != null) {
                 style.addLayerBelow(layer, "geoauto-range-rings-line")
             } else {

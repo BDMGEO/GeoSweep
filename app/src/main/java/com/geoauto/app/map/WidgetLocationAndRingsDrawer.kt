@@ -134,19 +134,46 @@ object WidgetLocationAndRingsDrawer {
         require(headingDegrees.isFinite())
         require(tileSizePx > 0)
 
-        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(210, 56, 189, 248)
+        val casingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(110, 15, 23, 42) // SweepSlate900 (#0F172A) contrast casing
             style = Paint.Style.STROKE
-            strokeWidth = 2.5f
-            pathEffect = DashPathEffect(floatArrayOf(10f, 6f), 0f)
+            strokeWidth = 4.2f
+        }
+        val ringPaints = listOf(
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(235, 56, 189, 248) // SweepCyan400 (#38BDF8) @ 0.92
+                style = Paint.Style.STROKE
+                strokeWidth = 2.6f
+            },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(214, 56, 189, 248) // SweepCyan400 (#38BDF8) @ 0.84
+                style = Paint.Style.STROKE
+                strokeWidth = 2.3f
+                pathEffect = DashPathEffect(floatArrayOf(14f, 8f), 0f)
+            },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(189, 56, 189, 248) // SweepCyan400 (#38BDF8) @ 0.74
+                style = Paint.Style.STROKE
+                strokeWidth = 2.1f
+                pathEffect = DashPathEffect(floatArrayOf(11f, 8f), 0f)
+            }
+        )
+        val labelHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(15, 23, 42) // SweepSlate900 (#0F172A)
+            textSize = 18f
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+            strokeJoin = Paint.Join.ROUND
         }
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = Color.rgb(248, 250, 252) // SweepTextPrimary (#F8FAFC)
             textSize = 18f
-            setShadowLayer(3f, 0f, 1f, Color.BLACK)
+            style = Paint.Style.FILL
         }
 
-        for (ring in buildProjectedRings(centerPxX, centerPxY, latitude, longitude, zoom, tileSizePx)) {
+        val projectedRings = buildProjectedRings(centerPxX, centerPxY, latitude, longitude, zoom, tileSizePx)
+        projectedRings.forEachIndexed { ringIdx, ring ->
+            val ringPaint = ringPaints[ringIdx.coerceIn(0, ringPaints.lastIndex)]
             for (segment in ring.segments) {
                 val points = segment.points
                 if (points.size < 2) continue
@@ -156,41 +183,51 @@ object WidgetLocationAndRingsDrawer {
                         lineTo(points[index].first, points[index].second)
                     }
                 }
+                canvas.drawPath(ringPath, casingPaint)
                 canvas.drawPath(ringPath, ringPaint)
             }
+            canvas.drawText(ring.ringLabel, ring.labelX, ring.labelY, labelHaloPaint)
             canvas.drawText(ring.ringLabel, ring.labelX, ring.labelY, labelPaint)
         }
 
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(75, 56, 189, 248)
+            color = Color.argb(72, 56, 189, 248) // SweepCyan400 (#38BDF8) @ 0.28
             style = Paint.Style.FILL
         }
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(2, 132, 199)
+            color = Color.rgb(2, 132, 199) // SweepBlue600 (#0284C7)
             style = Paint.Style.FILL
         }
-        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val arrowStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
-            strokeWidth = 3f
+            strokeWidth = 4.5f
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+        }
+        val dotStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 3.2f
         }
 
         canvas.drawCircle(centerPxX, centerPxY, 18f, haloPaint)
-        canvas.drawCircle(centerPxX, centerPxY, 8f, dotPaint)
-        canvas.drawCircle(centerPxX, centerPxY, 8f, strokePaint)
 
         canvas.save()
         canvas.rotate(headingDegrees, centerPxX, centerPxY)
         val arrowPath = Path().apply {
-            moveTo(centerPxX, centerPxY - 26f)
-            lineTo(centerPxX + 9f, centerPxY - 13f)
+            moveTo(centerPxX, centerPxY - 29f)
+            lineTo(centerPxX + 10.5f, centerPxY - 13f)
             lineTo(centerPxX, centerPxY - 17f)
-            lineTo(centerPxX - 9f, centerPxY - 13f)
+            lineTo(centerPxX - 10.5f, centerPxY - 13f)
             close()
         }
+        canvas.drawPath(arrowPath, arrowStrokePaint)
         canvas.drawPath(arrowPath, dotPaint)
-        canvas.drawPath(arrowPath, strokePaint)
         canvas.restore()
+
+        canvas.drawCircle(centerPxX, centerPxY, 9f, dotPaint)
+        canvas.drawCircle(centerPxX, centerPxY, 9f, dotStrokePaint)
     }
 
     private const val EARTH_EQUATORIAL_RADIUS_METERS = 6_378_137.0

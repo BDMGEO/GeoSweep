@@ -110,4 +110,41 @@ class HeadingFusionStateTest {
         state.onCompassAccuracyChanged(false)
         assertFalse(state.heading.value.isCompassAccuracyReliable)
     }
+
+    @Test
+    fun displacementDerivedCourseMatchesMovementDirectionAndIgnoresJitter() {
+        // Sub-4m jitter is ignored
+        val jitter = deriveCourseFromDisplacement(
+            prevLat = 39.0707,
+            prevLon = -75.5602,
+            prevTimeMs = 1_000L,
+            currLat = 39.07071,
+            currLon = -75.5602,
+            currTimeMs = 2_000L
+        )
+        assertEquals(null, jitter)
+
+        // Moving due East (~86 m) -> bearing ~90 deg
+        val east = deriveCourseFromDisplacement(
+            prevLat = 39.0707,
+            prevLon = -75.5612,
+            prevTimeMs = 1_000L,
+            currLat = 39.0707,
+            currLon = -75.5602,
+            currTimeMs = 3_000L
+        )!!
+        assertEquals(90f, east.bearingDegrees, 0.5f)
+        assertTrue(east.speedMetersPerSecond > 20f)
+
+        // Moving due South (~111 m) -> bearing 180 deg
+        val south = deriveCourseFromDisplacement(
+            prevLat = 39.0717,
+            prevLon = -75.5602,
+            prevTimeMs = 1_000L,
+            currLat = 39.0707,
+            currLon = -75.5602,
+            currTimeMs = 3_000L
+        )!!
+        assertEquals(180f, south.bearingDegrees, 0.5f)
+    }
 }

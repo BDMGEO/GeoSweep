@@ -15,6 +15,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
@@ -84,6 +85,7 @@ import com.geoauto.app.map.OgcLayerStyleController
 import com.geoauto.app.map.RadarColorMode
 import com.geoauto.app.map.RadarColorPalette
 import com.geoauto.app.map.RadarColorPaletteRepository
+import com.geoauto.app.map.RangeRingGeometryBuilder
 import com.geoauto.app.networking.NetworkTransport
 import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.offline.CachePolicy
@@ -125,6 +127,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -134,6 +138,7 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
@@ -147,6 +152,7 @@ import java.net.URI
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -349,7 +355,14 @@ private fun GeoSweepPhoneRoot(
     val radarPaletteRepo = remember(context) { RadarColorPaletteRepository(context) }
     var radarColorMode by remember(radarPaletteRepo) { mutableStateOf(radarPaletteRepo.loadMode()) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val networkStats by AppServicesContainer.networkMonitor.state.collectAsState()
+    val isOfflineFlow = remember {
+        AppServicesContainer.networkMonitor.state
+            .map { it.transport == NetworkTransport.OFFLINE }
+            .distinctUntilChanged()
+    }
+    val isOffline by isOfflineFlow.collectAsState(
+        initial = AppServicesContainer.networkMonitor.state.value.transport == NetworkTransport.OFFLINE,
+    )
     val activeBackoff by SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldown.collectAsState()
     val satcorpsFreshnessClient = remember {
         SatcorpsDataFreshnessClient(httpClient = AppServicesContainer.httpClient)
@@ -381,12 +394,38 @@ private fun GeoSweepPhoneRoot(
     var temporalPlaybackController by remember {
         mutableStateOf<TemporalPlaybackController?>(null)
     }
+    val initialCameraPosition = remember(context) {
+        val initLat = widgetTarget?.latitude
+            ?: deepLinkTarget?.latitude
+            ?: savedCameraLat?.takeIf { state.hasGpsFix }
+            ?: state.latitude
+        val initLon = widgetTarget?.longitude
+            ?: deepLinkTarget?.longitude
+            ?: savedCameraLon?.takeIf { state.hasGpsFix }
+            ?: state.longitude
+        val initZoom = widgetTarget?.zoom
+            ?: deepLinkTarget?.zoom
+            ?: ringsFitZoomForMetrics(
+                widthPixels = context.resources.displayMetrics.widthPixels,
+                heightPixels = context.resources.displayMetrics.heightPixels,
+                density = context.resources.displayMetrics.density,
+                latitude = initLat,
+                unitSystem = unitSystem,
+            )
+        CameraPosition.Builder()
+            .target(LatLng(initLat, initLon))
+            .zoom(initZoom)
+            .build()
+    }
     val mapView = remember(context) {
-        MapView(context).also { view ->
+        val mapOptions = MapLibreMapOptions.createFromAttributes(context)
+            .camera(initialCameraPosition)
+        MapView(context, mapOptions).also { view ->
             view.onCreate(savedInstanceState)
             onMapViewCreated(view)
         }
     }
+    var mapListenersAttached by remember(mapView) { mutableStateOf(false) }
     val locationOverlayManager = remember(mapView) { LocationAndRangeOverlayManager() }
     val ogcLayerStyleController = remember(mapView) { OgcLayerStyleController() }
 
@@ -414,7 +453,7 @@ private fun GeoSweepPhoneRoot(
     var showAboutSheet by remember { mutableStateOf(false) }
     var showIdentifySheet by remember { mutableStateOf(false) }
     var identifyCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
-    var identifyInProgress by remember { mutableStateOf(false) }
+    var capturedOfflineBounds by remember { mutableStateOf<OfflineBounds?>(null) }
 
     var playbackLayer by remember { mutableStateOf(TemporalPlaybackLayer.RADAR_LIVE) }
     var radarHistoryEnd by remember { mutableStateOf(IemRadarTimeline.liveEnd()) }
@@ -427,7 +466,7 @@ private fun GeoSweepPhoneRoot(
     var catalogSource by remember { mutableStateOf<com.geoauto.app.catalog.CatalogSource?>(null) }
     var isCheckingEndpoints by remember { mutableStateOf(false) }
     var endpointCheckMessage by remember { mutableStateOf<String?>(null) }
-    var currentZoom by remember { mutableStateOf(savedCameraZoom ?: DEFAULT_FOLLOW_ZOOM) }
+    var currentZoom by remember { mutableStateOf(initialCameraPosition.zoom) }
     var rateLimitRetrySeconds by remember { mutableStateOf<Int?>(null) }
 
     val latestShowRangeRings = rememberUpdatedState(showRangeRings)
@@ -450,18 +489,11 @@ private fun GeoSweepPhoneRoot(
 
     fun triggerPointIdentify(lat: Double, lon: Double) {
         identifyCoords = lat to lon
-        identifyInProgress = true
         showIdentifySheet = true
         latestActiveStyle.value?.takeIf { it.isFullyLoaded }?.let { style ->
             locationOverlayManager.updateIdentifyCrosshair(style, lat, lon)
         }
         LiveGeoRepository.identifyAt(lon, lat)
-    }
-
-    LaunchedEffect(state.lastEdrResult, state.lastIdentifySummary, identifyInProgress) {
-        if (identifyInProgress && !state.lastIdentifySummary.startsWith("Querying EDR", ignoreCase = true)) {
-            identifyInProgress = false
-        }
     }
 
     LaunchedEffect(activeBackoff, dismissedBackoffUntilMs) {
@@ -707,8 +739,12 @@ private fun GeoSweepPhoneRoot(
                 )
             }
             val loadedTimestamps = controller.state.value.timestamps
-            val restoredIndex = savedTimestampIso?.let { iso ->
-                loadedTimestamps.indexOfFirst { it.toString() == iso }.takeIf { it >= 0 }
+            val restoredIndex = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
+                null
+            } else {
+                savedTimestampIso?.let { iso ->
+                    loadedTimestamps.indexOfFirst { it.toString() == iso }.takeIf { it >= 0 }
+                }
             }
             controller.seekTo(restoredIndex ?: loadedTimestamps.lastIndex)
             awaitCancellation()
@@ -803,13 +839,14 @@ private fun GeoSweepPhoneRoot(
         }
     }
 
+    var hasCenteredOnFirstFix by remember { mutableStateOf(false) }
+
     LaunchedEffect(
         mapLibreMap,
         cameraFollowMode,
         state.latitude,
         state.longitude,
         state.hasGpsFix,
-        state.speedMps,
         state.fusedHeadingDegrees.takeIf { state.speedMps >= HEADING_COURSE_SPEED_MPS },
     ) {
         val map = mapLibreMap ?: return@LaunchedEffect
@@ -825,16 +862,37 @@ private fun GeoSweepPhoneRoot(
             }
             CameraFollowMode.FREE_PAN -> return@LaunchedEffect
         }
-        val zoom = currentZoom.coerceIn(2.0, 18.0)
-        map.animateCamera(
+        if (!hasCenteredOnFirstFix) {
+            // First fix: frame all three range rings cleanly without repeated zoom animations.
+            hasCenteredOnFirstFix = true
+            val fitZoom = ringsFitZoom(mapView, state.latitude, unitSystem)
+            val liveZoom = map.cameraPosition.zoom
+            val zoom = if (kotlin.math.abs(liveZoom - fitZoom) > 0.35) fitZoom else liveZoom
+            currentZoom = zoom
+            map.cancelTransitions()
+            map.moveCamera(
+                CameraUpdateFactory.newCameraPosition(
+                    CameraPosition.Builder()
+                        .target(LatLng(state.latitude, state.longitude))
+                        .zoom(zoom)
+                        .bearing(bearing.toDouble())
+                        .build(),
+                ),
+            )
+            return@LaunchedEffect
+        }
+        // Follow updates keep the user's current zoom and only glide target/bearing, so the
+        // camera never pumps the zoom level in and out on each location update.
+        map.easeCamera(
             CameraUpdateFactory.newCameraPosition(
                 CameraPosition.Builder()
                     .target(LatLng(state.latitude, state.longitude))
-                    .zoom(zoom)
+                    .zoom(map.cameraPosition.zoom)
                     .bearing(bearing.toDouble())
                     .build(),
             ),
             CAMERA_ANIMATION_MS,
+            false,
         )
     }
 
@@ -932,14 +990,20 @@ private fun GeoSweepPhoneRoot(
             }
 
             val totalFrames = temporalPlaybackState.timestamps.size
+            val minPlayablePosition = if (totalFrames <= 1) {
+                0f
+            } else {
+                val firstPlayable = temporalPlaybackState.firstPlayableFrameIndex ?: (totalFrames - 1)
+                (firstPlayable.toFloat() / (totalFrames - 1)).coerceIn(0f, 1f)
+            }
             val timelinePosition = if (totalFrames <= 1) {
                 1f
             } else {
-                (temporalPlaybackState.currentFrameIndex.toFloat() / (totalFrames - 1)).coerceIn(0f, 1f)
+                (temporalPlaybackState.currentFrameIndex.toFloat() / (totalFrames - 1))
+                    .coerceIn(minPlayablePosition, 1f)
             }
             val activeFrameTs = temporalPlaybackState.currentTimestamp
             val latestFrameTs = temporalPlaybackState.timestamps.lastOrNull()
-            val isOffline = networkStats.transport == NetworkTransport.OFFLINE
             val isStale = !isOffline && StaleDataPolicy.isStale(
                 dataTimestamp = latestFrameTs,
                 serverClock = SharedOkHttpFactory.serverClockInterceptor,
@@ -950,10 +1014,10 @@ private fun GeoSweepPhoneRoot(
                 else -> RadarFreshnessStatus.LIVE
             }
             val timestampLabel = when (freshnessStatus) {
-                RadarFreshnessStatus.LIVE -> formatUtcHourMinute(activeFrameTs ?: Instant.now())
+                RadarFreshnessStatus.LIVE -> formatLocalHourMinute(context, activeFrameTs ?: Instant.now())
                 RadarFreshnessStatus.STALE -> {
                     if (latestFrameTs == null) {
-                        formatUtcHourMinute(Instant.now())
+                        formatLocalHourMinute(context, Instant.now())
                     } else {
                         val ageMin = StaleDataPolicy.ageDuration(
                             dataTimestamp = latestFrameTs,
@@ -962,7 +1026,7 @@ private fun GeoSweepPhoneRoot(
                         "-${ageMin}m"
                     }
                 }
-                RadarFreshnessStatus.OFFLINE -> activeFrameTs?.let(::formatUtcHourMinute) ?: "Cached"
+                RadarFreshnessStatus.OFFLINE -> activeFrameTs?.let { formatLocalHourMinute(context, it) } ?: "Cached"
             }
 
             val hudState = MainMapHudUiState(
@@ -973,12 +1037,13 @@ private fun GeoSweepPhoneRoot(
                 isIdentifyModeActive = isIdentifyModeActive,
                 isPlaying = temporalPlaybackState.isPlaying,
                 timelinePosition = timelinePosition,
+                minPlayablePosition = minPlayablePosition,
                 canZoomIn = currentZoom < 21.5,
                 canZoomOut = currentZoom > 1.5,
                 rateLimitRetrySeconds = rateLimitRetrySeconds,
                 showCudLegend = radarColorMode == RadarColorMode.CUD_COLORBLIND_SAFE && nexradEnabled,
                 isSignalLost = state.locationStale,
-                lastFixLabel = if (state.locationStale) formatUtcHourMinute(Instant.now()) else null,
+                lastFixLabel = if (state.locationStale) formatLocalHourMinute(context, Instant.now()) else null,
                 playbackSpeedLabel = "${temporalPlaybackState.playbackSpeed.multiplier.toInt()}x",
             )
 
@@ -995,27 +1060,46 @@ private fun GeoSweepPhoneRoot(
                         }
                     },
                     onRecenter = {
-                        cameraFollowMode = if (cameraFollowMode == CameraFollowMode.HEADING_UP) {
+                        val nextMode = if (cameraFollowMode == CameraFollowMode.FREE_PAN) {
+                            CameraFollowMode.HEADING_UP
+                        } else if (cameraFollowMode == CameraFollowMode.HEADING_UP) {
                             CameraFollowMode.NORTH_UP
                         } else {
                             CameraFollowMode.HEADING_UP
                         }
-                        if (!state.hasGpsFix) {
-                            val target = LatLng(state.latitude, state.longitude)
-                            mapLibreMap?.animateCamera(CameraUpdateFactory.newLatLng(target), 350)
+                        cameraFollowMode = nextMode
+                        val targetBearing = if (nextMode == CameraFollowMode.NORTH_UP) {
+                            0f.also { lockedCameraBearing = 0f }
+                        } else {
+                            lockedCameraBearing
                         }
+                        // Always frame all three range rings when recentering / zooming to location.
+                        val zoom = ringsFitZoom(mapView, state.latitude, unitSystem)
+                        currentZoom = zoom
+                        mapLibreMap?.easeCamera(
+                            CameraUpdateFactory.newCameraPosition(
+                                CameraPosition.Builder()
+                                    .target(LatLng(state.latitude, state.longitude))
+                                    .zoom(zoom)
+                                    .bearing(targetBearing.toDouble())
+                                    .build(),
+                            ),
+                            380,
+                        )
                     },
                     onZoomIn = {
                         val map = mapLibreMap ?: return@MainMapHudScreen
-                        val nextZoom = (map.cameraPosition.zoom + 1.0).coerceIn(0.0, 22.0)
+                        val baseZoom = currentZoom.takeIf { it.isFinite() } ?: map.cameraPosition.zoom
+                        val nextZoom = (baseZoom + 1.0).coerceIn(1.5, 22.0)
                         currentZoom = nextZoom
-                        map.animateCamera(CameraUpdateFactory.zoomTo(nextZoom), 250)
+                        map.easeCamera(CameraUpdateFactory.zoomTo(nextZoom), 180)
                     },
                     onZoomOut = {
                         val map = mapLibreMap ?: return@MainMapHudScreen
-                        val nextZoom = (map.cameraPosition.zoom - 1.0).coerceIn(0.0, 22.0)
+                        val baseZoom = currentZoom.takeIf { it.isFinite() } ?: map.cameraPosition.zoom
+                        val nextZoom = (baseZoom - 1.0).coerceIn(1.5, 22.0)
                         currentZoom = nextZoom
-                        map.animateCamera(CameraUpdateFactory.zoomTo(nextZoom), 250)
+                        map.easeCamera(CameraUpdateFactory.zoomTo(nextZoom), 180)
                     },
                     onTogglePlayback = {
                         if (!nexradEnabled) {
@@ -1034,7 +1118,8 @@ private fun GeoSweepPhoneRoot(
                             if (temporalPlaybackState.isPlaying) {
                                 temporalPlaybackController?.pause()
                             }
-                            val idx = (pos * (count - 1)).roundToInt().coerceIn(0, count - 1)
+                            val firstIdx = temporalPlaybackState.firstPlayableFrameIndex ?: 0
+                            val idx = (pos * (count - 1)).roundToInt().coerceIn(firstIdx, count - 1)
                             temporalPlaybackController?.seekTo(idx)
                         }
                     },
@@ -1043,7 +1128,14 @@ private fun GeoSweepPhoneRoot(
                         activeBackoff?.retryUntilEpochMs?.let { mainViewModel.dismissBackoffUntil(it) }
                         rateLimitRetrySeconds = null
                     },
-                    onOpenOfflineBasemaps = onOpenOfflineBasemaps,
+                    onOpenOfflineBasemaps = {
+                        capturedOfflineBounds = captureCurrentMapOfflineBounds(
+                            map = mapLibreMap,
+                            fallbackLat = savedCameraLat ?: state.latitude,
+                            fallbackLon = savedCameraLon ?: state.longitude,
+                        )
+                        onOpenOfflineBasemaps()
+                    },
                     onOpenDiagnostics = { showNetworkDiagnostics = true },
                     onOpenSettings = onOpenSettings,
                     onCyclePlaybackSpeed = {
@@ -1056,59 +1148,77 @@ private fun GeoSweepPhoneRoot(
                             modifier = Modifier.fillMaxSize(),
                             factory = {
                                 mapView.apply {
-                                    addOnDidFailLoadingMapListener { error ->
-                                        mapTileErrorBanner = error.ifBlank { "Map tile load degraded" }
-                                    }
-                                    getMapAsync { map ->
-                                        mapLibreMap = map
-                                        val initialWidget = latestWidgetTarget.value
-                                        val initialDeepLink = latestDeepLinkTarget.value
-                                        val initLat = initialWidget?.latitude
-                                            ?: initialDeepLink?.latitude
-                                            ?: savedCameraLat
-                                            ?: latestState.value.latitude
-                                        val initLon = initialWidget?.longitude
-                                            ?: initialDeepLink?.longitude
-                                            ?: savedCameraLon
-                                            ?: latestState.value.longitude
-                                        val initZoom = initialWidget?.zoom
-                                            ?: initialDeepLink?.zoom
-                                            ?: savedCameraZoom
-                                            ?: DEFAULT_FOLLOW_ZOOM
-                                        currentZoom = initZoom
-                                        map.cameraPosition = CameraPosition.Builder()
-                                            .target(LatLng(initLat, initLon))
-                                            .zoom(initZoom)
-                                            .build()
-                                        map.addOnMapClickListener { point ->
-                                            if (latestIsIdentifyModeActive.value) {
+                                    if (!mapListenersAttached) {
+                                        mapListenersAttached = true
+                                        addOnDidFailLoadingMapListener { error ->
+                                            if (!error.contains("fonts/", ignoreCase = true)) {
+                                                mapTileErrorBanner = error.ifBlank { "Map tile load degraded" }
+                                            }
+                                        }
+                                        getMapAsync { map ->
+                                            val isFirstBind = mapLibreMap == null
+                                            mapLibreMap = map
+                                            if (isFirstBind) {
+                                                val initialWidget = latestWidgetTarget.value
+                                                val initialDeepLink = latestDeepLinkTarget.value
+                                                val followingOnLaunch = initialWidget == null &&
+                                                    initialDeepLink?.latitude == null
+                                                if (!followingOnLaunch) {
+                                                    hasCenteredOnFirstFix = true
+                                                }
+                                                val initLat = initialWidget?.latitude
+                                                    ?: initialDeepLink?.latitude
+                                                    ?: latestState.value.latitude.takeIf { latestState.value.hasGpsFix }
+                                                    ?: savedCameraLat
+                                                    ?: latestState.value.latitude
+                                                val initLon = initialWidget?.longitude
+                                                    ?: initialDeepLink?.longitude
+                                                    ?: latestState.value.longitude.takeIf { latestState.value.hasGpsFix }
+                                                    ?: savedCameraLon
+                                                    ?: latestState.value.longitude
+                                                val initZoom = initialWidget?.zoom
+                                                    ?: initialDeepLink?.zoom
+                                                    ?: ringsFitZoom(
+                                                        mapView,
+                                                        initLat,
+                                                        latestUnitSystem.value,
+                                                    )
+                                                currentZoom = initZoom
+                                                map.cameraPosition = CameraPosition.Builder()
+                                                    .target(LatLng(initLat, initLon))
+                                                    .zoom(initZoom)
+                                                    .build()
+                                            }
+                                            map.addOnMapClickListener { point ->
+                                                if (latestIsIdentifyModeActive.value) {
+                                                    triggerPointIdentify(point.latitude, point.longitude)
+                                                    mainViewModel.setIdentifyModeActive(false)
+                                                    true
+                                                } else {
+                                                    false
+                                                }
+                                            }
+                                            map.addOnMapLongClickListener { point ->
                                                 triggerPointIdentify(point.latitude, point.longitude)
-                                                mainViewModel.setIdentifyModeActive(false)
                                                 true
-                                            } else {
-                                                false
                                             }
-                                        }
-                                        map.addOnMapLongClickListener { point ->
-                                            triggerPointIdentify(point.latitude, point.longitude)
-                                            true
-                                        }
-                                        map.addOnCameraMoveStartedListener { reason ->
-                                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE &&
-                                                latestCameraFollowMode.value != CameraFollowMode.FREE_PAN
-                                            ) {
-                                                cameraFollowMode = CameraFollowMode.FREE_PAN
+                                            map.addOnCameraMoveStartedListener { reason ->
+                                                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE &&
+                                                    latestCameraFollowMode.value != CameraFollowMode.FREE_PAN
+                                                ) {
+                                                    cameraFollowMode = CameraFollowMode.FREE_PAN
+                                                }
                                             }
-                                        }
-                                        map.addOnCameraIdleListener {
-                                            val pos = map.cameraPosition
-                                            currentZoom = pos.zoom
-                                            pos.target?.let { target ->
-                                                mainViewModel.updateCamera(
-                                                    target.latitude,
-                                                    target.longitude,
-                                                    pos.zoom,
-                                                )
+                                            map.addOnCameraIdleListener {
+                                                val pos = map.cameraPosition
+                                                currentZoom = pos.zoom
+                                                pos.target?.let { target ->
+                                                    mainViewModel.updateCamera(
+                                                        target.latitude,
+                                                        target.longitude,
+                                                        pos.zoom,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -1135,6 +1245,46 @@ private fun GeoSweepPhoneRoot(
                                     }
                                 },
                             )
+
+                            if (isIdentifyModeActive) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.small,
+                                    color = GeoSweepThemeTokens.colors.surfaceGlass,
+                                    border = BorderStroke(1.dp, GeoSweepThemeTokens.colors.accentRadar),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = "Tap map to identify point",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = GeoSweepThemeTokens.colors.textPrimary,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        TextButton(
+                                            onClick = {
+                                                val center = mapLibreMap?.cameraPosition?.target
+                                                val lat = if (state.hasGpsFix) state.latitude else (center?.latitude ?: state.latitude)
+                                                val lon = if (state.hasGpsFix) state.longitude else (center?.longitude ?: state.longitude)
+                                                mainViewModel.setIdentifyModeActive(false)
+                                                triggerPointIdentify(lat, lon)
+                                            },
+                                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 40.dp),
+                                        ) {
+                                            Text(
+                                                text = if (state.hasGpsFix) "My GPS" else "Center",
+                                                color = GeoSweepThemeTokens.colors.accentRadar,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
 
                             if (updateAvailableBanner) {
                                 HudGlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -1236,15 +1386,16 @@ private fun GeoSweepPhoneRoot(
 
             if (showIdentifySheet) {
                 val (targetLat, targetLon) = identifyCoords ?: (state.latitude to state.longitude)
-                val hostLabel = remember(state.edrBaseUrl) {
-                    runCatching { URI(state.edrBaseUrl).host }.getOrNull()
-                        ?.takeIf { it.isNotBlank() }
+                val hostLabel = remember(state.identifyAttribution, state.edrBaseUrl) {
+                    state.identifyAttribution
+                        ?: runCatching { URI(state.edrBaseUrl).host }.getOrNull()
+                            ?.takeIf { it.isNotBlank() && !it.equals("api.weather.gc.ca", ignoreCase = true) }
                         ?: "NOAA / NWS OGC API - EDR"
                 }
                 val identifyUiState = remember(
                     targetLat,
                     targetLon,
-                    identifyInProgress,
+                    state.isIdentifying,
                     state.lastEdrResult,
                     state.lastIdentifyCoverage,
                     state.lastIdentifySummary,
@@ -1254,7 +1405,7 @@ private fun GeoSweepPhoneRoot(
                     EdrTelemetryMapper.map(
                         lat = targetLat,
                         lon = targetLon,
-                        isLoading = identifyInProgress,
+                        isLoading = state.isIdentifying,
                         edrResult = state.lastEdrResult,
                         coverage = state.lastIdentifyCoverage,
                         fallbackSummary = state.lastIdentifySummary,
@@ -1271,7 +1422,6 @@ private fun GeoSweepPhoneRoot(
                         mainViewModel.setUnitSystem(selected)
                     },
                     onRetry = {
-                        identifyInProgress = true
                         LiveGeoRepository.identifyAt(targetLon, targetLat)
                     },
                     onSwitchServer = {
@@ -1455,52 +1605,52 @@ private fun GeoSweepPhoneRoot(
                     } else {
                         state.ogcLayers
                     }
+                    if (!isTileTemplate && !selectedCollectionId.isNullOrBlank()) {
+                        LiveGeoRepository.configureEdrEndpoint(baseUrl, selectedCollectionId)
+                    }
                     persistAndApplyLayers(baseUrl, nextLayers, compositionScope, ogcConfigurationStore)
                     onBack()
                 },
             )
         },
         offlineBasemapsContent = { onBack ->
-            val visibleBounds = remember(mapLibreMap) {
-                runCatching {
-                    val b = mapLibreMap?.projection?.visibleRegion?.latLngBounds ?: return@runCatching null
-                    if (b.latitudeSouth < b.latitudeNorth && b.longitudeWest < b.longitudeEast) {
-                        OfflineBounds(
-                            south = b.latitudeSouth.coerceIn(-85.0, 85.0),
-                            west = b.longitudeWest.coerceIn(-180.0, 180.0),
-                            north = b.latitudeNorth.coerceIn(-85.0, 85.0),
-                            east = b.longitudeEast.coerceIn(-180.0, 180.0),
-                        )
-                    } else {
-                        null
-                    }
-                }.getOrNull()
+            val initialOfflineBounds = remember(capturedOfflineBounds, state.latitude, state.longitude) {
+                capturedOfflineBounds ?: captureCurrentMapOfflineBounds(
+                    map = mapLibreMap,
+                    fallbackLat = savedCameraLat ?: state.latitude,
+                    fallbackLon = savedCameraLon ?: state.longitude,
+                )
             }
+            val activePreviewStyleUrl = if (useDarkTheme) DARK_STYLE_URI else LIGHT_STYLE_URI
             OfflineBasemapsScreen(
                 manager = AppServicesContainer.offlineCacheManager,
                 onBack = onBack,
-                viewportBounds = visibleBounds,
+                viewportBounds = initialOfflineBounds,
+                previewStyleUrl = activePreviewStyleUrl,
                 requestForRegion = { name, minZoom, maxZoom ->
-                    val map = mapLibreMap ?: return@OfflineBasemapsScreen null
                     val currentState = latestState.value
                     createCurrentViewportOfflineRequest(
                         name = name,
-                        map = map,
-                        styleUrl = if (useDarkTheme) DARK_STYLE_URI else LIGHT_STYLE_URI,
+                        explicitBounds = initialOfflineBounds,
+                        map = mapLibreMap,
+                        styleUrl = activePreviewStyleUrl,
                         minZoom = minZoom,
                         maxZoom = maxZoom,
-                        cacheableLayers = listOf(
-                            MapLayerConfig(
-                                id = "geoauto-baseline-observations",
-                                name = "Observations",
-                                urlTemplate = currentState.ogcTileTemplateUrl,
-                                type = MapLayerType.RASTER,
-                                cachePolicy = CachePolicy.OFFLINE_CACHEABLE,
-                                minZoom = 0.0,
-                                maxZoom = 18.0,
-                                opacity = 0.65f,
-                            ),
-                        ) + currentState.ogcLayers.filter {
+                        cacheableLayers = currentState.ogcLayers.filter {
+                            it.enabled && it.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
+                        },
+                    )
+                },
+                requestForBounds = { name, previewBounds, minZoom, maxZoom ->
+                    val currentState = latestState.value
+                    createCurrentViewportOfflineRequest(
+                        name = name,
+                        explicitBounds = previewBounds ?: initialOfflineBounds,
+                        map = mapLibreMap,
+                        styleUrl = activePreviewStyleUrl,
+                        minZoom = minZoom,
+                        maxZoom = maxZoom,
+                        cacheableLayers = currentState.ogcLayers.filter {
                             it.enabled && it.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
                         },
                     )
@@ -1612,18 +1762,6 @@ private fun installMapOverlays(
     unitSystem: MeasurementSystem,
     overlayManager: LocationAndRangeOverlayManager,
 ) {
-    if (style.getSource("ogc-tiles-src") == null) {
-        val tileSet = TileSet("2.2.0", state.ogcTileTemplateUrl).apply {
-            minZoom = 0f
-            maxZoom = 18f
-        }
-        style.addSource(RasterSource("ogc-tiles-src", tileSet, 256))
-        style.addLayer(
-            RasterLayer("ogc-tiles-layer", "ogc-tiles-src").apply {
-                setProperties(PropertyFactory.rasterOpacity(0.65f))
-            },
-        )
-    }
     overlayManager.installLayers(style)
     overlayManager.updateLocationAndRings(
         style = style,
@@ -1658,13 +1796,16 @@ private class StyleTemporalLayerPort(
                 RadarColorPalette.applyTo(this, radarColorMode)
             }
         }
-        val firstSymbolLayer = style.layers.firstOrNull { it is SymbolLayer }
-        if (firstSymbolLayer != null) {
-            style.addLayerBelow(layer, firstSymbolLayer.id)
-        } else if (style.getLayer("geoauto-range-rings-line") != null) {
-            style.addLayerBelow(layer, "geoauto-range-rings-line")
-        } else {
-            style.addLayer(layer)
+        val firstSymbolLayer = style.layers.firstOrNull {
+            it is SymbolLayer && !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_")
+        }
+        when {
+            firstSymbolLayer != null -> style.addLayerBelow(layer, firstSymbolLayer.id)
+            style.getLayer("geoauto-range-rings-casing") != null ->
+                style.addLayerBelow(layer, "geoauto-range-rings-casing")
+            style.getLayer("geoauto-range-rings-line") != null ->
+                style.addLayerBelow(layer, "geoauto-range-rings-line")
+            else -> style.addLayer(layer)
         }
     }
 
@@ -1680,15 +1821,57 @@ private class StyleTemporalLayerPort(
     }
 }
 
+private fun captureCurrentMapOfflineBounds(
+    map: MapLibreMap?,
+    fallbackLat: Double,
+    fallbackLon: Double,
+): OfflineBounds {
+    val projected = runCatching {
+        val b = map?.projection?.visibleRegion?.latLngBounds ?: return@runCatching null
+        if (b.latitudeSouth < b.latitudeNorth && b.longitudeWest < b.longitudeEast) {
+            OfflineBounds(
+                south = b.latitudeSouth.coerceIn(-85.0, 85.0),
+                west = b.longitudeWest.coerceIn(-180.0, 180.0),
+                north = b.latitudeNorth.coerceIn(-85.0, 85.0),
+                east = b.longitudeEast.coerceIn(-180.0, 180.0),
+            )
+        } else {
+            null
+        }
+    }.getOrNull()
+    if (projected != null) return projected
+
+    val safeLat = fallbackLat.takeIf { it.isFinite() }?.coerceIn(-80.0, 80.0) ?: 39.0707
+    val safeLon = fallbackLon.takeIf { it.isFinite() }?.coerceIn(-179.5, 179.5) ?: -75.5602
+    val latHalfSpan = 0.12
+    val lonHalfSpan = 0.15
+    return OfflineBounds(
+        south = (safeLat - latHalfSpan).coerceIn(-85.0, 85.0),
+        west = (safeLon - lonHalfSpan).coerceIn(-180.0, 180.0),
+        north = (safeLat + latHalfSpan).coerceIn(-85.0, 85.0),
+        east = (safeLon + lonHalfSpan).coerceIn(-180.0, 180.0),
+    )
+}
+
 private suspend fun createCurrentViewportOfflineRequest(
     name: String,
-    map: MapLibreMap,
+    explicitBounds: OfflineBounds?,
+    map: MapLibreMap?,
     styleUrl: String,
     minZoom: Double,
     maxZoom: Double,
     cacheableLayers: List<MapLayerConfig>,
-): OfflineRegionRequest {
-    val bounds = map.projection.visibleRegion.latLngBounds
+): OfflineRegionRequest? {
+    val resolvedBounds = explicitBounds ?: runCatching {
+        val b = map?.projection?.visibleRegion?.latLngBounds ?: return@runCatching null
+        OfflineBounds(
+            south = b.latitudeSouth.coerceIn(-85.0, 85.0),
+            west = b.longitudeWest.coerceIn(-180.0, 180.0),
+            north = b.latitudeNorth.coerceIn(-85.0, 85.0),
+            east = b.longitudeEast.coerceIn(-180.0, 180.0),
+        )
+    }.getOrNull() ?: return null
+
     val styleJson = withContext(Dispatchers.IO) {
         AppServicesContainer.httpClient.newCall(
             Request.Builder().url(styleUrl).header("Accept", "application/json").build(),
@@ -1702,12 +1885,7 @@ private suspend fun createCurrentViewportOfflineRequest(
 
     return OfflineRegionRequest(
         name = name,
-        bounds = OfflineBounds(
-            south = bounds.latitudeSouth.coerceIn(-85.0, 85.0),
-            west = bounds.longitudeWest.coerceIn(-180.0, 180.0),
-            north = bounds.latitudeNorth.coerceIn(-85.0, 85.0),
-            east = bounds.longitudeEast.coerceIn(-180.0, 180.0),
-        ),
+        bounds = resolvedBounds,
         baseStyleJson = styleJson,
         baseStyleUrl = styleUrl,
         cacheableLayers = cacheableLayers.filter {
@@ -1724,7 +1902,9 @@ private fun showRadarDateTimePicker(
     initial: Instant,
     onSelected: (Instant) -> Unit,
 ) {
-    val utc = LocalDateTime.ofInstant(initial, ZoneOffset.UTC)
+    val zone = ZoneId.systemDefault()
+    val local = LocalDateTime.ofInstant(initial, zone)
+    val use24Hour = DateFormat.is24HourFormat(context)
     DatePickerDialog(
         context,
         { _, year, month, day ->
@@ -1735,25 +1915,67 @@ private fun showRadarDateTimePicker(
                         .withMinute((minute / 5) * 5)
                         .withSecond(0)
                         .withNano(0)
-                        .toInstant(ZoneOffset.UTC)
+                        .atZone(zone)
+                        .toInstant()
                     onSelected(selected)
                 },
-                utc.hour,
-                utc.minute,
-                true,
+                local.hour,
+                local.minute,
+                use24Hour,
             ).show()
         },
-        utc.year,
-        utc.monthValue - 1,
-        utc.dayOfMonth,
+        local.year,
+        local.monthValue - 1,
+        local.dayOfMonth,
     ).apply {
         datePicker.minDate = IemRadarTimeline.ARCHIVE_START.toEpochMilli()
         datePicker.maxDate = System.currentTimeMillis()
     }.show()
 }
 
-private fun formatUtcHourMinute(instant: Instant): String =
-    UTC_HM_FORMATTER.format(instant) + " UTC"
+private fun formatLocalHourMinute(context: Context, instant: Instant): String {
+    val formatter = if (DateFormat.is24HourFormat(context)) {
+        LOCAL_24H_FORMATTER
+    } else {
+        LOCAL_12H_FORMATTER
+    }
+    return formatter.withZone(ZoneId.systemDefault()).format(instant)
+}
+
+/**
+ * Zoom level at which the outer (5 mi / 8 km) range ring fits inside the map viewport with
+ * room for the HUD chrome, so all three rings are visible.
+ */
+private fun ringsFitZoom(mapView: MapView, latitude: Double, unitSystem: MeasurementSystem): Double =
+    ringsFitZoomForMetrics(
+        widthPixels = mapView.width.takeIf { it > 0 } ?: mapView.resources.displayMetrics.widthPixels,
+        heightPixels = mapView.height.takeIf { it > 0 } ?: mapView.resources.displayMetrics.heightPixels,
+        density = mapView.resources.displayMetrics.density,
+        latitude = latitude,
+        unitSystem = unitSystem,
+    )
+
+private fun ringsFitZoomForMetrics(
+    widthPixels: Int,
+    heightPixels: Int,
+    density: Float,
+    latitude: Double,
+    unitSystem: MeasurementSystem,
+): Double {
+    val safeDensity = density.takeIf { it > 0f } ?: 1f
+    val widthDp = widthPixels / safeDensity
+    val heightDp = heightPixels / safeDensity
+    // Subtract left/right HUD action rails (128dp) and top/bottom HUD chrome (220dp) so the
+    // outer 5 mi / 8 km ring and its northern label sit completely unobstructed inside the viewport.
+    val clearWidthDp = (widthDp - HUD_HORIZONTAL_CHROME_DP).coerceAtLeast(180f)
+    val clearHeightDp = (heightDp - HUD_VERTICAL_CHROME_DP).coerceAtLeast(180f)
+    val minDp = minOf(clearWidthDp, clearHeightDp).toDouble()
+    val outerRadiusMeters = RangeRingGeometryBuilder.ringsFor(unitSystem).maxOf { it.meters }
+    val requiredMeters = outerRadiusMeters * 2.0 * RING_FIT_MARGIN
+    val cosLat = kotlin.math.cos(Math.toRadians(latitude.coerceIn(-85.0, 85.0)))
+    val zoom = kotlin.math.log2(EARTH_CIRCUMFERENCE_METERS * cosLat * minDp / (512.0 * requiredMeters))
+    return zoom.takeIf { it.isFinite() }?.coerceIn(3.0, 16.0) ?: DEFAULT_FOLLOW_ZOOM
+}
 
 private fun hasLocationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(
@@ -1777,11 +1999,18 @@ internal fun isEdrRetryableError(summary: String): Boolean =
     summary.startsWith("EDR Error", ignoreCase = true) ||
         summary.contains("EDR timeout", ignoreCase = true)
 
-private val UTC_HM_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("HH:mm", Locale.US).withZone(ZoneOffset.UTC)
+private val LOCAL_12H_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+private val LOCAL_24H_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+
+private const val HUD_HORIZONTAL_CHROME_DP = 128f
+private const val HUD_VERTICAL_CHROME_DP = 220f
+private const val RING_FIT_MARGIN = 1.24
+private const val EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
 private const val HEADING_COURSE_SPEED_MPS = 2.0f
-private const val CAMERA_ANIMATION_MS = 700
-private const val DEFAULT_FOLLOW_ZOOM = 11.5
+private const val CAMERA_ANIMATION_MS = 480
+private const val DEFAULT_FOLLOW_ZOOM = 9.8
 private const val LIGHT_STYLE_URI = "https://tiles.openfreemap.org/styles/bright"
 private const val DARK_STYLE_URI = "https://tiles.openfreemap.org/styles/dark"

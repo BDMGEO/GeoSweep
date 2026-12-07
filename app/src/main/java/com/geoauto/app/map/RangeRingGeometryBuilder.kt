@@ -82,7 +82,7 @@ object RangeRingGeometryBuilder {
         validateCenter(centerLat, centerLon)
         val features = JSONArray()
 
-        for (ring in rings) {
+        for ((index, ring) in rings.withIndex()) {
             val segments = buildRingSegments(centerLat, centerLon, ring)
             val multiLineCoords = JSONArray()
             for (segment in segments) {
@@ -101,6 +101,7 @@ object RangeRingGeometryBuilder {
                 put("coordinates", multiLineCoords)
             }
             val properties = JSONObject().apply {
+                put("ringId", "ring-$index")
                 put("miles", ring.miles)
                 put("label", ring.label)
                 put("dashPattern", JSONArray(ring.dashPattern.map { it.toDouble() }))
