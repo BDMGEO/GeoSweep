@@ -11,13 +11,13 @@ If you discover a security issue in GeoSweep, please report it privately by emai
 
 ## Security Architecture Summary
 
-GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 35`) and implements defense-in-depth controls verifiable directly in the repository source:
+GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 36`) and implements defense-in-depth controls verifiable directly in the repository source:
 
 ### 1. Android Keystore (AES-GCM) Credentials & Encrypted Configuration
 
 - **Origin-Scoped OGC Credentials:** [`AndroidKeystoreOgcCredentialProvider`](app/src/main/java/com/geoauto/app/data/network/AndroidKeystoreOgcCredentialProvider.kt) encrypts optional Bearer tokens and API keys using an Android Keystore AES-256-GCM key and stores ciphertext in app-private `ogc_credentials.xml`. Stored credentials are bound to canonical HTTPS origins (scheme, host, and port) and injected only on matching origins by [`OgcCredentialInterceptor`](app/src/main/java/com/geoauto/app/networking/OgcCredentialInterceptor.kt).
 - **Encrypted Applied Configuration:** [`OgcMapConfigurationStore`](app/src/main/java/com/geoauto/app/config/OgcMapConfigurationStore.kt) persists applied OGC endpoints and layer selections as AES-GCM ciphertext in app-private DataStore (`ogc_map_configuration.preferences_pb`) using a dedicated Android Keystore key.
-- **Sanitized Portable Export:** [`PortableConfig`](app/src/main/java/com/geoauto/app/config/PortableConfig.kt) and [`AboutGeoSweepSheet`](app/src/main/java/com/geoauto/app/ui/AboutGeoSweepSheet.kt) strip credentials, authorization headers, query parameters, and fragments on export and reject URLs containing embedded credentials or query strings on import.
+- **Sanitized Portable Export:** [`PortableConfig`](app/src/main/java/com/geoauto/app/config/PortableConfig.kt) and [`CustomOgcServerScreen`](app/src/main/java/com/geoauto/app/ui/ogc/CustomOgcServerScreen.kt) strip credentials, authorization headers, query parameters, and fragments on export and reject URLs containing embedded credentials or query strings on import.
 
 ### 2. Scoped Network Security & Backup Exclusions
 

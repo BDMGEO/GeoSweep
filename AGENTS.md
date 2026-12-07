@@ -20,16 +20,16 @@
 - Android code belongs under `app/src/main/java/com/geoauto/app/`; resources
   belong under `app/src/main/res/`.
 - The app uses Android Gradle Plugin 8.7.2, Kotlin 2.0.21, Gradle wrapper 8.9,
-  Java 17, and Android SDK Platform 35.
+  Java 17, and Android SDK Platform 36.
 - The Windows development environment is Miniforge at
   `%USERPROFILE%\miniforge3`; the `geoauto-android` environment contains
   OpenJDK 17 and the Android SDK. See [docs/development.md](docs/development.md)
   for setup and build commands.
 - With that toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest`
-  (22 suites, 98 tests, 0 failures/errors/skips), `:app:assembleDebug`,
-  `:app:lintVitalRelease`, and signed `:app:assembleRelease` have passed in
-  documented runs. The debug APK is written to
-  `app/build/outputs/apk/debug/app-debug.apk`.
+  (36 suites, 159 tests, 0 failures/errors/skips), `:app:assembleDebug`,
+  and `:app:lintVitalRelease` have passed in documented runs (and signed
+  `:app:assembleRelease` passed on prior release-secret runs). The debug APK is
+  written to `app/build/outputs/apk/debug/app-debug.apk`.
 - Release builds read signing config from `keystore.properties` (root project,
   gitignored) or environment variables (`GEOSWEEP_STORE_FILE`,
   `GEOSWEEP_STORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, `GEOSWEEP_KEY_PASSWORD`),
@@ -197,7 +197,7 @@ unredacted logs.
 - Keep `AntimeridianRingSplitter` wired into both `RangeRingGeometryBuilder`
   (`MultiLineString` GeoJSON) and `WidgetLocationAndRingsDrawer`.
 - Keep `DriveTrackLoggingController` off by default, keep its in-app disclosure
-  and delete-all control in `NetworkCacheDiagnosticsSheet`, and keep its
+  and delete-all control in `SettingsAboutScreen`, and keep its
   paths excluded in `backup_rules.xml` and `data_extraction_rules.xml`.
 - Launcher placement of the `GeoAutoMap` 4x2 widget succeeded and its controls
   appeared; tapping Refresh left the widget's EDR status at HTTP 500. The
