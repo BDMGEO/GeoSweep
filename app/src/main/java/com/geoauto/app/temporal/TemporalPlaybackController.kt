@@ -85,7 +85,9 @@ data class TemporalRasterFrameSpec(
     val sourceId: String,
     val rasterLayerId: String,
     val tileUrlTemplate: String,
-    val tileSize: Int
+    val tileSize: Int,
+    val maxZoom: Float = SlidingRasterFramePool.RADAR_MAX_ZOOM,
+    val rasterFadeDurationMs: Long = 0L
 )
 
 /**
@@ -134,8 +136,9 @@ data class PlaybackState(
 }
 
 /**
- * Bounded playback engine. Standard timelines use at most 36 frames; five-minute
- * radar windows can use up to 73. Frame changes only update opacity.
+ * Bounded playback engine using [SlidingRasterFramePool]. Standard timelines use up to 36
+ * logical frames and five-minute radar windows up to 73, while mounted MapLibre raster
+ * sources/layers remain capped at <= 6 on phone or <= 3 in car mode / under memory/thermal pressure.
  */
 class TemporalPlaybackController(
     private val scope: CoroutineScope,
@@ -145,10 +148,26 @@ class TemporalPlaybackController(
     private val frameDurationMs: Long = 400L,
     private val maxConcurrentPreloads: Int = 3
 ) {
+    constructor(
+        scope: CoroutineScope,
+        layerPort: MapLibreTemporalLayerPort,
+        preloader: TemporalFramePreloader,
+        mapDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+        frameDurationMs: Long = 400L,
+        maxConcurrentPreloads: Int = 3,
+        isCarMode: Boolean
+    ) : this(scope, layerPort, preloader, mapDispatcher, frameDurationMs, maxConcurrentPreloads) {
+        framePool.isCarMode = isCarMode
+    }
+
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
+    private val _tileErrorMessage = MutableStateFlow<String?>(null)
+    val tileErrorMessage: StateFlow<String?> = _tileErrorMessage.asStateFlow()
+
     private val lock = Any()
+    private val framePool = SlidingRasterFramePool(layerPort = layerPort)
     private val availability = mutableMapOf<Int, FrameAvailability>()
     private var layer: TemporalLayerConfig? = null
     private var frames: List<TemporalFrame> = emptyList()
@@ -156,6 +175,43 @@ class TemporalPlaybackController(
     private var generation = 0L
     private var preloadJob: Job? = null
     private var playbackJob: Job? = null
+
+    val mountedFrameCount: Int
+        get() = synchronized(lock) { framePool.mountedCount }
+
+    fun clearTileError() {
+        _tileErrorMessage.value = null
+    }
+
+    suspend fun onMemoryOrThermalPressure(severe: Boolean) {
+        val currentFrames: List<TemporalFrame>
+        val config: TemporalLayerConfig?
+        val currentIdx: Int
+        synchronized(lock) {
+            framePool.severePressure = severe
+            currentFrames = frames
+            config = layer
+            currentIdx = _state.value.currentFrameIndex
+        }
+        if (config != null && currentFrames.isNotEmpty()) {
+            withContext(mapDispatcher) {
+                synchronized(lock) {
+                    framePool.syncWindow(
+                        frames = currentFrames,
+                        activeIndex = currentIdx,
+                        tileSize = config.tileSize,
+                        maxZoom = maxZoomFor(config),
+                        rasterFadeDurationMs = 0L
+                    )
+                    val visible = visibleFrameIndex?.let(currentFrames::getOrNull)
+                    if (visible != null && !framePool.isMounted(visible.rasterLayerId)) {
+                        visibleFrameIndex = null
+                    }
+                }
+            }
+            activateIfAvailable(currentIdx)
+        }
+    }
 
     /**
      * Builds and installs a timeline. If observedTimestamps are supplied, their actual
@@ -179,7 +235,9 @@ class TemporalPlaybackController(
         }
 
         withContext(mapDispatcher) {
-            frames.forEach { layerPort.removeRasterFrame(it.sourceId, it.rasterLayerId) }
+            synchronized(lock) {
+                framePool.clearAll()
+            }
         }
 
         val timeline = if (config.wmsTimeParameter && observedTimestamps.isNotEmpty()) {
@@ -201,6 +259,7 @@ class TemporalPlaybackController(
             frames = installedFrames
             visibleFrameIndex = null
             availability.clear()
+            _tileErrorMessage.value = null
             _state.value = PlaybackState(
                 timestamps = timeline,
                 isBuffering = timeline.isNotEmpty(),
@@ -209,16 +268,20 @@ class TemporalPlaybackController(
         }
 
         withContext(mapDispatcher) {
-            installedFrames.forEach { frame ->
-                layerPort.addRasterFrame(
-                    TemporalRasterFrameSpec(
-                        sourceId = frame.sourceId,
-                        rasterLayerId = frame.rasterLayerId,
-                        tileUrlTemplate = frame.tileUrlTemplate,
-                        tileSize = config.tileSize
-                    )
-                )
-                layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+            try {
+                synchronized(lock) {
+                    if (nextGeneration == generation) {
+                        framePool.syncWindow(
+                            frames = installedFrames,
+                            activeIndex = 0,
+                            tileSize = config.tileSize,
+                            maxZoom = maxZoomFor(config),
+                            rasterFadeDurationMs = 0L
+                        )
+                    }
+                }
+            } catch (error: Exception) {
+                _tileErrorMessage.value = error.message ?: "Unable to mount temporal tile layer"
             }
         }
 
@@ -262,6 +325,8 @@ class TemporalPlaybackController(
         var added = emptyList<Pair<Int, TemporalFrame>>()
         var removed = emptyList<TemporalFrame>()
         var activeFrameToDrop: TemporalFrame? = null
+        var nextFramesSnapshot = emptyList<TemporalFrame>()
+        var nextCurrentIndex = 0
         synchronized(lock) {
             if (layer?.layerId != config.layerId || frames.isEmpty()) {
                 needsInitialLoad = true
@@ -284,10 +349,11 @@ class TemporalPlaybackController(
                 }
                 removed = oldFrames.filter { it.timestamp !in nextIndices }
                 val currentTimestamp = _state.value.currentTimestamp
-                val nextCurrentIndex = currentTimestamp?.let(nextIndices::get) ?: nextFrames.lastIndex
+                nextCurrentIndex = currentTimestamp?.let(nextIndices::get) ?: nextFrames.lastIndex
                 val oldVisible = visibleFrameIndex?.let(oldFrames::getOrNull)
                 activeFrameToDrop = oldVisible?.takeIf { frame -> removed.any { it.timestamp == frame.timestamp } }
                 frames = nextFrames
+                nextFramesSnapshot = nextFrames
                 layer = config
                 availability.clear()
                 nextFrames.forEachIndexed { index, frame ->
@@ -309,14 +375,22 @@ class TemporalPlaybackController(
             return
         }
         withContext(mapDispatcher) {
-            added.forEach { (_, frame) ->
-                layerPort.addRasterFrame(
-                    TemporalRasterFrameSpec(frame.sourceId, frame.rasterLayerId, frame.tileUrlTemplate, config.tileSize)
-                )
-                layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+            try {
+                activeFrameToDrop?.let { layerPort.setRasterOpacity(it.rasterLayerId, 0f) }
+                synchronized(lock) {
+                    if (nextGeneration == generation) {
+                        framePool.syncWindow(
+                            frames = nextFramesSnapshot,
+                            activeIndex = nextCurrentIndex,
+                            tileSize = config.tileSize,
+                            maxZoom = maxZoomFor(config),
+                            rasterFadeDurationMs = 0L
+                        )
+                    }
+                }
+            } catch (error: Exception) {
+                _tileErrorMessage.value = error.message ?: "Unable to update temporal tile window"
             }
-            activeFrameToDrop?.let { layerPort.setRasterOpacity(it.rasterLayerId, 0f) }
-            removed.forEach { layerPort.removeRasterFrame(it.sourceId, it.rasterLayerId) }
         }
         if (added.isNotEmpty()) {
             preloadJob = scope.launch {
@@ -368,7 +442,10 @@ class TemporalPlaybackController(
                 isBuffering = availability[boundedIndex] == null
             )
         }
-        scope.launch { activateIfAvailable(boundedIndex) }
+        scope.launch {
+            syncWindowTo(boundedIndex)
+            activateIfAvailable(boundedIndex)
+        }
     }
 
     fun setPlaybackSpeed(speed: PlaybackSpeed) {
@@ -402,13 +479,16 @@ class TemporalPlaybackController(
             playbackJob = null
         }
         withContext(mapDispatcher) {
-            frames.forEach { layerPort.removeRasterFrame(it.sourceId, it.rasterLayerId) }
+            synchronized(lock) {
+                framePool.clearAll()
+            }
         }
         synchronized(lock) {
             layer = null
             frames = emptyList()
             visibleFrameIndex = null
             availability.clear()
+            _tileErrorMessage.value = null
             _state.value = PlaybackState()
         }
     }
@@ -431,6 +511,7 @@ class TemporalPlaybackController(
             }
             if (status == FrameAvailability.AVAILABLE) {
                 _state.value = _state.value.copy(currentFrameIndex = nextIndex, isBuffering = false)
+                syncWindowTo(nextIndex)
                 activateIfAvailable(nextIndex)
                 val duration = (frameDurationMs / current.playbackSpeed.multiplier).toLong().coerceAtLeast(1L)
                 if (nextIndex == currentFrames.lastIndex) {
@@ -483,29 +564,90 @@ class TemporalPlaybackController(
                 missingFrameIndices = missing,
                 isBuffering = _state.value.isPlaying && selectedStatus == null
             )
+            if (result == FrameAvailability.FAILED) {
+                val failedFrame = frames.getOrNull(index)
+                _tileErrorMessage.value = if (failedFrame != null) {
+                    "Tile frame unavailable at ${failedFrame.timestamp}"
+                } else {
+                    "Tile frame unavailable"
+                }
+            }
             shouldActivate = result == FrameAvailability.AVAILABLE &&
                 _state.value.currentFrameIndex == index
         }
         if (shouldActivate) activateIfAvailable(index)
     }
 
+    private suspend fun syncWindowTo(index: Int) {
+        val config: TemporalLayerConfig
+        val currentFrames: List<TemporalFrame>
+        synchronized(lock) {
+            config = layer ?: return
+            currentFrames = frames
+            if (index !in currentFrames.indices) return
+        }
+        withContext(mapDispatcher) {
+            try {
+                synchronized(lock) {
+                    if (layer == config && frames === currentFrames) {
+                        framePool.syncWindow(
+                            frames = currentFrames,
+                            activeIndex = index,
+                            tileSize = config.tileSize,
+                            maxZoom = maxZoomFor(config),
+                            rasterFadeDurationMs = 0L
+                        )
+                        val visible = visibleFrameIndex?.let(currentFrames::getOrNull)
+                        if (visible != null && !framePool.isMounted(visible.rasterLayerId)) {
+                            visibleFrameIndex = null
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                _tileErrorMessage.value = error.message ?: "Unable to update temporal tile layer"
+            }
+        }
+    }
+
     private suspend fun activateIfAvailable(index: Int) {
         val config: TemporalLayerConfig
         val frame: TemporalFrame
         val previous: TemporalFrame?
+        val currentFrames: List<TemporalFrame>
         synchronized(lock) {
             if (availability[index] != FrameAvailability.AVAILABLE) return
             config = layer ?: return
-            frame = frames.getOrNull(index) ?: return
-            previous = visibleFrameIndex?.let { frames.getOrNull(it) }
-            if (visibleFrameIndex == index) return
+            currentFrames = frames
+            frame = currentFrames.getOrNull(index) ?: return
+            previous = visibleFrameIndex?.let { currentFrames.getOrNull(it) }
+            if (visibleFrameIndex == index && framePool.isMounted(frame.rasterLayerId)) return
             visibleFrameIndex = index
         }
         withContext(mapDispatcher) {
-            if (previous != null) layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
-            layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
+            try {
+                synchronized(lock) {
+                    if (!framePool.isMounted(frame.rasterLayerId)) {
+                        framePool.syncWindow(
+                            frames = currentFrames,
+                            activeIndex = index,
+                            tileSize = config.tileSize,
+                            maxZoom = maxZoomFor(config),
+                            rasterFadeDurationMs = 0L
+                        )
+                    }
+                }
+                if (previous != null && previous.rasterLayerId != frame.rasterLayerId) {
+                    layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
+                }
+                layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
+            } catch (error: Exception) {
+                _tileErrorMessage.value = error.message ?: "Unable to activate temporal tile layer"
+            }
         }
     }
+
+    private fun maxZoomFor(config: TemporalLayerConfig): Float =
+        if (config.wmsTimeParameter) SlidingRasterFramePool.RADAR_MAX_ZOOM else 18f
 }
 
 /**
