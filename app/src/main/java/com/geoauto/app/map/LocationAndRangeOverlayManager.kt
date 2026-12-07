@@ -38,11 +38,39 @@ class LocationAndRangeOverlayManager {
         if (style.getLayer(LAYER_RINGS_LINE) == null) {
             style.addLayer(
                 LineLayer(LAYER_RINGS_LINE, SRC_RINGS).apply {
+                    setFilter(Expression.eq(Expression.get("miles"), Expression.literal(1.0)))
+                    setProperties(
+                        PropertyFactory.lineColor("#38BDF8"),
+                        PropertyFactory.lineWidth(2.0f),
+                        PropertyFactory.lineOpacity(0.85f)
+                    )
+                }
+            )
+        }
+
+        if (style.getLayer(LAYER_RINGS_LINE_MID) == null) {
+            style.addLayer(
+                LineLayer(LAYER_RINGS_LINE_MID, SRC_RINGS).apply {
+                    setFilter(Expression.eq(Expression.get("miles"), Expression.literal(2.5)))
                     setProperties(
                         PropertyFactory.lineColor("#38BDF8"),
                         PropertyFactory.lineWidth(2.0f),
                         PropertyFactory.lineOpacity(0.85f),
-                        PropertyFactory.lineDasharray(arrayOf(3f, 2f))
+                        PropertyFactory.lineDasharray(arrayOf(8f, 4f))
+                    )
+                }
+            )
+        }
+
+        if (style.getLayer(LAYER_RINGS_LINE_OUTER) == null) {
+            style.addLayer(
+                LineLayer(LAYER_RINGS_LINE_OUTER, SRC_RINGS).apply {
+                    setFilter(Expression.eq(Expression.get("miles"), Expression.literal(5.0)))
+                    setProperties(
+                        PropertyFactory.lineColor("#38BDF8"),
+                        PropertyFactory.lineWidth(2.0f),
+                        PropertyFactory.lineOpacity(0.85f),
+                        PropertyFactory.lineDasharray(arrayOf(2f, 4f))
                     )
                 }
             )
@@ -53,10 +81,10 @@ class LocationAndRangeOverlayManager {
                 SymbolLayer(LAYER_RING_LABELS, SRC_RING_LABELS).apply {
                     setProperties(
                         PropertyFactory.textField(Expression.get("label")),
-                        PropertyFactory.textSize(11.5f),
-                        PropertyFactory.textColor("#E0F2FE"),
-                        PropertyFactory.textHaloColor("#0F172A"),
-                        PropertyFactory.textHaloWidth(1.5f),
+                        PropertyFactory.textSize(13f),
+                        PropertyFactory.textColor("#F8FAFC"),
+                        PropertyFactory.textHaloColor("#090F1A"),
+                        PropertyFactory.textHaloWidth(2.0f),
                         PropertyFactory.textAnchor(Property.TEXT_ANCHOR_BOTTOM),
                         PropertyFactory.textOffset(arrayOf(0f, -0.35f)),
                         PropertyFactory.textAllowOverlap(true),
@@ -129,7 +157,9 @@ class LocationAndRangeOverlayManager {
 
         if (!showRings) {
             if (lastShowRings != false) {
-                style.getLayer(LAYER_RINGS_LINE)?.setProperties(PropertyFactory.visibility(Property.NONE))
+                RING_LINE_LAYERS.forEach { layerId ->
+                    style.getLayer(layerId)?.setProperties(PropertyFactory.visibility(Property.NONE))
+                }
                 style.getLayer(LAYER_RING_LABELS)?.setProperties(PropertyFactory.visibility(Property.NONE))
                 lastShowRings = false
             }
@@ -137,16 +167,20 @@ class LocationAndRangeOverlayManager {
         }
 
         if (lastShowRings != true || lastHighContrastRings != highContrastRings) {
-            style.getLayer(LAYER_RINGS_LINE)?.setProperties(
-                PropertyFactory.visibility(Property.VISIBLE),
-                PropertyFactory.lineColor(if (highContrastRings) "#F8FAFC" else "#38BDF8"),
-                PropertyFactory.lineOpacity(if (highContrastRings) 0.95f else 0.85f)
-            )
+            val ringColor = if (highContrastRings) "#F8FAFC" else "#38BDF8"
+            val ringOpacity = if (highContrastRings) 0.95f else 0.85f
+            RING_LINE_LAYERS.forEach { layerId ->
+                style.getLayer(layerId)?.setProperties(
+                    PropertyFactory.visibility(Property.VISIBLE),
+                    PropertyFactory.lineColor(ringColor),
+                    PropertyFactory.lineOpacity(ringOpacity)
+                )
+            }
             style.getLayer(LAYER_RING_LABELS)?.setProperties(
                 PropertyFactory.visibility(Property.VISIBLE),
-                PropertyFactory.textColor(if (highContrastRings) "#FFFFFF" else "#E0F2FE"),
-                PropertyFactory.textHaloColor(if (highContrastRings) "#090F1A" else "#0F172A"),
-                PropertyFactory.textHaloWidth(if (highContrastRings) 2.0f else 1.5f)
+                PropertyFactory.textColor(if (highContrastRings) "#FFFFFF" else "#F8FAFC"),
+                PropertyFactory.textHaloColor("#090F1A"),
+                PropertyFactory.textHaloWidth(2.0f)
             )
             lastShowRings = true
             lastHighContrastRings = highContrastRings
@@ -212,6 +246,13 @@ class LocationAndRangeOverlayManager {
         const val SRC_USER_LOC = "geoauto-user-loc-src"
 
         const val LAYER_RINGS_LINE = "geoauto-range-rings-line"
+        const val LAYER_RINGS_LINE_MID = "geoauto-range-rings-line-mid"
+        const val LAYER_RINGS_LINE_OUTER = "geoauto-range-rings-line-outer"
+        val RING_LINE_LAYERS = listOf(
+            LAYER_RINGS_LINE,
+            LAYER_RINGS_LINE_MID,
+            LAYER_RINGS_LINE_OUTER
+        )
         const val LAYER_RING_LABELS = "geoauto-range-labels-symbol"
         const val LAYER_USER_HALO = "geoauto-user-halo-circle"
         const val LAYER_USER_DOT = "geoauto-user-dot-circle"

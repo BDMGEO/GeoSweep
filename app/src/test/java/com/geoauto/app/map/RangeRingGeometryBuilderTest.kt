@@ -155,6 +155,34 @@ class RangeRingGeometryBuilderTest {
     }
 
     @Test
+    fun defaultRingsExposeDistinctDashPatternsAndNorthernmostLabels() {
+        val features = JSONObject(
+            RangeRingGeometryBuilder.buildRingsGeoJson(40.0, -105.0)
+        ).getJSONArray("features")
+        assertEquals(3, features.length())
+
+        val dash0 = features.getJSONObject(0).getJSONObject("properties").getJSONArray("dashPattern")
+        val dash1 = features.getJSONObject(1).getJSONObject("properties").getJSONArray("dashPattern")
+        val dash2 = features.getJSONObject(2).getJSONObject("properties").getJSONArray("dashPattern")
+        assertEquals(0, dash0.length())
+        assertEquals(listOf(8.0, 4.0), listOf(dash1.getDouble(0), dash1.getDouble(1)))
+        assertEquals(listOf(2.0, 4.0), listOf(dash2.getDouble(0), dash2.getDouble(1)))
+
+        val labels = JSONObject(
+            RangeRingGeometryBuilder.buildRingLabelsGeoJson(40.0, -105.0)
+        ).getJSONArray("features")
+        assertEquals(3, labels.length())
+        val expectedLabels = listOf("1 mi", "2.5 mi", "5 mi")
+        for (i in 0 until labels.length()) {
+            val feature = labels.getJSONObject(i)
+            assertEquals(expectedLabels[i], feature.getJSONObject("properties").getString("label"))
+            val coords = feature.getJSONObject("geometry").getJSONArray("coordinates")
+            assertTrue(coords.getDouble(1) > 40.0)
+            assertEquals(-105.0, coords.getDouble(0), 0.0001)
+        }
+    }
+
+    @Test
     fun invalidCentersDistancesAndHeadingsAreRejected() {
         assertFalse(runCatching {
             RangeRingGeometryBuilder.buildRingsGeoJson(Double.NaN, 0.0)
