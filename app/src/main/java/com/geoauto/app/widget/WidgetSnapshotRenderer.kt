@@ -17,14 +17,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,10 +33,15 @@ import kotlin.math.asinh
 import kotlin.math.floor
 import kotlin.math.tan
 
+data class SnapshotRenderResult(
+    val file: File,
+    val offlineFallback: Boolean
+)
+
 /**
  * Offscreen Web Mercator (EPSG:3857) tile compositor for the home-screen Glance widget.
  * Composites basemap tiles + OGC API - Tiles ({z}/{y}/{x}) overlays + GPS puck + timestamp
- * onto a PNG in cacheDir without touching OpenGL / MapLibre contexts.
+ * onto a per-instance PNG under filesDir/widget_frames without touching OpenGL / MapLibre contexts.
  */
 object WidgetSnapshotRenderer {
 
@@ -46,7 +51,10 @@ object WidgetSnapshotRenderer {
     private const val MAX_TILE_RESPONSE_BYTES = 1_048_576
     private const val MAX_TILE_DIMENSION_PX = 512
 
-    suspend fun renderToCacheFile(context: Context): File = withContext(Dispatchers.IO) {
+    suspend fun renderToCacheFile(
+        context: Context,
+        appWidgetId: Int = WidgetViewportStore.DEFAULT_APP_WIDGET_ID
+    ): SnapshotRenderResult = withContext(Dispatchers.IO) {
         AppServicesContainer.cacheStats.registerLayer(
             layerId = "widget-basemap",
             layerName = "Widget basemap",
@@ -57,23 +65,16 @@ object WidgetSnapshotRenderer {
             layerName = "Widget OGC overlay",
             cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
         )
-        val viewport = WidgetViewportStore.get(context)
+        val viewport = WidgetViewportStore.get(context, appWidgetId)
         val liveState = LiveGeoRepository.state.value
+        val outFile = WidgetViewportStore.frameFile(context, appWidgetId)
 
         val width = viewport.widthPx.coerceIn(240, 720)
         val height = viewport.heightPx.coerceIn(180, 540)
         val zoom = viewport.zoom.coerceIn(2, 17)
 
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(SWEEP_NAVY_950)
-
         val centerTileX = lonToTileX(viewport.longitude, zoom)
         val centerTileY = latToTileY(viewport.latitude, zoom)
-
-        val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-            alpha = (0.65f * 255).toInt()
-        }
 
         data class TileImages(
             val destination: RectF,
@@ -112,6 +113,26 @@ object WidgetSnapshotRenderer {
                     TileImages(destination, basemap, overlay)
                 }
             }.awaitAll()
+        }
+
+        val basemapSuccessCount = renderedTiles.count { it.basemap != null }
+        if (basemapSuccessCount == 0 && tileRequests.isNotEmpty()) {
+            renderedTiles.forEach { tile ->
+                tile.basemap?.recycle()
+                tile.overlay?.recycle()
+            }
+            WidgetViewportStore.markOfflineCached(context, appWidgetId, offlineCached = true)
+            return@withContext SnapshotRenderResult(
+                file = outFile,
+                offlineFallback = true
+            )
+        }
+
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(SWEEP_NAVY_950)
+        val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            alpha = (0.65f * 255).toInt()
         }
 
         try {
@@ -155,12 +176,17 @@ object WidgetSnapshotRenderer {
                 basemapTemplateUrl = viewport.basemapTileTemplateUrl
             )
 
-            val outFile = File(context.cacheDir, "widget_map_frame.png")
-            FileOutputStream(outFile).use { fos ->
+            val tmpFile = File(outFile.parentFile, "${outFile.name}.tmp")
+            FileOutputStream(tmpFile).use { fos ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 90, fos)
             }
-            WidgetViewportStore.markRendered(context)
-            outFile
+            if (!tmpFile.renameTo(outFile)) {
+                tmpFile.copyTo(outFile, overwrite = true)
+                tmpFile.delete()
+            }
+            val nowMs = System.currentTimeMillis()
+            WidgetViewportStore.markRendered(context, epochMs = nowMs, appWidgetId = appWidgetId)
+            SnapshotRenderResult(file = outFile, offlineFallback = false)
         } finally {
             renderedTiles.forEach { tile ->
                 tile.basemap?.recycle()
