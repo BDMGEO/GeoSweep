@@ -1,0 +1,88 @@
+# GeoSweep Release Signing & Key Escrow Runbook
+
+This runbook governs release signing for `app.geosweep` (`com.geoauto.app`), Play App Signing upload key management, GitHub Actions release secrets, and the separate Ed25519 catalog verification key.
+
+## 1. Play Upload Key vs. Google Play App Signing
+
+GeoSweep uses **Google Play App Signing**:
+
+- **App Signing Key (held by Google Play):** Google manages and secures the production APK/AAB distribution signing key used to sign deliverables delivered to end-user devices. Never share or attempt to extract this key.
+- **Play Upload Key (`geosweep-upload.jks`):** Held by the GeoSweep release engineering team and stored in the GitHub `production-release` environment secrets. Used exclusively to sign release `.aab` / `.apk` artifacts produced by CI (`:app:bundleRelease` and `:app:assembleRelease`) before upload to Play Console.
+
+### Generating the Play Upload Keystore
+
+Generate `geosweep-upload.jks` on an air-gapped or trusted offline workstation (never inside the repository):
+
+```bash
+keytool -genkeypair -v \
+  -keystore geosweep-upload.jks \
+  -storetype PKCS12 \
+  -keyalg RSA \
+  -keysize 4096 \
+  -validity 10000 \
+  -alias geosweep-upload
+```
+
+Export the upload certificate PEM for Play Console enrollment if needed, and record the SHA-256 fingerprint:
+
+```bash
+keytool -list -v -keystore geosweep-upload.jks -alias geosweep-upload
+```
+
+> **Note:** Check `.gitignore` before handling any key material. `*.jks`, `*.keystore`, `*.pem`, `*.p12`, `*.crt`, `offline-keys/`, and `keystore.properties` are gitignored and must never be committed.
+
+## 2. Offline Escrow Procedure
+
+1. Store an encrypted copy of `geosweep-upload.jks`, its `storePassword`, `keyAlias`, `keyPassword`, and SHA-256 fingerprint in **two independent offline escrow locations** (e.g., encrypted hardware security vault / organization password manager + offline encrypted USB media in physical custody).
+2. Store the **catalog Ed25519 signing private key** (`offline-keys/`) separately in offline escrow; never store the catalog private key in GitHub Actions or alongside the Android upload keystore.
+3. Verify backup integrity after creation by decoding/listing the escrowed keystore with `keytool -list -v` on an offline machine and confirming the SHA-256 fingerprint matches Play Console's registered upload certificate.
+
+## 3. GitHub `production-release` Environment Secrets
+
+The [`.github/workflows/release.yml`](../.github/workflows/release.yml) workflow is bound to the protected `production-release` GitHub environment (configure required reviewers and deployment branch/tag protection on `production-release`).
+
+Configure the following secrets in **Settings → Environments → `production-release`**:
+
+| Secret Name | Purpose | Notes |
+| --- | --- | --- |
+| `GEOSWEEP_RELEASE_KEYSTORE_BASE64` | Base64-encoded `geosweep-upload.jks` | Encode without line wrapping (`base64 -w 0 geosweep-upload.jks`) |
+| `GEOSWEEP_KEYSTORE_PASSWORD` | Password protecting the `.jks` keystore | Workflow also accepts legacy `GEOSWEEP_STORE_PASSWORD` fallback |
+| `GEOSWEEP_KEY_ALIAS` | Alias inside `geosweep-upload.jks` (e.g. `geosweep-upload`) | Must match the key generated above |
+| `GEOSWEEP_KEY_PASSWORD` | Password for the private key entry | In PKCS12 keystores, typically matches keystore password |
+| `GEOSWEEP_CATALOG_PUBKEY_HEX` | Optional 64-char hex raw Ed25519 public key | Exposed as `BuildConfig.CATALOG_ED25519_PUBKEY_HEX`; empty string safely falls back to bundled catalog |
+
+### Local Release Signing (Without CI)
+
+For local release verification only, create a temporary `keystore.properties` at the repository root (gitignored) or export `GEOSWEEP_STORE_FILE`, `GEOSWEEP_STORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, and `GEOSWEEP_KEY_PASSWORD`, then delete `keystore.properties` immediately after verification.
+
+## 4. APK Signature Schemes (`enableV2Signing` / `enableV3Signing`)
+
+[`app/build.gradle.kts`](../app/build.gradle.kts) configures the `release` `signingConfig` with:
+
+```kotlin
+enableV2Signing = true
+enableV3Signing = true
+```
+
+- **v2 (APK Signature Scheme v2)** protects the entire APK archive and is required for Android 7.0+ (GeoSweep `minSdk = 26`).
+- **v3 (APK Signature Scheme v3)** supports key rotation metadata and modern Android verification (`targetSdk = 36`).
+- **16 KB ELF Alignment Gate:** Both CI and Release workflows run [`tools/verify_16kb_elf_alignment.py`](../tools/verify_16kb_elf_alignment.py) against `app/build/outputs/bundle/release/app-release.aab` to confirm all 64-bit `PT_LOAD` segments meet `p_align >= 0x4000` (16384 bytes).
+
+## 5. Play Upload Key Reset Procedure
+
+If `geosweep-upload.jks` is lost, expired, or suspected compromised:
+
+1. **Revoke / Freeze CI:** Temporarily pause tag releases and remove or rotate the compromised secrets in the `production-release` GitHub environment.
+2. **Generate New Upload Key:** Generate a fresh 4096-bit RSA PKCS12 upload keystore (`geosweep-upload-v2.jks`) offline and export its public certificate PEM:
+   ```bash
+   keytool -export -rfc \
+     -keystore geosweep-upload-v2.jks \
+     -alias geosweep-upload \
+     -file upload_certificate.pem
+   ```
+3. **Request Reset in Google Play Console:**
+   - Open **Play Console → GeoSweep → Setup → App integrity → App signing**.
+   - Select **Request upload key reset**, choose the reason (lost or compromised), and upload `upload_certificate.pem`.
+   - Wait for Google Play support approval and the stated activation timestamp (existing users are unaffected because Google's App Signing key does not change).
+4. **Update Escrow & GitHub Secrets:** Escrow `geosweep-upload-v2.jks` offline, then update `GEOSWEEP_RELEASE_KEYSTORE_BASE64`, `GEOSWEEP_KEYSTORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, and `GEOSWEEP_KEY_PASSWORD` in `production-release`.
+5. **Verify:** Trigger a `workflow_dispatch` build of `release.yml`, confirm `verify_16kb_elf_alignment.py` passes, and upload the newly signed `.aab` to the Play Console **Internal testing** track to confirm Play accepts the new upload certificate.

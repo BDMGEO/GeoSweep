@@ -320,4 +320,40 @@ class CatalogRepositoryTest {
             cache.deleteRecursively()
         }
     }
+
+    @Test
+    fun oneByteTamperedEd25519SignatureFailsClosedToBundled() {
+        val pair = pair()
+        val pubHex = pair.public.encoded.copyOfRange(12, 44).joinToString("") { "%02x".format(it) }
+        val payloadBytes = validJson.toByteArray()
+        val validSigBytes = Base64.getDecoder().decode(sign(pair, payloadBytes))
+        assertEquals(64, validSigBytes.size)
+
+        // Flip 1 bit in a single byte of the Ed25519 signature.
+        val tamperedSigBytes = validSigBytes.copyOf()
+        tamperedSigBytes[0] = (tamperedSigBytes[0].toInt() xor 0x01).toByte()
+        val tamperedSigBase64 = Base64.getEncoder().encodeToString(tamperedSigBytes)
+
+        val verifier = Ed25519CatalogSignatureVerifier(pubHex) { 33 }
+        assertTrue(verifier.isSupported)
+        assertFalse(verifier.verify(payloadBytes, tamperedSigBase64))
+
+        val cache = Files.createTempDirectory("catalog_tamper_sig_1byte").toFile()
+        try {
+            val repository = CatalogRepository(
+                httpClient = client(validJson, tamperedSigBase64),
+                cacheDir = cache,
+                signatureVerifier = verifier,
+                readBundledAssetJson = { validJson },
+                remoteCatalogUrl = "https://example.test/catalog/v1.json",
+                remoteSignatureUrl = "https://example.test/catalog/v1.json.sig",
+            )
+            val result = repository.resolveCatalog()
+            assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, result.source)
+            assertEquals("CATALOG_USED_BUNDLED_ASSET", result.diagnosticCode)
+            assertFalse(File(cache, "cached_catalog_v1.json").exists())
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
 }
