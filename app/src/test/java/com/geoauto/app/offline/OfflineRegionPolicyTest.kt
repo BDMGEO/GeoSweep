@@ -105,4 +105,43 @@ class OfflineRegionPolicyTest {
             OfflineCacheLimits(maxEstimatedTiles = 0)
         }
     }
+
+    @Test
+    fun normalizesLegacyLocalhostStyleUrlToNumericLoopback() {
+        assertEquals(
+            "http://127.0.0.1:8765/offline_styles/abc.json",
+            OfflineCacheManager.normalizeLoopbackStyleUrl("http://localhost:8765/offline_styles/abc.json")
+        )
+        assertEquals(
+            "http://127.0.0.1:8765/offline_styles/abc.json",
+            OfflineCacheManager.normalizeLoopbackStyleUrl("HTTP://LOCALHOST:8765/offline_styles/abc.json")
+        )
+        assertEquals(
+            "http://127.0.0.1/offline_styles/abc.json",
+            OfflineCacheManager.normalizeLoopbackStyleUrl("http://localhost/offline_styles/abc.json")
+        )
+        assertEquals(
+            "https://tiles.example/style.json",
+            OfflineCacheManager.normalizeLoopbackStyleUrl("https://tiles.example/style.json")
+        )
+    }
+
+    @Test
+    fun diskSpaceGuardEnforces150MbHeadroom() {
+        val headroom = OfflineCacheManager.DEFAULT_DISK_HEADROOM_BYTES
+        assertEquals(150L * 1024L * 1024L, headroom)
+
+        val required = 25L * 1024L * 1024L
+        assertTrue(OfflineCacheManager.hasSufficientDiskSpace(required + headroom, required))
+        assertFalse(OfflineCacheManager.hasSufficientDiskSpace(required + headroom - 1L, required))
+        assertFalse(OfflineCacheManager.hasSufficientDiskSpace(Long.MAX_VALUE, Long.MAX_VALUE))
+    }
+
+    @Test
+    fun downloadSchedulerComputesDeterministicJobIds() {
+        assertEquals(
+            OfflineDownloadScheduler.JOB_ID_BASE + 42,
+            OfflineDownloadScheduler.jobIdForRegion(42L)
+        )
+    }
 }

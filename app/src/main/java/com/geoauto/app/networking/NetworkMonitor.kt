@@ -6,10 +6,12 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import kotlinx.coroutines.flow.StateFlow
+import okhttp3.OkHttpClient
 
 class NetworkMonitor(
     context: Context,
-    private val telemetry: NetworkTelemetryStore = NetworkTelemetryStore()
+    private val telemetry: NetworkTelemetryStore = NetworkTelemetryStore(),
+    @Volatile private var httpClient: OkHttpClient? = null
 ) {
     private val appContext = context.applicationContext
     private val connectivityManager =
@@ -18,6 +20,12 @@ class NetworkMonitor(
     val state: StateFlow<NetworkStats> = telemetry.state
 
     private var started = false
+    private var lastTransport: NetworkTransport? = null
+    private var lastNetworkKey: String? = null
+
+    fun registerHttpClient(client: OkHttpClient?) {
+        httpClient = client
+    }
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = publishNetwork(network)
@@ -48,6 +56,7 @@ class NetworkMonitor(
     fun resetSessionStats() = telemetry.resetSessionStats()
 
     private fun publishOffline() {
+        evictIfNetworkChanged(NetworkTransport.OFFLINE, "offline")
         telemetry.updateNetwork(
             transport = NetworkTransport.OFFLINE,
             isMetered = false,
@@ -75,6 +84,7 @@ class NetworkMonitor(
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkTransport.CELLULAR
             else -> NetworkTransport.UNKNOWN
         }
+        evictIfNetworkChanged(transport, "${network.hashCode()}-$transport")
         val isMetered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         telemetry.updateNetwork(
             transport = transport,
@@ -82,5 +92,22 @@ class NetworkMonitor(
             downstreamKbps = capabilities.linkDownstreamBandwidthKbps,
             upstreamKbps = capabilities.linkUpstreamBandwidthKbps
         )
+    }
+
+    @Synchronized
+    private fun evictIfNetworkChanged(transport: NetworkTransport, networkKey: String) {
+        val previousTransport = lastTransport
+        val previousKey = lastNetworkKey
+        lastTransport = transport
+        lastNetworkKey = networkKey
+        if (previousTransport != null && (previousTransport != transport || previousKey != networkKey)) {
+            evictConnectionPool(httpClient)
+        }
+    }
+
+    internal companion object {
+        fun evictConnectionPool(client: OkHttpClient?) {
+            client?.connectionPool?.evictAll()
+        }
     }
 }

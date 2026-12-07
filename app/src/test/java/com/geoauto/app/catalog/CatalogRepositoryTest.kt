@@ -271,21 +271,53 @@ class CatalogRepositoryTest {
 
         val doc = OgcCatalogParser.parseAndValidate(assetFile.readText())
         assertEquals(2, doc.schemaVersion)
+        assertEquals("1.0.0", doc.minSupportedAppVersion)
         assertEquals("json", doc.edrEndpoints.single().format)
+        assertFalse(doc.edrEndpoints.single().baseCollectionUrl.contains("demo.pygeoapi.io"))
 
-        val ogcLayer = doc.layers.first { it.id == "ogc-tiles-template-reference" }
+        val ogcLayer = doc.layers.first { it.id == "satcorps-cloud-eff-particle-size" }
         val mapped = CatalogLayerMapper.toMapLayerConfig(ogcLayer, emptyList())!!
-        assertEquals(
-            "https://demo.pygeoapi.io/master/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}",
-            mapped.urlTemplate
-        )
+        assertTrue(mapped.urlTemplate.contains("satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}"))
         assertEquals(MapLayerType.RASTER, mapped.type)
         assertEquals(CachePolicy.OFFLINE_CACHEABLE, mapped.cachePolicy)
+        assertEquals("NASA LaRC SatCORPS", mapped.attributionText)
 
         val duplicate = CatalogLayerMapper.toMapLayerConfig(ogcLayer, listOf(mapped))!!
         assertEquals("${mapped.id}-2", duplicate.id)
 
         val zxyLayer = doc.layers.first { it.id == "iem-nexrad-n0q" }
         assertNull(CatalogLayerMapper.toMapLayerConfig(zxyLayer, emptyList()))
+    }
+
+    @Test
+    fun minSupportedAppVersionFlagsOutdatedClients() {
+        val cache = Files.createTempDirectory("catalog_min_ver").toFile()
+        try {
+            val minVersionJson = validJson.replace(
+                "\"generatedAtUtc\": \"2026-01-01T00:00:00Z\",",
+                "\"generatedAtUtc\": \"2026-01-01T00:00:00Z\",\n          \"minSupportedAppVersion\": \"1.2.0\","
+            )
+            val outdatedRepo = CatalogRepository(
+                httpClient = client(null, null),
+                cacheDir = cache,
+                signatureVerifier = Ed25519CatalogSignatureVerifier("") { 35 },
+                readBundledAssetJson = { minVersionJson },
+                currentAppVersion = "1.0.0-debug"
+            )
+            assertTrue(outdatedRepo.resolveCatalog().updateRequired)
+
+            val supportedRepo = CatalogRepository(
+                httpClient = client(null, null),
+                cacheDir = cache,
+                signatureVerifier = Ed25519CatalogSignatureVerifier("") { 35 },
+                readBundledAssetJson = { minVersionJson },
+                currentAppVersion = "1.2.0"
+            )
+            assertFalse(supportedRepo.resolveCatalog().updateRequired)
+            assertFalse(CatalogRepository.isAppUpdateRequired("2.0.0", "1.9.9"))
+            assertFalse(CatalogRepository.isAppUpdateRequired("1.0.0", null))
+        } finally {
+            cache.deleteRecursively()
+        }
     }
 }

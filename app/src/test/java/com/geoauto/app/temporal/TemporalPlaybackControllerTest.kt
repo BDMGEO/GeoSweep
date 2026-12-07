@@ -9,6 +9,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
@@ -193,6 +195,108 @@ class TemporalPlaybackControllerTest {
         }
     }
 
+    @Test
+    fun mountedLayersNeverExceedSlidingWindowCap() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = (0L until 72L).map { start.plusSeconds(it * 300L) }
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val phoneController = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = Dispatchers.Unconfined,
+            isCarMode = false
+        )
+        val radarConfig = TemporalLayerConfig(
+            layerId = "iem-nexrad-n0q",
+            layerName = "IEM N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = 73,
+            wmsTimeParameter = true
+        )
+
+        try {
+            phoneController.loadTimeline(radarConfig, now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { phoneController.state.value.framesLoaded == 72 }
+
+            assertTrue(port.peakMounted <= SlidingRasterFramePool.MAX_MOUNTED_PHONE)
+            assertTrue(port.mounted.size <= SlidingRasterFramePool.MAX_MOUNTED_PHONE)
+            assertTrue(port.addedSpecs.all { it.maxZoom == 10f && it.rasterFadeDurationMs == 0L })
+
+            for (target in listOf(5, 25, 50, 71, 0)) {
+                phoneController.seekTo(target)
+                awaitCondition { port.opacities[radarLayerId(timestamps[target])] == 1f }
+                assertTrue(
+                    "Mounted layers (${port.mounted.size}) exceeded phone cap 6 at index $target",
+                    port.mounted.size <= SlidingRasterFramePool.MAX_MOUNTED_PHONE
+                )
+            }
+            assertTrue(port.peakMounted <= SlidingRasterFramePool.MAX_MOUNTED_PHONE)
+
+            // Severe memory/thermal pressure drops cap to <= 3
+            phoneController.seekTo(30)
+            awaitCondition { port.opacities[radarLayerId(timestamps[30])] == 1f }
+            phoneController.onMemoryOrThermalPressure(severe = true)
+            assertTrue(
+                "Mounted layers (${port.mounted.size}) exceeded pressure cap 3",
+                port.mounted.size <= SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED
+            )
+
+            phoneController.seekTo(40)
+            awaitCondition { port.opacities[radarLayerId(timestamps[40])] == 1f }
+            assertTrue(port.mounted.size <= SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED)
+
+            // Car mode also enforces <= 3 cap from initial load
+            val carPort = RecordingLayerPort()
+            val carController = TemporalPlaybackController(
+                scope = scope,
+                layerPort = carPort,
+                preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+                mapDispatcher = Dispatchers.Unconfined,
+                isCarMode = true
+            )
+            carController.loadTimeline(radarConfig, now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { carController.state.value.framesLoaded == 72 }
+            carController.seekTo(20)
+            awaitCondition { carPort.opacities[radarLayerId(timestamps[20])] == 1f }
+            assertTrue(carPort.peakMounted <= SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED)
+            carController.close()
+        } finally {
+            phoneController.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun tileErrorMessageSurfacesOnFailureAndClears() = runBlocking {
+        val timestamps = listOf(
+            Instant.parse("2026-12-05T12:00:00Z"),
+            Instant.parse("2026-12-05T12:05:00Z")
+        )
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.FAILED },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.tileErrorMessage.value != null }
+            assertNotNull(controller.tileErrorMessage.value)
+
+            controller.clearTileError()
+            assertNull(controller.tileErrorMessage.value)
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)
@@ -209,11 +313,20 @@ class TemporalPlaybackControllerTest {
     private fun frameLayerId(timestamp: Instant): String =
         "radar-${timestamp.epochSecond}-${timestamp.nano}-layer"
 
+    private fun radarLayerId(timestamp: Instant): String =
+        "iem-nexrad-n0q-${timestamp.epochSecond}-${timestamp.nano}-layer"
+
     private class RecordingLayerPort : MapLibreTemporalLayerPort {
         val opacities = ConcurrentHashMap<String, Float>()
+        val mounted = ConcurrentHashMap.newKeySet<String>()
+        val addedSpecs = CopyOnWriteArrayList<TemporalRasterFrameSpec>()
         val removed = CopyOnWriteArrayList<Pair<String, String>>()
+        @Volatile var peakMounted = 0
 
         override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
+            addedSpecs += spec
+            mounted.add(spec.rasterLayerId)
+            peakMounted = maxOf(peakMounted, mounted.size)
             opacities[spec.rasterLayerId] = 0f
         }
 
@@ -223,6 +336,7 @@ class TemporalPlaybackControllerTest {
 
         override fun removeRasterFrame(sourceId: String, rasterLayerId: String) {
             removed += sourceId to rasterLayerId
+            mounted.remove(rasterLayerId)
             opacities.remove(rasterLayerId)
         }
     }

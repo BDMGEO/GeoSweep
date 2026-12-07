@@ -6,9 +6,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.geoauto.app.temporal.TemporalTileUrlBuilder
 import com.geoauto.app.data.network.NoOgcCredentialProvider
+import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 
 class OgcAndTimelineRegressionTest {
     @Test
@@ -24,27 +32,85 @@ class OgcAndTimelineRegressionTest {
     @Test
     fun edrPointUsesLongitudeThenLatitude() {
         assertEquals(
-            "POINT(-122.1234 47.9876)",
+            "POINT(-122.123400 47.987600)",
             OgcCoordinateFormatter.formatCrs84Point(-122.1234, 47.9876)
         )
+    }
+
+    @Test
+    fun edrPointEnforcesLocaleUsUnderGermanyLocale() {
+        val previous = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try {
+            val formatted = OgcCoordinateFormatter.formatCrs84Point(-122.1234, 47.9876)
+            assertEquals("POINT(-122.123400 47.987600)", formatted)
+            assertFalse(formatted.contains(','))
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 
     @Test
     fun edrPositionUsesJsonFormatAndLongitudeLatitudeWkt() {
         val client = OgcEdrClient(
             httpClient = OkHttpClient(),
-            baseUrl = "https://demo.pygeoapi.io/master",
+            baseUrl = "https://api.weather.gc.ca",
             credentialProvider = NoOgcCredentialProvider
         )
 
         val url = client.buildPositionUrl(
-            collectionId = "icoads-sst",
+            collectionId = "weather:rdpa:10km:24f",
             lon = -75.5602,
             lat = 39.0707
         )
 
         assertEquals("json", url.queryParameter("f"))
-        assertEquals("POINT(-75.5602 39.0707)", url.queryParameter("coords"))
+        assertEquals("POINT(-75.560200 39.070700)", url.queryParameter("coords"))
+    }
+
+    @Test
+    fun edrClientClassifiesRateLimitOfflineUpstreamAndSizeCap() = runBlocking {
+        val sampleCoverage = """
+            {
+              "domain": {"type": "Domain", "axes": {"t": {"values": ["2026-12-07T00:00:00Z"]}}},
+              "parameters": {"SST": {"unit": {"symbol": "C"}}},
+              "ranges": {"SST": {"axisNames": ["t"], "shape": [1], "values": [12.5]}}
+            }
+        """.trimIndent()
+
+        fun clientReturning(code: Int, body: String, retryAfter: String? = null, throwIo: Boolean = false): OgcEdrClient {
+            val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+                if (throwIo) throw IOException("No route to host")
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(code)
+                    .message("Status $code")
+                    .apply { if (retryAfter != null) header("Retry-After", retryAfter) }
+                    .body(body.toResponseBody("application/json".toMediaType()))
+                    .build()
+            }).build()
+            return OgcEdrClient(httpClient = http, baseUrl = "https://api.weather.gc.ca")
+        }
+
+        val ok = clientReturning(200, sampleCoverage).queryPositionResult("col", -75.5, 39.0)
+        assertTrue(ok is EdrResult.Success)
+        ok as EdrResult.Success
+        assertEquals("2026-12-07T00:00:00Z", ok.timestampIso)
+
+        val rateLimited = clientReturning(429, "slow down", retryAfter = "45").queryPositionResult("col", -75.5, 39.0)
+        assertEquals(EdrResult.RateLimited(45L, "EDR HTTP 429: Status 429"), rateLimited)
+
+        val upstream502 = clientReturning(502, "bad gateway").queryPositionResult("col", -75.5, 39.0)
+        assertEquals(EdrResult.UpstreamError(502, "EDR HTTP 502: Status 502", retryable = true), upstream502)
+
+        val offline = clientReturning(200, "", throwIo = true).queryPositionResult("col", -75.5, 39.0)
+        assertTrue(offline is EdrResult.Offline)
+
+        val oversizedBody = "x".repeat((OgcEdrClient.MAX_EDR_BYTES + 1024).toInt())
+        val oversized = clientReturning(200, oversizedBody).queryPositionResult("col", -75.5, 39.0)
+        assertTrue(oversized is EdrResult.UpstreamError)
+        assertFalse((oversized as EdrResult.UpstreamError).retryable)
     }
 
     @Test

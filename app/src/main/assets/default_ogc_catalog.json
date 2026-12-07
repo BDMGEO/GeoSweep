@@ -1,7 +1,8 @@
 {
   "schemaVersion": 2,
-  "catalogVersion": "2026.12.06-v1",
-  "generatedAtUtc": "2026-12-06T00:00:00Z",
+  "catalogVersion": "2026.12.07-v1",
+  "generatedAtUtc": "2026-12-07T00:00:00Z",
+  "minSupportedAppVersion": "1.0.0",
   "defaultViewport": {
     "lat": 39.8283,
     "lon": -98.5795,
@@ -92,16 +93,16 @@
       }
     },
     {
-      "id": "ogc-tiles-template-reference",
-      "title": "OGC API - Tiles Reference (WebMercatorQuad)",
+      "id": "satcorps-cloud-eff-particle-size",
+      "title": "SatCORPS Cloud Effective Particle Size (WebMercatorQuad)",
       "protocol": "OGC_API_TILES",
-      "baseCollectionUrl": "https://demo.pygeoapi.io/master/collections/obs",
+      "tileUrlTemplate": "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size&width=256&height=256&colorscalerange=0%2C100&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff&style=raster%2Fcustom&colormap=%7B%220%22%3A%22%23ffffff%22%2C%22255%22%3A%22%23ff00ff%22%7D",
       "tileMatrixSet": "WebMercatorQuad",
       "tileIndexOrder": "ZYX",
       "defaultOpacity": 0.8,
       "enabledByDefault": false,
       "offlineCacheable": true,
-      "attribution": "pygeoapi Reference Server (OGC API - Tiles)",
+      "attribution": "NASA LaRC SatCORPS",
       "rateLimitPolicy": {
         "maxRequestsPerSecond": 4,
         "concurrencyCap": 2
@@ -110,13 +111,12 @@
   ],
   "edrEndpoints": [
     {
-      "id": "pygeoapi-edr-reference",
-      "title": "OGC API - EDR Point Telemetry (Reference)",
-      "baseCollectionUrl": "https://demo.pygeoapi.io/master/collections/icoads-sst",
+      "id": "msc-geomet-rdpa",
+      "title": "MSC GeoMet RDPA 10km Precipitation (OGC API)",
+      "baseCollectionUrl": "https://api.weather.gc.ca/collections/weather:rdpa:10km:24f",
       "crs": "CRS84",
       "format": "json",
-      "attribution": "pygeoapi Reference Server (OGC API - EDR)"
+      "attribution": "Meteorological Service of Canada (ECCC) \u2022 GeoMet"
     }
   ]
 }
-
