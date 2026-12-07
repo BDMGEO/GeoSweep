@@ -419,7 +419,9 @@ fun GeoMapPhoneScreen(
                 if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
                     level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
                 ) {
-                    temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                    compositionScope.launch {
+                        temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                    }
                 }
             }
 
@@ -427,7 +429,9 @@ fun GeoMapPhoneScreen(
 
             @Deprecated("Deprecated in Java")
             override fun onLowMemory() {
-                temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                compositionScope.launch {
+                    temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                }
             }
         }
         appContext.registerComponentCallbacks(trimCallbacks)
@@ -533,7 +537,9 @@ fun GeoMapPhoneScreen(
 
         fun onStop() {
             if (AppServicesContainer.renderSurfaceArbiter.isCarSurfaceActive.value) {
-                temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                compositionScope.launch {
+                    temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
+                }
                 temporalPlaybackController?.pause()
             }
             if (started) {
