@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bdmgeo.github.io/GeoSweep/sitemap.xml
+Sitemap: https://geosweep.app/sitemap.xml
