@@ -63,7 +63,8 @@ class LocationAndRangeOverlayManager {
                     setProperties(
                         PropertyFactory.lineColor(BRAND_UI_BLUE),
                         PropertyFactory.lineWidth(2.4f),
-                        PropertyFactory.lineOpacity(0.85f)
+                        PropertyFactory.lineOpacity(0.85f),
+                        PropertyFactory.lineDasharray(arrayOf(8f, 4f))
                     )
                 }
             )
@@ -76,7 +77,8 @@ class LocationAndRangeOverlayManager {
                     setProperties(
                         PropertyFactory.lineColor(BRAND_UI_BLUE),
                         PropertyFactory.lineWidth(2.2f),
-                        PropertyFactory.lineOpacity(0.75f)
+                        PropertyFactory.lineOpacity(0.75f),
+                        PropertyFactory.lineDasharray(arrayOf(6f, 4f))
                     )
                 }
             )
