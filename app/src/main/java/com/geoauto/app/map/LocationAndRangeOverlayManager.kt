@@ -12,6 +12,7 @@ import org.json.JSONObject
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
@@ -40,27 +41,16 @@ class LocationAndRangeOverlayManager {
         if (style.getSource(SRC_RINGS) == null) style.addSource(GeoJsonSource(SRC_RINGS))
         if (style.getSource(SRC_RING_LABELS) == null) style.addSource(GeoJsonSource(SRC_RING_LABELS))
         if (style.getSource(SRC_USER_LOC) == null) style.addSource(GeoJsonSource(SRC_USER_LOC))
-
-        if (style.getLayer(LAYER_RINGS_CASING) == null) {
-            style.addLayer(
-                LineLayer(LAYER_RINGS_CASING, SRC_RINGS).apply {
-                    setProperties(
-                        PropertyFactory.lineColor(BRAND_SLATE_900),
-                        PropertyFactory.lineWidth(4.0f),
-                        PropertyFactory.lineOpacity(0.38f)
-                    )
-                }
-            )
-        }
+        if (style.getSource(SRC_USER_ARROW) == null) style.addSource(GeoJsonSource(SRC_USER_ARROW))
 
         if (style.getLayer(LAYER_RINGS_LINE) == null) {
             style.addLayer(
                 LineLayer(LAYER_RINGS_LINE, SRC_RINGS).apply {
                     setFilter(Expression.eq(Expression.get("ringId"), Expression.literal("ring-0")))
                     setProperties(
-                        PropertyFactory.lineColor(BRAND_SWEEP_CYAN),
-                        PropertyFactory.lineWidth(2.5f),
-                        PropertyFactory.lineOpacity(0.92f)
+                        PropertyFactory.lineColor(BRAND_UI_BLUE),
+                        PropertyFactory.lineWidth(2.6f),
+                        PropertyFactory.lineOpacity(0.95f)
                     )
                 }
             )
@@ -71,10 +61,9 @@ class LocationAndRangeOverlayManager {
                 LineLayer(LAYER_RINGS_LINE_MID, SRC_RINGS).apply {
                     setFilter(Expression.eq(Expression.get("ringId"), Expression.literal("ring-1")))
                     setProperties(
-                        PropertyFactory.lineColor(BRAND_SWEEP_CYAN),
-                        PropertyFactory.lineWidth(2.2f),
-                        PropertyFactory.lineOpacity(0.84f),
-                        PropertyFactory.lineDasharray(arrayOf(8f, 4f))
+                        PropertyFactory.lineColor(BRAND_UI_BLUE),
+                        PropertyFactory.lineWidth(2.4f),
+                        PropertyFactory.lineOpacity(0.85f)
                     )
                 }
             )
@@ -85,10 +74,9 @@ class LocationAndRangeOverlayManager {
                 LineLayer(LAYER_RINGS_LINE_OUTER, SRC_RINGS).apply {
                     setFilter(Expression.eq(Expression.get("ringId"), Expression.literal("ring-2")))
                     setProperties(
-                        PropertyFactory.lineColor(BRAND_SWEEP_CYAN),
-                        PropertyFactory.lineWidth(2.0f),
-                        PropertyFactory.lineOpacity(0.74f),
-                        PropertyFactory.lineDasharray(arrayOf(6f, 4f))
+                        PropertyFactory.lineColor(BRAND_UI_BLUE),
+                        PropertyFactory.lineWidth(2.2f),
+                        PropertyFactory.lineOpacity(0.75f)
                     )
                 }
             )
@@ -120,6 +108,44 @@ class LocationAndRangeOverlayManager {
                         PropertyFactory.circleRadius(20f),
                         PropertyFactory.circleColor(BRAND_SWEEP_CYAN),
                         PropertyFactory.circleOpacity(0.28f),
+                        PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)
+                    )
+                }
+            )
+        }
+
+        if (style.getLayer(LAYER_USER_ARROW_STROKE) == null) {
+            style.addLayer(
+                LineLayer(LAYER_USER_ARROW_STROKE, SRC_USER_ARROW).apply {
+                    setProperties(
+                        PropertyFactory.lineColor("#FFFFFF"),
+                        PropertyFactory.lineWidth(4.5f),
+                        PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                        PropertyFactory.lineCap(Property.LINE_CAP_ROUND)
+                    )
+                }
+            )
+        }
+
+        if (style.getLayer(LAYER_USER_ARROW_FILL) == null) {
+            style.addLayer(
+                FillLayer(LAYER_USER_ARROW_FILL, SRC_USER_ARROW).apply {
+                    setProperties(
+                        PropertyFactory.fillColor(BRAND_UI_BLUE),
+                        PropertyFactory.fillOpacity(1.0f)
+                    )
+                }
+            )
+        }
+
+        if (style.getLayer(LAYER_USER_DOT) == null) {
+            style.addLayer(
+                CircleLayer(LAYER_USER_DOT, SRC_USER_LOC).apply {
+                    setProperties(
+                        PropertyFactory.circleRadius(8.0f),
+                        PropertyFactory.circleColor(BRAND_UI_BLUE),
+                        PropertyFactory.circleStrokeColor("#FFFFFF"),
+                        PropertyFactory.circleStrokeWidth(2.8f),
                         PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)
                     )
                 }
@@ -162,6 +188,7 @@ class LocationAndRangeOverlayManager {
         isDarkTheme: Boolean = true,
         isSignalLost: Boolean = false,
         unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL,
+        zoom: Double = 11.5,
     ) {
         if (!style.isFullyLoaded) return
         require(latitude.isFinite() && latitude in -90.0..90.0)
@@ -171,12 +198,25 @@ class LocationAndRangeOverlayManager {
         style.getSourceAs<GeoJsonSource>(SRC_USER_LOC)?.setGeoJson(
             RangeRingGeometryBuilder.buildLocationPointGeoJson(latitude, longitude, headingDegrees)
         )
+        style.getSourceAs<GeoJsonSource>(SRC_USER_ARROW)?.setGeoJson(
+            RangeRingGeometryBuilder.buildHeadingArrowGeoJson(latitude, longitude, headingDegrees, zoom)
+        )
 
         if (lastIsSignalLost != isSignalLost) {
             val haloOpacity = if (isSignalLost) 0.12f else 0.28f
             val markerOpacity = if (isSignalLost) 0.35f else 1.0f
             style.getLayer(LAYER_USER_HALO)?.setProperties(
                 PropertyFactory.circleOpacity(haloOpacity)
+            )
+            style.getLayer(LAYER_USER_DOT)?.setProperties(
+                PropertyFactory.circleOpacity(markerOpacity),
+                PropertyFactory.circleStrokeOpacity(markerOpacity)
+            )
+            style.getLayer(LAYER_USER_ARROW_FILL)?.setProperties(
+                PropertyFactory.fillOpacity(markerOpacity)
+            )
+            style.getLayer(LAYER_USER_ARROW_STROKE)?.setProperties(
+                PropertyFactory.lineOpacity(markerOpacity)
             )
             style.getLayer(LAYER_USER_ARROW)?.setProperties(
                 PropertyFactory.iconOpacity(markerOpacity)
@@ -186,7 +226,6 @@ class LocationAndRangeOverlayManager {
 
         if (!showRings) {
             if (lastShowRings != false) {
-                style.getLayer(LAYER_RINGS_CASING)?.setProperties(PropertyFactory.visibility(Property.NONE))
                 RING_LINE_LAYERS.forEach { layerId ->
                     style.getLayer(layerId)?.setProperties(PropertyFactory.visibility(Property.NONE))
                 }
@@ -203,21 +242,13 @@ class LocationAndRangeOverlayManager {
             val ringColor = when {
                 highContrastRings && isDarkTheme -> "#F8FAFC"
                 highContrastRings && !isDarkTheme -> "#0F172A"
-                else -> BRAND_SWEEP_CYAN
-            }
-            val casingOpacity = when {
-                highContrastRings -> 0.18f
-                isDarkTheme -> 0.34f
-                else -> 0.52f
+                isDarkTheme -> BRAND_SWEEP_CYAN
+                else -> BRAND_UI_BLUE
             }
             // Brand spec: light ring labels with a dark #0F172A halo in both themes.
             val labelTextColor = if (highContrastRings && !isDarkTheme) "#0F172A" else "#F8FAFC"
             val labelHaloColor = if (highContrastRings && !isDarkTheme) "#FFFFFF" else BRAND_SLATE_900
 
-            style.getLayer(LAYER_RINGS_CASING)?.setProperties(
-                PropertyFactory.visibility(Property.VISIBLE),
-                PropertyFactory.lineOpacity(casingOpacity)
-            )
             RING_OPACITY_BY_LAYER.forEach { (layerId, baseOpacity) ->
                 style.getLayer(layerId)?.setProperties(
                     PropertyFactory.visibility(Property.VISIBLE),
@@ -448,9 +479,9 @@ class LocationAndRangeOverlayManager {
         const val SRC_RINGS = "geoauto-range-rings-src"
         const val SRC_RING_LABELS = "geoauto-range-labels-src"
         const val SRC_USER_LOC = "geoauto-user-loc-src"
+        const val SRC_USER_ARROW = "geoauto-user-arrow-src"
         const val SRC_IDENTIFY_CROSSHAIR = "map_identify_crosshair"
 
-        const val LAYER_RINGS_CASING = "geoauto-range-rings-casing"
         const val LAYER_RINGS_LINE = "geoauto-range-rings-line"
         const val LAYER_RINGS_LINE_MID = "geoauto-range-rings-line-mid"
         const val LAYER_RINGS_LINE_OUTER = "geoauto-range-rings-line-outer"
@@ -460,13 +491,16 @@ class LocationAndRangeOverlayManager {
             LAYER_RINGS_LINE_OUTER
         )
         val RING_OPACITY_BY_LAYER = mapOf(
-            LAYER_RINGS_LINE to 0.92f,
-            LAYER_RINGS_LINE_MID to 0.84f,
-            LAYER_RINGS_LINE_OUTER to 0.74f
+            LAYER_RINGS_LINE to 0.95f,
+            LAYER_RINGS_LINE_MID to 0.85f,
+            LAYER_RINGS_LINE_OUTER to 0.75f
         )
         val RING_LABEL_FONT_STACK = arrayOf("Noto Sans Regular")
         const val LAYER_RING_LABELS = "geoauto-range-labels-symbol"
         const val LAYER_USER_HALO = "geoauto-user-halo-circle"
+        const val LAYER_USER_DOT = "geoauto-user-dot-circle"
+        const val LAYER_USER_ARROW_STROKE = "geoauto-user-arrow-stroke"
+        const val LAYER_USER_ARROW_FILL = "geoauto-user-arrow-fill"
         const val LAYER_USER_ARROW = "geoauto-user-arrow-symbol"
 
         const val LAYER_IDENTIFY_RING = "map_identify_crosshair_ring"
@@ -474,6 +508,7 @@ class LocationAndRangeOverlayManager {
         val IDENTIFY_LAYERS = listOf(LAYER_IDENTIFY_RING, LAYER_IDENTIFY_SYMBOL)
 
         const val ICON_HEADING_ARROW = "geoauto-heading-puck-icon-v3"
+        const val BRAND_UI_BLUE = "#0284C7"
         const val BRAND_SWEEP_CYAN = "#38BDF8"
         const val BRAND_SLATE_900 = "#0F172A"
         const val ICON_IDENTIFY_CROSSHAIR = "geoauto-identify-crosshair-icon"

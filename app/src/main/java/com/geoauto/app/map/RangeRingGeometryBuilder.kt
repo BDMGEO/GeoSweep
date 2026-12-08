@@ -8,6 +8,7 @@ import org.json.JSONObject
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 data class RangeRingSpec(
@@ -154,6 +155,42 @@ object RangeRingGeometryBuilder {
         }
         val properties = JSONObject().put("heading", headingDegrees.toDouble())
         return featureCollection(JSONArray().put(feature(properties, geometry)))
+    }
+
+    /**
+     * Builds a zoom-scaled GeoJSON Polygon chevron pointing along [headingDegrees]
+     * so the directional orientation arrow renders reliably via MapLibre Fill/Line layers.
+     */
+    fun buildHeadingArrowGeoJson(
+        lat: Double,
+        lon: Double,
+        headingDegrees: Float,
+        zoom: Double = 11.5
+    ): String {
+        validateCenter(lat, lon)
+        require(headingDegrees.isFinite()) { "Heading must be finite" }
+        val safeZoom = if (zoom.isFinite()) zoom.coerceIn(1.0, 22.0) else 11.5
+        val metersPerPixel = (156_543.03392 * cos(Math.toRadians(lat)).coerceAtLeast(0.05)) /
+            2.0.pow(safeZoom)
+        val heading = headingDegrees.toDouble()
+        val tip = destinationPoint(lat, lon, 25.0 * metersPerPixel, heading)
+        val notch = destinationPoint(lat, lon, 14.5 * metersPerPixel, heading)
+        val wingBase = destinationPoint(lat, lon, 11.5 * metersPerPixel, heading)
+        val rightWing = destinationPoint(wingBase.first, wingBase.second, 8.5 * metersPerPixel, heading + 90.0)
+        val leftWing = destinationPoint(wingBase.first, wingBase.second, 8.5 * metersPerPixel, heading - 90.0)
+
+        val ring = JSONArray().apply {
+            put(JSONArray().put(tip.second).put(tip.first))
+            put(JSONArray().put(rightWing.second).put(rightWing.first))
+            put(JSONArray().put(notch.second).put(notch.first))
+            put(JSONArray().put(leftWing.second).put(leftWing.first))
+            put(JSONArray().put(tip.second).put(tip.first))
+        }
+        val geometry = JSONObject().apply {
+            put("type", "Polygon")
+            put("coordinates", JSONArray().put(ring))
+        }
+        return featureCollection(JSONArray().put(feature(JSONObject(), geometry)))
     }
 
     fun destinationPoint(

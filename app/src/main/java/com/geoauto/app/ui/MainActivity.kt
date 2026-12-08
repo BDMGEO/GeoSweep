@@ -1006,6 +1006,7 @@ private fun GeoSweepPhoneRoot(
         showRangeRings,
         useDarkTheme,
         unitSystem,
+        currentZoom,
     ) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         locationOverlayManager.updateLocationAndRings(
@@ -1018,6 +1019,7 @@ private fun GeoSweepPhoneRoot(
             isDarkTheme = useDarkTheme,
             isSignalLost = state.locationStale,
             unitSystem = unitSystem,
+            zoom = currentZoom,
         )
     }
 
