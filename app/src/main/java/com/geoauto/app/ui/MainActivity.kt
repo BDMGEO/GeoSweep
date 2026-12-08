@@ -99,6 +99,7 @@ import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
 import com.geoauto.app.temporal.PlaybackSpeed
 import com.geoauto.app.temporal.PlaybackState
+import com.geoauto.app.temporal.SatcorpsTimeline
 import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.temporal.TemporalCollectionExtentClient
 import com.geoauto.app.temporal.TemporalLayerConfig
@@ -111,6 +112,7 @@ import com.geoauto.app.ui.ftue.GeoSweepFtueOverlay
 import com.geoauto.app.ui.identify.EdrTelemetryMapper
 import com.geoauto.app.ui.identify.OgcPointIdentifySheet
 import com.geoauto.app.ui.layers.OgcLayerManagerSheet
+import com.geoauto.app.ui.layers.isSatcorpsLayer
 import com.geoauto.app.ui.map.MainMapHudScreen
 import com.geoauto.app.ui.map.MainMapHudUiState
 import com.geoauto.app.ui.navigation.GeoSweepNavHost
@@ -155,6 +157,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -674,9 +677,21 @@ private fun GeoSweepPhoneRoot(
         applyBasemapVisibility(style, basemapEnabled, basemapOpacity)
     }
 
-    LaunchedEffect(activeStyle, state.ogcLayers) {
+    val enabledSatcorpsLayer = remember(state.ogcLayers) {
+        state.ogcLayers.firstOrNull { it.enabled && isSatcorpsLayer(it) }
+    }
+    val satcorpsOnlyMode = !nexradEnabled &&
+        enabledSatcorpsLayer != null &&
+        playbackLayer != TemporalPlaybackLayer.OBSERVATIONS
+
+    LaunchedEffect(activeStyle, state.ogcLayers, satcorpsOnlyMode) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
-        ogcLayerStyleController.apply(style, state.ogcLayers)
+        val staticLayers = if (satcorpsOnlyMode) {
+            state.ogcLayers.filterNot { isSatcorpsLayer(it) }
+        } else {
+            state.ogcLayers
+        }
+        ogcLayerStyleController.apply(style, staticLayers)
     }
 
     LaunchedEffect(
@@ -687,6 +702,10 @@ private fun GeoSweepPhoneRoot(
         radarHistoryEnd,
         radarHistoryHours,
         playbackRetryNonce,
+        nexradEnabled,
+        satcorpsOnlyMode,
+        enabledSatcorpsLayer?.id,
+        enabledSatcorpsLayer?.urlTemplate,
     ) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         val controller = TemporalPlaybackController(
@@ -712,14 +731,31 @@ private fun GeoSweepPhoneRoot(
                     ),
                     now = Instant.now(),
                 )
-            } else {
+            } else if (satcorpsOnlyMode && enabledSatcorpsLayer != null) {
+                val end = satcorpsFreshnessClient.fetchLatestDataTime()
+                    .getOrElse { Instant.now().truncatedTo(ChronoUnit.HOURS) }
+                val timestamps = SatcorpsTimeline.range(end, SatcorpsTimeline.SIX_HOUR_WINDOW)
+                controller.loadTimeline(
+                    config = TemporalLayerConfig(
+                        layerId = enabledSatcorpsLayer.id,
+                        layerName = enabledSatcorpsLayer.name,
+                        tileUrlTemplate = enabledSatcorpsLayer.urlTemplate,
+                        cadence = SatcorpsTimeline.CADENCE,
+                        maxFrames = timestamps.size,
+                        opacity = enabledSatcorpsLayer.opacity,
+                        satcorpsTimeParameter = true,
+                    ),
+                    now = end,
+                    observedTimestamps = timestamps,
+                )
+            } else if (nexradEnabled) {
                 val end = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
                     IemRadarTimeline.liveEnd()
                 } else {
                     radarHistoryEnd
                 }
                 val window = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                    Duration.ofHours(6)
+                    IemRadarTimeline.LIVE_WINDOW
                 } else {
                     Duration.ofHours(radarHistoryHours.toLong().coerceIn(1L, 6L))
                 }
@@ -730,8 +766,8 @@ private fun GeoSweepPhoneRoot(
                         layerName = "IEM NEXRAD N0Q",
                         tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
                         cadence = IemRadarTimeline.CADENCE,
-                        maxFrames = 73,
-                        opacity = if (nexradEnabled) nexradOpacity else 0f,
+                        maxFrames = timestamps.size,
+                        opacity = nexradOpacity,
                         wmsTimeParameter = true,
                     ),
                     now = end,
@@ -739,14 +775,16 @@ private fun GeoSweepPhoneRoot(
                 )
             }
             val loadedTimestamps = controller.state.value.timestamps
-            val restoredIndex = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                null
-            } else {
-                savedTimestampIso?.let { iso ->
-                    loadedTimestamps.indexOfFirst { it.toString() == iso }.takeIf { it >= 0 }
+            if (loadedTimestamps.isNotEmpty()) {
+                val restoredIndex = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
+                    null
+                } else {
+                    savedTimestampIso?.let { iso ->
+                        loadedTimestamps.indexOfFirst { it.toString() == iso }.takeIf { it >= 0 }
+                    }
                 }
+                controller.seekTo(restoredIndex ?: loadedTimestamps.lastIndex)
             }
-            controller.seekTo(restoredIndex ?: loadedTimestamps.lastIndex)
             awaitCancellation()
         } finally {
             withContext(NonCancellable) {
@@ -758,13 +796,25 @@ private fun GeoSweepPhoneRoot(
         }
     }
 
-    LaunchedEffect(temporalPlaybackController, nexradEnabled, nexradOpacity) {
+    LaunchedEffect(
+        temporalPlaybackController,
+        nexradEnabled,
+        nexradOpacity,
+        satcorpsOnlyMode,
+        enabledSatcorpsLayer?.opacity,
+    ) {
         val controller = temporalPlaybackController ?: return@LaunchedEffect
-        if (!nexradEnabled) {
-            controller.pause()
-            controller.setOpacity(0f)
-        } else {
-            controller.setOpacity(nexradOpacity)
+        when {
+            satcorpsOnlyMode && enabledSatcorpsLayer != null -> {
+                controller.setOpacity(enabledSatcorpsLayer.opacity)
+            }
+            !nexradEnabled -> {
+                controller.pause()
+                controller.setOpacity(0f)
+            }
+            else -> {
+                controller.setOpacity(nexradOpacity)
+            }
         }
     }
 
@@ -818,8 +868,10 @@ private fun GeoSweepPhoneRoot(
         }
     }
 
-    LaunchedEffect(playbackLayer, temporalPlaybackController, nexradEnabled, nexradOpacity) {
-        if (playbackLayer != TemporalPlaybackLayer.RADAR_LIVE) return@LaunchedEffect
+    LaunchedEffect(playbackLayer, temporalPlaybackController, nexradEnabled, nexradOpacity, satcorpsOnlyMode) {
+        if (playbackLayer != TemporalPlaybackLayer.RADAR_LIVE || !nexradEnabled || satcorpsOnlyMode) {
+            return@LaunchedEffect
+        }
         val controller = temporalPlaybackController ?: return@LaunchedEffect
         val radarConfig = TemporalLayerConfig(
             layerId = "iem-nexrad-n0q",
@@ -827,14 +879,14 @@ private fun GeoSweepPhoneRoot(
             tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
             cadence = IemRadarTimeline.CADENCE,
             maxFrames = 73,
-            opacity = if (nexradEnabled) nexradOpacity else 0f,
+            opacity = nexradOpacity,
             wmsTimeParameter = true,
         )
         while (isActive) {
             delay(5 * 60 * 1_000L)
             controller.refreshTimeline(
                 radarConfig,
-                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), Duration.ofHours(6)),
+                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), IemRadarTimeline.LIVE_WINDOW),
             )
         }
     }
@@ -1533,10 +1585,11 @@ private fun GeoSweepPhoneRoot(
             }
 
             if (showAboutSheet) {
-                val playbackSourceLabel = when (playbackLayer) {
-                    TemporalPlaybackLayer.RADAR_LIVE -> "IEM NEXRAD N0Q (Live 6h)"
-                    TemporalPlaybackLayer.RADAR_HISTORICAL -> "IEM NEXRAD N0Q (Archive ${radarHistoryHours}h)"
-                    TemporalPlaybackLayer.OBSERVATIONS -> "OGC Observations"
+                val playbackSourceLabel = when {
+                    satcorpsOnlyMode -> "SatCORPS Cloud Particle Size (6h)"
+                    playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> "IEM NEXRAD N0Q (Live 15m)"
+                    playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> "IEM NEXRAD N0Q (Archive ${radarHistoryHours}h)"
+                    else -> "OGC Observations"
                 }
                 AboutGeoSweepSheet(
                     activeEndpoint = state.ogcBaseUrl,

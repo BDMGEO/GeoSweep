@@ -130,6 +130,107 @@ class IemRadarTimelineTest {
         }
     }
 
+    @Test
+    fun liveWindowIsFifteenMinutesAndLoadsOnlyThreeFrames() = runBlocking {
+        assertEquals(Duration.ofMinutes(15), IemRadarTimeline.LIVE_WINDOW)
+        val end = Instant.parse("2026-12-05T12:30:00Z")
+        val frames = IemRadarTimeline.range(end, IemRadarTimeline.LIVE_WINDOW)
+        assertEquals(
+            listOf(
+                Instant.parse("2026-12-05T12:20:00Z"),
+                Instant.parse("2026-12-05T12:25:00Z"),
+                Instant.parse("2026-12-05T12:30:00Z")
+            ),
+            frames
+        )
+
+        val port = RecordingRadarPort()
+        val preloaded = CopyOnWriteArrayList<Instant>()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                preloaded += frame.timestamp
+                FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+        val config = TemporalLayerConfig(
+            layerId = "iem-nexrad-n0q",
+            layerName = "IEM NEXRAD N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = frames.size,
+            opacity = 0.75f,
+            wmsTimeParameter = true
+        )
+
+        try {
+            controller.loadTimeline(config, now = end, observedTimestamps = frames)
+            awaitCondition { controller.state.value.framesLoaded == 3 && preloaded.size == 3 }
+            assertEquals(3, controller.state.value.totalFrames)
+            assertEquals(frames.toSet(), preloaded.toSet())
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun satcorpsTimelineCoversSixHoursAndBuildsEncodedTimeUrls() {
+        val end = Instant.parse("2026-12-05T18:24:00Z")
+        val timestamps = SatcorpsTimeline.range(end, SatcorpsTimeline.SIX_HOUR_WINDOW)
+        assertEquals(7, timestamps.size)
+        assertEquals(Instant.parse("2026-12-05T12:00:00Z"), timestamps.first())
+        assertEquals(Instant.parse("2026-12-05T18:00:00Z"), timestamps.last())
+
+        val template = "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/" +
+            "tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size&width=256&height=256" +
+            "&time=2026-12-05T18%3A00&colorscalerange=0%2C100&style=raster%2Fcustom"
+        val built = SatcorpsTileUrlBuilder.build(template, timestamps.first())
+        assertTrue(built.contains("/WebMercatorQuad/{z}/{y}/{x}?"))
+        assertTrue(built.contains("time=2026-12-05T12%3A00"))
+        assertTrue(built.contains("variables=cloud_eff_particle_size"))
+        assertFalse(built.contains("datetime="))
+        assertFalse(built.contains("f=png"))
+    }
+
+    @Test
+    fun satcorpsTemporalPlaybackLoadsOnlySixHourSatcorpsFrames() = runBlocking {
+        val end = Instant.parse("2026-12-05T18:00:00Z")
+        val timestamps = SatcorpsTimeline.range(end, SatcorpsTimeline.SIX_HOUR_WINDOW)
+        val port = RecordingRadarPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+        val config = TemporalLayerConfig(
+            layerId = "satcorps-cloud-eff-particle-size",
+            layerName = "SatCORPS Cloud Effective Particle Size",
+            tileUrlTemplate = "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/" +
+                "tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size&time=2026-12-05T18%3A00",
+            cadence = SatcorpsTimeline.CADENCE,
+            maxFrames = timestamps.size,
+            opacity = 0.8f,
+            satcorpsTimeParameter = true
+        )
+
+        try {
+            controller.loadTimeline(config, now = end, observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == timestamps.size }
+            assertEquals(timestamps, controller.state.value.timestamps)
+            assertTrue(port.added.all { it.tileUrlTemplate.contains("satcorps.larc.nasa.gov") })
+            assertTrue(port.added.any { it.tileUrlTemplate.contains("time=2026-12-05T18%3A00") })
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)

@@ -26,6 +26,7 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val SIX_HOURS_SECONDS = 6L * 60L * 60L
@@ -46,10 +47,14 @@ data class TemporalLayerConfig(
     val tileSize: Int = 256,
     val opacity: Float = 1f,
     val probeTile: TemporalTileCoordinate = TemporalTileCoordinate(0, 0, 0),
-    val wmsTimeParameter: Boolean = false
+    val wmsTimeParameter: Boolean = false,
+    val satcorpsTimeParameter: Boolean = false
 ) {
     init {
         require(layerId.isNotBlank()) { "layerId must not be blank" }
+        require(!(wmsTimeParameter && satcorpsTimeParameter)) {
+            "Cannot enable both wmsTimeParameter and satcorpsTimeParameter"
+        }
         require(wmsTimeParameter || (tileUrlTemplate.contains("{z}") &&
             tileUrlTemplate.contains("{y}") &&
             tileUrlTemplate.contains("{x}"))) {
@@ -244,7 +249,9 @@ class TemporalPlaybackController(
             }
         }
 
-        val timeline = if (config.wmsTimeParameter && observedTimestamps.isNotEmpty()) {
+        val timeline = if ((config.wmsTimeParameter || config.satcorpsTimeParameter) &&
+            observedTimestamps.isNotEmpty()
+        ) {
             observedTimestamps.distinct().sorted().takeLast(config.boundedFrameCount)
         } else {
             generateTimeline(
@@ -627,10 +634,10 @@ class TemporalPlaybackController(
             timestamp = timestamp,
             sourceId = "$frameId-source",
             rasterLayerId = "$frameId-layer",
-            tileUrlTemplate = if (config.wmsTimeParameter) {
-                IemRadarWmsUrlBuilder.build(config.tileUrlTemplate, timestamp)
-            } else {
-                TemporalTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
+            tileUrlTemplate = when {
+                config.wmsTimeParameter -> IemRadarWmsUrlBuilder.build(config.tileUrlTemplate, timestamp)
+                config.satcorpsTimeParameter -> SatcorpsTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
+                else -> TemporalTileUrlBuilder.build(config.tileUrlTemplate, timestamp)
             }
         )
     }
@@ -834,6 +841,46 @@ object TemporalTileUrlBuilder {
     }
 }
 
+/**
+ * Builds SatCORPS Zarr tile URLs with a URL-encoded `time=YYYY-MM-DDTHH%3Amm` parameter
+ * while preserving `{z}/{y}/{x}` placeholders and existing query parameters.
+ */
+object SatcorpsTileUrlBuilder {
+    fun build(template: String, timestamp: Instant): String {
+        val tokenMap = mapOf(
+            "{z}" to "__TEMPORAL_Z__",
+            "{y}" to "__TEMPORAL_Y__",
+            "{x}" to "__TEMPORAL_X__"
+        )
+        var protectedTemplate = template
+        tokenMap.forEach { (token, marker) -> protectedTemplate = protectedTemplate.replace(token, marker) }
+        val formattedTime = com.geoauto.app.data.network.formatSatcorpsTileTime(timestamp)
+        val builder = protectedTemplate.toHttpUrl().newBuilder()
+            .removeAllQueryParameters("time")
+            .addQueryParameter("time", formattedTime)
+        var result = builder.build().toString()
+        tokenMap.forEach { (token, marker) -> result = result.replace(marker, token) }
+        return result
+    }
+}
+
+/** Hourly SatCORPS timeline helpers for a 6-hour rolling window. */
+object SatcorpsTimeline {
+    val CADENCE: Duration = Duration.ofHours(1)
+    val SIX_HOUR_WINDOW: Duration = Duration.ofHours(6)
+
+    fun floorToHour(timestamp: Instant): Instant = timestamp.truncatedTo(ChronoUnit.HOURS)
+
+    fun range(end: Instant, duration: Duration = SIX_HOUR_WINDOW): List<Instant> {
+        require(!duration.isNegative && !duration.isZero) { "duration must be positive" }
+        val alignedEnd = floorToHour(end)
+        val steps = duration.toHours().coerceAtLeast(1L).toInt()
+        return (0..steps).map { idx ->
+            alignedEnd.minus(Duration.ofHours((steps - idx).toLong()))
+        }
+    }
+}
+
 /** Builds a WMS 1.1.1 tiled request while preserving MapLibre's bbox token. */
 object IemRadarWmsUrlBuilder {
     const val ENDPOINT = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi"
@@ -863,6 +910,7 @@ object IemRadarWmsUrlBuilder {
 /** Five-minute radar frame generation and UTC formatting for the IEM archive. */
 object IemRadarTimeline {
     val CADENCE: Duration = Duration.ofMinutes(5)
+    val LIVE_WINDOW: Duration = Duration.ofMinutes(15)
     val ARCHIVE_START: Instant = Instant.parse("2012-01-01T00:00:00Z")
 
     fun floorToFiveMinutes(timestamp: Instant): Instant {

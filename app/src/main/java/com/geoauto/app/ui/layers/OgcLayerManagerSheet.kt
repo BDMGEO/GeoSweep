@@ -744,7 +744,7 @@ private fun CatalogPresetsCard(
     }
 }
 
-private fun isSatcorpsLayer(layer: MapLayerConfig): Boolean =
+internal fun isSatcorpsLayer(layer: MapLayerConfig): Boolean =
     layer.id.startsWith("satcorps-cloud-eff-particle-size") ||
         layer.urlTemplate.contains("satcorps.larc.nasa.gov", ignoreCase = true)
 

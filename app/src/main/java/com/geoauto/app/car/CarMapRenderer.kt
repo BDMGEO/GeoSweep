@@ -707,7 +707,7 @@ internal class CarMapRenderer(
         temporalLoadJob = rendererScope.launch {
             try {
                 val end = IemRadarTimeline.liveEnd()
-                val timestamps = IemRadarTimeline.range(end, Duration.ofHours(6))
+                val timestamps = IemRadarTimeline.range(end, IemRadarTimeline.LIVE_WINDOW)
                 controller.loadTimeline(
                     config = TemporalLayerConfig(
                         layerId = "iem-nexrad-n0q",
