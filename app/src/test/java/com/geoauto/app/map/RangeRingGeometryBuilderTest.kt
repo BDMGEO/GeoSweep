@@ -177,8 +177,9 @@ class RangeRingGeometryBuilderTest {
             val feature = labels.getJSONObject(i)
             assertEquals(expectedLabels[i], feature.getJSONObject("properties").getString("label"))
             val coords = feature.getJSONObject("geometry").getJSONArray("coordinates")
+            // 10 o'clock (300 deg bearing) sits north and west of center, going outward
             assertTrue(coords.getDouble(1) > 40.0)
-            assertEquals(-105.0, coords.getDouble(0), 0.0001)
+            assertTrue(coords.getDouble(0) < -105.0)
         }
     }
 
@@ -194,6 +195,22 @@ class RangeRingGeometryBuilderTest {
             RangeRingGeometryBuilder.buildLocationPointGeoJson(0.0, 0.0, Float.NaN)
         }.isSuccess)
         assertFalse(runCatching { RangeRingSpec(-1.0, "invalid") }.isSuccess)
+    }
+
+    @Test
+    fun dashedRingsEmitSolidInnerAndMultipleGeodesicDashesForOuterTwoRings() {
+        val features = JSONObject(
+            RangeRingGeometryBuilder.buildRingsGeoJson(39.07, -75.56, dashedSegments = true)
+        ).getJSONArray("features")
+        assertEquals(3, features.length())
+
+        val innerSegs = features.getJSONObject(0).getJSONObject("geometry").getJSONArray("coordinates")
+        val midSegs = features.getJSONObject(1).getJSONObject("geometry").getJSONArray("coordinates")
+        val outerSegs = features.getJSONObject(2).getJSONObject("geometry").getJSONArray("coordinates")
+
+        assertEquals(1, innerSegs.length())
+        assertEquals(32, midSegs.length())
+        assertEquals(60, outerSegs.length())
     }
 
     private fun haversineMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

@@ -13,6 +13,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -23,6 +25,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +53,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,10 +61,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -470,6 +477,7 @@ private fun GeoSweepPhoneRoot(
     var isCheckingEndpoints by remember { mutableStateOf(false) }
     var endpointCheckMessage by remember { mutableStateOf<String?>(null) }
     var currentZoom by remember { mutableStateOf(initialCameraPosition.zoom) }
+    var cameraProjectionTick by remember { mutableLongStateOf(0L) }
     var rateLimitRetrySeconds by remember { mutableStateOf<Int?>(null) }
 
     val latestShowRangeRings = rememberUpdatedState(showRangeRings)
@@ -1020,6 +1028,7 @@ private fun GeoSweepPhoneRoot(
             isSignalLost = state.locationStale,
             unitSystem = unitSystem,
             zoom = currentZoom,
+            showRingLabels = false,
         )
     }
 
@@ -1227,8 +1236,9 @@ private fun GeoSweepPhoneRoot(
                         temporalPlaybackController?.setPlaybackSpeed(speeds[nextIdx])
                     },
                     mapCanvasContent = {
-                        AndroidView(
-                            modifier = Modifier.fillMaxSize(),
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            AndroidView(
+                                modifier = Modifier.fillMaxSize(),
                             factory = {
                                 mapView.apply {
                                     if (!mapListenersAttached) {
@@ -1292,7 +1302,21 @@ private fun GeoSweepPhoneRoot(
                                                     cameraFollowMode = CameraFollowMode.FREE_PAN
                                                 }
                                             }
+                                            map.addOnCameraMoveListener {
+                                                cameraProjectionTick += 1L
+                                                val active = latestActiveStyle.value?.takeIf { it.isFullyLoaded }
+                                                    ?: return@addOnCameraMoveListener
+                                                val s = latestState.value
+                                                locationOverlayManager.updateArrowZoom(
+                                                    style = active,
+                                                    latitude = s.latitude,
+                                                    longitude = s.longitude,
+                                                    headingDegrees = s.fusedHeadingDegrees,
+                                                    zoom = map.cameraPosition.zoom,
+                                                )
+                                            }
                                             map.addOnCameraIdleListener {
+                                                cameraProjectionTick += 1L
                                                 val pos = map.cameraPosition
                                                 currentZoom = pos.zoom
                                                 pos.target?.let { target ->
@@ -1308,6 +1332,18 @@ private fun GeoSweepPhoneRoot(
                                 }
                             },
                         )
+                        val activeMap = mapLibreMap
+                        if (showRangeRings && activeMap != null) {
+                            RangeRingLabelsOverlay(
+                                map = activeMap,
+                                latitude = state.latitude,
+                                longitude = state.longitude,
+                                unitSystem = unitSystem,
+                                isDarkTheme = useDarkTheme,
+                                cameraProjectionTick = cameraProjectionTick,
+                            )
+                        }
+                        }
                     },
                     topBannerContent = {
                         Column(
@@ -1857,7 +1893,81 @@ private fun installMapOverlays(
         isDarkTheme = isDarkTheme,
         isSignalLost = state.locationStale,
         unitSystem = unitSystem,
+        showRingLabels = false,
     )
+}
+
+@Composable
+private fun RangeRingLabelsOverlay(
+    map: MapLibreMap,
+    latitude: Double,
+    longitude: Double,
+    unitSystem: MeasurementSystem,
+    isDarkTheme: Boolean,
+    cameraProjectionTick: Long,
+) {
+    if (!latitude.isFinite() || !longitude.isFinite()) return
+    val rings = remember(unitSystem) { RangeRingGeometryBuilder.ringsFor(unitSystem) }
+    val placements = remember(latitude, longitude, rings) {
+        RangeRingGeometryBuilder.buildRingLabelPlacements(latitude, longitude, rings)
+    }
+    val textColorInt = if (isDarkTheme) android.graphics.Color.rgb(56, 189, 248) else android.graphics.Color.rgb(2, 132, 199)
+    val haloColorInt = if (isDarkTheme) android.graphics.Color.rgb(15, 23, 42) else android.graphics.Color.WHITE
+    val typeface = remember { Typeface.create("sans-serif-medium", Typeface.BOLD) }
+
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        // Read projection tick inside draw scope so pan/zoom updates screen coordinates without recomposition.
+        @Suppress("UNUSED_VARIABLE")
+        val tick = cameraProjectionTick
+        val textSizePx = 13.sp.toPx()
+        val haloWidthPx = 3.5.dp.toPx()
+        val minRadiusPx = 24.dp.toPx()
+
+        val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = haloColorInt
+            textSize = textSizePx
+            this.typeface = typeface
+            fontFeatureSettings = "tnum"
+            textAlign = Paint.Align.CENTER
+            style = Paint.Style.STROKE
+            strokeWidth = haloWidthPx
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+        }
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = textColorInt
+            textSize = textSizePx
+            this.typeface = typeface
+            fontFeatureSettings = "tnum"
+            textAlign = Paint.Align.CENTER
+            style = Paint.Style.FILL
+        }
+        val fm = textPaint.fontMetrics
+        val baselineOffset = -(fm.ascent + fm.descent) / 2f
+
+        val centerPx = map.projection.toScreenLocation(LatLng(latitude, longitude))
+        val marginX = 80.dp.toPx()
+        val marginY = 32.dp.toPx()
+
+        drawIntoCanvas { canvas ->
+            val nativeCanvas = canvas.nativeCanvas
+            for (placement in placements) {
+                val pt = map.projection.toScreenLocation(
+                    LatLng(placement.latitude, placement.longitude)
+                )
+                val distPx = kotlin.math.hypot(pt.x - centerPx.x, pt.y - centerPx.y)
+                if (distPx < minRadiusPx) continue
+                if (pt.x < -marginX || pt.x > size.width + marginX ||
+                    pt.y < -marginY || pt.y > size.height + marginY
+                ) {
+                    continue
+                }
+                val baselineY = pt.y + baselineOffset
+                nativeCanvas.drawText(placement.label, pt.x, baselineY, haloPaint)
+                nativeCanvas.drawText(placement.label, pt.x, baselineY, textPaint)
+            }
+        }
+    }
 }
 
 private class StyleTemporalLayerPort(

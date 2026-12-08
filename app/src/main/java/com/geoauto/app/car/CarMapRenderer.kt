@@ -539,7 +539,8 @@ internal class CarMapRenderer(
                 headingDegrees = heading,
                 showRings = showRangeRings,
                 isDarkTheme = currentIsDarkMode,
-                isSignalLost = liveState.locationStale
+                isSignalLost = liveState.locationStale,
+                zoom = map?.cameraPosition?.zoom ?: carRingsFitZoom(latitude)
             )
         }
     }

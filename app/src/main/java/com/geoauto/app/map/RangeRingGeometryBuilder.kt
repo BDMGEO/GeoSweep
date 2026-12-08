@@ -54,6 +54,7 @@ object RangeRingGeometryBuilder {
 
     private const val EARTH_RADIUS_METERS = 6_371_008.8
     private const val VERTEX_COUNT = 72
+    private const val LABEL_CLOCK_BEARING_DEGREES = 300.0
 
     fun buildRingSegments(
         centerLat: Double,
@@ -63,6 +64,32 @@ object RangeRingGeometryBuilder {
         validateCenter(centerLat, centerLon)
         val vertices = sampleRingVertices(centerLat, centerLon, ring)
         return AntimeridianRingSplitter.splitAtAntimeridian(vertices)
+    }
+
+    private fun buildDashedRingSegments(
+        centerLat: Double,
+        centerLon: Double,
+        ring: RangeRingSpec
+    ): List<List<LonLat>> {
+        val dashLen = ring.dashPattern.getOrElse(0) { 8f }.toDouble().coerceAtLeast(1.0)
+        val gapLen = ring.dashPattern.getOrElse(1) { 4f }.toDouble().coerceAtLeast(1.0)
+        val isMidRing = dashLen >= gapLen
+        val dashCount = if (isMidRing) 32 else 60
+        val dashFraction = if (isMidRing) 0.45 else 0.35
+        val cycleDeg = 360.0 / dashCount
+        val dashDeg = cycleDeg * dashFraction
+        val out = mutableListOf<List<LonLat>>()
+        for (i in 0 until dashCount) {
+            val startDeg = i * cycleDeg
+            val midDeg = startDeg + dashDeg * 0.5
+            val endDeg = startDeg + dashDeg
+            val arc = listOf(startDeg, midDeg, endDeg).map { deg ->
+                val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, deg)
+                LonLat(lon = lon, lat = lat)
+            }
+            out.addAll(AntimeridianRingSplitter.splitAtAntimeridian(arc))
+        }
+        return out
     }
 
     private fun sampleRingVertices(
@@ -78,13 +105,18 @@ object RangeRingGeometryBuilder {
     fun buildRingsGeoJson(
         centerLat: Double,
         centerLon: Double,
-        rings: List<RangeRingSpec> = DEFAULT_RINGS
+        rings: List<RangeRingSpec> = DEFAULT_RINGS,
+        dashedSegments: Boolean = false
     ): String {
         validateCenter(centerLat, centerLon)
         val features = JSONArray()
 
         for ((index, ring) in rings.withIndex()) {
-            val segments = buildRingSegments(centerLat, centerLon, ring)
+            val segments = if (dashedSegments && ring.dashPattern.size >= 2) {
+                buildDashedRingSegments(centerLat, centerLon, ring)
+            } else {
+                buildRingSegments(centerLat, centerLon, ring)
+            }
             val multiLineCoords = JSONArray()
             for (segment in segments) {
                 val segmentCoords = JSONArray()
@@ -113,27 +145,51 @@ object RangeRingGeometryBuilder {
         return featureCollection(features)
     }
 
+    data class RingLabelPlacement(
+        val label: String,
+        val latitude: Double,
+        val longitude: Double,
+    )
+
+    fun buildRingLabelPlacements(
+        centerLat: Double,
+        centerLon: Double,
+        rings: List<RangeRingSpec> = DEFAULT_RINGS,
+    ): List<RingLabelPlacement> {
+        validateCenter(centerLat, centerLon)
+        return rings.map { ring ->
+            val (labelLat, labelLon) = destinationPoint(
+                centerLat,
+                centerLon,
+                ring.meters,
+                LABEL_CLOCK_BEARING_DEGREES
+            )
+            RingLabelPlacement(
+                label = ring.label,
+                latitude = labelLat,
+                longitude = labelLon,
+            )
+        }
+    }
+
     fun buildRingLabelsGeoJson(
         centerLat: Double,
         centerLon: Double,
         rings: List<RangeRingSpec> = DEFAULT_RINGS
     ): String {
-        validateCenter(centerLat, centerLon)
+        val placements = buildRingLabelPlacements(centerLat, centerLon, rings)
         val features = JSONArray()
 
-        for (ring in rings) {
-            val northernmost = sampleRingVertices(centerLat, centerLon, ring)
-                .maxByOrNull { it.lat }
-                ?: run {
-                    val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, 0.0)
-                    LonLat(lon = lon, lat = lat)
-                }
+        for ((index, placement) in placements.withIndex()) {
+            val ring = rings[index]
             val geometry = JSONObject().apply {
                 put("type", "Point")
-                put("coordinates", JSONArray().put(northernmost.lon).put(northernmost.lat))
+                put("coordinates", JSONArray().put(placement.longitude).put(placement.latitude))
             }
             val properties = JSONObject().apply {
-                put("label", ring.label)
+                put("ringId", "ring-$index")
+                put("iconId", "geoauto-ring-label-$index")
+                put("label", placement.label)
                 put("miles", ring.miles)
             }
             features.put(feature(properties, geometry))
@@ -170,14 +226,17 @@ object RangeRingGeometryBuilder {
         validateCenter(lat, lon)
         require(headingDegrees.isFinite()) { "Heading must be finite" }
         val safeZoom = if (zoom.isFinite()) zoom.coerceIn(1.0, 22.0) else 11.5
-        val metersPerPixel = (156_543.03392 * cos(Math.toRadians(lat)).coerceAtLeast(0.05)) /
+        // MapLibre GL uses 512dp tiles: 40_075_016.686 / 512 = 78_271.51696 m/dp at zoom 0.
+        val metersPerDp = (78_271.51696 * cos(Math.toRadians(lat)).coerceAtLeast(0.05)) /
             2.0.pow(safeZoom)
         val heading = headingDegrees.toDouble()
-        val tip = destinationPoint(lat, lon, 25.0 * metersPerPixel, heading)
-        val notch = destinationPoint(lat, lon, 14.5 * metersPerPixel, heading)
-        val wingBase = destinationPoint(lat, lon, 11.5 * metersPerPixel, heading)
-        val rightWing = destinationPoint(wingBase.first, wingBase.second, 8.5 * metersPerPixel, heading + 90.0)
-        val leftWing = destinationPoint(wingBase.first, wingBase.second, 8.5 * metersPerPixel, heading - 90.0)
+        // Brand proportions from geosweep-lockup-horizontal-dark.svg (dotRadius = 8.0dp):
+        // wingBase ~1.44x, notch ~1.94x, tip ~3.56x (partially breaks the 1 mi ring at fit zoom).
+        val tip = destinationPoint(lat, lon, 28.5 * metersPerDp, heading)
+        val notch = destinationPoint(lat, lon, 15.5 * metersPerDp, heading)
+        val wingBase = destinationPoint(lat, lon, 11.5 * metersPerDp, heading)
+        val rightWing = destinationPoint(wingBase.first, wingBase.second, 9.0 * metersPerDp, heading + 90.0)
+        val leftWing = destinationPoint(wingBase.first, wingBase.second, 9.0 * metersPerDp, heading - 90.0)
 
         val ring = JSONArray().apply {
             put(JSONArray().put(tip.second).put(tip.first))

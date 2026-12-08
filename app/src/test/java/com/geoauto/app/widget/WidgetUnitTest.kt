@@ -136,7 +136,7 @@ class WidgetUnitTest {
                         }
                     }
                 }
-                assertTrue(ring.labelX in 180f..230f)
+                assertTrue(ring.labelX < 200f)
                 assertTrue(ring.labelY < 200f)
             }
         }

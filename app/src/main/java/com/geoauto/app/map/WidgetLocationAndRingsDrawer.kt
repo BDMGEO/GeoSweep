@@ -90,11 +90,11 @@ object WidgetLocationAndRingsDrawer {
                 latitude,
                 longitude,
                 ring.meters,
-                0.0
+                300.0
             )
             val labelShiftPx = wrapShiftPx(labelLon - longitude, worldPx)
-            val labelX = (centerPxX + (lonToWorldPx(labelLon, worldPx) + labelShiftPx - centerWorldX)).toFloat() + 6f
-            val labelY = (centerPxY + (latToWorldPx(labelLat, worldPx) - centerWorldY)).toFloat() - 4f
+            val labelX = (centerPxX + (lonToWorldPx(labelLon, worldPx) + labelShiftPx - centerWorldX)).toFloat()
+            val labelY = (centerPxY + (latToWorldPx(labelLat, worldPx) - centerWorldY)).toFloat()
 
             ProjectedRing(
                 ringLabel = ring.label,
@@ -161,13 +161,15 @@ object WidgetLocationAndRingsDrawer {
         val labelHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.rgb(15, 23, 42) // SweepSlate900 (#0F172A)
             textSize = 18f
+            textAlign = Paint.Align.CENTER
             style = Paint.Style.STROKE
-            strokeWidth = 4f
+            strokeWidth = 4.5f
             strokeJoin = Paint.Join.ROUND
         }
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(248, 250, 252) // SweepTextPrimary (#F8FAFC)
+            color = Color.rgb(56, 189, 248) // Same SweepCyan400 blue as ring lines
             textSize = 18f
+            textAlign = Paint.Align.CENTER
             style = Paint.Style.FILL
         }
 
@@ -186,8 +188,9 @@ object WidgetLocationAndRingsDrawer {
                 canvas.drawPath(ringPath, casingPaint)
                 canvas.drawPath(ringPath, ringPaint)
             }
-            canvas.drawText(ring.ringLabel, ring.labelX, ring.labelY, labelHaloPaint)
-            canvas.drawText(ring.ringLabel, ring.labelX, ring.labelY, labelPaint)
+            val textBaselineY = ring.labelY - (labelPaint.ascent() + labelPaint.descent()) / 2f
+            canvas.drawText(ring.ringLabel, ring.labelX, textBaselineY, labelHaloPaint)
+            canvas.drawText(ring.ringLabel, ring.labelX, textBaselineY, labelPaint)
         }
 
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
