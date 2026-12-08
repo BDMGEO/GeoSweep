@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.net.URI
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.Locale
@@ -108,6 +109,8 @@ data class LiveGeoState(
     val ogcLayers: List<MapLayerConfig> = emptyList(),
     val edrBaseUrl: String = DEFAULT_EDR_BASE_URL,
     val edrCollectionId: String = DEFAULT_EDR_COLLECTION_ID,
+    val isIdentifying: Boolean = false,
+    val identifyAttribution: String? = null,
     val lastIdentifySummary: String = "Tap map or press Identify Here",
     val lastIdentifyCoverage: CoverageJson? = null,
     val lastEdrResult: EdrResult? = null,
@@ -451,44 +454,68 @@ object LiveGeoRepository {
     fun identifyAt(lon: Double, lat: Double) {
         val current = _state.value
         val requestId = identifyRequestId.incrementAndGet()
-        val client = OgcEdrClient(
-            httpClient = AppServicesContainer.httpClient,
-            baseUrl = current.edrBaseUrl,
-            credentialProvider = AppServicesContainer.credentialProvider
-        )
+        val useNwsDefault = current.edrBaseUrl == DEFAULT_EDR_BASE_URL
+        val initialAttribution = if (useNwsDefault) {
+            null
+        } else {
+            runCatching { URI(current.edrBaseUrl).host }.getOrNull() ?: current.edrBaseUrl
+        }
         // Publish the in-flight state synchronously so the UI never treats the previous
         // result as the answer for this new point while the request is being launched.
         _state.update {
             it.copy(
+                isIdentifying = true,
+                identifyAttribution = initialAttribution,
                 lastIdentifySummary = String.format(Locale.US, "Querying EDR @ %.4f, %.4f...", lat, lon),
                 lastIdentifyCoverage = null
             )
         }
         scope.launch {
-            val result = client.queryPositionResult(
-                collectionId = current.edrCollectionId,
-                lon = lon,
-                lat = lat
-            )
+            val (result, attribution) = if (useNwsDefault) {
+                val response = NwsPointTelemetryClient(
+                    httpClient = AppServicesContainer.httpClient
+                ).queryPoint(lon = lon, lat = lat)
+                response.result to response.attribution
+            } else {
+                val client = OgcEdrClient(
+                    httpClient = AppServicesContainer.httpClient,
+                    baseUrl = current.edrBaseUrl,
+                    credentialProvider = AppServicesContainer.credentialProvider
+                )
+                val edrResult = client.queryPositionResult(
+                    collectionId = current.edrCollectionId,
+                    lon = lon,
+                    lat = lat
+                )
+                edrResult to initialAttribution
+            }
             if (identifyRequestId.get() == requestId) {
                 _state.update { state ->
                     when (result) {
                         is EdrResult.Success -> state.copy(
+                            isIdentifying = false,
+                            identifyAttribution = attribution,
                             lastIdentifySummary = result.summary,
                             lastIdentifyCoverage = result.coverage,
                             lastEdrResult = result
                         )
                         is EdrResult.RateLimited -> state.copy(
+                            isIdentifying = false,
+                            identifyAttribution = attribution,
                             lastIdentifySummary = "Rate limited (${result.retryAfterSeconds}s): ${result.message}",
                             lastIdentifyCoverage = null,
                             lastEdrResult = result
                         )
                         is EdrResult.UpstreamError -> state.copy(
+                            isIdentifying = false,
+                            identifyAttribution = attribution,
                             lastIdentifySummary = "EDR Error: ${result.message}",
                             lastIdentifyCoverage = null,
                             lastEdrResult = result
                         )
                         is EdrResult.Offline -> state.copy(
+                            isIdentifying = false,
+                            identifyAttribution = attribution,
                             lastIdentifySummary = "Offline: ${result.message}",
                             lastIdentifyCoverage = null,
                             lastEdrResult = result
@@ -502,6 +529,17 @@ object LiveGeoRepository {
     fun identifyCurrentPosition() {
         val current = _state.value
         identifyAt(current.longitude, current.latitude)
+    }
+
+    fun configureEdrEndpoint(baseUrl: String, collectionId: String) {
+        require(baseUrl.isNotBlank()) { "EDR base URL cannot be blank" }
+        require(collectionId.isNotBlank()) { "EDR collection ID cannot be blank" }
+        _state.update { current ->
+            current.copy(
+                edrBaseUrl = baseUrl.trim(),
+                edrCollectionId = collectionId.trim()
+            )
+        }
     }
 
     fun configureOgcLayers(endpoint: String, layers: List<MapLayerConfig>) {
