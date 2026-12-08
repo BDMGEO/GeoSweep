@@ -3,6 +3,23 @@
 These steps use the configured API 35 `GeoAuto_API_35` virtual device on
 Windows. Android Studio is not required.
 
+## Quick start (VS Code tasks)
+
+From **Terminal -> Run Task...** in VS Code (defined in [`.vscode/tasks.json`](.vscode/tasks.json)):
+
+- **Android: Start all** ([`tools/start_android_emulator.ps1`](tools/start_android_emulator.ps1)) —
+  starts `GeoAuto_API_35` if no device is connected, builds `:app:assembleDebug`,
+  installs `app-debug.apk`, and launches GeoSweep.
+- **Android Auto: Start all** ([`tools/start_android_auto.ps1`](tools/start_android_auto.ps1)) —
+  sets up `GeoAuto_Play_API_35` (Google Play API 35 image) if missing, starts
+  the emulator (or reuses a connected device), builds and installs
+  `app-debug.apk`, forwards `tcp:5277`, and launches Desktop Head Unit (DHU).
+  Requires a Play-enabled emulator or physical phone with the full Android
+  Auto app and **Start head unit server** enabled in Android Auto Developer
+  settings.
+- **Android: Build debug APK** (`Ctrl+Shift+B`) — build-only check (already
+  included in both `Start all` tasks).
+
 ## 1. Build the debug APK
 
 In VS Code, run **Android: Build debug APK** (`Ctrl+Shift+B`) and wait for it

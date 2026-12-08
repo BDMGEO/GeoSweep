@@ -22,68 +22,18 @@
       "problemMatcher": []
     },
     {
-      "label": "Android: Install debug APK",
-      "type": "process",
-      "command": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools\\adb.exe",
+      "label": "Android: Start all",
+      "type": "shell",
+      "command": "powershell",
       "args": [
-        "install",
-        "-r",
-        "${workspaceFolder}\\app\\build\\outputs\\apk\\debug\\app-debug.apk"
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\tools\\start_android_emulator.ps1"
       ],
-      "dependsOn": "Android: Build debug APK",
       "options": {
-        "env": {
-          "JAVA_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\lib\\jvm",
-          "ANDROID_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
-          "ANDROID_SDK_ROOT": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
-          "PATH": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\cmdline-tools\\latest\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator;${env:PATH}"
-        }
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Android: Start emulator (GeoAuto_API_35)",
-      "type": "process",
-      "command": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator\\emulator.exe",
-      "args": [
-        "-avd",
-        "GeoAuto_API_35",
-        "-no-snapshot",
-        "-no-audio",
-        "-gpu",
-        "swiftshader_indirect"
-      ],
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "JAVA_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\lib\\jvm",
-          "ANDROID_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
-          "ANDROID_SDK_ROOT": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
-          "PATH": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\cmdline-tools\\latest\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator;${env:PATH}"
-        }
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Android: Launch GeoSweep",
-      "type": "process",
-      "command": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools\\adb.exe",
-      "args": [
-        "shell",
-        "am",
-        "start",
-        "-n",
-        "com.geoauto.app/.ui.MainActivity"
-      ],
-      "dependsOn": "Android: Install debug APK",
-      "options": {
-        "env": {
-          "JAVA_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\lib\\jvm",
-          "ANDROID_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
-          "ANDROID_SDK_ROOT": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
-          "PATH": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\cmdline-tools\\latest\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator;${env:PATH}"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "problemMatcher": []
     },
@@ -113,6 +63,22 @@
           }
         }
       ]
+    },
+    {
+      "label": "Android Auto: Start all",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\tools\\start_android_auto.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
     }
   ]
 }
