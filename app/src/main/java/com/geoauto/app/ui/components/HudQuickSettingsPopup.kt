@@ -30,7 +30,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
-import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 
@@ -58,9 +57,7 @@ private val PopupChevronRightIcon: ImageVector by lazy {
 @Composable
 fun HudQuickSettingsPopup(
     themeMode: ThemeMode,
-    unitSystem: MeasurementSystem,
     onSelectTheme: (ThemeMode) -> Unit,
-    onSelectUnits: (MeasurementSystem) -> Unit,
     onOpenOfflineBasemaps: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
@@ -107,28 +104,6 @@ fun HudQuickSettingsPopup(
                     ),
                     selectedOption = themeMode,
                     onSelect = onSelectTheme,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "Units",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                    modifier = Modifier.width(46.dp),
-                )
-                SegmentedOptionRow(
-                    options = listOf(
-                        MeasurementSystem.IMPERIAL to "Imperial",
-                        MeasurementSystem.METRIC to "Metric",
-                    ),
-                    selectedOption = unitSystem,
-                    onSelect = onSelectUnits,
                     modifier = Modifier.weight(1f),
                 )
             }

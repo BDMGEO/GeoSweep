@@ -1233,14 +1233,9 @@ private fun GeoSweepPhoneRoot(
                     onOpenSettings = onOpenSettings,
                     onStatusPillClick = { showNetworkDiagnostics = true },
                     themeMode = themeMode,
-                    unitSystem = unitSystem,
                     onSelectTheme = { nextTheme ->
                         preferencesStore.setThemeMode(nextTheme)
                         mainViewModel.setThemeMode(nextTheme)
-                    },
-                    onSelectUnits = { nextUnits ->
-                        preferencesStore.setUnitSystem(nextUnits)
-                        mainViewModel.setUnitSystem(nextUnits)
                     },
                     onCyclePlaybackSpeed = {
                         val speeds = PlaybackSpeed.entries

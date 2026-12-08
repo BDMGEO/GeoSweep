@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
-import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.ui.components.HudGlassCard
 import com.geoauto.app.ui.components.HudQuickSettingsPopup
@@ -165,9 +164,7 @@ fun MainMapHudScreen(
     onStatusPillClick: () -> Unit = onOpenDiagnostics,
     onCyclePlaybackSpeed: (() -> Unit)? = null,
     themeMode: ThemeMode = ThemeMode.AUTO,
-    unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL,
     onSelectTheme: (ThemeMode) -> Unit = {},
-    onSelectUnits: (MeasurementSystem) -> Unit = {},
     mapCanvasContent: @Composable () -> Unit = {
         Box(
             modifier = Modifier
@@ -331,9 +328,7 @@ fun MainMapHudScreen(
                 )
                 HudQuickSettingsPopup(
                     themeMode = themeMode,
-                    unitSystem = unitSystem,
                     onSelectTheme = onSelectTheme,
-                    onSelectUnits = onSelectUnits,
                     onOpenOfflineBasemaps = {
                         showQuickSettingsPopup = false
                         onOpenOfflineBasemaps()
