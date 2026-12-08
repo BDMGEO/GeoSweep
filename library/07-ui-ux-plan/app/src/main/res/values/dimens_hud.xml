@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="hud_edge_margin">12dp</dimen>
+    <dimen name="hud_cluster_gap">10dp</dimen>
+    <dimen name="hud_button_size">48dp</dimen>
+    <dimen name="hud_button_radius">12dp</dimen>
+    <dimen name="hud_auto_min_target">48dp</dimen>
+    <dimen name="hud_scrubber_radius">20dp</dimen>
+</resources>
