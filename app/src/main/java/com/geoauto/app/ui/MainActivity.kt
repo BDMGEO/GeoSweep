@@ -123,6 +123,7 @@ import com.geoauto.app.ui.layers.OgcLayerManagerSheet
 import com.geoauto.app.ui.layers.isSatcorpsLayer
 import com.geoauto.app.ui.map.MainMapHudScreen
 import com.geoauto.app.ui.map.MainMapHudUiState
+import com.geoauto.app.ui.map.resolveHudFreshness
 import com.geoauto.app.ui.navigation.GeoSweepNavHost
 import com.geoauto.app.ui.offline.OfflineBasemapsScreen
 import com.geoauto.app.ui.ogc.CustomOgcServerScreen
@@ -1070,39 +1071,16 @@ private fun GeoSweepPhoneRoot(
             val latestAvailableTs = temporalPlaybackState.latestAvailableTimestamp
             val hasMissingLatestData = temporalPlaybackState.hasMissingLatestData
             val latestFrameTs = latestAvailableTs ?: temporalPlaybackState.timestamps.lastOrNull()
-            val displayedTs = activeFrameTs ?: latestFrameTs
-            val displayedAge = displayedTs?.let {
-                StaleDataPolicy.ageDuration(
-                    dataTimestamp = it,
-                    serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
-                )
-            }
-            val isNotLive = displayedAge == null || displayedAge > Duration.ofMinutes(5)
-            val isStale = !isOffline && (
-                isNotLive || StaleDataPolicy.isStale(
-                    dataTimestamp = latestFrameTs,
-                    serverClock = SharedOkHttpFactory.serverClockInterceptor,
-                )
+            val freshnessDisplay = resolveHudFreshness(
+                isOffline = isOffline,
+                hasMissingLatestData = hasMissingLatestData,
+                activeFrameTs = activeFrameTs,
+                latestFrameTs = latestFrameTs,
+                serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
+                formatTime = { ts -> formatLocalHourMinute(context, ts) },
             )
-            val freshnessStatus = when {
-                isOffline -> RadarFreshnessStatus.OFFLINE
-                hasMissingLatestData || isStale -> RadarFreshnessStatus.STALE
-                else -> RadarFreshnessStatus.LIVE
-            }
-            val timestampLabel = when (freshnessStatus) {
-                RadarFreshnessStatus.LIVE -> formatLocalHourMinute(context, activeFrameTs ?: Instant.now())
-                RadarFreshnessStatus.STALE -> {
-                    if (hasMissingLatestData) {
-                        latestAvailableTs?.let { formatLocalHourMinute(context, it) } ?: "No data"
-                    } else if (displayedTs == null) {
-                        formatLocalHourMinute(context, Instant.now())
-                    } else {
-                        val ageMin = (displayedAge?.toMinutes() ?: 5L).coerceAtLeast(5L)
-                        "-${ageMin}m"
-                    }
-                }
-                RadarFreshnessStatus.OFFLINE -> activeFrameTs?.let { formatLocalHourMinute(context, it) } ?: "Cached"
-            }
+            val freshnessStatus = freshnessDisplay.status
+            val timestampLabel = freshnessDisplay.timestampLabel
 
             val timelineTicks = when {
                 satcorpsOnlyMode -> listOf("-6h", "-4h", "-2h", "Now")

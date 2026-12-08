@@ -86,4 +86,99 @@ class HudStateAndBackoffTest {
         assertEquals(RadarFreshnessStatus.STALE, staleStatus)
         assertTrue(StaleDataPolicy.ageDuration(staleTs, deviceNow = now).toMinutes() == 10L)
     }
+
+    @Test
+    fun staleLabelUsesLatestImageAgeAndDoesNotChangeAcrossPlaybackFrames() {
+        val now = Instant.parse("2026-12-07T02:00:00Z")
+        val latestTs = Instant.parse("2026-12-07T01:25:00Z") // 35m ago
+        val olderFrameTs = Instant.parse("2026-12-07T00:15:00Z") // 105m ago
+
+        val onLatest = resolveHudFreshness(
+            isOffline = false,
+            hasMissingLatestData = false,
+            activeFrameTs = latestTs,
+            latestFrameTs = latestTs,
+            serverClockOffsetMs = 0L,
+            now = now,
+            formatTime = { it.toString() },
+        )
+        val onOlderFrame = resolveHudFreshness(
+            isOffline = false,
+            hasMissingLatestData = false,
+            activeFrameTs = olderFrameTs,
+            latestFrameTs = latestTs,
+            serverClockOffsetMs = 0L,
+            now = now,
+            formatTime = { it.toString() },
+        )
+
+        assertEquals(RadarFreshnessStatus.STALE, onLatest.status)
+        assertEquals("-35m", onLatest.timestampLabel)
+        assertEquals(RadarFreshnessStatus.STALE, onOlderFrame.status)
+        assertEquals("-35m", onOlderFrame.timestampLabel)
+    }
+
+    @Test
+    fun staleMissingLatestDataReportsMinutesAgoForLastAvailableImage() {
+        val now = Instant.parse("2026-12-07T02:00:00Z")
+        val lastAvailableTs = Instant.parse("2026-12-07T01:45:00Z") // 15m ago
+        val olderFrameTs = Instant.parse("2026-12-07T01:00:00Z") // 60m ago
+
+        val display = resolveHudFreshness(
+            isOffline = false,
+            hasMissingLatestData = true,
+            activeFrameTs = olderFrameTs,
+            latestFrameTs = lastAvailableTs,
+            serverClockOffsetMs = 0L,
+            now = now,
+            formatTime = { it.toString() },
+        )
+
+        assertEquals(RadarFreshnessStatus.STALE, display.status)
+        assertEquals("-15m", display.timestampLabel)
+    }
+
+    @Test
+    fun playbackStaysLiveWithGreenDotUntilLatestImageIsOverFiveMinutesOld() {
+        val now = Instant.parse("2026-12-07T02:00:45Z")
+        val latest3mAgo = Instant.parse("2026-12-07T01:57:45Z") // 3m ago (<= 5m)
+        val latest5m45sAgo = Instant.parse("2026-12-07T01:55:00Z") // 5m 45s ago (toMinutes() == 5, not > 5m)
+        val latest6mAgo = Instant.parse("2026-12-07T01:54:45Z") // 6m ago (> 5m)
+        val historicalTs = Instant.parse("2026-12-07T01:30:00Z") // 30m ago
+
+        val duringPlaybackAt3m = resolveHudFreshness(
+            isOffline = false,
+            hasMissingLatestData = true,
+            activeFrameTs = historicalTs,
+            latestFrameTs = latest3mAgo,
+            serverClockOffsetMs = 0L,
+            now = now,
+            formatTime = { "time:$it" },
+        )
+        val at5m45s = resolveHudFreshness(
+            isOffline = false,
+            hasMissingLatestData = false,
+            activeFrameTs = latest5m45sAgo,
+            latestFrameTs = latest5m45sAgo,
+            serverClockOffsetMs = 0L,
+            now = now,
+            formatTime = { "time:$it" },
+        )
+        val over5mAt6m = resolveHudFreshness(
+            isOffline = false,
+            hasMissingLatestData = false,
+            activeFrameTs = historicalTs,
+            latestFrameTs = latest6mAgo,
+            serverClockOffsetMs = 0L,
+            now = now,
+            formatTime = { "time:$it" },
+        )
+
+        assertEquals(RadarFreshnessStatus.LIVE, duringPlaybackAt3m.status)
+        assertEquals("time:$historicalTs", duringPlaybackAt3m.timestampLabel)
+        assertEquals(RadarFreshnessStatus.LIVE, at5m45s.status)
+        assertEquals("time:$latest5m45sAgo", at5m45s.timestampLabel)
+        assertEquals(RadarFreshnessStatus.STALE, over5mAt6m.status)
+        assertEquals("-6m", over5mAt6m.timestampLabel)
+    }
 }

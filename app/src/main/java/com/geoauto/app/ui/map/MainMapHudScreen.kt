@@ -56,6 +56,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
 import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.ui.components.HudGlassCard
 import com.geoauto.app.ui.components.HudQuickSettingsPopup
 import com.geoauto.app.ui.components.LiveStatusPill
@@ -69,7 +70,58 @@ import com.geoauto.app.ui.theme.GeoSweepSpacing
 import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
+import java.time.Duration
+import java.time.Instant
 import kotlin.math.roundToInt
+
+internal data class HudFreshnessDisplay(
+    val status: RadarFreshnessStatus,
+    val timestampLabel: String,
+)
+
+/**
+ * Resolves the top HUD freshness status and timestamp label.
+ *
+ * When [RadarFreshnessStatus.STALE] is active, the label reports the age in minutes
+ * of the latest available image ([latestFrameTs]) rather than the currently scrubbed
+ * playback frame ([activeFrameTs]), so it stays anchored to the newest image.
+ */
+internal fun resolveHudFreshness(
+    isOffline: Boolean,
+    hasMissingLatestData: Boolean,
+    activeFrameTs: Instant?,
+    latestFrameTs: Instant?,
+    serverClockOffsetMs: Long,
+    now: Instant = Instant.now(),
+    formatTime: (Instant) -> String,
+): HudFreshnessDisplay {
+    val latestAge = latestFrameTs?.let {
+        StaleDataPolicy.ageDuration(
+            dataTimestamp = it,
+            deviceNow = now,
+            serverClockOffsetMs = serverClockOffsetMs,
+        )
+    }
+    val isStale = !isOffline && (latestAge == null || latestAge.toMinutes() > 5L)
+    val status = when {
+        isOffline -> RadarFreshnessStatus.OFFLINE
+        isStale -> RadarFreshnessStatus.STALE
+        else -> RadarFreshnessStatus.LIVE
+    }
+    val timestampLabel = when (status) {
+        RadarFreshnessStatus.LIVE -> formatTime(activeFrameTs ?: now)
+        RadarFreshnessStatus.STALE -> {
+            if (latestAge == null) {
+                if (hasMissingLatestData) "No data" else formatTime(now)
+            } else {
+                val ageMin = latestAge.toMinutes().coerceAtLeast(0L)
+                "-${ageMin}m"
+            }
+        }
+        RadarFreshnessStatus.OFFLINE -> activeFrameTs?.let(formatTime) ?: "Cached"
+    }
+    return HudFreshnessDisplay(status = status, timestampLabel = timestampLabel)
+}
 
 data class MainMapHudUiState(
     val freshnessStatus: RadarFreshnessStatus = RadarFreshnessStatus.LIVE,
