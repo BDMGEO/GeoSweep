@@ -414,7 +414,16 @@ internal class CarTimelineStampView(context: Context) : View(context) {
 
         val axisFm = axisTextPaint.fontMetrics
         val labelsBaseline = lineY + 10f * scale - axisFm.ascent
-        canvas.drawText("-6h", lineStart, labelsBaseline, axisTextPaint)
+        val startLabel = if (playbackState.timestamps.size >= 2) {
+            val spanMin = java.time.Duration.between(
+                playbackState.timestamps.first(),
+                playbackState.timestamps.last()
+            ).toMinutes().coerceAtLeast(1L)
+            if (spanMin < 60L) "-${spanMin}m" else "-${spanMin / 60L}h"
+        } else {
+            "-15m"
+        }
+        canvas.drawText(startLabel, lineStart, labelsBaseline, axisTextPaint)
         val nowWidth = axisTextPaint.measureText("Now")
         canvas.drawText("Now", lineEnd - nowWidth, labelsBaseline, axisTextPaint)
 

@@ -68,8 +68,9 @@ data class MainMapHudUiState(
     val isFollowModeActive: Boolean = true,
     val isIdentifyModeActive: Boolean = false,
     val isPlaying: Boolean = false,
-    val timelinePosition: Float = 1f, // 0f = -6h, 1f = Now
+    val timelinePosition: Float = 1f, // 0f = window start, 1f = Now
     val minPlayablePosition: Float = 0f, // Earliest loaded/available slice fraction
+    val timelineTicks: List<String> = listOf("-15m", "-10m", "-5m", "Now"),
     val canZoomIn: Boolean = true,
     val canZoomOut: Boolean = true,
     val rateLimitRetrySeconds: Int? = null,
@@ -240,6 +241,7 @@ fun MainMapHudScreen(
                     isPlaying = state.isPlaying,
                     position = state.timelinePosition,
                     minPlayablePosition = state.minPlayablePosition,
+                    timelineTicks = state.timelineTicks,
                     timestampLabel = state.timestampLabel,
                     playbackSpeedLabel = state.playbackSpeedLabel,
                     onTogglePlayback = onTogglePlayback,
@@ -346,6 +348,7 @@ private fun RadarTimelineScrubber(
     isPlaying: Boolean,
     position: Float,
     minPlayablePosition: Float,
+    timelineTicks: List<String>,
     timestampLabel: String,
     playbackSpeedLabel: String?,
     onTogglePlayback: () -> Unit,
@@ -374,7 +377,7 @@ private fun RadarTimelineScrubber(
                     .size(GeoSweepSpacing.minTouchTarget)
                     .clip(CircleShape)
                     .semantics {
-                        contentDescription = if (isPlaying) "Pause radar playback" else "Play 6-hour radar loop"
+                        contentDescription = if (isPlaying) "Pause radar playback" else "Play radar loop"
                     }
                     .clickable(role = Role.Button, onClick = onTogglePlayback),
                 shape = CircleShape,
@@ -418,11 +421,15 @@ private fun RadarTimelineScrubber(
                         .padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    listOf("-6h", "-4h", "-2h", "Now").forEachIndexed { idx, tick ->
+                    timelineTicks.forEachIndexed { idx, tick ->
                         Text(
                             text = tick,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (idx == 3 && !isHistorical) colors.accentRadar else colors.textSecondary,
+                            color = if (idx == timelineTicks.lastIndex && !isHistorical) {
+                                colors.accentRadar
+                            } else {
+                                colors.textSecondary
+                            },
                         )
                     }
                 }

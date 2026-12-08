@@ -1081,6 +1081,34 @@ private fun GeoSweepPhoneRoot(
                 RadarFreshnessStatus.OFFLINE -> activeFrameTs?.let { formatLocalHourMinute(context, it) } ?: "Cached"
             }
 
+            val timelineTicks = when {
+                satcorpsOnlyMode -> listOf("-6h", "-4h", "-2h", "Now")
+                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> listOf("-15m", "-10m", "-5m", "Now")
+                playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> {
+                    val totalMin = radarHistoryHours.coerceIn(1, 6) * 60L
+                    listOf(
+                        formatTimelineOffset(-totalMin),
+                        formatTimelineOffset(-totalMin * 2L / 3L),
+                        formatTimelineOffset(-totalMin / 3L),
+                        "Now",
+                    )
+                }
+                else -> {
+                    val timestamps = temporalPlaybackState.timestamps
+                    if (timestamps.size >= 2) {
+                        val totalMin = Duration.between(timestamps.first(), timestamps.last()).toMinutes().coerceAtLeast(15L)
+                        listOf(
+                            formatTimelineOffset(-totalMin),
+                            formatTimelineOffset(-totalMin * 2L / 3L),
+                            formatTimelineOffset(-totalMin / 3L),
+                            "Now",
+                        )
+                    } else {
+                        listOf("-6h", "-4h", "-2h", "Now")
+                    }
+                }
+            }
+
             val hudState = MainMapHudUiState(
                 freshnessStatus = freshnessStatus,
                 timestampLabel = timestampLabel,
@@ -1090,6 +1118,7 @@ private fun GeoSweepPhoneRoot(
                 isPlaying = temporalPlaybackState.isPlaying,
                 timelinePosition = timelinePosition,
                 minPlayablePosition = minPlayablePosition,
+                timelineTicks = timelineTicks,
                 canZoomIn = currentZoom < 21.5,
                 canZoomOut = currentZoom > 1.5,
                 rateLimitRetrySeconds = rateLimitRetrySeconds,
@@ -2046,6 +2075,15 @@ internal fun recommendedHudTimeoutMillis(context: Context, baseTimeoutMs: Long =
     val flags = AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT
     return manager.getRecommendedTimeoutMillis(baseTimeoutMs.toInt(), flags).toLong()
         .coerceAtLeast(baseTimeoutMs)
+}
+
+internal fun formatTimelineOffset(offsetMinutes: Long): String {
+    val absMin = kotlin.math.abs(offsetMinutes)
+    return if (absMin >= 60L && absMin % 60L == 0L) {
+        "-${absMin / 60L}h"
+    } else {
+        "-${absMin}m"
+    }
 }
 
 internal fun isEdrRetryableError(summary: String): Boolean =
