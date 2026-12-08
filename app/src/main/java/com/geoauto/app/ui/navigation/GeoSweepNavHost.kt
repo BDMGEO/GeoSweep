@@ -22,7 +22,7 @@ fun GeoSweepNavHost(
     ) -> Unit,
     customOgcContent: @Composable (onBack: () -> Unit) -> Unit,
     offlineBasemapsContent: @Composable (onBack: () -> Unit) -> Unit,
-    settingsAboutContent: @Composable (onBack: () -> Unit) -> Unit,
+    settingsAboutContent: @Composable (onBack: () -> Unit, onOpenOfflineBasemaps: () -> Unit) -> Unit,
     safeModeRecoveryContent: @Composable () -> Unit,
 ) {
     if (isSafeMode) {
@@ -51,7 +51,10 @@ fun GeoSweepNavHost(
             offlineBasemapsContent { currentRoute = GeoSweepRoutes.MAIN_MAP }
         }
         GeoSweepRoutes.SETTINGS_ABOUT -> {
-            settingsAboutContent { currentRoute = GeoSweepRoutes.MAIN_MAP }
+            settingsAboutContent(
+                { currentRoute = GeoSweepRoutes.MAIN_MAP },
+                { currentRoute = GeoSweepRoutes.OFFLINE_BASEMAPS },
+            )
         }
         GeoSweepRoutes.SAFE_MODE_RECOVERY -> {
             safeModeRecoveryContent()

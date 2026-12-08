@@ -421,7 +421,7 @@ internal class CarTimelineStampView(context: Context) : View(context) {
             ).toMinutes().coerceAtLeast(1L)
             if (spanMin < 60L) "-${spanMin}m" else "-${spanMin / 60L}h"
         } else {
-            "-15m"
+            "-30m"
         }
         canvas.drawText(startLabel, lineStart, labelsBaseline, axisTextPaint)
         val nowWidth = axisTextPaint.measureText("Now")

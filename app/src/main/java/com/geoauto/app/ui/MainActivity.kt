@@ -87,6 +87,7 @@ import com.geoauto.app.data.network.SatcorpsDataFreshnessClient
 import com.geoauto.app.diagnostics.BootHealth
 import com.geoauto.app.location.LocationForegroundService
 import com.geoauto.app.map.ConusCoverageGuard
+import com.geoauto.app.car.CarPlaybackPolicy
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
 import com.geoauto.app.map.RadarColorMode
@@ -891,7 +892,7 @@ private fun GeoSweepPhoneRoot(
             wmsTimeParameter = true,
         )
         while (isActive) {
-            delay(5 * 60 * 1_000L)
+            delay(60 * 1_000L)
             controller.refreshTimeline(
                 radarConfig,
                 IemRadarTimeline.range(IemRadarTimeline.liveEnd(), IemRadarTimeline.LIVE_WINDOW),
@@ -1066,26 +1067,37 @@ private fun GeoSweepPhoneRoot(
                     .coerceIn(minPlayablePosition, 1f)
             }
             val activeFrameTs = temporalPlaybackState.currentTimestamp
-            val latestFrameTs = temporalPlaybackState.timestamps.lastOrNull()
-            val isStale = !isOffline && StaleDataPolicy.isStale(
-                dataTimestamp = latestFrameTs,
-                serverClock = SharedOkHttpFactory.serverClockInterceptor,
+            val latestAvailableTs = temporalPlaybackState.latestAvailableTimestamp
+            val hasMissingLatestData = temporalPlaybackState.hasMissingLatestData
+            val latestFrameTs = latestAvailableTs ?: temporalPlaybackState.timestamps.lastOrNull()
+            val displayedTs = activeFrameTs ?: latestFrameTs
+            val displayedAge = displayedTs?.let {
+                StaleDataPolicy.ageDuration(
+                    dataTimestamp = it,
+                    serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
+                )
+            }
+            val isNotLive = displayedAge == null || displayedAge > Duration.ofMinutes(5)
+            val isStale = !isOffline && (
+                isNotLive || StaleDataPolicy.isStale(
+                    dataTimestamp = latestFrameTs,
+                    serverClock = SharedOkHttpFactory.serverClockInterceptor,
+                )
             )
             val freshnessStatus = when {
                 isOffline -> RadarFreshnessStatus.OFFLINE
-                isStale -> RadarFreshnessStatus.STALE
+                hasMissingLatestData || isStale -> RadarFreshnessStatus.STALE
                 else -> RadarFreshnessStatus.LIVE
             }
             val timestampLabel = when (freshnessStatus) {
                 RadarFreshnessStatus.LIVE -> formatLocalHourMinute(context, activeFrameTs ?: Instant.now())
                 RadarFreshnessStatus.STALE -> {
-                    if (latestFrameTs == null) {
+                    if (hasMissingLatestData) {
+                        latestAvailableTs?.let { formatLocalHourMinute(context, it) } ?: "No data"
+                    } else if (displayedTs == null) {
                         formatLocalHourMinute(context, Instant.now())
                     } else {
-                        val ageMin = StaleDataPolicy.ageDuration(
-                            dataTimestamp = latestFrameTs,
-                            serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
-                        ).toMinutes().coerceAtLeast(10L)
+                        val ageMin = (displayedAge?.toMinutes() ?: 5L).coerceAtLeast(5L)
                         "-${ageMin}m"
                     }
                 }
@@ -1094,7 +1106,7 @@ private fun GeoSweepPhoneRoot(
 
             val timelineTicks = when {
                 satcorpsOnlyMode -> listOf("-6h", "-4h", "-2h", "Now")
-                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> listOf("-15m", "-10m", "-5m", "Now")
+                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> listOf("-30m", "-20m", "-10m", "Now")
                 playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> {
                     val totalMin = radarHistoryHours.coerceIn(1, 6) * 60L
                     listOf(
@@ -1120,6 +1132,14 @@ private fun GeoSweepPhoneRoot(
                 }
             }
 
+            val isVehicleMoving = state.hasGpsFix &&
+                state.speedMps > CarPlaybackPolicy.STATIONARY_SPEED_THRESHOLD_MPS
+            LaunchedEffect(isVehicleMoving, temporalPlaybackState.isPlaying) {
+                if (isVehicleMoving && temporalPlaybackState.isPlaying) {
+                    temporalPlaybackController?.pause()
+                }
+            }
+
             val hudState = MainMapHudUiState(
                 freshnessStatus = freshnessStatus,
                 timestampLabel = timestampLabel,
@@ -1137,6 +1157,9 @@ private fun GeoSweepPhoneRoot(
                 isSignalLost = state.locationStale,
                 lastFixLabel = if (state.locationStale) formatLocalHourMinute(context, Instant.now()) else null,
                 playbackSpeedLabel = "${temporalPlaybackState.playbackSpeed.multiplier.toInt()}x",
+                isVehicleMoving = isVehicleMoving,
+                isMissingRadarData = !isOffline && hasMissingLatestData,
+                missingDataLastAvailableLabel = latestAvailableTs?.let { formatLocalHourMinute(context, it) },
             )
 
             Box(modifier = Modifier.fillMaxSize()) {
@@ -1230,6 +1253,17 @@ private fun GeoSweepPhoneRoot(
                     },
                     onOpenDiagnostics = { showNetworkDiagnostics = true },
                     onOpenSettings = onOpenSettings,
+                    onStatusPillClick = { showNetworkDiagnostics = true },
+                    themeMode = themeMode,
+                    unitSystem = unitSystem,
+                    onSelectTheme = { nextTheme ->
+                        preferencesStore.setThemeMode(nextTheme)
+                        mainViewModel.setThemeMode(nextTheme)
+                    },
+                    onSelectUnits = { nextUnits ->
+                        preferencesStore.setUnitSystem(nextUnits)
+                        mainViewModel.setUnitSystem(nextUnits)
+                    },
                     onCyclePlaybackSpeed = {
                         val speeds = PlaybackSpeed.entries
                         val nextIdx = (temporalPlaybackState.playbackSpeed.ordinal + 1) % speeds.size
@@ -1616,6 +1650,14 @@ private fun GeoSweepPhoneRoot(
                     },
                     onOpenCustomOgcServer = onOpenCustomOgc,
                     onDismiss = { showOgcLayerManager = false },
+                    onOpenOfflineBasemaps = {
+                        capturedOfflineBounds = captureCurrentMapOfflineBounds(
+                            map = mapLibreMap,
+                            fallbackLat = savedCameraLat ?: state.latitude,
+                            fallbackLon = savedCameraLon ?: state.longitude,
+                        )
+                        onOpenOfflineBasemaps()
+                    },
                 )
             }
 
@@ -1654,7 +1696,7 @@ private fun GeoSweepPhoneRoot(
             if (showAboutSheet) {
                 val playbackSourceLabel = when {
                     satcorpsOnlyMode -> "SatCORPS Cloud Particle Size (6h)"
-                    playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> "IEM NEXRAD N0Q (Live 15m)"
+                    playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> "IEM NEXRAD N0Q (Live 30m)"
                     playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> "IEM NEXRAD N0Q (Archive ${radarHistoryHours}h)"
                     else -> "OGC Observations"
                 }
@@ -1777,7 +1819,7 @@ private fun GeoSweepPhoneRoot(
                 },
             )
         },
-        settingsAboutContent = { onBack ->
+        settingsAboutContent = { onBack, onOpenOfflineFromSettings ->
             SettingsAboutScreen(
                 themeMode = themeMode,
                 unitSystem = unitSystem,
@@ -1801,6 +1843,18 @@ private fun GeoSweepPhoneRoot(
                 onOpenOssLicenses = {
                     showAboutSheet = true
                     onBack()
+                },
+                onOpenOfflineBasemaps = {
+                    capturedOfflineBounds = captureCurrentMapOfflineBounds(
+                        map = mapLibreMap,
+                        fallbackLat = savedCameraLat ?: state.latitude,
+                        fallbackLon = savedCameraLon ?: state.longitude,
+                    )
+                    onOpenOfflineFromSettings()
+                },
+                onOpenDiagnostics = {
+                    onBack()
+                    showNetworkDiagnostics = true
                 },
             )
         },

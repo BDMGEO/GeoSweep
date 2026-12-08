@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.config.MeasurementSystem
-import com.geoauto.app.ui.components.SegmentedOptionRow
 import com.geoauto.app.ui.theme.GeoSweepIcons
 import com.geoauto.app.ui.theme.GeoSweepMonoStyles
 import com.geoauto.app.ui.theme.GeoSweepTheme
@@ -121,47 +120,29 @@ fun PointIdentifySheetContent(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            Text(
+                text = "Point Identify",
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.textPrimary,
+            )
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = colors.accentRadar.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, colors.accentRadar.copy(alpha = 0.35f)),
             ) {
                 Text(
-                    text = "Point Identify",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.textPrimary,
+                    text = formatDisplayCrs84Point(crs84Point),
+                    style = GeoSweepMonoStyles.coordinateBadge,
+                    color = colors.accentRadar,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = colors.accentRadar.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, colors.accentRadar.copy(alpha = 0.35f)),
-                ) {
-                    Text(
-                        text = formatDisplayCrs84Point(crs84Point),
-                        style = GeoSweepMonoStyles.coordinateBadge,
-                        color = colors.accentRadar,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
             }
-
-            SegmentedOptionRow(
-                options = listOf(
-                    MeasurementSystem.IMPERIAL to "Imperial",
-                    MeasurementSystem.METRIC to "Metric",
-                ),
-                selectedOption = unitSystem,
-                onSelect = onSelectUnitSystem,
-                modifier = Modifier.widthIn(min = 136.dp, max = 156.dp),
-            )
         }
 
         when (state) {

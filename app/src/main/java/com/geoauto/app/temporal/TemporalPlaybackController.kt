@@ -133,10 +133,15 @@ data class PlaybackState(
     val framesLoaded: Int = 0,
     val totalFrames: Int = 0,
     val missingFrameIndices: Set<Int> = emptySet(),
-    val firstPlayableFrameIndex: Int? = null
+    val firstPlayableFrameIndex: Int? = null,
+    val latestPlayableFrameIndex: Int? = null,
+    val hasMissingLatestData: Boolean = false
 ) {
     val currentTimestamp: Instant?
         get() = timestamps.getOrNull(currentFrameIndex)
+
+    val latestAvailableTimestamp: Instant?
+        get() = latestPlayableFrameIndex?.let { timestamps.getOrNull(it) }
 
     val loadProgress: Float
         get() = if (totalFrames == 0) 0f else framesLoaded.toFloat() / totalFrames
@@ -153,7 +158,8 @@ class TemporalPlaybackController(
     private val preloader: TemporalFramePreloader,
     private val mapDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     private val frameDurationMs: Long = 400L,
-    private val maxConcurrentPreloads: Int = 3
+    private val maxConcurrentPreloads: Int = 3,
+    private val lazyRetryInitialDelayMs: Long = 15_000L
 ) {
     constructor(
         scope: CoroutineScope,
@@ -182,6 +188,7 @@ class TemporalPlaybackController(
     private var generation = 0L
     private var preloadJob: Job? = null
     private var playbackJob: Job? = null
+    private var lazyRetryJob: Job? = null
 
     val mountedFrameCount: Int
         get() = synchronized(lock) { framePool.mountedCount }
@@ -239,8 +246,10 @@ class TemporalPlaybackController(
             nextGeneration = generation
             preloadJob?.cancel()
             playbackJob?.cancel()
+            lazyRetryJob?.cancel()
             preloadJob = null
             playbackJob = null
+            lazyRetryJob = null
         }
 
         withContext(mapDispatcher) {
@@ -349,50 +358,84 @@ class TemporalPlaybackController(
         var activeFrameToDrop: TemporalFrame? = null
         var nextFramesSnapshot = emptyList<TemporalFrame>()
         var nextCurrentIndex = 0
+        var shouldReturnEarly = false
         synchronized(lock) {
             if (layer?.layerId != config.layerId || frames.isEmpty()) {
                 needsInitialLoad = true
             } else {
-                generation += 1
-                nextGeneration = generation
-                preloadJob?.cancel()
-                preloadJob = null
-                val oldFrames = frames
-                val byTimestamp = oldFrames.associateBy { it.timestamp }
-                val oldAvailability = oldFrames.mapIndexedNotNull { index, frame ->
-                    availability[index]?.let { frame.timestamp to it }
-                }.toMap()
-                val nextFrames = timeline.map { timestamp ->
-                    byTimestamp[timestamp] ?: createFrame(config, timestamp)
+                val sameTimeline = frames.map { it.timestamp } == timeline
+                if (sameTimeline) {
+                    val retryIndices = frames.indices.filter { idx ->
+                        val status = availability[idx]
+                        status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
+                    }
+                    if (retryIndices.isEmpty()) {
+                        shouldReturnEarly = true
+                    } else {
+                        generation += 1
+                        nextGeneration = generation
+                        preloadJob?.cancel()
+                        lazyRetryJob?.cancel()
+                        preloadJob = null
+                        lazyRetryJob = null
+                        nextFramesSnapshot = frames
+                        nextCurrentIndex = _state.value.currentFrameIndex.coerceIn(0, frames.lastIndex)
+                        added = retryIndices.map { idx -> idx to frames[idx] }
+                    }
+                } else {
+                    generation += 1
+                    nextGeneration = generation
+                    preloadJob?.cancel()
+                    lazyRetryJob?.cancel()
+                    preloadJob = null
+                    lazyRetryJob = null
+                    val oldFrames = frames
+                    val byTimestamp = oldFrames.associateBy { it.timestamp }
+                    val oldAvailability = oldFrames.mapIndexedNotNull { index, frame ->
+                        availability[index]?.let { frame.timestamp to it }
+                    }.toMap()
+                    val nextFrames = timeline.map { timestamp ->
+                        byTimestamp[timestamp] ?: createFrame(config, timestamp)
+                    }
+                    val nextIndices = nextFrames.withIndex().associate { it.value.timestamp to it.index }
+                    added = nextFrames.mapIndexedNotNull { index, frame ->
+                        if (frame.timestamp in byTimestamp) null else index to frame
+                    }
+                    removed = oldFrames.filter { it.timestamp !in nextIndices }
+                    val currentTimestamp = _state.value.currentTimestamp
+                    val mappedCurrent = currentTimestamp?.let(nextIndices::get)
+                    val oldVisible = visibleFrameIndex?.let(oldFrames::getOrNull)
+                    activeFrameToDrop = oldVisible?.takeIf { frame -> removed.any { it.timestamp == frame.timestamp } }
+                    frames = nextFrames
+                    nextFramesSnapshot = nextFrames
+                    layer = config
+                    availability.clear()
+                    nextFrames.forEachIndexed { index, frame ->
+                        oldAvailability[frame.timestamp]?.let { availability[index] = it }
+                    }
+                    val latestAvailable = latestAvailableIndexLocked()
+                    nextCurrentIndex = when {
+                        !_state.value.isPlaying && mappedCurrent != null -> mappedCurrent
+                        !_state.value.isPlaying && latestAvailable != null -> latestAvailable
+                        mappedCurrent != null -> mappedCurrent
+                        else -> latestAvailable ?: nextFrames.lastIndex
+                    }
+                    visibleFrameIndex = if (activeFrameToDrop != null) null else
+                        oldVisible?.let { nextIndices[it.timestamp] }
+                    _state.value = _state.value.copy(
+                        timestamps = timeline,
+                        currentFrameIndex = nextCurrentIndex,
+                        totalFrames = timeline.size,
+                        framesLoaded = availability.values.count { it == FrameAvailability.AVAILABLE },
+                        missingFrameIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys,
+                        firstPlayableFrameIndex = firstAvailableIndexLocked(),
+                        latestPlayableFrameIndex = latestAvailable,
+                        hasMissingLatestData = hasMissingLatestDataLocked()
+                    )
                 }
-                val nextIndices = nextFrames.withIndex().associate { it.value.timestamp to it.index }
-                added = nextFrames.mapIndexedNotNull { index, frame ->
-                    if (frame.timestamp in byTimestamp) null else index to frame
-                }
-                removed = oldFrames.filter { it.timestamp !in nextIndices }
-                val currentTimestamp = _state.value.currentTimestamp
-                nextCurrentIndex = currentTimestamp?.let(nextIndices::get) ?: nextFrames.lastIndex
-                val oldVisible = visibleFrameIndex?.let(oldFrames::getOrNull)
-                activeFrameToDrop = oldVisible?.takeIf { frame -> removed.any { it.timestamp == frame.timestamp } }
-                frames = nextFrames
-                nextFramesSnapshot = nextFrames
-                layer = config
-                availability.clear()
-                nextFrames.forEachIndexed { index, frame ->
-                    oldAvailability[frame.timestamp]?.let { availability[index] = it }
-                }
-                visibleFrameIndex = if (activeFrameToDrop != null) null else
-                    oldVisible?.let { nextIndices[it.timestamp] }
-                _state.value = _state.value.copy(
-                    timestamps = timeline,
-                    currentFrameIndex = nextCurrentIndex,
-                    totalFrames = timeline.size,
-                    framesLoaded = availability.values.count { it == FrameAvailability.AVAILABLE },
-                    missingFrameIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys,
-                    firstPlayableFrameIndex = firstAvailableIndexLocked()
-                )
             }
         }
+        if (shouldReturnEarly) return
         if (needsInitialLoad) {
             loadTimeline(config, now = timeline.last(), observedTimestamps = timeline)
             return
@@ -512,8 +555,10 @@ class TemporalPlaybackController(
             generation += 1
             preloadJob?.cancel()
             playbackJob?.cancel()
+            lazyRetryJob?.cancel()
             preloadJob = null
             playbackJob = null
+            lazyRetryJob = null
         }
         withContext(mapDispatcher) {
             synchronized(lock) {
@@ -567,6 +612,25 @@ class TemporalPlaybackController(
             .asSequence()
             .filter { it.value == FrameAvailability.AVAILABLE }
             .minOfOrNull { it.key }
+
+    /** Must be called while holding [lock]. */
+    private fun latestAvailableIndexLocked(): Int? =
+        availability.entries
+            .asSequence()
+            .filter { it.value == FrameAvailability.AVAILABLE }
+            .maxOfOrNull { it.key }
+
+    /** Must be called while holding [lock]. */
+    private fun hasMissingLatestDataLocked(): Boolean {
+        if (frames.isEmpty()) return false
+        val latestAvailable = latestAvailableIndexLocked()
+        val startCheck = if (latestAvailable != null) latestAvailable + 1 else 0
+        if (startCheck > frames.lastIndex) return false
+        return (startCheck..frames.lastIndex).any { idx ->
+            val status = availability[idx]
+            status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
+        }
+    }
 
     private fun lastAvailableIndexSnapshot(size: Int): Int = synchronized(lock) {
         availability.entries
@@ -645,21 +709,47 @@ class TemporalPlaybackController(
     private suspend fun onFramePreloaded(
         expectedGeneration: Long,
         index: Int,
-        result: FrameAvailability
+        result: FrameAvailability,
+        fromLazyRetry: Boolean = false
     ) {
-        val shouldActivate: Boolean
+        val indexToActivate: Int?
         synchronized(lock) {
             if (generation != expectedGeneration || index !in frames.indices) return
+            val prevLatestPlayable = _state.value.latestPlayableFrameIndex
+            val prevHadMissingLatest = _state.value.hasMissingLatestData
             availability[index] = result
             val loadedCount = availability.values.count { it == FrameAvailability.AVAILABLE }
             val missing = availability.filterValues { it == FrameAvailability.MISSING }.keys
             val firstPlayable = firstAvailableIndexLocked()
-            val selectedStatus = availability[_state.value.currentFrameIndex]
+            val latestPlayable = latestAvailableIndexLocked()
+            val missingLatest = hasMissingLatestDataLocked()
+
+            var nextCurrent = _state.value.currentFrameIndex
+            val selectedStatus = availability[nextCurrent]
+            if (!_state.value.isPlaying && latestPlayable != null) {
+                if (selectedStatus == FrameAvailability.MISSING || selectedStatus == FrameAvailability.FAILED) {
+                    // Freeze on the last available image when the newest slice is missing/failed.
+                    nextCurrent = latestPlayable
+                } else if (
+                    prevHadMissingLatest &&
+                    result == FrameAvailability.AVAILABLE &&
+                    index == latestPlayable &&
+                    (prevLatestPlayable == null || nextCurrent == prevLatestPlayable || nextCurrent == frames.lastIndex)
+                ) {
+                    // Once newer data becomes available after a missing-data freeze, advance to it.
+                    nextCurrent = latestPlayable
+                }
+            }
+
+            val finalSelectedStatus = availability[nextCurrent]
             _state.value = _state.value.copy(
+                currentFrameIndex = nextCurrent,
                 framesLoaded = loadedCount,
                 missingFrameIndices = missing,
                 firstPlayableFrameIndex = firstPlayable,
-                isBuffering = _state.value.isPlaying && selectedStatus == null
+                latestPlayableFrameIndex = latestPlayable,
+                hasMissingLatestData = missingLatest,
+                isBuffering = _state.value.isPlaying && finalSelectedStatus == null
             )
             if (result == FrameAvailability.FAILED) {
                 val failedFrame = frames.getOrNull(index)
@@ -668,11 +758,69 @@ class TemporalPlaybackController(
                 } else {
                     "Tile frame unavailable"
                 }
+            } else if (result == FrameAvailability.AVAILABLE && availability.values.none { it == FrameAvailability.FAILED }) {
+                _tileErrorMessage.value = null
             }
-            shouldActivate = result == FrameAvailability.AVAILABLE &&
-                _state.value.currentFrameIndex == index
+            if (!fromLazyRetry && (result == FrameAvailability.MISSING || result == FrameAvailability.FAILED)) {
+                scheduleLazyRetryIfNeededLocked(expectedGeneration)
+            }
+            indexToActivate = if (
+                availability[nextCurrent] == FrameAvailability.AVAILABLE &&
+                visibleFrameIndex != nextCurrent
+            ) {
+                nextCurrent
+            } else {
+                null
+            }
         }
-        if (shouldActivate) activateIfAvailable(index)
+        if (indexToActivate != null) activateIfAvailable(indexToActivate)
+    }
+
+    /** Must be called while holding [lock]. */
+    private fun scheduleLazyRetryIfNeededLocked(expectedGeneration: Long) {
+        if (lazyRetryInitialDelayMs <= 0L) return
+        if (lazyRetryJob?.isActive == true) return
+        val hasPendingRetry = frames.indices.any { idx ->
+            val status = availability[idx]
+            status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
+        }
+        if (!hasPendingRetry) return
+        lazyRetryJob = scope.launch {
+            lazyRetryLoop(expectedGeneration)
+        }
+    }
+
+    private suspend fun lazyRetryLoop(expectedGeneration: Long) {
+        for (attempt in 0 until 5) {
+            val backoffMs = minOf(lazyRetryInitialDelayMs * (1L shl attempt), 60_000L)
+            delay(backoffMs)
+            val config: TemporalLayerConfig
+            val targets: List<Pair<Int, TemporalFrame>>
+            synchronized(lock) {
+                if (generation != expectedGeneration) return
+                config = layer ?: return
+                targets = frames.indices
+                    .filter { idx ->
+                        val status = availability[idx]
+                        status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
+                    }
+                    .sortedDescending()
+                    .map { idx -> idx to frames[idx] }
+            }
+            if (targets.isEmpty()) return
+            for ((idx, frame) in targets) {
+                val stillSameGeneration = synchronized(lock) { generation == expectedGeneration }
+                if (!stillSameGeneration) return
+                val result = try {
+                    preloader.preload(config, frame)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    FrameAvailability.FAILED
+                }
+                onFramePreloaded(expectedGeneration, idx, result, fromLazyRetry = true)
+            }
+        }
     }
 
     private suspend fun syncWindowTo(index: Int) {
@@ -910,7 +1058,7 @@ object IemRadarWmsUrlBuilder {
 /** Five-minute radar frame generation and UTC formatting for the IEM archive. */
 object IemRadarTimeline {
     val CADENCE: Duration = Duration.ofMinutes(5)
-    val LIVE_WINDOW: Duration = Duration.ofMinutes(15)
+    val LIVE_WINDOW: Duration = Duration.ofMinutes(30)
     val ARCHIVE_START: Instant = Instant.parse("2012-01-01T00:00:00Z")
 
     fun floorToFiveMinutes(timestamp: Instant): Instant {

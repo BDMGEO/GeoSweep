@@ -1,17 +1,20 @@
 package com.geoauto.app.ui.map
 
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -31,13 +35,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -47,11 +55,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
+import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.ui.components.HudGlassCard
+import com.geoauto.app.ui.components.HudQuickSettingsPopup
 import com.geoauto.app.ui.components.LiveStatusPill
 import com.geoauto.app.ui.components.RadarFreshnessStatus
-import com.geoauto.app.ui.components.SlimZoomPill
 import com.geoauto.app.ui.map.overlays.CudDbzLegendCard
+import com.geoauto.app.ui.map.overlays.MissingRadarDataChip
 import com.geoauto.app.ui.map.overlays.RateLimitBackoffChip
 import com.geoauto.app.ui.map.overlays.SignalLossChip
 import com.geoauto.app.ui.theme.GeoSweepMonoStyles
@@ -70,7 +80,7 @@ data class MainMapHudUiState(
     val isPlaying: Boolean = false,
     val timelinePosition: Float = 1f, // 0f = window start, 1f = Now
     val minPlayablePosition: Float = 0f, // Earliest loaded/available slice fraction
-    val timelineTicks: List<String> = listOf("-15m", "-10m", "-5m", "Now"),
+    val timelineTicks: List<String> = listOf("-30m", "-20m", "-10m", "Now"),
     val canZoomIn: Boolean = true,
     val canZoomOut: Boolean = true,
     val rateLimitRetrySeconds: Int? = null,
@@ -78,6 +88,9 @@ data class MainMapHudUiState(
     val isSignalLost: Boolean = false,
     val lastFixLabel: String? = null,
     val playbackSpeedLabel: String? = null,
+    val isVehicleMoving: Boolean = false,
+    val isMissingRadarData: Boolean = false,
+    val missingDataLastAvailableLabel: String? = null,
 )
 
 @Composable
@@ -97,7 +110,12 @@ fun MainMapHudScreen(
     onOpenOfflineBasemaps: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onStatusPillClick: () -> Unit = onOpenDiagnostics,
     onCyclePlaybackSpeed: (() -> Unit)? = null,
+    themeMode: ThemeMode = ThemeMode.AUTO,
+    unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL,
+    onSelectTheme: (ThemeMode) -> Unit = {},
+    onSelectUnits: (MeasurementSystem) -> Unit = {},
     mapCanvasContent: @Composable () -> Unit = {
         Box(
             modifier = Modifier
@@ -108,6 +126,13 @@ fun MainMapHudScreen(
     topBannerContent: (@Composable () -> Unit)? = null,
 ) {
     val rootView = LocalView.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val sideTopPadding = if (isLandscape) 8.dp else 12.dp
+    var showQuickSettingsPopup by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = showQuickSettingsPopup) {
+        showQuickSettingsPopup = false
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         // 1. Full-bleed MapLibre Native canvas
@@ -132,6 +157,7 @@ fun MainMapHudScreen(
                 LiveStatusPill(
                     status = state.freshnessStatus,
                     timestampText = state.timestampLabel,
+                    onClick = onStatusPillClick,
                 )
 
                 state.rateLimitRetrySeconds?.let { retrySec ->
@@ -145,59 +171,26 @@ fun MainMapHudScreen(
                     SignalLossChip(lastFixLabel = state.lastFixLabel)
                 }
 
+                if (state.isMissingRadarData) {
+                    MissingRadarDataChip(lastAvailableLabel = state.missingDataLastAvailableLabel)
+                }
+
                 topBannerContent?.invoke()
             }
 
-            // Top-left compact utility cluster (Offline Basemaps, Diagnostics, Settings & About)
+            // Left cluster: Stacked Zoom (+ / -) with Locate Me / Recenter directly underneath
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(top = 56.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                HudUtilityButton(
-                    iconRes = R.drawable.ic_hud_offline,
-                    description = "Offline basemaps",
-                    onClick = onOpenOfflineBasemaps,
-                )
-                HudUtilityButton(
-                    iconRes = R.drawable.ic_hud_diagnostics,
-                    description = "Network and cache diagnostics",
-                    onClick = onOpenDiagnostics,
-                )
-                HudUtilityButton(
-                    iconRes = R.drawable.ic_hud_settings,
-                    description = "Settings and about",
-                    onClick = onOpenSettings,
-                )
-            }
-
-            // Top-right vertical 4-button action rail (Layers, Rings, Identify, Recenter)
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 56.dp),
+                    .padding(top = sideTopPadding),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HudRailButton(
-                    iconRes = R.drawable.ic_hud_layers,
-                    description = "Map layers",
-                    isHighlighted = false,
-                    onClick = onOpenLayers,
-                )
-                HudRailButton(
-                    iconRes = R.drawable.ic_hud_rings,
-                    description = "Toggle range rings",
-                    isHighlighted = state.isRangeRingsEnabled,
-                    stateDesc = if (state.isRangeRingsEnabled) "On" else "Off",
-                    onClick = onToggleRangeRings,
-                )
-                HudRailButton(
-                    iconRes = R.drawable.ic_hud_identify,
-                    description = "Point identify",
-                    isHighlighted = state.isIdentifyModeActive,
-                    stateDesc = if (state.isIdentifyModeActive) "Active" else "Inactive",
-                    onClick = onToggleIdentify,
+                HudStackedZoomCard(
+                    onZoomIn = onZoomIn,
+                    onZoomOut = onZoomOut,
+                    canZoomIn = state.canZoomIn,
+                    canZoomOut = state.canZoomOut,
                 )
                 HudRailButton(
                     iconRes = R.drawable.ic_hud_recenter,
@@ -209,36 +202,44 @@ fun MainMapHudScreen(
                 )
             }
 
-            // Bottom HUD cluster: optional CUD legend (bottom-left), slim zoom pill (bottom-right),
-            // and 6-hour timeline scrubber (bottom-center).
+            // Right cluster: Stacked Layers + Range Rings, with Point Identify detached below
+            // and horizontally aligned with Locate Me.
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = sideTopPadding),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                HudStackedLayersRingsCard(
+                    isRangeRingsEnabled = state.isRangeRingsEnabled,
+                    onOpenLayers = onOpenLayers,
+                    onToggleRangeRings = onToggleRangeRings,
+                )
+                HudRailButton(
+                    iconRes = R.drawable.ic_hud_identify,
+                    description = "Point identify",
+                    isHighlighted = state.isIdentifyModeActive,
+                    stateDesc = if (state.isIdentifyModeActive) "Active" else "Inactive",
+                    onClick = onToggleIdentify,
+                )
+            }
+
+            // Bottom HUD cluster: optional CUD legend (bottom-left) and timeline scrubber (bottom-center).
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(GeoSweepSpacing.md),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    if (state.showCudLegend) {
-                        CudDbzLegendCard()
-                    } else {
-                        Spacer(modifier = Modifier.width(1.dp))
-                    }
-
-                    SlimZoomPill(
-                        onZoomIn = onZoomIn,
-                        onZoomOut = onZoomOut,
-                        canZoomIn = state.canZoomIn,
-                        canZoomOut = state.canZoomOut,
-                    )
+                if (state.showCudLegend) {
+                    CudDbzLegendCard()
                 }
 
                 // 6-hour radar timeline scrubber with Android back-gesture exclusion
                 RadarTimelineScrubber(
                     isPlaying = state.isPlaying,
+                    isVehicleMoving = state.isVehicleMoving,
                     position = state.timelinePosition,
                     minPlayablePosition = state.minPlayablePosition,
                     timelineTicks = state.timelineTicks,
@@ -248,6 +249,7 @@ fun MainMapHudScreen(
                     onScrub = onScrubTimeline,
                     onScrubFinished = onScrubFinished,
                     onCyclePlaybackSpeed = onCyclePlaybackSpeed,
+                    onOpenSettings = { showQuickSettingsPopup = !showQuickSettingsPopup },
                     modifier = Modifier
                         .fillMaxWidth()
                         .onGloballyPositioned { coords ->
@@ -265,37 +267,143 @@ fun MainMapHudScreen(
                         },
                 )
             }
+
+            if (showQuickSettingsPopup) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { showQuickSettingsPopup = false },
+                )
+                HudQuickSettingsPopup(
+                    themeMode = themeMode,
+                    unitSystem = unitSystem,
+                    onSelectTheme = onSelectTheme,
+                    onSelectUnits = onSelectUnits,
+                    onOpenOfflineBasemaps = {
+                        showQuickSettingsPopup = false
+                        onOpenOfflineBasemaps()
+                    },
+                    onOpenSettings = {
+                        showQuickSettingsPopup = false
+                        onOpenSettings()
+                    },
+                    onOpenDiagnostics = {
+                        showQuickSettingsPopup = false
+                        onOpenDiagnostics()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bottom = 88.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun HudUtilityButton(
-    iconRes: Int,
-    description: String,
-    onClick: () -> Unit,
+private fun HudStackedZoomCard(
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    canZoomIn: Boolean,
+    canZoomOut: Boolean,
 ) {
     val colors = GeoSweepThemeTokens.colors
-    Box(
-        modifier = Modifier
-            .size(GeoSweepSpacing.minTouchTarget)
-            .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+    val haptics = LocalHapticFeedback.current
+    Surface(
+        modifier = Modifier.width(GeoSweepSpacing.minTouchTarget),
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceGlass,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+        shadowElevation = 4.dp,
     ) {
-        Surface(
-            modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = colors.surfaceGlass,
-            border = BorderStroke(1.dp, colors.borderSubtle),
-            shadowElevation = 4.dp,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(GeoSweepSpacing.minTouchTarget)
+                    .semantics { contentDescription = "Zoom in" }
+                    .clickable(enabled = canZoomIn, role = Role.Button) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onZoomIn()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
-                    painter = painterResource(iconRes),
+                    painter = painterResource(R.drawable.ic_hud_zoom_in),
+                    contentDescription = null,
+                    tint = if (canZoomIn) colors.textPrimary else colors.textSecondary.copy(alpha = 0.4f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
+            Box(
+                modifier = Modifier
+                    .size(GeoSweepSpacing.minTouchTarget)
+                    .semantics { contentDescription = "Zoom out" }
+                    .clickable(enabled = canZoomOut, role = Role.Button) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onZoomOut()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_hud_zoom_out),
+                    contentDescription = null,
+                    tint = if (canZoomOut) colors.textPrimary else colors.textSecondary.copy(alpha = 0.4f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HudStackedLayersRingsCard(
+    isRangeRingsEnabled: Boolean,
+    onOpenLayers: () -> Unit,
+    onToggleRangeRings: () -> Unit,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    Surface(
+        modifier = Modifier.width(GeoSweepSpacing.minTouchTarget),
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceGlass,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+        shadowElevation = 4.dp,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(GeoSweepSpacing.minTouchTarget)
+                    .semantics { contentDescription = "Map layers" }
+                    .clickable(role = Role.Button, onClick = onOpenLayers),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_hud_layers),
                     contentDescription = null,
                     tint = colors.textPrimary,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
+            Box(
+                modifier = Modifier
+                    .size(GeoSweepSpacing.minTouchTarget)
+                    .semantics {
+                        contentDescription = "Toggle range rings"
+                        stateDescription = if (isRangeRingsEnabled) "On" else "Off"
+                    }
+                    .clickable(role = Role.Button, onClick = onToggleRangeRings),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_hud_rings),
+                    contentDescription = null,
+                    tint = if (isRangeRingsEnabled) colors.accentRadar else colors.textPrimary,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -346,6 +454,7 @@ private fun HudRailButton(
 @Composable
 private fun RadarTimelineScrubber(
     isPlaying: Boolean,
+    isVehicleMoving: Boolean,
     position: Float,
     minPlayablePosition: Float,
     timelineTicks: List<String>,
@@ -355,12 +464,15 @@ private fun RadarTimelineScrubber(
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
     onCyclePlaybackSpeed: (() -> Unit)?,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = GeoSweepThemeTokens.colors
     val clampedMin = minPlayablePosition.coerceIn(0f, 1f)
     val clampedPosition = position.coerceIn(clampedMin, 1f)
     val isHistorical = clampedPosition < 0.98f
+    val playbackEnabled = !isVehicleMoving
+    val effectivePlaying = isPlaying && playbackEnabled
 
     HudGlassCard(
         modifier = modifier,
@@ -377,20 +489,26 @@ private fun RadarTimelineScrubber(
                     .size(GeoSweepSpacing.minTouchTarget)
                     .clip(CircleShape)
                     .semantics {
-                        contentDescription = if (isPlaying) "Pause radar playback" else "Play radar loop"
+                        contentDescription = if (effectivePlaying) "Pause radar playback" else "Play radar loop"
+                        if (!playbackEnabled) {
+                            stateDescription = "Paused while moving"
+                        }
                     }
-                    .clickable(role = Role.Button, onClick = onTogglePlayback),
+                    .clickable(enabled = playbackEnabled, role = Role.Button, onClick = onTogglePlayback),
                 shape = CircleShape,
                 color = colors.surfaceElevated,
-                border = BorderStroke(1.5.dp, colors.accentRadar),
+                border = BorderStroke(
+                    1.5.dp,
+                    if (playbackEnabled) colors.accentRadar else colors.borderSubtle,
+                ),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(
-                            if (isPlaying) R.drawable.ic_hud_pause else R.drawable.ic_hud_play,
+                            if (effectivePlaying) R.drawable.ic_hud_pause else R.drawable.ic_hud_play,
                         ),
                         contentDescription = null,
-                        tint = colors.accentRadar,
+                        tint = if (playbackEnabled) colors.accentRadar else colors.textSecondary,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -399,6 +517,7 @@ private fun RadarTimelineScrubber(
             Column(modifier = Modifier.weight(1f)) {
                 Slider(
                     value = clampedPosition,
+                    enabled = playbackEnabled,
                     onValueChange = { next -> onScrub(next.coerceIn(clampedMin, 1f)) },
                     onValueChangeFinished = onScrubFinished,
                     valueRange = 0f..1f,
@@ -412,7 +531,11 @@ private fun RadarTimelineScrubber(
                         .height(28.dp)
                         .semantics {
                             contentDescription = "Radar timeline scrubber"
-                            stateDescription = "Frame $timestampLabel"
+                            stateDescription = if (playbackEnabled) {
+                                "Frame $timestampLabel"
+                            } else {
+                                "Paused while moving"
+                            }
                         },
                 )
                 Row(
@@ -435,17 +558,22 @@ private fun RadarTimelineScrubber(
                 }
             }
 
-            if (!playbackSpeedLabel.isNullOrBlank()) {
-                val badgeModifier = if (onCyclePlaybackSpeed != null) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val speedText = playbackSpeedLabel?.takeIf { it.isNotBlank() } ?: "1x"
+                val speedModifier = if (onCyclePlaybackSpeed != null) {
                     Modifier
-                        .size(width = GeoSweepSpacing.minTouchTarget, height = GeoSweepSpacing.minTouchTarget)
-                        .semantics { contentDescription = "Playback speed $playbackSpeedLabel" }
+                        .defaultMinSize(minWidth = 44.dp, minHeight = 32.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .semantics { contentDescription = "Playback speed $speedText" }
                         .clickable(role = Role.Button, onClick = onCyclePlaybackSpeed)
                 } else {
-                    Modifier
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 32.dp)
                 }
                 Box(
-                    modifier = badgeModifier,
+                    modifier = speedModifier,
                     contentAlignment = Alignment.Center,
                 ) {
                     Surface(
@@ -453,16 +581,32 @@ private fun RadarTimelineScrubber(
                         color = colors.surfaceElevated,
                         border = BorderStroke(
                             1.dp,
-                            if (isPlaying) colors.accentRadar else colors.borderSubtle,
+                            if (effectivePlaying) colors.accentRadar else colors.borderSubtle,
                         ),
                     ) {
                         Text(
-                            text = playbackSpeedLabel,
+                            text = speedText,
                             style = GeoSweepMonoStyles.coordinateBadge,
-                            color = if (isPlaying) colors.accentRadar else colors.textPrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            color = if (effectivePlaying) colors.accentRadar else colors.textPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .semantics { contentDescription = "Settings and about" }
+                        .clickable(role = Role.Button, onClick = onOpenSettings),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_hud_settings),
+                        contentDescription = null,
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }

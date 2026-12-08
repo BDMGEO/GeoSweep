@@ -135,6 +135,47 @@ fun SignalLossChip(
     }
 }
 
+@Composable
+fun MissingRadarDataChip(
+    lastAvailableLabel: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    val text = if (!lastAvailableLabel.isNullOrBlank()) {
+        "MISSING DATA — Frozen at $lastAvailableLabel"
+    } else {
+        "MISSING DATA — Waiting for radar"
+    }
+
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceGlass,
+        border = BorderStroke(1.dp, colors.statusWarn.copy(alpha = 0.65f)),
+        shadowElevation = 4.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_warning_triangle),
+                contentDescription = null,
+                tint = colors.statusWarn,
+                modifier = Modifier.size(15.dp),
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /**
  * Color Universal Design (Okabe-Ito) dBZ legend card with monotonic reflectivity breaks.
  */

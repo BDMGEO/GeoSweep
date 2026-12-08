@@ -131,12 +131,15 @@ class IemRadarTimelineTest {
     }
 
     @Test
-    fun liveWindowIsFifteenMinutesAndLoadsOnlyThreeFrames() = runBlocking {
-        assertEquals(Duration.ofMinutes(15), IemRadarTimeline.LIVE_WINDOW)
+    fun liveWindowIsThirtyMinutesAndLoadsSixFrames() = runBlocking {
+        assertEquals(Duration.ofMinutes(30), IemRadarTimeline.LIVE_WINDOW)
         val end = Instant.parse("2026-12-05T12:30:00Z")
         val frames = IemRadarTimeline.range(end, IemRadarTimeline.LIVE_WINDOW)
         assertEquals(
             listOf(
+                Instant.parse("2026-12-05T12:05:00Z"),
+                Instant.parse("2026-12-05T12:10:00Z"),
+                Instant.parse("2026-12-05T12:15:00Z"),
                 Instant.parse("2026-12-05T12:20:00Z"),
                 Instant.parse("2026-12-05T12:25:00Z"),
                 Instant.parse("2026-12-05T12:30:00Z")
@@ -168,8 +171,8 @@ class IemRadarTimelineTest {
 
         try {
             controller.loadTimeline(config, now = end, observedTimestamps = frames)
-            awaitCondition { controller.state.value.framesLoaded == 3 && preloaded.size == 3 }
-            assertEquals(3, controller.state.value.totalFrames)
+            awaitCondition { controller.state.value.framesLoaded == 6 && preloaded.size == 6 }
+            assertEquals(6, controller.state.value.totalFrames)
             assertEquals(frames.toSet(), preloaded.toSet())
         } finally {
             controller.close()
@@ -225,6 +228,105 @@ class IemRadarTimelineTest {
             assertEquals(timestamps, controller.state.value.timestamps)
             assertTrue(port.added.all { it.tileUrlTemplate.contains("satcorps.larc.nasa.gov") })
             assertTrue(port.added.any { it.tileUrlTemplate.contains("time=2026-12-05T18%3A00") })
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun freezesOnLastAvailableFrameWhenLatestMissingAndResumesWhenAvailable() = runBlocking {
+        val t0 = Instant.parse("2026-12-05T12:20:00Z")
+        val t1 = Instant.parse("2026-12-05T12:25:00Z")
+        val t2 = Instant.parse("2026-12-05T12:30:00Z")
+        val frames = listOf(t0, t1, t2)
+        var latestAvailable = false
+        val port = RecordingRadarPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                if (frame.timestamp == t2 && !latestAvailable) {
+                    FrameAvailability.MISSING
+                } else {
+                    FrameAvailability.AVAILABLE
+                }
+            },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+        val config = TemporalLayerConfig(
+            layerId = "iem-n0q",
+            layerName = "IEM N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = 3,
+            opacity = 0.75f,
+            wmsTimeParameter = true
+        )
+
+        try {
+            controller.loadTimeline(config, now = t2, observedTimestamps = frames)
+            awaitCondition {
+                controller.state.value.hasMissingLatestData &&
+                    controller.state.value.latestPlayableFrameIndex == 1 &&
+                    controller.state.value.currentFrameIndex == 1
+            }
+            assertEquals(t1, controller.state.value.latestAvailableTimestamp)
+            assertEquals(0.75f, port.opacities[radarLayerId(t1)])
+
+            latestAvailable = true
+            controller.refreshTimeline(config, frames)
+            awaitCondition {
+                !controller.state.value.hasMissingLatestData &&
+                    controller.state.value.latestPlayableFrameIndex == 2 &&
+                    controller.state.value.currentFrameIndex == 2
+            }
+            assertEquals(t2, controller.state.value.latestAvailableTimestamp)
+            assertEquals(0.75f, port.opacities[radarLayerId(t2)])
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun lazyRetryRecoversFailedFramesWithinWindow() = runBlocking {
+        val t0 = Instant.parse("2026-12-05T12:20:00Z")
+        val t1 = Instant.parse("2026-12-05T12:25:00Z")
+        val t2 = Instant.parse("2026-12-05T12:30:00Z")
+        val frames = listOf(t0, t1, t2)
+        var t1Attempts = 0
+        val port = RecordingRadarPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                if (frame.timestamp == t1 && t1Attempts++ == 0) {
+                    FrameAvailability.FAILED
+                } else {
+                    FrameAvailability.AVAILABLE
+                }
+            },
+            mapDispatcher = Dispatchers.Unconfined,
+            lazyRetryInitialDelayMs = 20L
+        )
+        val config = TemporalLayerConfig(
+            layerId = "iem-n0q",
+            layerName = "IEM N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = 3,
+            opacity = 0.75f,
+            wmsTimeParameter = true
+        )
+
+        try {
+            controller.loadTimeline(config, now = t2, observedTimestamps = frames)
+            awaitCondition { controller.state.value.framesLoaded == 3 }
+            assertEquals(3, controller.state.value.totalFrames)
+            assertTrue(t1Attempts >= 2)
         } finally {
             controller.close()
             scope.cancel()

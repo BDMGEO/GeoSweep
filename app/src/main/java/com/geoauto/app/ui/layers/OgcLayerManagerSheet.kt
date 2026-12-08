@@ -116,6 +116,7 @@ fun OgcLayerManagerSheet(
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
+    onOpenOfflineBasemaps: (() -> Unit)? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -151,6 +152,12 @@ fun OgcLayerManagerSheet(
                 onDismiss()
                 onOpenCustomOgcServer()
             },
+            onOpenOfflineBasemaps = onOpenOfflineBasemaps?.let { openOffline ->
+                {
+                    onDismiss()
+                    openOffline()
+                }
+            },
             onDismiss = onDismiss,
         )
     }
@@ -183,6 +190,7 @@ fun OgcLayerManagerContent(
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenOfflineBasemaps: (() -> Unit)? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
 
@@ -465,7 +473,42 @@ fun OgcLayerManagerContent(
             }
         }
 
-        // 6. Advanced & Custom OGC Server Row
+        // 6. Offline Basemaps & Advanced Custom OGC Server Rows
+        if (onOpenOfflineBasemaps != null) {
+            item {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("row_offline_basemaps")
+                        .clickable(role = Role.Button, onClick = onOpenOfflineBasemaps),
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.surfaceElevated,
+                    border = BorderStroke(1.dp, colors.borderSubtle),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Offline Basemaps",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.textPrimary,
+                        )
+                        Icon(
+                            imageVector = ChevronRightIcon,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             Surface(
                 modifier = Modifier

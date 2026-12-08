@@ -210,6 +210,8 @@ fun SettingsAboutScreen(
     onOpenOssLicenses: () -> Unit,
     modifier: Modifier = Modifier,
     versionName: String = BuildConfig.VERSION_NAME,
+    onOpenOfflineBasemaps: (() -> Unit)? = null,
+    onOpenDiagnostics: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val trackState by driveTrackLoggingController.state.collectAsState()
@@ -242,6 +244,8 @@ fun SettingsAboutScreen(
         onOpenPrivacyPolicy = onOpenPrivacyPolicy,
         onOpenSafetyDisclaimer = onOpenSafetyDisclaimer,
         onOpenOssLicenses = onOpenOssLicenses,
+        onOpenOfflineBasemaps = onOpenOfflineBasemaps,
+        onOpenDiagnostics = onOpenDiagnostics,
         modifier = modifier,
     )
 }
@@ -264,6 +268,8 @@ fun SettingsAboutScreen(
     onOpenOssLicenses: () -> Unit,
     modifier: Modifier = Modifier,
     trackFeedbackMessage: String? = null,
+    onOpenOfflineBasemaps: (() -> Unit)? = null,
+    onOpenDiagnostics: (() -> Unit)? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
     var showDeleteConfirmation by remember { mutableStateOf(false) }
@@ -557,6 +563,47 @@ fun SettingsAboutScreen(
                             imageVector = OpenSourceBookIcon,
                             onClick = onOpenOssLicenses,
                         )
+                    }
+                }
+            }
+
+            if (onOpenOfflineBasemaps != null || onOpenDiagnostics != null) {
+                item {
+                    Text(
+                        text = "TOOLS & DIAGNOSTICS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                    )
+                    Surface(
+                        modifier = Modifier.padding(top = 8.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surfaceElevated,
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (onOpenOfflineBasemaps != null) {
+                                SettingsLinkRow(
+                                    title = "Offline Basemaps",
+                                    painter = painterResource(R.drawable.ic_hud_offline),
+                                    onClick = onOpenOfflineBasemaps,
+                                )
+                            }
+                            if (onOpenOfflineBasemaps != null && onOpenDiagnostics != null) {
+                                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                            }
+                            if (onOpenDiagnostics != null) {
+                                SettingsLinkRow(
+                                    title = "Network & Cache Diagnostics",
+                                    painter = painterResource(R.drawable.ic_hud_diagnostics),
+                                    onClick = onOpenDiagnostics,
+                                )
+                            }
+                        }
                     }
                 }
             }
