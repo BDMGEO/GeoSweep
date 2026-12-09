@@ -78,6 +78,15 @@ BANNED_HTML_TERMS = (
     "Download Now",
 )
 
+CLOUDFLARE_BEACON_SNIPPET = (
+    "<!-- Cloudflare Web Analytics -->"
+    "<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' "
+    "data-cf-beacon='{\"token\": \"b8aab094006b4e148442457b24854258\"}'>"
+    "</script><!-- End Cloudflare Web Analytics -->"
+)
+CLOUDFLARE_SCRIPT_ORIGIN = "https://static.cloudflareinsights.com"
+CLOUDFLARE_CONNECT_ORIGIN = "https://cloudflareinsights.com"
+
 MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\r\n]+)\)")
 
 
@@ -94,6 +103,8 @@ class SiteHtmlParser(HTMLParser):
         self.in_ld_json = False
         self.ld_json_chunks: list[str] = []
         self.ld_json_blocks: list[str] = []
+        self.is_redirect = False
+        self.csp_values: list[str] = []
         self._skip_text_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -104,8 +115,13 @@ class SiteHtmlParser(HTMLParser):
             self.in_title = True
         elif tag_lower == "meta":
             name = (attr_map.get("name") or "").strip().lower()
+            http_equiv = (attr_map.get("http-equiv") or "").strip().lower()
             if name == "description":
                 self.meta_descriptions.append((attr_map.get("content") or "").strip())
+            if http_equiv == "refresh":
+                self.is_redirect = True
+            elif http_equiv == "content-security-policy":
+                self.csp_values.append((attr_map.get("content") or "").strip())
         elif tag_lower == "script":
             self._skip_text_depth += 1
             script_type = (attr_map.get("type") or "").strip().lower()
@@ -190,6 +206,59 @@ def resolve_site_target(
     return None, f"target does not exist: {raw_ref!r}"
 
 
+def check_cloudflare_analytics(
+    rel_html: str, content: str, parser: SiteHtmlParser, errors: list[str]
+) -> None:
+    """Enforce exact Cloudflare Web Analytics beacon and CSP origins on content pages."""
+    if parser.is_redirect:
+        return
+
+    snippet_count = content.count(CLOUDFLARE_BEACON_SNIPPET)
+    if snippet_count != 1:
+        errors.append(
+            f"site/{rel_html}: expected exact Cloudflare Web Analytics snippet once, found {snippet_count}"
+        )
+
+    beacon_refs = content.count("beacon.min.js")
+    if beacon_refs != 1:
+        errors.append(
+            f"site/{rel_html}: expected 1 beacon.min.js reference, found {beacon_refs}"
+        )
+
+    start_comments = content.count("<!-- Cloudflare Web Analytics -->")
+    end_comments = content.count("<!-- End Cloudflare Web Analytics -->")
+    if start_comments != 1 or end_comments != 1:
+        errors.append(
+            f"site/{rel_html}: expected 1 start/end Cloudflare comment pair, found {start_comments}/{end_comments}"
+        )
+
+    if parser.csp_values:
+        csp = parser.csp_values[-1]
+        if CLOUDFLARE_SCRIPT_ORIGIN not in csp:
+            errors.append(
+                f"site/{rel_html}: CSP missing {CLOUDFLARE_SCRIPT_ORIGIN}"
+            )
+        if CLOUDFLARE_CONNECT_ORIGIN not in csp:
+            errors.append(
+                f"site/{rel_html}: CSP missing {CLOUDFLARE_CONNECT_ORIGIN}"
+            )
+
+
+def check_cloudflare_headers(site_dir: Path, errors: list[str]) -> None:
+    headers_path = site_dir / "_headers"
+    if not headers_path.is_file():
+        return
+    try:
+        headers_text = headers_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        errors.append(f"site/_headers: failed to read ({exc})")
+        return
+    if CLOUDFLARE_SCRIPT_ORIGIN not in headers_text:
+        errors.append(f"site/_headers: CSP missing {CLOUDFLARE_SCRIPT_ORIGIN}")
+    if CLOUDFLARE_CONNECT_ORIGIN not in headers_text:
+        errors.append(f"site/_headers: CSP missing {CLOUDFLARE_CONNECT_ORIGIN}")
+
+
 def check_required_files(site_dir: Path, errors: list[str]) -> None:
     for rel in REQUIRED_SITE_FILES:
         path = site_dir / rel
@@ -238,6 +307,8 @@ def check_html_files(site_dir: Path, errors: list[str]) -> int:
         visible_text = "".join(parser.text_chunks)
         if "GeoSweep" not in visible_text:
             errors.append(f"site/{rel_html}: missing 'GeoSweep' text")
+
+        check_cloudflare_analytics(rel_html, content, parser, errors)
 
         for idx, block in enumerate(parser.ld_json_blocks, start=1):
             stripped_block = block.strip()
@@ -479,6 +550,7 @@ def main() -> int:
         return 1
 
     check_required_files(site_dir, errors)
+    check_cloudflare_headers(site_dir, errors)
     validate_press_kit_zip(site_dir, errors)
     html_count = check_html_files(site_dir, errors)
     check_json_configs(site_dir, errors)
