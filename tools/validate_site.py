@@ -23,11 +23,13 @@ REQUIRED_SITE_FILES = (
     "notices.html",
     "404.html",
     "styles.css",
+    "app.js",
     "site.webmanifest",
     "robots.txt",
     "sitemap.xml",
-    "CNAME.example",
+    "CNAME",
     ".well-known/assetlinks.json",
+    ".well-known/security.txt",
     "favicon.ico",
     "favicon-32x32.png",
     "apple-touch-icon-180x180.png",
@@ -142,14 +144,26 @@ class SiteHtmlParser(HTMLParser):
 
 
 def resolve_site_target(
-    base_dir: Path, site_dir: Path, raw_ref: str
+    base_dir: Path, site_dir: Path, raw_ref: str, allow_root_relative: bool = False
 ) -> tuple[Path | None, str | None]:
     """Resolve a relative href/src inside site/ and verify it exists."""
     ref = raw_ref.strip()
     if not ref:
         return None, "empty reference"
     if ref.startswith("/"):
-        return None, f"root-relative path not allowed: {raw_ref!r}"
+        if not allow_root_relative:
+            return None, f"root-relative path not allowed: {raw_ref!r}"
+        parsed = urllib.parse.urlsplit(ref)
+        rel_path = urllib.parse.unquote(parsed.path).lstrip("/")
+        resolved = (site_dir / (rel_path or "index.html")).resolve()
+        site_resolved = site_dir.resolve()
+        if not resolved.is_relative_to(site_resolved):
+            return None, f"reference escapes site/ directory: {raw_ref!r}"
+        if resolved.is_file():
+            return resolved, None
+        if resolved.is_dir() and (resolved / "index.html").is_file():
+            return resolved / "index.html", None
+        return None, f"target does not exist: {raw_ref!r}"
     if ref.startswith("#"):
         return None, None
     lower_ref = ref.lower()
@@ -239,13 +253,16 @@ def check_html_files(site_dir: Path, errors: list[str]) -> int:
                     f"site/{rel_html}: invalid JSON-LD block #{idx} ({exc})"
                 )
 
+        allow_root_relative = rel_html == "404.html"
         for tag_name, attr_name, raw_val in parser.links:
             if raw_val is None or not raw_val.strip():
                 errors.append(
                     f"site/{rel_html}: <{tag_name} {attr_name}> is empty"
                 )
                 continue
-            _, err = resolve_site_target(html_path.parent, site_dir, raw_val)
+            _, err = resolve_site_target(
+                html_path.parent, site_dir, raw_val, allow_root_relative=allow_root_relative
+            )
             if err:
                 errors.append(
                     f"site/{rel_html}: <{tag_name} {attr_name}=\"{raw_val}\"> -> {err}"
