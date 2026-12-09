@@ -73,7 +73,64 @@
         closeNav();
       }
     });
+    primaryNav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", closeNav);
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 880 && primaryNav.classList.contains("is-open")) {
+        closeNav();
+      }
+    });
   }
+
+  /* Collapsible Docs Sidebar on Mobile (<= 880px) */
+  var docNav = document.querySelector(".doc-nav");
+  if (docNav) {
+    var activeDocLink = docNav.querySelector("a.is-active, a[aria-current='page']");
+    var activeLabel = activeDocLink ? activeDocLink.textContent.trim() : "";
+    var docToggle = document.createElement("button");
+    docToggle.type = "button";
+    docToggle.className = "doc-nav-toggle";
+    docToggle.innerHTML =
+      '<span>' + (activeLabel ? "Docs: " + activeLabel : "Docs Navigation") + '</span>' +
+      '<span aria-hidden="true">&#9662;</span>';
+    docNav.insertBefore(docToggle, docNav.firstChild);
+
+    function syncDocNavForViewport() {
+      if (window.innerWidth <= 880) {
+        if (!docToggle.dataset.userToggled) {
+          docNav.classList.add("is-collapsed");
+          docToggle.setAttribute("aria-expanded", "false");
+        }
+      } else {
+        docNav.classList.remove("is-collapsed");
+        docToggle.setAttribute("aria-expanded", "true");
+        delete docToggle.dataset.userToggled;
+      }
+    }
+
+    docToggle.addEventListener("click", function () {
+      docToggle.dataset.userToggled = "true";
+      var collapsed = docNav.classList.toggle("is-collapsed");
+      docToggle.setAttribute("aria-expanded", String(!collapsed));
+    });
+    syncDocNavForViewport();
+    window.addEventListener("resize", syncDocNavForViewport);
+  }
+
+  /* Mobile Back-to-Top Button */
+  var topBtn = document.createElement("button");
+  topBtn.type = "button";
+  topBtn.className = "mobile-top-btn";
+  topBtn.setAttribute("aria-label", "Scroll back to top");
+  topBtn.innerHTML = '<span aria-hidden="true">&#8593;</span><span>Top</span>';
+  document.body.appendChild(topBtn);
+  topBtn.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+  });
+  window.addEventListener("scroll", function () {
+    topBtn.classList.toggle("is-visible", window.scrollY > 420);
+  }, { passive: true });
 
   /* Interactive 3-Surface HUD Switcher */
   var surfaceData = {
@@ -351,7 +408,7 @@
         '<span class="lightbox-title" id="lb-title"></span>' +
         '<button type="button" class="btn btn-secondary btn-sm" id="lb-close" aria-label="Close screenshot preview">Close</button>' +
       '</div>' +
-      '<div class="lightbox-stage"><img id="lb-img" src="" alt="" /></div>' +
+      '<div class="lightbox-stage"><img id="lb-img" alt="" /></div>' +
       '<div class="lightbox-footer">' +
         '<span id="lb-caption"></span>' +
         '<div class="lightbox-nav">' +
@@ -367,11 +424,14 @@
     var lbClose = dialog.querySelector("#lb-close");
     var lbPrev = dialog.querySelector("#lb-prev");
     var lbNext = dialog.querySelector("#lb-next");
+    var lbStage = dialog.querySelector(".lightbox-stage");
     var currentIdx = 0;
+    var lastTrigger = null;
 
     function showLightbox(idx) {
       currentIdx = (idx + galleryImgs.length) % galleryImgs.length;
       var img = galleryImgs[currentIdx];
+      lastTrigger = img;
       var card = img.closest(".screenshot-card");
       var strong = card ? card.querySelector("figcaption strong") : null;
       var cap = card ? card.querySelector("figcaption") : null;
@@ -397,6 +457,11 @@
     lbClose.addEventListener("click", function () { dialog.close(); });
     lbPrev.addEventListener("click", function () { showLightbox(currentIdx - 1); });
     lbNext.addEventListener("click", function () { showLightbox(currentIdx + 1); });
+    dialog.addEventListener("close", function () {
+      if (lastTrigger && typeof lastTrigger.focus === "function") {
+        lastTrigger.focus();
+      }
+    });
     dialog.addEventListener("click", function (e) {
       if (e.target === dialog) dialog.close();
     });
@@ -404,6 +469,21 @@
       if (e.key === "ArrowLeft") showLightbox(currentIdx - 1);
       else if (e.key === "ArrowRight") showLightbox(currentIdx + 1);
     });
+    if (lbStage) {
+      var touchStartX = 0;
+      lbStage.addEventListener("touchstart", function (e) {
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          touchStartX = e.changedTouches[0].clientX;
+        }
+      }, { passive: true });
+      lbStage.addEventListener("touchend", function (e) {
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          var dx = e.changedTouches[0].clientX - touchStartX;
+          if (dx <= -48) showLightbox(currentIdx + 1);
+          else if (dx >= 48) showLightbox(currentIdx - 1);
+        }
+      }, { passive: true });
+    }
   }
 
   /* Interactive Public Feeds Directory Filter (catalog.html) */
