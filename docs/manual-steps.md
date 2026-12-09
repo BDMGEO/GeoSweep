@@ -41,13 +41,13 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 
 ## 5. Live `geosweep.app` HTTPS deployment, email & analytics (`U-25`)
 
-1. Enable **Settings → Pages → GitHub Actions** for [`site/`](../site/) and attach custom domain `geosweep.app` with **Enforce HTTPS**.
-2. Confirm HTTP 200 on `https://geosweep.app/privacy.html`, `https://geosweep.app/terms.html`, `https://geosweep.app/open/`, and `https://geosweep.app/.well-known/assetlinks.json` after replacing the `PENDING_*` SHA-256 fingerprints in [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with your Play App Signing + upload certificate fingerprints.
-3. Provision `support@geosweep.app` with SPF/DKIM/DMARC and (optionally) insert your Cloudflare Web Analytics beacon token in `site/index.html`.
+1. Enable **Settings → Pages → GitHub Actions** for [`site/`](../site/) with [`site/CNAME`](../site/CNAME) (`geosweep.app`) and **Enforce HTTPS**.
+2. Confirm HTTP 200 on `https://geosweep.app/privacy.html`, `https://geosweep.app/terms.html`, `https://geosweep.app/open/`, and `https://geosweep.app/.well-known/assetlinks.json` after replacing the `REPLACE_WITH_*` SHA-256 fingerprints in [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with your Play App Signing + upload certificate fingerprints.
+3. Verify `support@geosweep.app` delivery (SPF/DKIM/DMARC) and (optionally) insert your Cloudflare Web Analytics beacon token in `site/index.html`.
 
 ## 6. Store screenshots, promo video, legal decisions & Play Console (`U-24`, `U-28`, `U-29`, `U-30`)
 
-1. **Legal/business decisions (`U-29`)**: Choose Organization (LLC + EIN + D-U-N-S) vs Personal Play account, replace `[COPYRIGHT_HOLDER_NAME]` in root [`LICENSE`](../LICENSE) (PolyForm Noncommercial 1.0.0), finalize monetization/Trader status, and reserve domain/trademark/social handles.
+1. **Legal/business decisions (`U-29`)**: Choose Organization (LLC + EIN + D-U-N-S) vs Personal Play account (root [`LICENSE`](../LICENSE) is finalized under PolyForm Noncommercial 1.0.0, and `geosweep.app` + `support@geosweep.app` are provisioned), finalize monetization/Trader status, and reserve trademark/social handles.
 2. **Demo & ASO captures (`U-24`)**: Capture 4–6 raw phone/widget screenshots (`1080×1920`, 24-bit PNG), 2 generic DHU screenshots (`1280×720`), and a 30–60 s YouTube promo/review video after hardware/DHU checks pass.
 3. **Play Console declarations (`U-28`)**: Submit [PLAY_CONSOLE_DECLARATIONS_PACK.md](PLAY_CONSOLE_DECLARATIONS_PACK.md) (`Data Safety`, `ACCESS_FINE_LOCATION`, `FOREGROUND_SERVICE_LOCATION`, IARC, Non-Gov, No-Ads, Trader status) and Android developer identity verification.
 4. **Closed Beta & Production Access (`U-30`)**: Run the 14-day / 12-tester rollout in [CLOSED_BETA_TRACKER.md](CLOSED_BETA_TRACKER.md), log issues in [TESTER_FEEDBACK_LOG.md](TESTER_FEEDBACK_LOG.md), and submit [PLAY_PRODUCTION_ACCESS_SUBMISSION.md](PLAY_PRODUCTION_ACCESS_SUBMISSION.md).

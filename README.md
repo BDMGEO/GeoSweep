@@ -6,8 +6,8 @@
 
 **GeoSweep** is an Android geospatial situational-awareness application built with MapLibre Native, Jetpack Compose, Jetpack Glance, and the Android for Cars App Library. It brings configurable OGC API - Tiles layers, OGC API - Environmental Data Retrieval (OGC API - EDR) point queries, 6-hour temporal playback, geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), and offline map management across Android phones, home-screen widgets, and projected Android Auto displays.
 
-- **Project website:** [https://bdmgeo.github.io/GeoSweep/](https://bdmgeo.github.io/GeoSweep/) (deployment setup in [GitHub Pages website guide](docs/components/github-pages-website.md))
-- **Press Kit & Support:** [Press Kit](https://bdmgeo.github.io/GeoSweep/press-kit.html) • [Support & Troubleshooting](https://bdmgeo.github.io/GeoSweep/support.html)
+- **Project website:** [https://geosweep.app/](https://geosweep.app/) (deployment setup in [GitHub Pages website guide](docs/components/github-pages-website.md))
+- **Press Kit & Support:** [Press Kit](https://geosweep.app/press-kit.html) • [Support & Troubleshooting](https://geosweep.app/support.html)
 - **Documentation index:** [docs/README.md](docs/README.md)
 - **Authoritative verification status:** [docs/implementation-status.md](docs/implementation-status.md)
 - **Build & Conda SDK setup:** [docs/development.md](docs/development.md)
@@ -18,11 +18,11 @@
 
 ## Implemented surfaces and capabilities
 
-GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 35`) as a single-module `:app` Gradle project:
+GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 36`) as a single-module `:app` Gradle project:
 
-- **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native 11.5.2 map with live location puck, heading fusion, antimeridian-split geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), OGC layer discovery and management (`{z}/{y}/{x}` `WebMercatorQuad` tile templates plus SatCORPS `cloud_eff_particle_size` freshness lookup), OGC API - EDR `CRS84` `POINT(lon lat)` identify requests (`f=json`), and 6-hour temporal playback (OGC observations and IEM N0Q radar).
+- **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native 11.8.0 map with live location puck, heading fusion, antimeridian-split geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), OGC layer discovery and management (`{z}/{y}/{x}` `WebMercatorQuad` tile templates plus SatCORPS `cloud_eff_particle_size` freshness lookup), OGC API - EDR `CRS84` `POINT(lon lat)` identify requests (`f=json`), and 6-hour temporal playback (OGC observations and IEM N0Q radar).
 - **Home-screen widget (`GeoMapAppWidget`):** Jetpack Glance 1.1.1 widget backed by WorkManager snapshots, persisted viewport state, basemap attribution, and heading/range-ring overlays.
-- **Android Auto (`GeoCarAppService`):** Projected Android for Cars App Library 1.4.0 experience with Day/Night `openfreemap` MapLibre styles, `CarTimelineStampView`, location/range-ring overlays, and release host allowlist validation.
+- **Android Auto (`GeoCarAppService`):** Projected Android for Cars App Library 1.7.0 experience with Day/Night `openfreemap` MapLibre styles, `CarTimelineStampView`, location/range-ring overlays, and release host allowlist validation.
 - **Offline, privacy, and resilience:** Offline region management UI and style composition, Android Keystore (AES-GCM) origin-scoped credential and configuration storage, API 33+ Ed25519 signed-catalog verification with bundled asset fallback, HTTP 429/503 fair-use backoff, 3-crash-in-10-seconds safe-mode recovery, and strictly opt-in local `.geojsonl` drive-track logging (off by default, excluded from backups, with one-tap deletion).
 
 ### Verification boundaries

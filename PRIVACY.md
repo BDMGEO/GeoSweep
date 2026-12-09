@@ -1,7 +1,7 @@
 # GeoSweep Privacy Policy
 
 **Effective Date:** December 2026  
-**Website:** [https://bdmgeo.github.io/GeoSweep/](https://bdmgeo.github.io/GeoSweep/)  
+**Website:** [https://geosweep.app/](https://geosweep.app/)  
 **Contact:** [support@geosweep.app](mailto:support@geosweep.app)  
 **HTML Version:** [`site/privacy.html`](site/privacy.html)
 
