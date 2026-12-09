@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>GeoSweep Releases &amp; Catalog Updates</title>
+  <link href="https://geosweep.app/changelog.xml" rel="self" />
+  <link href="https://geosweep.app/changelog.html" />
+  <updated>2026-12-09T00:00:00Z</updated>
+  <id>https://geosweep.app/changelog.xml</id>
+  <author>
+    <name>GeoSweep</name>
+    <email>support@geosweep.app</email>
+  </author>
+  <entry>
+    <title>GeoSweep v1.0.0 — Closed Beta Baseline (API 36, MapLibre 11.8.0, Car App 1.7.0)</title>
+    <link href="https://geosweep.app/changelog.html#releases" />
+    <id>https://geosweep.app/changelog#v1.0.0</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary>Dual-flavor Android Auto WEATHER passive coexistence (play/sideload), 6-hour IEM N0Q playback with >= 10 min STALE guard, 1 mi, 2.5 mi, and 5 mi WGS84 geodesic rings, offline basemaps over 127.0.0.1 loopback, and Glance 4x2/2x2 widgets.</summary>
+  </entry>
+</feed>

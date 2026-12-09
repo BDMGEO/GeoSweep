@@ -8,6 +8,7 @@
  */
 
 :root {
+  color-scheme: dark;
   --navy-950: #090F1A;
   --slate-900: #0F172A;
   --slate-800: #1E293B;
@@ -40,10 +41,14 @@
   --live-text: #34D399;
   --code-bg: #060B14;
   --code-text: #CBD5E1;
+  --scrollbar-track: #090F1A;
+  --scrollbar-thumb: #334155;
+  --scrollbar-thumb-hover: #475569;
 }
 
 /* Daylight Mode Tokens (WCAG AA >= 4.5:1 Verified) */
 [data-theme="day"] {
+  color-scheme: light;
   --bg-canvas: #F8FAFC;
   --bg-header: rgba(248, 250, 252, 0.94);
   --bg-card: #FFFFFF;
@@ -61,9 +66,53 @@
   --live-text: #047857;
   --code-bg: #0F172A;
   --code-text: #E2E8F0;
+  --scrollbar-track: #E2E8F0;
+  --scrollbar-thumb: #94A3B8;
+  --scrollbar-thumb-hover: #64748B;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+[data-theme="day"] pre.code-panel,
+[data-theme="day"] .doc-article pre {
+  scrollbar-color: #334155 #0F172A;
+}
+[data-theme="day"] pre.code-panel::-webkit-scrollbar-track,
+[data-theme="day"] .doc-article pre::-webkit-scrollbar-track,
+[data-theme="day"] pre.code-panel::-webkit-scrollbar-corner,
+[data-theme="day"] .doc-article pre::-webkit-scrollbar-corner {
+  background: #0F172A;
+}
+[data-theme="day"] pre.code-panel::-webkit-scrollbar-thumb,
+[data-theme="day"] .doc-article pre::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-color: #0F172A;
+}
+[data-theme="day"] pre.code-panel::-webkit-scrollbar-thumb:hover,
+[data-theme="day"] .doc-article pre::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
 
 html {
   scroll-behavior: smooth;
@@ -194,10 +243,6 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
   flex-shrink: 0;
 }
 
-.nav-menu-btn {
-  display: none;
-}
-
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -217,6 +262,10 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
   transition: border-color 0.16s ease, background 0.16s ease;
 }
 .icon-btn:hover { border-color: var(--accent-sweep); }
+
+.nav-menu-btn {
+  display: none;
+}
 
 /* Buttons */
 .btn {
@@ -1631,4 +1680,76 @@ details.faq-item p {
     animation-duration: 0.01ms !important;
   }
   .btn:hover { transform: none; }
+}
+
+/* GSW-035, GSW-036, GSW-042: Accessibility, Reduced Transparency, High Contrast & Print */
+.doc-edit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.ogc-builder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ogc-builder-field label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.ogc-builder-field input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-hud-inner);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .site-header, .hud-card, .card, .doc-nav, .doc-article {
+    backdrop-filter: none;
+    background: var(--bg-card-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  .card, .hud-card, .btn, .status-pill, .icon-btn {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
+  }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media print {
+  .site-header, .doc-nav, .site-footer, .nav-controls, .mobile-top-btn, .code-copy-btn, .doc-edit-bar {
+    display: none !important;
+  }
+  body, .doc-article, .legal-shell {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  a::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+  }
 }

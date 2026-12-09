@@ -1,4 +1,19 @@
 User-agent: *
 Allow: /
 
+# Explicitly welcome AI search & retrieval agents
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Machine-readable LLM index: https://geosweep.app/llms.txt
+# Full Markdown corpus: https://geosweep.app/llms-full.txt
 Sitemap: https://geosweep.app/sitemap.xml

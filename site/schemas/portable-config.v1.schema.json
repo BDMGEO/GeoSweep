@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://geosweep.app/schemas/portable-config.v1.schema.json",
+  "title": "GeoSweep PortableConfig Schema v1",
+  "description": "Sanitized, zero-credential export/import format for GeoSweep OGC endpoints, layer presets, and unit preferences.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "measurementSystem",
+    "layers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "measurementSystem": {
+      "type": "string",
+      "enum": [
+        "IMPERIAL",
+        "METRIC"
+      ]
+    },
+    "themeMode": {
+      "type": "string",
+      "enum": [
+        "AUTO",
+        "NIGHT_HUD",
+        "DAYLIGHT"
+      ]
+    },
+    "edrEndpoint": {
+      "type": "object",
+      "required": [
+        "baseUrl",
+        "collectionId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^@?#]+$"
+        },
+        "collectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "urlTemplate",
+          "opacity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "urlTemplate": {
+            "type": "string",
+            "pattern": "^https://[^@?#]+\\{z\\}/\\{y\\}/\\{x\\}.*$"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+Temporal Playback Architecture
+          
+# 6-Hour Radar Playback in MapLibre Native
+
+          
+            Technical guide to GeoSweep's TemporalPlaybackController, preloaded
+            MapLibre Native 11.8.0 RasterLayer opacity swaps, Iowa Environmental Mesonet
+            (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored STALE
+            feed-lag detection.
+          
+
+          
+            
+## Sliding RasterLayer Pool & Opacity Swaps
+
+            
+              Swapping tile URLs on a single map layer during animation causes visible blanking between scans. Instead,
+              TemporalPlaybackController uses SlidingRasterFramePool
+              to manage a bounded pool of discrete MapLibre Native RasterSource and
+              RasterLayer instances:
+            
+
+            
+              
+- Bounded slot budget: Keeps at most 6 mounted frame slots on phone and 3 slots in Android Auto or under memory/thermal pressure, with rasterFadeDuration = 0.
+              
+- Bounded concurrent preloading: Concurrency is capped at maxConcurrentPreloads = 3. HTTP 404 and 204 responses are classified as missing so gaps skip cleanly.
+              
+- Opacity-only frame stepping: Advancing or scrubbing toggles the outgoing layer to 0f and the incoming layer to config.opacity across 1x, 2x, or 4x speeds.
+              
+- Gesture-excluded scrubber: The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.
+            
+
+          
+
+          
+            
+## IEM N0Q WMS-T Cadence & 3-Minute Live Safety Offset
+
+            
+```text
+# Generated IEM N0Q WMS 1.1.1 tiled request (EPSG:3857 with MapLibre bbox token)
+GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=true&LAYERS=nexrad-n0q-wmst&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&TIME=2026-12-08T12:30:00Z
+```
+
+            
+              
+- 5-minute UTC alignment: Timestamps floor down to exact 5-minute UTC boundaries (CADENCE = 5 minutes).
+              
+- 3-minute live safety offset: Subtracts 3 minutes from wall-clock UTC before flooring so GeoSweep does not request a mosaic while upstream composite generation is still in flight.
+              
+- Zoom cap: Radar tiles cap at maxZoom = 10 and overzoom smoothly in MapLibre to avoid unnecessary upstream tile load.
+            
+
+          
+
+          
+            
+## 2-Hour Live Rolling Window & 1 / 3 / 6-Hour Archive Picker
+
+            
+              
+                
+                  ModeWindow SpanFrame Count (5-Min Cadence)Behavior
+                
+                
+                  Live Rolling2 hours24 framesRefreshes incrementally while retaining overlapping mounted layers.
+                  Historical Archive1 hour12 framesSelectable UTC date/time back to 2012-01-01T00:00:00Z.
+                  Historical Archive3 hours36 framesClamped safely at the January 2012 archive floor.
+                  Historical Archive6 hours72 framesFull 6-hour archive sweep within the 73-frame radar ceiling.
+                
+              
+
+            
+          
+
+          
+            
+## -6h → Now Timeline & Server-Anchored STALE Detection
+
+            
+              
+                
+### Moving-Dot Timeline
+
+                Displays local and explicit UTC timestamps alongside relative age (LIVE or -Xh YYm). Tap or drag anywhere along the scrubber to jump directly to the nearest scan.
+
+                
+            Edit this page on GitHub
+            •
+            Report a docs issue
+          
+        
+              
+                
+### Per-Layer STALE Thresholds
+
+                Freshness is anchored against HTTP Date response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (≥ 10 min, configurable per catalog layer—for example, 90 minutes for hourly SatCORPS cloud products). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.

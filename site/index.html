@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>GeoSweep — Live Radar &amp; OGC Maps for Android Auto</title>
   <meta name="description" content="Stream live weather radar, satellite cloud layers, and OGC API - Tiles &amp; EDR telemetry across Android, home-screen widgets, and Android Auto." />
   <link rel="canonical" href="https://geosweep.app/" />
+  <link rel="alternate" hreflang="en" href="https://geosweep.app/" />
   <meta name="theme-color" content="#090F1A" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
@@ -98,34 +100,13 @@
     ]
   }
   </script>
+  <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
-  <defs>
-    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
-    <linearGradient id="navSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
-    <clipPath id="navClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
-  <g clip-path="url(#navClip)">
-    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.80"/>
-    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.92"/>
-    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
-    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
-    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
-    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
-  </g>
-  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#navSweep)"/>
-  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
-  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
-  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
-  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
-  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
-  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
-</svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./" aria-current="page">Home</a>
         <a href="./features.html">Features</a>
@@ -181,7 +162,7 @@
               <span id="hud-surface-chip" class="hud-chip">Phone &bull; Portrait &amp; Landscape</span>
               <span id="hud-surface-meta">MapLibre Native 11.8.0</span>
             </div>
-            <div class="emblem-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="204" height="204" role="img" aria-label="GeoSweep Supercell Radar Emblem">
+            <div id="hero-static-emblem" class="emblem-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="204" height="204" role="img" aria-label="GeoSweep Supercell Radar Emblem">
   <defs>
     <radialGradient id="heroBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
     <linearGradient id="heroSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
@@ -207,6 +188,12 @@
   <polygon points="256,171 284,218 256,207 228,218" fill="#0284C7" stroke="#FFFFFF" stroke-width="6.8" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="25.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="8.5"/>
 </svg></div>
+            <div id="hero-maplibre-stage" hidden style="width:100%;height:212px;border-radius:10px;overflow:hidden;margin-bottom:6px;"></div>
+            <div class="hud-stage-controls" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 8px;">
+              <button id="launch-live-radar-btn" class="btn btn-secondary btn-sm" type="button">Launch Live Radar Preview</button>
+              <button id="unit-toggle-btn" class="btn btn-secondary btn-sm" type="button" aria-label="Toggle distance units">Imperial (mi)</button>
+            </div>
+            <span id="hud-sr-announcer" class="sr-only" aria-live="polite"></span>
             <div class="hud-readout-row tnum">
               <span id="hud-readout-rings">Rings: 1 / 2.5 / 5 mi</span>
               <span id="hud-readout-coords">39.0707&deg; N, 75.5602&deg; W</span>
@@ -295,6 +282,37 @@
             <p>Pin a Jetpack Glance 1.1.1 map widget (<span class="tnum">4&times;2</span> or <span class="tnum">2&times;2</span>) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, and 1-tap OGC API - EDR point identify.</p>
           </article>
         </div>
+
+        <div class="grid-2" style="margin-top: 22px;">
+          <article class="card" aria-labelledby="coolwalk-diagram-title">
+            <h3 id="coolwalk-diagram-title">Coolwalk Split-Screen Coexistence</h3>
+            <p>GeoSweep registers under <code class="tnum">androidx.car.app.category.WEATHER</code> so Google Maps or Waze retains turn-by-turn navigation focus while live radar stays visible beside it.</p>
+            <svg viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="Android Auto Coolwalk split-screen diagram showing Google Maps or Waze navigation on the left and GeoSweep WEATHER radar on the right" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--border);margin-top:10px;background:#090F1A;">
+              <rect x="8" y="8" width="296" height="224" rx="12" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+              <text x="24" y="38" fill="#94A3B8" font-size="13" font-family="sans-serif">NAVIGATION FOCUS</text>
+              <text x="24" y="66" fill="#F8FAFC" font-size="18" font-weight="bold" font-family="sans-serif">Google Maps / Waze</text>
+              <path d="M 48 160 L 48 110 L 96 110" fill="none" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="96,98 114,110 96,122" fill="#10B981"/>
+              <text x="132" y="115" fill="#E2E8F0" font-size="15" font-family="monospace">0.8 mi &bull; Route Active</text>
+              <rect x="316" y="8" width="316" height="224" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+              <text x="334" y="38" fill="#38BDF8" font-size="13" font-family="sans-serif">PASSIVE WEATHER SURFACE</text>
+              <text x="334" y="66" fill="#F8FAFC" font-size="18" font-weight="bold" font-family="sans-serif">GeoSweep (MapWithContent)</text>
+              <circle cx="474" cy="148" r="56" fill="none" stroke="#38BDF8" stroke-opacity="0.5" stroke-dasharray="6 4" stroke-width="2"/>
+              <circle cx="474" cy="148" r="30" fill="none" stroke="#38BDF8" stroke-opacity="0.85" stroke-width="2"/>
+              <circle cx="474" cy="148" r="6" fill="#0284C7" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="334" y="214" fill="#94A3B8" font-size="12" font-family="monospace">1 / 2.5 / 5 mi &bull; stableArea Insets</text>
+            </svg>
+          </article>
+
+          <article class="card" aria-labelledby="cud-comparator-title">
+            <h3 id="cud-comparator-title">Classic NEXRAD vs. Colorblind (CUD) Palette</h3>
+            <p>Toggle between standard NWS reflectivity and GeoSweep's Color Universal Design (Okabe-Ito) ramp paired with solid, dashed, and dotted range rings.</p>
+            <div style="margin: 12px 0;">
+              <button id="cud-compare-toggle" class="btn btn-secondary btn-sm" type="button" aria-pressed="false">Preview Colorblind (CUD) Mode</button>
+            </div>
+            <p id="cud-compare-readout" class="tnum" aria-live="polite" style="font-size:0.86rem;color:var(--text-secondary);">Active: Classic NEXRAD reflectivity ramp (green / yellow / red / magenta) + concentric range rings.</p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -307,7 +325,10 @@
         <div class="screenshot-grid">
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/01_hud_night_portrait.png" width="486" height="1080" data-night-src="./assets/screenshots/01_hud_night_portrait.png" data-day-src="./assets/screenshots/08_hud_daylight_portrait.png" alt="GeoSweep Night HUD portrait map showing dark basemap, live status pill, 2.5 mi and 5 mi dashed cyan geodesic range rings, directional puck, and bottom playback scrubber" data-night-alt="GeoSweep Night HUD portrait map showing dark basemap, live status pill, 2.5 mi and 5 mi dashed cyan geodesic range rings, directional puck, and bottom playback scrubber" data-day-alt="GeoSweep Daylight HUD portrait map showing light basemap, weather radar reflectivity, concentric geodesic range rings, and light-themed playback bar" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/01_hud_night_portrait.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/01_hud_night_portrait.png" width="486" height="1080" data-night-src="./assets/screenshots/01_hud_night_portrait.png" data-day-src="./assets/screenshots/08_hud_daylight_portrait.png" alt="GeoSweep Night HUD portrait map showing dark basemap, live status pill, 2.5 mi and 5 mi dashed cyan geodesic range rings, directional puck, and bottom playback scrubber" data-night-alt="GeoSweep Night HUD portrait map showing dark basemap, live status pill, 2.5 mi and 5 mi dashed cyan geodesic range rings, directional puck, and bottom playback scrubber" data-day-alt="GeoSweep Daylight HUD portrait map showing light basemap, weather radar reflectivity, concentric geodesic range rings, and light-themed playback bar" decoding="async" fetchpriority="high" />
+              </picture>
             </div>
             <figcaption>
               <strong>HUD Portrait &amp; Playback</strong>
@@ -316,7 +337,10 @@
           </figure>
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/09_hud_night_landscape.png" width="1080" height="486" data-night-src="./assets/screenshots/09_hud_night_landscape.png" data-day-src="./assets/screenshots/16_hud_daylight_landscape.png" alt="GeoSweep Night HUD landscape view showing wide radar playback bar, centered 2.5 mi and 5 mi geodesic rings, and side map controls" data-night-alt="GeoSweep Night HUD landscape view showing wide radar playback bar, centered 2.5 mi and 5 mi geodesic rings, and side map controls" data-day-alt="GeoSweep Daylight HUD landscape view showing light basemap, wide playback bar, and concentric geodesic range rings" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/09_hud_night_landscape.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/09_hud_night_landscape.png" width="1080" height="486" data-night-src="./assets/screenshots/09_hud_night_landscape.png" data-day-src="./assets/screenshots/16_hud_daylight_landscape.png" alt="GeoSweep Night HUD landscape view showing wide radar playback bar, centered 2.5 mi and 5 mi geodesic rings, and side map controls" data-night-alt="GeoSweep Night HUD landscape view showing wide radar playback bar, centered 2.5 mi and 5 mi geodesic rings, and side map controls" data-day-alt="GeoSweep Daylight HUD landscape view showing light basemap, wide playback bar, and concentric geodesic range rings" loading="lazy" decoding="async" />
+              </picture>
             </div>
             <figcaption>
               <strong>HUD Landscape</strong>
@@ -325,7 +349,10 @@
           </figure>
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/02_layers_sheet.png" width="486" height="1080" data-night-src="./assets/screenshots/02_layers_sheet.png" data-day-src="./assets/screenshots/10_layers_daylight.png" alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, NASA SatCORPS toggle, OpenFreeMap Dark Basemap, and bundled catalog presets" data-night-alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, NASA SatCORPS toggle, OpenFreeMap Dark Basemap, and bundled catalog presets" data-day-alt="GeoSweep Map Layers bottom sheet in Daylight mode showing active radar, satellite, basemap toggles, and catalog presets" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/02_layers_sheet.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/02_layers_sheet.png" width="486" height="1080" data-night-src="./assets/screenshots/02_layers_sheet.png" data-day-src="./assets/screenshots/10_layers_daylight.png" alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, NASA SatCORPS toggle, OpenFreeMap Dark Basemap, and bundled catalog presets" data-night-alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, NASA SatCORPS toggle, OpenFreeMap Dark Basemap, and bundled catalog presets" data-day-alt="GeoSweep Map Layers bottom sheet in Daylight mode showing active radar, satellite, basemap toggles, and catalog presets" loading="lazy" decoding="async" />
+              </picture>
             </div>
             <figcaption>
               <strong>OGC Layer Manager</strong>
@@ -334,7 +361,10 @@
           </figure>
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/03_point_identify.png" width="486" height="1080" data-night-src="./assets/screenshots/03_point_identify.png" data-day-src="./assets/screenshots/11_point_identify_daylight.png" alt="GeoSweep Night HUD in Point Identify mode with Tap map to identify point banner, My GPS button, and 1 mi, 2.5 mi, and 5 mi range rings" data-night-alt="GeoSweep Night HUD in Point Identify mode with Tap map to identify point banner, My GPS button, and 1 mi, 2.5 mi, and 5 mi range rings" data-day-alt="GeoSweep Daylight HUD in Point Identify mode showing light map, Tap map to identify point banner, and concentric range rings" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/03_point_identify.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/03_point_identify.png" width="486" height="1080" data-night-src="./assets/screenshots/03_point_identify.png" data-day-src="./assets/screenshots/11_point_identify_daylight.png" alt="GeoSweep Night HUD in Point Identify mode with Tap map to identify point banner, My GPS button, and 1 mi, 2.5 mi, and 5 mi range rings" data-night-alt="GeoSweep Night HUD in Point Identify mode with Tap map to identify point banner, My GPS button, and 1 mi, 2.5 mi, and 5 mi range rings" data-day-alt="GeoSweep Daylight HUD in Point Identify mode showing light map, Tap map to identify point banner, and concentric range rings" loading="lazy" decoding="async" />
+              </picture>
             </div>
             <figcaption>
               <strong>OGC API - EDR Point Identify</strong>
@@ -343,7 +373,10 @@
           </figure>
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/04_settings_night.png" width="486" height="1080" data-night-src="./assets/screenshots/04_settings_night.png" data-day-src="./assets/screenshots/12_settings_popup_daylight.png" alt="GeoSweep quick menu in Night HUD showing Offline Basemaps, Settings, Auto/Day/Night theme switcher, and Diagnostics" data-night-alt="GeoSweep quick menu in Night HUD showing Offline Basemaps, Settings, Auto/Day/Night theme switcher, and Diagnostics" data-day-alt="GeoSweep quick menu in Daylight mode showing Offline Basemaps, Settings, theme selector, and Diagnostics" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/04_settings_night.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/04_settings_night.png" width="486" height="1080" data-night-src="./assets/screenshots/04_settings_night.png" data-day-src="./assets/screenshots/12_settings_popup_daylight.png" alt="GeoSweep quick menu in Night HUD showing Offline Basemaps, Settings, Auto/Day/Night theme switcher, and Diagnostics" data-night-alt="GeoSweep quick menu in Night HUD showing Offline Basemaps, Settings, Auto/Day/Night theme switcher, and Diagnostics" data-day-alt="GeoSweep quick menu in Daylight mode showing Offline Basemaps, Settings, theme selector, and Diagnostics" loading="lazy" decoding="async" />
+              </picture>
             </div>
             <figcaption>
               <strong>Quick Menu &amp; Theme Switcher</strong>
@@ -352,7 +385,10 @@
           </figure>
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/05_offline_basemaps.png" width="486" height="1080" data-night-src="./assets/screenshots/05_offline_basemaps.png" data-day-src="./assets/screenshots/13_offline_basemaps_daylight.png" alt="GeoSweep Offline Basemaps screen in Night HUD showing dashed download bounding box, 48 MB used storage bar, saved Offline Ready regions, and Download Current Viewport button" data-night-alt="GeoSweep Offline Basemaps screen in Night HUD showing dashed download bounding box, 48 MB used storage bar, saved Offline Ready regions, and Download Current Viewport button" data-day-alt="GeoSweep Offline Basemaps screen in Daylight mode showing viewport preview box, storage usage, saved regions, and Download Current Viewport button" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/05_offline_basemaps.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/05_offline_basemaps.png" width="486" height="1080" data-night-src="./assets/screenshots/05_offline_basemaps.png" data-day-src="./assets/screenshots/13_offline_basemaps_daylight.png" alt="GeoSweep Offline Basemaps screen in Night HUD showing dashed download bounding box, 48 MB used storage bar, saved Offline Ready regions, and Download Current Viewport button" data-night-alt="GeoSweep Offline Basemaps screen in Night HUD showing dashed download bounding box, 48 MB used storage bar, saved Offline Ready regions, and Download Current Viewport button" data-day-alt="GeoSweep Offline Basemaps screen in Daylight mode showing viewport preview box, storage usage, saved regions, and Download Current Viewport button" loading="lazy" decoding="async" />
+              </picture>
             </div>
             <figcaption>
               <strong>Offline Basemap Regions</strong>
@@ -361,7 +397,10 @@
           </figure>
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/06_settings_about.png" width="486" height="1080" data-night-src="./assets/screenshots/06_settings_about.png" data-day-src="./assets/screenshots/14_settings_about_daylight.png" alt="GeoSweep Settings &amp; About screen in Night HUD showing Theme, Imperial/Metric units, opt-in .geojsonl drive-track toggle, and Zero Ad SDKs badge" data-night-alt="GeoSweep Settings &amp; About screen in Night HUD showing Theme, Imperial/Metric units, opt-in .geojsonl drive-track toggle, and Zero Ad SDKs badge" data-day-alt="GeoSweep Settings &amp; About screen in Daylight mode showing theme selector, units, drive-track logging toggle, and Zero Ad SDKs badge" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/06_settings_about.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/06_settings_about.png" width="486" height="1080" data-night-src="./assets/screenshots/06_settings_about.png" data-day-src="./assets/screenshots/14_settings_about_daylight.png" alt="GeoSweep Settings &amp; About screen in Night HUD showing Theme, Imperial/Metric units, opt-in .geojsonl drive-track toggle, and Zero Ad SDKs badge" data-night-alt="GeoSweep Settings &amp; About screen in Night HUD showing Theme, Imperial/Metric units, opt-in .geojsonl drive-track toggle, and Zero Ad SDKs badge" data-day-alt="GeoSweep Settings &amp; About screen in Daylight mode showing theme selector, units, drive-track logging toggle, and Zero Ad SDKs badge" loading="lazy" decoding="async" />
+              </picture>
             </div>
             <figcaption>
               <strong>Settings &amp; About</strong>
@@ -370,7 +409,10 @@
           </figure>
           <figure class="screenshot-card">
             <div class="screenshot-frame">
-              <img class="screenshot-img" src="./assets/screenshots/07_diagnostics_sheet.png" width="486" height="1080" data-night-src="./assets/screenshots/07_diagnostics_sheet.png" data-day-src="./assets/screenshots/15_diagnostics_daylight.png" alt="GeoSweep Diagnostics sheet in Night HUD displaying Wi-Fi transport, latency, request counters, bundled catalog status, cache sizes, and per-layer tile cache hit rate" data-night-alt="GeoSweep Diagnostics sheet in Night HUD displaying Wi-Fi transport, latency, request counters, bundled catalog status, cache sizes, and per-layer tile cache hit rate" data-day-alt="GeoSweep Diagnostics sheet in Daylight mode displaying transport status, request counters, catalog state, cache sizes, and per-layer hit rate" loading="lazy" />
+              <picture>
+                <source type="image/webp" srcset="./assets/screenshots/07_diagnostics_sheet.webp" />
+                <img class="screenshot-img" src="./assets/screenshots/07_diagnostics_sheet.png" width="486" height="1080" data-night-src="./assets/screenshots/07_diagnostics_sheet.png" data-day-src="./assets/screenshots/15_diagnostics_daylight.png" alt="GeoSweep Diagnostics sheet in Night HUD displaying Wi-Fi transport, latency, request counters, bundled catalog status, cache sizes, and per-layer tile cache hit rate" data-night-alt="GeoSweep Diagnostics sheet in Night HUD displaying Wi-Fi transport, latency, request counters, bundled catalog status, cache sizes, and per-layer tile cache hit rate" data-day-alt="GeoSweep Diagnostics sheet in Daylight mode displaying transport status, request counters, catalog state, cache sizes, and per-layer hit rate" loading="lazy" decoding="async" />
+              </picture>
             </div>
             <figcaption>
               <strong>Network &amp; Cache Diagnostics</strong>
@@ -385,8 +427,26 @@
       <div class="container">
         <div class="section-head">
           <h2>Built on open OGC geospatial standards</h2>
-          <p>Point GeoSweep at public NASA SatCORPS or NOAA/IEM feeds, agency endpoints, or your own self-hosted <code class="tnum">pygeoapi</code> instance. EDR queries send <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code> coordinates with <code class="tnum">f=json</code> and parse the returned <code class="tnum">CoverageJSON</code> payload.</p>
+          <p>Point GeoSweep at public CONUS and global feeds (NOAA/IEM NEXRAD, NASA SatCORPS, GOES-East, and MSC GeoMet), agency endpoints, or your own self-hosted <code class="tnum">pygeoapi</code> instance. EDR queries send <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code> coordinates with <code class="tnum">f=json</code> and parse the returned <code class="tnum">CoverageJSON</code> payload.</p>
         </div>
+        <div class="ogc-builder-grid" aria-label="Interactive OGC Query Builder">
+          <div class="ogc-builder-field">
+            <label for="ogc-builder-base">OGC Server Base URL</label>
+            <input id="ogc-builder-base" class="tnum" type="url" value="https://your-ogc-server.example" />
+          </div>
+          <div class="ogc-builder-field">
+            <label for="ogc-builder-collection">Collection ID</label>
+            <input id="ogc-builder-collection" class="tnum" type="text" value="nexrad_n0q" />
+          </div>
+          <div class="ogc-builder-field">
+            <label for="ogc-builder-coords">EDR Coordinates (lon lat)</label>
+            <input id="ogc-builder-coords" class="tnum" type="text" value="-75.5602 39.0707" />
+          </div>
+        </div>
+        <div class="hero-actions" style="margin-top:0;margin-bottom:14px;">
+          <button id="ogc-qr-btn" class="btn btn-secondary btn-sm" type="button">Generate PortableConfig v1 JSON</button>
+        </div>
+        <pre id="ogc-qr-output" class="code-panel tnum" hidden style="margin-bottom:14px;"></pre>
         <div class="ogc-toolbar">
           <div class="ogc-tabs" role="tablist" aria-label="OGC Endpoint Examples">
             <button class="ogc-tab" type="button" role="tab" aria-selected="true" tabindex="0" data-ogc-tab="both">Tiles + EDR</button>
@@ -501,6 +561,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
     </div>
   </footer>
   <script src="./app.js" defer></script>
+  <script src="./hero-map.js" defer></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live Upstream Feed Status — GeoSweep</title>
+  <meta name="description" content="Client-side reachability and latency check for GeoSweep's default public basemap, radar, satellite, and NOAA/NWS endpoints." />
+  <link rel="canonical" href="https://geosweep.app/status.html" />
+  <link rel="alternate" hreflang="en" href="https://geosweep.app/status.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Live Upstream Feed Status — GeoSweep" />
+  <meta property="og:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap, NASA SatCORPS, and NOAA/NWS endpoints." />
+  <meta property="og:url" content="https://geosweep.app/status.html" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://geosweep.app/" },
+      { "@type": "ListItem", "position": 2, "name": "Feed Status", "item": "https://geosweep.app/status.html" }
+    ]
+  }
+  </script>
+  <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="./">
+        <svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg>
+        <span>GeoSweep</span>
+      </a>
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
+        <a href="./">Home</a>
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./catalog.html" aria-current="page">Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./beta.html">Closed Beta</a>
+      </nav>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
+          <span aria-hidden="true">&#9680;</span>
+          <span id="theme-toggle-label">Day</span>
+        </button>
+        <button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main-content">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Upstream Operational Transparency</div>
+        <h1>Public Feed &amp; Basemap Reachability</h1>
+        <p class="hero-lead">
+          GeoSweep connects directly from your device to public meteorological and mapping services with no proprietary proxy.
+          Run a browser-side reachability check below to inspect live latency and HTTP status from your current network.
+        </p>
+        <div class="hero-actions">
+          <button id="run-status-btn" type="button" class="btn btn-primary">Run Live Endpoint Check</button>
+          <a class="btn btn-secondary" href="./catalog.html">Browse Public Feeds Directory</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="endpoints">
+      <div class="container">
+        <div class="table-wrap" role="region" aria-label="Upstream Endpoint Status Table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col">Role in GeoSweep</th>
+                <th scope="col">Probe Endpoint</th>
+                <th scope="col">Browser Check Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>OpenFreeMap Dark</strong></td>
+                <td>Primary Night HUD Basemap</td>
+                <td><code class="tnum">tiles.openfreemap.org/styles/dark</code></td>
+                <td id="status-ofm"><span class="status-pill badge-implemented">Ready to check</span></td>
+              </tr>
+              <tr>
+                <td><strong>VersaTiles Eclipse</strong></td>
+                <td>Automatic Failover Basemap</td>
+                <td><code class="tnum">tiles.versatiles.org/assets/styles/eclipse/style.json</code></td>
+                <td id="status-versa"><span class="status-pill badge-implemented">Ready to check</span></td>
+              </tr>
+              <tr>
+                <td><strong>NASA SatCORPS</strong></td>
+                <td>Cloud Particle Size Freshness</td>
+                <td><code class="tnum">satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness</code></td>
+                <td id="status-satcorps"><span class="status-pill badge-implemented">Ready to check</span></td>
+              </tr>
+              <tr>
+                <td><strong>NOAA / NWS API</strong></td>
+                <td>Default Point Identify Telemetry</td>
+                <td><code class="tnum">api.weather.gov/points/39.0707,-75.5602</code></td>
+                <td id="status-nws"><span class="status-pill badge-implemented">Ready to check</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="status-live-region" class="sr-only" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./catalog.html">Public Feeds</a>
+        <a href="./status.html">Feed Status</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./changelog.html">Changelog</a>
+        <a href="./beta.html">Closed Beta</a>
+        <a href="./press-kit.html">Press Kit</a>
+        <a href="./support.html">Support</a>
+        <a href="./security.html">Security</a>
+        <a href="./about.html">About</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms &amp; Safety</a>
+        <a href="./notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+  <script src="./app.js" defer></script>
+  <!-- Cloudflare Web Analytics -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script>
+  <!-- End Cloudflare Web Analytics -->
+  <script>
+  (function () {
+    "use strict";
+    var btn = document.getElementById("run-status-btn");
+    var live = document.getElementById("status-live-region");
+    var probes = [
+      { id: "status-ofm", url: "https://tiles.openfreemap.org/styles/dark" },
+      { id: "status-versa", url: "https://tiles.versatiles.org/assets/styles/eclipse/style.json" },
+      { id: "status-satcorps", url: "https://satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness" },
+      { id: "status-nws", url: "https://api.weather.gov/points/39.0707,-75.5602" }
+    ];
+    if (!btn) return;
+    btn.addEventListener("click", async function () {
+      btn.disabled = true;
+      btn.textContent = "Checking Endpoints…";
+      for (var i = 0; i < probes.length; i++) {
+        var p = probes[i];
+        var cell = document.getElementById(p.id);
+        var t0 = performance.now();
+        try {
+          var res = await fetch(p.url, { method: "GET", cache: "no-store" });
+          var ms = Math.round(performance.now() - t0);
+          cell.innerHTML = res.ok
+            ? '<span class="status-pill badge-verified">HTTP ' + res.status + ' &bull; ' + ms + ' ms</span>'
+            : '<span class="status-pill badge-roadmap">HTTP ' + res.status + ' &bull; ' + ms + ' ms</span>';
+        } catch (e) {
+          cell.innerHTML = '<span class="status-pill badge-blocked">CORS / Network Blocked</span>';
+        }
+      }
+      btn.disabled = false;
+      btn.textContent = "Re-Run Endpoint Check";
+      if (live) live.textContent = "Completed upstream feed reachability check.";
+    });
+  })();
+  </script>
+</body>
+</html>

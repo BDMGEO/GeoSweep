@@ -3,6 +3,7 @@
   "use strict";
 
   var root = document.documentElement;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var themeMeta = document.querySelector('meta[name="theme-color"]');
   var themeToggle = document.getElementById("theme-toggle");
   var themeLabel = document.getElementById("theme-toggle-label");
@@ -26,7 +27,14 @@
     themeScreenshots.forEach(function (img) {
       var nextSrc = isDay ? img.getAttribute("data-day-src") : img.getAttribute("data-night-src");
       var nextAlt = isDay ? img.getAttribute("data-day-alt") : img.getAttribute("data-night-alt");
-      if (nextSrc && img.getAttribute("src") !== nextSrc) img.setAttribute("src", nextSrc);
+      if (nextSrc && img.getAttribute("src") !== nextSrc) {
+        img.setAttribute("src", nextSrc);
+        var pic = img.parentElement;
+        if (pic && pic.tagName === "PICTURE") {
+          var webpSource = pic.querySelector('source[type="image/webp"]');
+          if (webpSource) webpSource.setAttribute("srcset", nextSrc.replace(/\.png$/i, ".webp"));
+        }
+      }
       if (nextAlt) img.setAttribute("alt", nextAlt);
     });
   }
@@ -163,6 +171,13 @@
   var hudRings = document.getElementById("hud-readout-rings");
   var hudCoords = document.getElementById("hud-readout-coords");
   var hudTransport = document.getElementById("hud-readout-transport");
+  var hudSrAnnouncer = document.getElementById("hud-sr-announcer");
+
+  function announceHud(msg) {
+    if (hudSrAnnouncer && msg) {
+      hudSrAnnouncer.textContent = msg;
+    }
+  }
 
   function selectSurface(key) {
     var d = surfaceData[key];
@@ -177,6 +192,7 @@
     if (hudRings) hudRings.textContent = d.rings;
     if (hudCoords) hudCoords.textContent = d.coords;
     if (hudTransport) hudTransport.textContent = d.transport;
+    announceHud("Preview switched to " + d.chip + ". " + d.meta);
   }
 
   surfaceTabs.forEach(function (tab, idx) {
@@ -197,7 +213,7 @@
     });
   });
 
-  /* Interactive 6-Hour Radar Timeline Scrubber (72 frames @ 5 min, 25-min STALE threshold) */
+  /* Interactive 6-Hour Radar Timeline Scrubber (72 frames @ 5 min, 10-min STALE threshold) */
   var slider = document.getElementById("radar-slider");
   var playBtn = document.getElementById("radar-play-btn");
   var speedBtn = document.getElementById("radar-speed-btn");
@@ -209,7 +225,6 @@
   var speeds = [1, 2, 4];
   var speedIdx = 0;
   var timer = null;
-  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function renderFrame(frameVal) {
     var frame = parseInt(frameVal, 10);
@@ -226,7 +241,7 @@
       }
     }
     if (statusPill) {
-      if (minsAgo > 25) {
+      if (minsAgo >= 10) {
         statusPill.className = "pill-live pill-stale";
         statusPill.innerHTML = '<span class="stale-dot" aria-hidden="true"></span>STALE (-' + minsAgo + "m)";
       } else {
@@ -270,6 +285,7 @@
     renderFrame(slider.value);
     slider.addEventListener("input", function () {
       renderFrame(slider.value);
+      if (frameReadout) announceHud(frameReadout.textContent);
     });
   }
   if (playBtn) {
@@ -533,6 +549,163 @@
           card.hidden = !(cat === "all" || cardCat === cat);
         });
       });
+    });
+  }
+
+  /* GSW-013: Interactive OGC / EDR Query Builder + PortableConfig Preview */
+  var ogcBase = document.getElementById("ogc-builder-base");
+  var ogcColl = document.getElementById("ogc-builder-collection");
+  var ogcCoords = document.getElementById("ogc-builder-coords");
+  var ogcQrBtn = document.getElementById("ogc-qr-btn");
+  var ogcQrOut = document.getElementById("ogc-qr-output");
+  function syncOgcBuilder() {
+    if (!codeOutput || !ogcBase || !ogcColl || !ogcCoords) return;
+    var base = (ogcBase.value || "https://your-ogc-server.example").trim().replace(/\/+$/, "");
+    var coll = (ogcColl.value || "nexrad_n0q").trim() || "nexrad_n0q";
+    var coords = (ogcCoords.value || "-75.5602 39.0707").trim() || "-75.5602 39.0707";
+    ogcSnippets.both =
+      "# OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)\n" +
+      "GET " + base + "/collections/" + coll + "/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}\n\n" +
+      "# OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)\n" +
+      "GET " + base + "/collections/" + coll + "/position?coords=POINT(" + coords + ")&f=json";
+    ogcSnippets.tiles =
+      "# OGC API - Tiles (WebMercatorQuad — {z}/{y}/{x} order)\n" +
+      "GET " + base + "/collections/" + coll + "/tiles/WebMercatorQuad/8/97/74?datetime={isoTimestamp}\n\n" +
+      "# Collection Discovery\n" +
+      "GET " + base + "/collections?f=json";
+    ogcSnippets.edr =
+      "# OGC API - EDR Position Query (CRS84 — POINT(lon lat), f=json)\n" +
+      "GET " + base + "/collections/" + coll + "/position?coords=POINT(" + coords + ")&f=json\n\n" +
+      "# Note: Requests f=json (never f=covjson) for CoverageJSON compatibility";
+    var activeTab = document.querySelector(".ogc-tab[aria-selected='true']");
+    var tabKey = activeTab ? activeTab.getAttribute("data-ogc-tab") : "both";
+    codeOutput.textContent = ogcSnippets[tabKey] || ogcSnippets.both;
+  }
+  [ogcBase, ogcColl, ogcCoords].forEach(function (el) {
+    if (el) el.addEventListener("input", syncOgcBuilder);
+  });
+  if (ogcQrBtn && ogcQrOut && ogcBase && ogcColl) {
+    ogcQrBtn.addEventListener("click", function () {
+      var base = (ogcBase.value || "https://your-ogc-server.example").trim().replace(/\/+$/, "");
+      var coll = (ogcColl.value || "nexrad_n0q").trim() || "nexrad_n0q";
+      var cfg = {
+        schemaVersion: 1,
+        servers: [{ name: "Custom OGC", baseUrl: base, collectionId: coll, tileOrder: "ZXY" }]
+      };
+      ogcQrOut.hidden = false;
+      ogcQrOut.textContent = JSON.stringify(cfg, null, 2);
+      announceHud("Generated PortableConfig v1 JSON snippet.");
+    });
+  }
+
+  /* GSW-015: Classic NEXRAD vs Colorblind (CUD) Comparator Toggle */
+  var cudToggle = document.getElementById("cud-compare-toggle");
+  var cudReadout = document.getElementById("cud-compare-readout");
+  if (cudToggle && cudReadout) {
+    cudToggle.addEventListener("click", function () {
+      var isCud = cudToggle.getAttribute("aria-pressed") === "true";
+      var next = !isCud;
+      cudToggle.setAttribute("aria-pressed", String(next));
+      cudToggle.textContent = next ? "Switch to Classic NEXRAD" : "Preview Colorblind (CUD) Mode";
+      cudReadout.textContent = next
+        ? "Active: Color Universal Design (Okabe-Ito sky-blue / yellow / orange / magenta) + solid/dashed/dotted range rings."
+        : "Active: Classic NEXRAD reflectivity ramp (green / yellow / red / magenta) + concentric range rings.";
+    });
+  }
+
+  /* GSW-047: Client-Side Redacted Log Inspector (support.html) */
+  var scrubBtn = document.getElementById("scrub-log-btn");
+  var scrubInput = document.getElementById("raw-log-input");
+  var scrubStatus = document.getElementById("scrub-log-status");
+  if (scrubBtn && scrubInput) {
+    scrubBtn.addEventListener("click", function () {
+      var cleaned = scrubInput.value
+        .replace(/(Authorization\s*:\s*(?:Bearer|Basic)\s+)[^\s\r\n]+/gi, "$1[REDACTED]")
+        .replace(/(X-API-Key\s*:\s*)[^\s\r\n]+/gi, "$1[REDACTED]")
+        .replace(/([?&](?:api_?key|token|auth|key|secret)=)[^&\s\r\n]+/gi, "$1[REDACTED]");
+      scrubInput.value = cleaned;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cleaned).then(function () {
+          if (scrubStatus) scrubStatus.textContent = "Secrets scrubbed and clean log copied locally.";
+        }).catch(function () {
+          if (scrubStatus) scrubStatus.textContent = "Secrets scrubbed locally in text box.";
+        });
+      } else if (scrubStatus) {
+        scrubStatus.textContent = "Secrets scrubbed locally in text box.";
+      }
+    });
+  }
+
+  /* GSW-014: Cmd+K Static Docs Quick Search */
+  if (typeof HTMLDialogElement !== "undefined") {
+    var docPrefix = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "../docs/" : "./docs/";
+    var docEntries = [
+      { title: "Docs Overview", url: docPrefix + "index.html", tags: "overview architecture stack" },
+      { title: "OGC Setup & Data Feeds", url: docPrefix + "ogc-setup.html", tags: "tiles zyx satcorps ed25519" },
+      { title: "OGC API - EDR Telemetry", url: docPrefix + "edr-telemetry.html", tags: "edr crs84 point coveragejson noaa nws" },
+      { title: "6-Hour Radar Playback", url: docPrefix + "radar-playback.html", tags: "playback nexrad iem n0q stale 10 min" },
+      { title: "Android Auto & Offline Maps", url: docPrefix + "android-auto-and-offline.html", tags: "coolwalk car app weather quotas sideload" },
+      { title: "Widget, Rings & HUD", url: docPrefix + "widget-and-hud.html", tags: "glance widget range rings cud ftue geojsonl" },
+      { title: "Self-Hosting pygeoapi", url: docPrefix + "self-hosting.html", tags: "pygeoapi docker tailscale magicdns android 16" },
+      { title: "Diagnostics & Safe Mode", url: docPrefix + "diagnostics-and-recovery.html", tags: "safe mode 3-strike backoff 429 503 diagnostics" },
+      { title: "Portable Config & QR Auth", url: docPrefix + "portable-config.html", tags: "portableconfig qr camera keystore aes-gcm" },
+      { title: "Science & Geodesic Accuracy", url: docPrefix + "science-and-accuracy.html", tags: "dbz satcorps antimeridian wgs84" }
+    ];
+    var searchDialog = null;
+    function openDocsSearch() {
+      if (!searchDialog) {
+        searchDialog = document.createElement("dialog");
+        searchDialog.className = "lightbox-dialog";
+        searchDialog.setAttribute("aria-label", "Search GeoSweep documentation");
+        searchDialog.innerHTML =
+          '<div class="lightbox-header"><span class="lightbox-title">Search Documentation (Cmd/Ctrl + K)</span><button type="button" class="btn btn-secondary btn-sm" id="ds-close">Close</button></div>' +
+          '<div style="padding:14px 16px;"><label for="ds-input" class="sr-only">Filter docs</label><input id="ds-input" type="search" placeholder="Search OGC, EDR, Safe Mode, STALE, Coolwalk..." style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-hud-inner);color:var(--text-primary);" /><ul id="ds-results" style="list-style:none;padding:12px 0 0;margin:0;display:grid;gap:8px;"></ul></div>';
+        document.body.appendChild(searchDialog);
+        var dsClose = searchDialog.querySelector("#ds-close");
+        var dsInput = searchDialog.querySelector("#ds-input");
+        var dsResults = searchDialog.querySelector("#ds-results");
+        function renderSearch(q) {
+          var term = (q || "").toLowerCase().trim();
+          dsResults.innerHTML = "";
+          docEntries.filter(function (item) {
+            return !term || item.title.toLowerCase().indexOf(term) !== -1 || item.tags.indexOf(term) !== -1;
+          }).forEach(function (item) {
+            var li = document.createElement("li");
+            var a = document.createElement("a");
+            a.href = item.url;
+            a.textContent = item.title;
+            a.style.display = "block";
+            a.style.padding = "6px 8px";
+            li.appendChild(a);
+            dsResults.appendChild(li);
+          });
+        }
+        dsInput.addEventListener("input", function () { renderSearch(dsInput.value); });
+        dsClose.addEventListener("click", function () { searchDialog.close(); });
+        searchDialog.addEventListener("click", function (e) { if (e.target === searchDialog) searchDialog.close(); });
+        renderSearch("");
+      }
+      if (!searchDialog.open) {
+        searchDialog.showModal();
+        var inp = searchDialog.querySelector("#ds-input");
+        if (inp) inp.focus();
+      }
+    }
+    document.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openDocsSearch();
+      }
+    });
+    var dsBtn = document.getElementById("docs-search-btn");
+    if (dsBtn) dsBtn.addEventListener("click", openDocsSearch);
+  }
+
+  /* GSW-030: Offline-First Docs Service Worker Registration */
+  if ("serviceWorker" in navigator) {
+    var swPath = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "../sw.js" : "./sw.js";
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register(swPath).catch(function () { /* non-blocking */ });
     });
   }
 })();

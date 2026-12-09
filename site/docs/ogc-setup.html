@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>OGC Setup &amp; Data Feeds — GeoSweep Docs</title>
   <meta name="description" content="Configure OGC API - Tiles, OGC API - EDR, NASA SatCORPS presets, signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON." />
   <link rel="canonical" href="https://geosweep.app/docs/ogc-setup.html" />
+  <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/ogc-setup.html" />
+  <link rel="alternate" type="text/markdown" href="./ogc-setup.md" />
   <meta name="theme-color" content="#090F1A" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
@@ -70,34 +73,13 @@
     "dateModified": "2026-12-08"
   }
   </script>
+  <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
-  <defs>
-    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
-    <linearGradient id="navSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
-    <clipPath id="navClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
-  <g clip-path="url(#navClip)">
-    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.80"/>
-    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.92"/>
-    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
-    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
-    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
-    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
-  </g>
-  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#navSweep)"/>
-  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
-  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
-  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
-  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
-  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
-  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
-</svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
@@ -130,6 +112,7 @@
 
       <div class="doc-layout">
         <aside class="doc-nav" aria-label="Documentation Navigation">
+          <button id="docs-search-btn" class="btn btn-secondary btn-sm" type="button" style="margin-bottom:14px;width:100%;">Search Docs (Ctrl/Cmd+K)</button>
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
@@ -140,8 +123,12 @@
             <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
             <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
             <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
+              <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
+              <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
               <li><a href="../catalog.html">Public OGC Feeds Directory</a></li>
+              <li><a href="../status.html">Live Feed Status</a></li>
             </ul>
           </div>
           <div class="doc-nav-group">
@@ -264,6 +251,11 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
   "unitPreference": "IMPERIAL"
 }</pre>
           </section>
+          <div class="doc-edit-bar">
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/ogc-setup.html">Edit this page on GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
+          </div>
         </article>
       </div>
     </div>

@@ -1,0 +1,95 @@
+GeoSweep Documentation Hub
+          
+# Operator Guides, Self-Hosting & Compliance Docs
+
+          
+            Reference documentation for configuring open OGC spatial services, running self-hosted pygeoapi
+            instances, understanding Android Auto passive coexistence and offline caching, and tuning widgets, range rings,
+            and colorblind-safe radar palettes on Android 8.0+ (API 26–36).
+          
+
+          
+            Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.0 shipping capabilities
+            from v1.1+ roadmap proposals. Check the Capability Matrix
+            or Changelog & Roadmap for current release status.
+          
+
+          
+            
+## User & Operator Guides
+
+            
+              
+                
+### OGC Setup & Data Feeds
+
+                Configure OGC API - Tiles ({z}/{y}/{x}), OGC API - EDR (POINT(lon lat) & f=json), NASA SatCORPS presets, signed Ed25519 catalogs, and PortableConfig JSON.
+
+                
+            Edit this page on GitHub
+            •
+            Report a docs issue
+          
+        
+              
+                
+### OGC API - EDR Telemetry
+
+                Query OGC API - EDR position endpoints in CRS84, parse CoverageJSON domains and ranges, convert Imperial/Metric units, and inspect bounded HUD summaries.
+
+              
+              
+                
+### 6-Hour Radar Playback
+
+                Preloaded MapLibre Native RasterLayer opacity swaps, IEM N0Q WMS-T 5-minute UTC cadence, 3-minute safety offset, 2012+ archive windows, and STALE lag detection.
+
+              
+              
+                
+### Android Auto & Offline Maps
+
+                Passive WEATHER coexistence (MapWithContentTemplate, Car App Library 1.7.0), dual play/sideload speed gating, Coolwalk stableArea insets, release host allowlists, and OFFLINE_CACHEABLE vs. REALTIME_NETWORK_ONLY rules.
+
+              
+              
+                
+### Widget, Range Rings & HUD
+
+                Jetpack Glance 4×2 and 2×2 widgets, per-widget state isolation, 1 / 2.5 / 5 mi geodesic rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery.
+
+              
+              
+                
+### Self-Hosting pygeoapi & Tailscale
+
+                Step-by-step Docker Compose recipe for hosting your own pygeoapi OGC API - Tiles & EDR server over HTTPS or Tailscale MagicDNS, plus CORS and Android 16 local-network notes.
+
+              
+            
+          
+
+          
+            
+## Policy, Security & Release Resources
+
+            
+              
+                
+### Privacy Policy
+
+                On-device GPS processing, zero ad/analytics SDKs, Keystore AES-GCM credentials, and opt-in .geojsonl drive tracks.
+
+              
+              
+                
+### Security Architecture
+
+                Origin-scoped credential injection, Ed25519 catalog verification, scoped network security, and disclosure policy.
+
+              
+              
+                
+### Open-Source Notices
+
+                License disclosures for MapLibre Native 11.8.0 (BSD-2-Clause), Jetpack Compose, Car App Library 1.7.0, Glance 1.1.1, and OkHttp 4.12.0.
