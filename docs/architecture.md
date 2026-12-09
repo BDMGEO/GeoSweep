@@ -23,7 +23,7 @@ The main packages are:
 | `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService`), style composition |
 | `temporal/` | Six-hour frame timeline, bounded `SlidingRasterFramePool`, `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
 | `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion |
-| `car/` | Android Auto service (`ParkedPhoneSetupScreen`, `CarPlaybackPolicy` Park-only gate, `RenderSurfaceArbiter`, 4-action navigation strip + zoom strip), 30 fps / thermal-throttled surface renderer, glanceable `>= 24sp` car timeline |
+| `car/` | Android Auto `WEATHER` service (`GeoCarAppService`, `GeoCarSession`, `GeoWeatherCarScreen` using `MapWithContentTemplate`, `GeoCarMapRendererBridge`, `ParkedPhoneSetupScreen`, `CarMotionPlaybackGate` + `CarPlaybackPolicy` dual-flavor `play`/`sideload` gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled `CarMapRenderer`, glanceable `>= 24sp` `CarTimelineStampView` |
 | `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive` compact & 4-pill layouts), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
 | `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`), `MainMapHudScreen`, `MapHudEdgeStateOverlays`, `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen`, `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
 
@@ -87,21 +87,34 @@ The Android Auto renderer owns its separate `isCarMode = true` presentation time
 ## Android Auto lifecycle
 
 [`GeoCarAppService`](../app/src/main/java/com/geoauto/app/car/GeoCarAppService.kt)
-gates unconfigured sessions with [`ParkedPhoneSetupScreen`](../app/src/main/java/com/geoauto/app/car/ParkedPhoneSetupScreen.kt)
-(using `ParkedOnlyOnClickListener` phone handoff + `"View Map Only"` fallback) and connects the
-car screen lifecycle to [`CarMapRenderer`](../app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt).
-The car service uses `NavigationTemplate` passively without `RoutingInfo`, `Step`, or
-`NavigationManager.navigationStarted()`, surfacing EDR identify via `CarToast` and the
-`stableArea` telemetry line. [`CarPlaybackPolicy`](../app/src/main/java/com/geoauto/app/car/CarPlaybackPolicy.kt)
-enforces a Park-only animation gate (`speed <= 0.5 m/s` or Park gear, failing safe to static
-latest frame while driving). `CarMapRenderer` owns the surface, virtual display (`"GeoSweep"`),
-presentation, MapView (capped at `30 fps` with `PowerManager.OnThermalStatusChangedListener`
-stepping down to `10 fps` on `THERMAL_STATUS_SEVERE`), day/night style (`onCarConfigurationChanged`),
-`RenderSurfaceArbiter`, `>= 24sp` `CarTimelineStampView`, and temporal layers, while `CarTemplateRenderKey`
-decouples high-frequency GPS updates from unnecessary `Screen.invalidate()` calls.
-Surface size and stable-area changes must be respected; release GL/display resources deterministically
-when the surface is destroyed. Implementation is unit-tested, while live Android Auto host
-behavior remains unverified (see [implementation status](implementation-status.md)).
+is registered under `androidx.car.app.category.WEATHER` (`androidx.car.app.minCarApiLevel = 7`,
+`androidx.car.app.MAP_TEMPLATES`, and `com.google.android.gms.permission.CAR_SPEED`).
+`createHostValidator()` uses `HostValidator.ALLOW_ALL_HOSTS_VALIDATOR` in debuggable builds and
+`androidx.car.app.R.array.hosts_allowlist_sample` in release builds via
+[`CarHostValidators`](../app/src/main/java/com/geoauto/app/car/CarHostValidators.kt).
+
+`GeoCarSession` gates unconfigured sessions with [`ParkedPhoneSetupScreen`](../app/src/main/java/com/geoauto/app/car/ParkedPhoneSetupScreen.kt)
+(using `Header.Builder()`, `ParkedOnlyOnClickListener` phone handoff, and `"View Map Only"` fallback)
+and otherwise shows [`GeoWeatherCarScreen`](../app/src/main/java/com/geoauto/app/car/GeoWeatherCarScreen.kt),
+built on `MapWithContentTemplate` and `MapController`. It operates in Passive Coexistence
+without `NavigationTemplate`, `NavigationManager`, `RoutingInfo`, or `Step`, allowing Google Maps
+or Waze to retain turn-by-turn navigation ownership in Coolwalk split-screen.
+
+[`GeoCarMapRendererBridge`](../app/src/main/java/com/geoauto/app/car/CarMapRendererBridge.kt) connects
+`GeoWeatherCarScreen` and `GeoCarSession` to [`CarMapRenderer`](../app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt),
+`TemporalPlaybackController`, and `LiveGeoRepository.identifyAt(...)` (surfacing EDR identify
+results via `CarToast`). [`CarMotionPlaybackGate`](../app/src/main/java/com/geoauto/app/car/CarMotionPlaybackGate.kt)
+and [`CarPlaybackPolicy`](../app/src/main/java/com/geoauto/app/car/CarPlaybackPolicy.kt) enforce the
+`distribution` flavor flag (`BuildConfig.ENFORCE_CAR_PARK_GATE`): `play` (`true`) pauses radar
+animation and snaps to the latest static frame whenever speed `>= 0.5 m/s` or speed telemetry is
+unavailable, while `sideload` (`false`) permits continuous 6-hour radar playback while driving.
+`CarMapRenderer` owns the surface, virtual display (`"GeoSweep"`), presentation, `MapView` (capped at
+`30 fps` with `PowerManager.OnThermalStatusChangedListener` stepping down to `10 fps` on
+`THERMAL_STATUS_SEVERE`), day/night style (`onCarConfigurationChanged`), `RenderSurfaceArbiter`,
+`>= 24sp` `CarTimelineStampView`, and `isCarMode = true` sliding frame pool. Surface size and
+`stableArea` inset clamping must be respected, and GL/display resources are released deterministically
+when the surface is destroyed. Implementation is unit-tested across both flavors, while live Android
+Auto host behavior remains unverified (see [implementation status](implementation-status.md)).
 
 ## Cross-cutting constraints
 

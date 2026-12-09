@@ -245,7 +245,7 @@ GET https://your-ogc-server.example/collections/icoads-sst/position?coords=POINT
             <ul>
               <li><strong>Smartphone Compose HUD (<code class="tnum">MainActivity</code>):</strong> Renders the identify readout inside a container capped at <code class="tnum">54.dp</code> height (<code class="tnum">maxLines = 2</code> with ellipsis) by default. When a multi-parameter response triggers <code class="tnum">hasLongIdentifySummary</code>, an inline <em>Expand / Collapse</em> toggle expands the card up to <code class="tnum">96.dp</code> (<code class="tnum">maxLines = 8</code> with <code class="tnum">verticalScroll</code>) so the bottom action row (<em>Offline | Network | OGC Layers</em>) stays reachable.</li>
               <li><strong>Glance Home-Screen Widget (<code class="tnum">GeoMapAppWidget</code>):</strong> In non-compact widget sizes, displays <code class="tnum">lastIdentifySummary</code> in a single-line (<code class="tnum">maxLines = 1</code>) weighted slot beside action buttons.</li>
-              <li><strong>Android Auto (<code class="tnum">GeoMapCarScreen</code>):</strong> Uses <code class="tnum">CarTemplateRenderKey</code> to invalidate the <code class="tnum">RoutingInfo</code> step text only when the summary string or formatted coordinates change.</li>
+              <li><strong>Android Auto (<code class="tnum">GeoWeatherCarScreen</code>):</strong> Uses <code class="tnum">GeoCarMapRendererBridge.triggerPointIdentify(...)</code> to query the map center or vehicle coordinates and displays the bounded single-line telemetry summary via <code class="tnum">CarToast</code> without <code class="tnum">RoutingInfo</code> or <code class="tnum">Step</code> cards.</li>
             </ul>
           </section>
 

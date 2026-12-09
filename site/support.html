@@ -175,9 +175,9 @@
           <details class="faq-item">
             <summary>Does GeoSweep cancel active navigation in Google Maps or Waze on Android Auto?</summary>
             <p>
-              No. <code class="tnum">GeoCarAppService</code> renders a passive <code class="tnum">NavigationTemplate</code>
-              surface without claiming active turn-by-turn navigation ownership, so routes in Google Maps or Waze remain
-              active in the background. Live Android Auto head-unit verification requires a Play-enabled or physical
+              No. <code class="tnum">GeoCarAppService</code> is registered under <code class="tnum">androidx.car.app.category.WEATHER</code>
+              and renders <code class="tnum">MapWithContentTemplate</code> without claiming active turn-by-turn navigation ownership, so routes in Google Maps or Waze remain
+              active in Coolwalk split-screen. Live Android Auto head-unit verification requires a Play-enabled or physical
               Android Auto host.
             </p>
           </details>

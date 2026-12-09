@@ -54,50 +54,34 @@ class CarAccessibilityTest {
     }
 
     @Test
-    fun navigationTemplateOmitsRoutingInfoAndGatesPlaybackWhileDriving() {
-        val drivingSpec = CarNavigationTemplateFactory.describe(
-            identifyTitle = "Identify",
-            playTitle = "Play 6h",
-            pauseTitle = "Pause 6h",
-            isPlaying = false,
-            playbackDecision = CarPlaybackPolicy.evaluate(speedMps = 12f, isParkGearEngaged = null),
-            includeMapActionStrip = true
+    fun weatherScreenUsesMapWithContentTemplateAndFlavorParkGate() {
+        val playDriving = CarPlaybackPolicy.evaluate(
+            speedMps = 12f,
+            isParkGearEngaged = null,
+            enforceParkGate = true
         )
+        assertFalse(playDriving.allowAnimatedRadar)
+        assertEquals(CarPlaybackPolicy.STATUS_STATIC_DRIVING, playDriving.statusLabel)
 
-        assertFalse(drivingSpec.hasNavigationInfo)
-        assertTrue(drivingSpec.includeMapActionStrip)
-        assertEquals(GeoSweepCarPalette.NavigationCardBackground, drivingSpec.backgroundColor)
-        assertEquals("Static (Driving)", drivingSpec.playbackAction.title)
-        assertFalse(drivingSpec.playbackAction.isEnabled)
-        assertTrue(drivingSpec.playbackAction.usesPauseIcon)
-
-        val parkedPlayingSpec = CarNavigationTemplateFactory.describe(
-            identifyTitle = "Identify",
-            playTitle = "Play 6h",
-            pauseTitle = "Pause 6h",
-            isPlaying = true,
-            playbackDecision = CarPlaybackPolicy.evaluate(speedMps = 0f, isParkGearEngaged = true),
-            includeMapActionStrip = true
+        val sideloadDriving = CarPlaybackPolicy.evaluate(
+            speedMps = 12f,
+            isParkGearEngaged = null,
+            enforceParkGate = false
         )
+        assertTrue(sideloadDriving.allowAnimatedRadar)
+        assertEquals(CarPlaybackPolicy.STATUS_PARKED, sideloadDriving.statusLabel)
 
-        assertFalse(parkedPlayingSpec.hasNavigationInfo)
-        assertEquals("Pause 6h", parkedPlayingSpec.playbackAction.title)
-        assertTrue(parkedPlayingSpec.playbackAction.isEnabled)
-        assertTrue(parkedPlayingSpec.playbackAction.usesPauseIcon)
-
-        val parkedPausedSpec = CarNavigationTemplateFactory.describe(
-            identifyTitle = "Identify",
-            playTitle = "Play 6h",
-            pauseTitle = "Pause 6h",
-            isPlaying = false,
-            playbackDecision = CarPlaybackPolicy.evaluate(speedMps = 0f, isParkGearEngaged = null),
-            includeMapActionStrip = false
+        val weatherCandidates = listOf(
+            File("src/main/java/com/geoauto/app/car/GeoWeatherCarScreen.kt"),
+            File("app/src/main/java/com/geoauto/app/car/GeoWeatherCarScreen.kt")
         )
+        val weatherSource = weatherCandidates.firstOrNull { it.isFile }?.readText()
+            ?: error("Could not locate GeoWeatherCarScreen.kt from working dir ${File(".").absolutePath}")
 
-        assertEquals("Play 6h", parkedPausedSpec.playbackAction.title)
-        assertTrue(parkedPausedSpec.playbackAction.isEnabled)
-        assertFalse(parkedPausedSpec.playbackAction.usesPauseIcon)
-        assertFalse(parkedPausedSpec.includeMapActionStrip)
+        assertTrue(weatherSource.contains("MapWithContentTemplate"))
+        assertFalse(weatherSource.contains("NavigationTemplate"))
+        assertFalse(weatherSource.contains("RoutingInfo.Builder"))
+        assertFalse(weatherSource.contains("navigationStarted"))
     }
 
     @Test
@@ -110,6 +94,8 @@ class CarAccessibilityTest {
             ?: error("Could not locate GeoCarAppService.kt from working dir ${File(".").absolutePath}")
         val source = sourceFile.readText()
 
+        assertFalse(source.contains("NavigationTemplate"))
+        assertFalse(source.contains("NavigationManager"))
         assertFalse(source.contains("RoutingInfo"))
         assertFalse(source.contains("Step.Builder"))
         assertFalse(source.contains("navigationStarted"))

@@ -1,0 +1,113 @@
+package com.geoauto.app.car
+
+import androidx.car.app.CarContext
+import androidx.car.app.CarToast
+import androidx.car.app.Screen
+import androidx.car.app.model.Action
+import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.Template
+import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapWithContentTemplate
+
+/**
+ * Primary Android Auto weather radar screen using `MapWithContentTemplate` (Car API Level 7+).
+ *
+ * Designed for Passive Coexistence: never claims NavigationManager ownership and never emits
+ * fake RoutingInfo/Step cards, allowing Google Maps or Waze to run uninterrupted in Coolwalk.
+ */
+class GeoWeatherCarScreen(
+    carContext: CarContext,
+    private val onRecenter: () -> Unit,
+    private val onToggleRangeRings: () -> Unit,
+    private val onIdentify: () -> Unit,
+    private val onOpenLayers: () -> Unit,
+    private val onTogglePlayback: () -> Unit,
+    private val onZoomIn: () -> Unit,
+    private val onZoomOut: () -> Unit,
+) : Screen(carContext) {
+
+    var isMoving: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    var isPlaying: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    override fun onGetTemplate(): Template {
+        val playbackAction = Action.Builder()
+            .setTitle(
+                when {
+                    isMoving -> "Parked"
+                    isPlaying -> "Pause"
+                    else -> "Play"
+                }
+            )
+            .setOnClickListener {
+                if (isMoving) {
+                    CarToast.makeText(
+                        carContext,
+                        "Radar animation pauses while driving. Live radar still refreshes.",
+                        CarToast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    onTogglePlayback()
+                }
+            }
+            .build()
+
+        val actionStrip = ActionStrip.Builder()
+            .addAction(
+                Action.Builder()
+                    .setTitle("Recenter")
+                    .setOnClickListener { onRecenter() }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setTitle("Rings")
+                    .setOnClickListener { onToggleRangeRings() }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setTitle("Identify")
+                    .setOnClickListener { onIdentify() }
+                    .build()
+            )
+            .addAction(playbackAction)
+            .build()
+
+        val mapActionStrip = ActionStrip.Builder()
+            .addAction(
+                Action.Builder()
+                    .setTitle("+")
+                    .setOnClickListener { onZoomIn() }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setTitle("-")
+                    .setOnClickListener { onZoomOut() }
+                    .build()
+            )
+            .build()
+
+        val mapController = MapController.Builder()
+            .setMapActionStrip(mapActionStrip)
+            .build()
+
+        return MapWithContentTemplate.Builder()
+            .setActionStrip(actionStrip)
+            .setMapController(mapController)
+            .build()
+    }
+}

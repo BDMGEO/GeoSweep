@@ -14,9 +14,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- Required for Android Auto Navigation template surface rendering -->
-    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
+    <!-- Required for Android Auto Weather / MapWithContentTemplate surface rendering & speed gate -->
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+    <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
 
     <application
         android:name=".GeoAutoApplication"
@@ -36,9 +37,10 @@
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
 
+        <!-- API Level 7 is required for WEATHER category + MapWithContentTemplate -->
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
-            android:value="1" />
+            android:value="7" />
 
         <!-- Phone Entry Point -->
         <activity
@@ -80,13 +82,13 @@
                 android:resource="@xml/geo_map_widget_info" />
         </receiver>
 
-        <!-- Android Auto Entry Point -->
+        <!-- Android Auto Entry Point (Passive Coexistence WEATHER category) -->
         <service
             android:name=".car.GeoCarAppService"
             android:exported="true">
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.NAVIGATION" />
+                <category android:name="androidx.car.app.category.WEATHER" />
             </intent-filter>
         </service>
 

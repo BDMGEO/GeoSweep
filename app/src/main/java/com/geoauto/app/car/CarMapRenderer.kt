@@ -24,6 +24,7 @@ import androidx.car.app.hardware.info.CarInfo
 import androidx.car.app.hardware.info.Speed
 import androidx.core.content.ContextCompat
 import com.geoauto.app.AppServicesContainer
+import com.geoauto.app.BuildConfig
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
@@ -108,14 +109,17 @@ internal object CarThermalFpsPolicy {
 
 internal class CarMapRenderer(
     private val context: Context,
-    private val surfaceArbiter: RenderSurfaceArbiter = RenderSurfaceArbiter.Default
+    private val surfaceArbiter: RenderSurfaceArbiter = RenderSurfaceArbiter.Default,
+    private val enforceParkGate: Boolean = BuildConfig.ENFORCE_CAR_PARK_GATE
 ) {
     private val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private val rendererScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
-    private val _playbackDecision = MutableStateFlow(CarPlaybackPolicy.evaluate(null, null))
+    private val _playbackDecision = MutableStateFlow(
+        CarPlaybackPolicy.evaluate(null, null, enforceParkGate = enforceParkGate)
+    )
     val playbackDecision: StateFlow<CarPlaybackDecision> = _playbackDecision.asStateFlow()
 
     private var hostSurface: Surface? = null
@@ -274,6 +278,38 @@ internal class CarMapRenderer(
         } else {
             controller.play()
         }
+    }
+
+    fun setRadarPlaybackActive(playing: Boolean) {
+        if (playing && !_playbackDecision.value.allowAnimatedRadar) {
+            enforceStaticRadarFrame()
+            return
+        }
+        val controller = temporalController ?: return
+        if (playing) {
+            controller.play()
+        } else {
+            controller.pause()
+        }
+    }
+
+    fun snapToLatestStaticFrame() {
+        enforceStaticRadarFrame()
+    }
+
+    /**
+     * Returns (longitude, latitude) of the current map center if available,
+     * falling back to the latest vehicle/GPS coordinates.
+     */
+    fun currentIdentifyTarget(): Pair<Double, Double> {
+        val target = map?.cameraPosition?.target
+        if (target != null &&
+            target.latitude.isFinite() && target.latitude in -90.0..90.0 &&
+            target.longitude.isFinite() && target.longitude in -180.0..180.0
+        ) {
+            return target.longitude to target.latitude
+        }
+        return state.longitude to state.latitude
     }
 
     fun onScroll(distanceX: Float, distanceY: Float) {
@@ -633,7 +669,8 @@ internal class CarMapRenderer(
         val effectiveSpeed = hardwareSpeedMps ?: state.speedMps.takeIf { state.hasGpsFix }
         val decision = CarPlaybackPolicy.evaluate(
             speedMps = effectiveSpeed,
-            isParkGearEngaged = isParkGearEngaged
+            isParkGearEngaged = isParkGearEngaged,
+            enforceParkGate = enforceParkGate
         )
         _playbackDecision.value = decision
         if (!decision.allowAnimatedRadar) {

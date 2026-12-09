@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Android Auto &amp; Offline Maps — GeoSweep Docs</title>
-  <meta name="description" content="How GeoSweep coexists passively on Android Auto via NavigationTemplate, handles Coolwalk stableArea insets and Day/Night maps, and enforces offline layer caching policies." />
+  <meta name="description" content="How GeoSweep coexists passively on Android Auto via the WEATHER category and MapWithContentTemplate, enforces dual play/sideload radar playback gates, handles Coolwalk stableArea insets, and manages offline caching." />
   <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/docs/android-auto-and-offline.html" />
   <meta name="theme-color" content="#090F1A" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Android Auto &amp; Offline Maps — GeoSweep Docs" />
-  <meta property="og:description" content="Passive Android Auto NavigationTemplate coexistence, Coolwalk split-screen insets, offline MapLibre caching policies, and metered-network guardrails." />
+  <meta property="og:description" content="Passive Android Auto WEATHER coexistence (MapWithContentTemplate, Car App 1.7.0), dual play/sideload speed gate, Coolwalk split-screen insets, and offline MapLibre caching policies." />
   <meta property="og:url" content="https://bdmgeo.github.io/GeoSweep/docs/android-auto-and-offline.html" />
   <meta property="og:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -105,18 +105,19 @@
           </p>
 
           <section id="passive-coexistence">
-            <h2>Passive Android Auto Coexistence (<span class="tnum">NavigationTemplate</span>)</h2>
+            <h2>Passive Android Auto Coexistence (<span class="tnum">WEATHER</span> &amp; <span class="tnum">MapWithContentTemplate</span>)</h2>
             <p>
-              GeoSweep implements projected Android Auto via Android for Cars App Library 1.4.0 in
-              <code class="tnum">GeoCarAppService</code> and <code class="tnum">GeoMapCarScreen</code>, rendering a MapLibre
+              GeoSweep implements projected Android Auto via Android for Cars App Library 1.7.0 (<code class="tnum">androidx.car.app.minCarApiLevel = 7</code>) in
+              <code class="tnum">GeoCarAppService</code>, <code class="tnum">GeoCarSession</code>, and <code class="tnum">GeoWeatherCarScreen</code>, rendering a MapLibre
               Native <code class="tnum">MapView</code> inside a <code class="tnum">Presentation</code> backed by a
-              <code class="tnum">VirtualDisplay</code> (<code class="tnum">"GeoSweep"</code>) in <code class="tnum">CarMapRenderer</code>.
+              <code class="tnum">VirtualDisplay</code> (<code class="tnum">"GeoSweep"</code>) in <code class="tnum">CarMapRenderer</code> via <code class="tnum">GeoCarMapRendererBridge</code>.
             </p>
             <ul>
-              <li><strong>No navigation focus takeover:</strong> <code class="tnum">GeoMapCarScreen</code> uses <code class="tnum">NavigationTemplate</code> for map surface rendering and <code class="tnum">RoutingInfo</code> telemetry readout, intentionally <strong>without</strong> calling <code class="tnum">NavigationManager.navigationStarted()</code>. Active turn-by-turn routes in Google Maps or Waze remain active.</li>
-              <li><strong>Invalidation decoupling:</strong> <code class="tnum">CarTemplateRenderKey</code> tracks only the EDR summary text, formatted coordinates, and playback play/pause boolean so continuous GPS movement updates the GL map canvas without triggering excessive <code class="tnum">Screen.invalidate()</code> rebuilds.</li>
-              <li><strong>Template &amp; map actions:</strong> The primary <code class="tnum">ActionStrip</code> exposes <em>Identify</em> (<code class="tnum">LiveGeoRepository.identifyCurrentPosition()</code>) and <em>Play/Pause 6h</em> (<code class="tnum">CarTimelineStampView</code> using <code class="tnum">GeoSweepCarPalette</code> and <code class="tnum">SixHourTimeline.isLive</code>). On Car App API level 2+, <code class="tnum">mapActionStrip</code> provides Zoom In, Zoom Out, and Recenter alongside touch scroll and pinch-to-scale callbacks.</li>
-              <li><strong>Foreground location lifecycle:</strong> When fine or coarse location permission is granted, <code class="tnum">GeoMapCarScreen.onStart</code> starts <code class="tnum">LocationForegroundService</code> (<code class="tnum">ic_stat_geosweep</code>, <code class="tnum">"GeoSweep Active"</code>) and stops it in <code class="tnum">onStop</code>/<code class="tnum">onDestroy</code>.</li>
+              <li><strong>True <code class="tnum">WEATHER</code> category coexistence:</strong> <code class="tnum">GeoCarAppService</code> is registered under <code class="tnum">androidx.car.app.category.WEATHER</code> with <code class="tnum">androidx.car.app.MAP_TEMPLATES</code> and <code class="tnum">com.google.android.gms.permission.CAR_SPEED</code>. <code class="tnum">GeoWeatherCarScreen</code> uses <code class="tnum">MapWithContentTemplate</code> and <code class="tnum">MapController</code> without <code class="tnum">NavigationTemplate</code>, <code class="tnum">NavigationManager.navigationStarted()</code>, <code class="tnum">RoutingInfo</code>, or <code class="tnum">Step</code> cards—so Google Maps or Waze retain full turn-by-turn navigation ownership in Coolwalk.</li>
+              <li><strong>Dual <code class="tnum">play</code> / <code class="tnum">sideload</code> park-only playback gate:</strong> <code class="tnum">CarMotionPlaybackGate</code> and <code class="tnum">CarPlaybackPolicy</code> read <code class="tnum">CarHardwareManager</code> speed telemetry against <code class="tnum">BuildConfig.ENFORCE_CAR_PARK_GATE</code>. In the Google Play <code class="tnum">play</code> flavor (<code class="tnum">true</code>), speeds <code class="tnum">&gt;= 0.5 m/s</code> or unavailable speed telemetry automatically pause the 6-hour radar loop and snap to the latest live static frame; in the personal <code class="tnum">sideload</code> flavor (<code class="tnum">false</code>), continuous 6-hour radar playback remains unlocked while driving.</li>
+              <li><strong>Template &amp; map actions:</strong> The primary <code class="tnum">ActionStrip</code> exposes <em>Recenter</em>, <em>Rings</em> (1 / 2.5 / 5 mi geodesic rings), <em>Identify</em> (<code class="tnum">LiveGeoRepository.identifyAt(...)</code> surfaced via <code class="tnum">CarToast</code>), and <em>Play / Pause / Parked</em>, while <code class="tnum">MapController</code> provides <code class="tnum">+</code> / <code class="tnum">-</code> zoom actions alongside touch scroll and pinch-to-scale callbacks.</li>
+              <li><strong>Thermal &amp; memory bounds:</strong> <code class="tnum">CarMapRenderer</code> caps rendering at <code class="tnum">30 fps</code> (stepping down to <code class="tnum">10 fps</code> on <code class="tnum">PowerManager.THERMAL_STATUS_SEVERE</code>) and caps <code class="tnum">TemporalPlaybackController</code> (<code class="tnum">isCarMode = true</code>) to <code class="tnum">&lt;= 3</code> mounted raster frame slots.</li>
+              <li><strong>Parked setup &amp; foreground location:</strong> Unconfigured sessions show <code class="tnum">ParkedPhoneSetupScreen</code> (<code class="tnum">ParkedOnlyOnClickListener</code> phone handoff + <em>View Map Only</em> fallback). When location permission is granted, <code class="tnum">GeoCarSession</code> starts <code class="tnum">LocationForegroundService</code> on host start and stops it on stop/destroy.</li>
             </ul>
           </section>
 
@@ -185,13 +186,15 @@
           <section id="verification-status">
             <h2>Honest Verification Status</h2>
             <div class="notice-box">
-              <strong>Android Auto DHU status:</strong> Compilation, <code class="tnum">CarHostValidatorsTest</code>,
-              <code class="tnum">CarTemplateRenderKeyTest</code>, and <code class="tnum">aapt2</code> inspection of the signed
-              non-debuggable release APK (confirming <code class="tnum">hosts_allowlist_sample</code> packaging) all passed.
+              <strong>Android Auto DHU status:</strong> Dual-flavor builds (<code class="tnum">:app:assemblePlayDebug</code>,
+              <code class="tnum">:app:assembleSideloadDebug</code>), <code class="tnum">:app:lintVitalPlayRelease</code>, and unit tests
+              (<code class="tnum">CarAccessibilityTest</code>, <code class="tnum">CarMotionPlaybackGateTest</code>,
+              <code class="tnum">CarPlaybackPolicyTest</code>, <code class="tnum">CarHostValidatorsTest</code>,
+              <code class="tnum">CarMapRendererStableAreaTest</code>, and <code class="tnum">CarTemplateRenderKeyTest</code>) all passed.
               Although <code class="tnum">extras;google;auto</code> (DHU v2.0.0) is installed in the SDK, the
               <code class="tnum">GeoAuto_API_35</code> emulator image ships only <code class="tnum">AndroidAutoStubPrebuilt</code>
-              (<code class="tnum">1.2.542030-stub</code>) without a head-unit server. Live DHU binding, car map rendering,
-              touch callbacks, and playback synchronization remain unverified until exercised on a Play-enabled emulator or physical Android Auto host.
+              (<code class="tnum">1.2.542030-stub</code>) without a head-unit server. Live DHU binding, <code class="tnum">WEATHER</code>
+              Coolwalk split-screen rendering, speed-gate transitions, and touch callbacks remain unverified until exercised on a Play-enabled emulator or physical Android Auto host.
             </div>
             <div class="notice-box">
               <strong>Offline download status:</strong> On <code class="tnum">GeoAuto_API_35</code>,

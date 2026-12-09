@@ -56,6 +56,20 @@ android {
         buildConfig = true
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            // Google Play Store compliant: enforces park-only radar animation gate
+            buildConfigField("boolean", "ENFORCE_CAR_PARK_GATE", "true")
+        }
+        create("sideload") {
+            dimension = "distribution"
+            // Personal/sideload APK: allows continuous 6-hour radar loop while driving
+            buildConfigField("boolean", "ENFORCE_CAR_PARK_GATE", "false")
+        }
+    }
+
     if (hasReleaseSigning) {
         signingConfigs {
             create("release") {

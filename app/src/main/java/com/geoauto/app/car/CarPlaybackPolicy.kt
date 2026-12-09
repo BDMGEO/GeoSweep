@@ -19,8 +19,15 @@ object CarPlaybackPolicy {
 
     fun evaluate(
         speedMps: Float?,
-        isParkGearEngaged: Boolean? = null
+        isParkGearEngaged: Boolean? = null,
+        enforceParkGate: Boolean = true
     ): CarPlaybackDecision {
+        if (!enforceParkGate) {
+            return CarPlaybackDecision(
+                allowAnimatedRadar = true,
+                statusLabel = STATUS_PARKED
+            )
+        }
         val isStationaryBySpeed =
             speedMps != null &&
                 speedMps.isFinite() &&

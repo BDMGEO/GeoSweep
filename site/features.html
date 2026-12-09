@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Features &amp; Capabilities — GeoSweep</title>
-  <meta name="description" content="Explore GeoSweep across Android Smartphone, Android Auto NavigationTemplate, and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
+  <meta name="description" content="Explore GeoSweep across Android Smartphone, Android Auto WEATHER (MapWithContentTemplate), and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
   <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/features.html" />
   <meta name="theme-color" content="#090F1A" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
@@ -101,17 +101,20 @@
           </article>
 
           <article class="card">
-            <h3>Android Auto NavigationTemplate</h3>
+            <h3>Android Auto Weather Coexistence</h3>
             <p>
-              Implemented with Android for Cars App Library 1.4.0 via <code class="tnum">GeoCarAppService</code> and <code class="tnum">CarMapRenderer</code>.
-              Renders a passive <code class="tnum">NavigationTemplate</code> onto a dedicated VirtualDisplay without calling
-              <code class="tnum">navigationStarted()</code>, so Google Maps or Waze turn-by-turn routes stay active. Uses
-              <code class="tnum">CarTemplateRenderKey</code> invalidation decoupling, <code class="tnum">stableArea</code> Coolwalk insets,
-              Day/Night OpenFreeMap styles, and a release host allowlist.
+              Implemented with Android for Cars App Library 1.7.0 (<code class="tnum">minCarApiLevel = 7</code>) under
+              <code class="tnum">androidx.car.app.category.WEATHER</code> via <code class="tnum">GeoCarAppService</code>,
+              <code class="tnum">GeoWeatherCarScreen</code> (<code class="tnum">MapWithContentTemplate</code>),
+              <code class="tnum">GeoCarMapRendererBridge</code>, and <code class="tnum">CarMapRenderer</code>. Zero
+              <code class="tnum">NavigationTemplate</code> or <code class="tnum">RoutingInfo</code> misuse, dual
+              <code class="tnum">play</code>/<code class="tnum">sideload</code> speed gating (<code class="tnum">CarMotionPlaybackGate</code>),
+              <code class="tnum">stableArea</code> Coolwalk insets, Day/Night OpenFreeMap styles, and a release host allowlist.
             </p>
             <div class="tag-row">
-              <span class="tag">Car App 1.4.0</span>
-              <span class="tag">Passive Overlay</span>
+              <span class="tag">Car App 1.7.0</span>
+              <span class="tag">WEATHER Category</span>
+              <span class="tag">Play / Sideload Gate</span>
               <span class="tag">DHU Host Pending</span>
             </div>
           </article>
@@ -332,9 +335,9 @@
                 <td>Simulated GPS, heading fusion, puck/rings, and foreground service verified on API 35; ±180° <code class="tnum">AntimeridianRingSplitter</code> is unit-tested. Physical GNSS/compass validation and visual ±180° map inspection remain open.</td>
               </tr>
               <tr>
-                <td><strong>Android Auto Coexistence</strong><br /><span class="tnum">NavigationTemplate</span></td>
-                <td><span class="status-pill badge-implemented">Implemented / APK Verified</span></td>
-                <td><code class="tnum">CarHostValidatorsTest</code>, <code class="tnum">CarTemplateRenderKeyTest</code>, and <code class="tnum">aapt2</code> release manifest/allowlist checks pass. <code class="tnum">GeoAuto_API_35</code> ships only the stub APK, so live DHU/head-unit binding requires a Play-enabled or physical host.</td>
+                <td><strong>Android Auto Coexistence</strong><br /><span class="tnum">WEATHER / MapWithContentTemplate</span></td>
+                <td><span class="status-pill badge-implemented">Implemented / Flavor-Tested</span></td>
+                <td>Dual-flavor builds (<code class="tnum">play</code>/<code class="tnum">sideload</code>), <code class="tnum">lintVitalPlayRelease</code>, <code class="tnum">CarAccessibilityTest</code>, <code class="tnum">CarMotionPlaybackGateTest</code>, <code class="tnum">CarPlaybackPolicyTest</code>, <code class="tnum">CarHostValidatorsTest</code>, <code class="tnum">CarMapRendererStableAreaTest</code>, and <code class="tnum">CarTemplateRenderKeyTest</code> pass. <code class="tnum">GeoAuto_API_35</code> ships only the stub APK, so live DHU/head-unit binding requires a Play-enabled or physical host.</td>
               </tr>
               <tr>
                 <td><strong>Offline Basemaps &amp; Static Caching</strong></td>

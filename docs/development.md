@@ -65,23 +65,24 @@ and Kotlin extensions. The included tasks provide:
 
 The VS Code tasks use the default Miniforge location above. If Miniforge was
 installed elsewhere, update the paths in `.vscode/tasks.json`. To build from an
-activated Conda terminal:
+activated Conda terminal (`distribution` flavors: `play` with `ENFORCE_CAR_PARK_GATE = true`,
+`sideload` with `ENFORCE_CAR_PARK_GATE = false`):
 
 ```powershell
-.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assemblePlayDebug :app:assembleSideloadDebug
 ```
 
-To run the full compile, unit-test, lint, release APK/AAB, 16 KB ELF alignment, and instrumentation checks:
+To run the dual-flavor unit-test, Play release lint, and debug APK checks:
 
 ```powershell
-.\gradlew.bat :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug :app:lintVitalRelease :app:bundleRelease --console=plain
-python tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/release/app-release.aab
-.\gradlew.bat :app:connectedDebugAndroidTest --console=plain
+.\gradlew.bat :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug --console=plain
+python tools/verify_16kb_elf_alignment.py app/build/outputs/apk/play/debug/app-play-debug.apk
+.\gradlew.bat :app:connectedPlayDebugAndroidTest --console=plain
 python tools/validate_site.py
 ```
 
-The first build downloads Gradle and Maven dependencies. The APK is written to
-`app\build\outputs\apk\debug\app-debug.apk`.
+The first build downloads Gradle and Maven dependencies. Flavor debug APKs are written under
+`app\build\outputs\apk\play\debug\` and `app\build\outputs\apk\sideload\debug\`.
 
 ## 4. Run on a phone or emulator
 

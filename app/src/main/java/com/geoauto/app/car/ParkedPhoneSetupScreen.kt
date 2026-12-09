@@ -9,6 +9,7 @@ import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.CarColor
+import androidx.car.app.model.Header
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Template
@@ -37,8 +38,17 @@ internal object CarSetupRequirements {
         !hasFineLocationPermission(context) || !hasAcceptedSafetyNotice(context)
 }
 
-class ParkedPhoneSetupScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
-    private var navigatedToMap = false
+/**
+ * Parked-only permission handoff screen shown on Android Auto when ACCESS_FINE_LOCATION
+ * or safety notice acceptance has not yet been completed. Allows non-blocking fallback to
+ * "View Map Only".
+ */
+class ParkedPhoneSetupScreen(
+    carContext: CarContext,
+    private val onContinueWithoutGps: () -> Unit,
+) : Screen(carContext), DefaultLifecycleObserver {
+
+    private var continuedToMap = false
 
     init {
         lifecycle.addObserver(this)
@@ -46,7 +56,7 @@ class ParkedPhoneSetupScreen(carContext: CarContext) : Screen(carContext), Defau
 
     override fun onResume(owner: LifecycleOwner) {
         if (!CarSetupRequirements.needsPhoneSetup(carContext)) {
-            navigateToMapScreen()
+            continueToMap()
         }
     }
 
@@ -76,37 +86,34 @@ class ParkedPhoneSetupScreen(carContext: CarContext) : Screen(carContext), Defau
 
         val viewMapOnlyAction = Action.Builder()
             .setTitle(ACTION_VIEW_MAP_ONLY)
-            .setOnClickListener {
-                screenManager.push(GeoMapCarScreen(carContext))
-            }
+            .setOnClickListener { continueToMap() }
             .build()
 
         return MessageTemplate.Builder(BODY_TEXT)
-            .setHeaderAction(Action.APP_ICON)
-            .setTitle(TITLE_TEXT)
+            .setHeader(
+                Header.Builder()
+                    .setTitle(TITLE_TEXT)
+                    .setStartHeaderAction(Action.APP_ICON)
+                    .build()
+            )
             .addAction(setupOnPhoneAction)
             .addAction(viewMapOnlyAction)
             .build()
     }
 
-    private fun navigateToMapScreen() {
-        if (navigatedToMap) return
-        navigatedToMap = true
-        if (screenManager.stackSize > 1) {
-            screenManager.pop()
-        } else {
-            screenManager.push(GeoMapCarScreen(carContext))
-            runCatching { screenManager.remove(this) }
-        }
+    private fun continueToMap() {
+        if (continuedToMap) return
+        continuedToMap = true
+        onContinueWithoutGps()
     }
 
     companion object {
         const val EXTRA_AUTO_SETUP_HANDOFF = "com.geoauto.app.extra.AUTO_SETUP_HANDOFF"
         internal const val TITLE_TEXT = "GeoSweep Setup"
         internal const val BODY_TEXT =
-            "Location permission is not enabled yet. Park safely to finish setup on your phone."
+            "Location permission is not enabled yet. Park safely to finish setup on your phone, or view live radar without GPS range rings."
         internal const val ACTION_SETUP_ON_PHONE = "Setup on Phone"
         internal const val ACTION_VIEW_MAP_ONLY = "View Map Only"
-        private const val PHONE_HANDOFF_TOAST = "Continue GeoSweep setup on your phone."
+        private const val PHONE_HANDOFF_TOAST = "Continue location setup on your phone"
     }
 }
