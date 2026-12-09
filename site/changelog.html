@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Changelog &amp; Public Roadmap — GeoSweep</title>
+  <meta name="description" content="GeoSweep release history, v1.0.0 Closed Beta highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <link rel="canonical" href="https://geosweep.app/changelog.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
+  <meta property="og:description" content="GeoSweep release history, v1.0.0 Closed Beta highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta property="og:url" content="https://geosweep.app/changelog.html" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
+  <meta name="twitter:description" content="GeoSweep release history, v1.0.0 Closed Beta highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <linearGradient id="navSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.80"/>
+    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.92"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
+  </g>
+  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#navSweep)"/>
+  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
+        <a href="./">Home</a>
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./catalog.html">Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./beta.html">Closed Beta</a>
+      </nav>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
+          <span aria-hidden="true">&#9680;</span>
+          <span id="theme-toggle-label">Day</span>
+        </button>
+        <button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main-content">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Releases &amp; Engineering Roadmap</div>
+        <h1>GeoSweep Changelog &amp; Roadmap</h1>
+        <p class="hero-lead">
+          Every shipping release note, platform target upgrade, and planned v1.1+ geospatial capability—kept cleanly
+          separate so you always know what works today versus what is coming next.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./beta.html">Join v1.0.0 Closed Beta</a>
+          <a class="btn btn-secondary" href="./features.html#capability-matrix">Capability Matrix</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="releases">
+      <div class="container">
+        <div class="section-head">
+          <h2>Release History</h2>
+        </div>
+
+        <article class="changelog-entry">
+          <div class="changelog-header">
+            <h3>v1.0.0 &mdash; Closed Beta Baseline</h3>
+            <span class="status-pill badge-verified">Current Track &bull; Dec 2026</span>
+          </div>
+          <p>First unified release candidate targeting Android 16 (<code class="tnum">API 36</code>) under permanent application ID <code class="tnum">app.geosweep</code>.</p>
+          <ul>
+            <li><strong>Core Map &amp; Playback Engine:</strong> Upgraded to MapLibre Native <code class="tnum">11.8.0</code> (16 KB ELF page-aligned), preloaded opacity-swapped 6-hour IEM N0Q WMS-T radar playback (5-minute UTC cadence, 3-minute safety offset, 2012+ archive picker), and server-anchored <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> freshness detection.</li>
+            <li><strong>HUD &amp; Accessibility:</strong> Refined Night HUD and Daylight themes with tabular numerals (<code class="tnum">tnum</code>), Colorblind-Safe (CUD) radar palette with solid/dashed/dotted range rings, portrait and 16:9 landscape layouts, and gesture-excluded bottom timeline scrubber.</li>
+            <li><strong>OGC API - Tiles &amp; EDR:</strong> Strict <code class="tnum">WebMercatorQuad</code> (<code class="tnum">{z}/{y}/{x}</code>) tile ordering, NASA SatCORPS dynamic freshness lookup, explicit user-triggered <code class="tnum">CRS84 POINT(lon lat)</code> EDR position queries with <code class="tnum">f=json</code> and <code class="tnum">CoverageJSON</code> parsing, and Imperial/Metric conversion.</li>
+            <li><strong>Offline Basemaps:</strong> Numeric loopback (<code class="tnum">127.0.0.1</code>) offline style composition for viewport-framed <code class="tnum">Z4&ndash;Z12</code> basemap downloads with Wi-Fi / unmetered guards and persistent/ephemeral storage isolation.</li>
+            <li><strong>Android Auto &amp; Glance Widgets:</strong> Upgraded to Android for Cars App Library <code class="tnum">1.7.0</code> with passive coexistence, Coolwalk <code class="tnum">stableArea</code> insets, park-gated playback, and per-widget <code class="tnum">appWidgetId</code> state isolation across <code class="tnum">4&times;2</code> and <code class="tnum">2&times;2</code> Glance layouts.</li>
+            <li><strong>Security &amp; Privacy:</strong> Zero ad/analytics SDKs, Android Keystore (AES-GCM) encrypted OGC credentials and configs, opt-in <code class="tnum">.geojsonl</code> drive-track logging in Settings &amp; About (off by default, excluded from backups), 3-strike Safe Mode recovery, and HTTP 429/503 per-host backoff.</li>
+          </ul>
+        </article>
+
+        <article class="changelog-entry">
+          <div class="changelog-header">
+            <h3>v0.1.0 &mdash; Internal Architecture &amp; Emulator Prototype</h3>
+            <span class="status-pill badge-implemented">Archived Baseline</span>
+          </div>
+          <ul>
+            <li>Initial Jetpack Compose + MapLibre Native <code class="tnum">11.5.2</code> prototype under <code class="tnum">com.geoauto.app</code> targeting API 35.</li>
+            <li>Established WGS84 geodesic ring geometry (<code class="tnum">1 / 2.5 / 5 mi</code>) with &plusmn;180&deg; antimeridian splitting, compass/GPS heading fusion, Ed25519 catalog verification, and <code class="tnum">PortableConfig</code> v1 JSON export/import.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="container">
+        <div class="section-head">
+          <h2>Public Roadmap (v1.1 &amp; Beyond)</h2>
+          <p>Items below are planned post-v1.0 capabilities and are not shipping features in v1.0.0.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.1 Planned</span></div>
+            <h3>PMTiles Direct Basemap Support</h3>
+            <p>Read single-file <code class="tnum">.pmtiles</code> vector and raster archives over HTTP Range requests or local storage for zero-server offline basemaps and resilient widget snapshots.</p>
+          </article>
+          <article class="card">
+            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.1 Planned</span></div>
+            <h3>GeoRecipe Shareable Presets</h3>
+            <p>Share sanitized multi-layer map recipes via QR codes and verified <code class="tnum">https://geosweep.app/open</code> deep links without exposing private credentials.</p>
+          </article>
+          <article class="card">
+            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
+            <h3>OGC API - EDR Corridor &amp; 4D Vertical Levels</h3>
+            <p>Heading-projected <code class="tnum">LINESTRING</code> corridor queries and interactive pressure/altitude <code class="tnum">z</code>-level selectors for atmospheric sounding and marine layers.</p>
+          </article>
+          <article class="card">
+            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
+            <h3>OGC API - Features, STAC &amp; COG / TiTiler</h3>
+            <p>User-imported GeoJSON / FlatGeobuf overlays, local hazard polygon alerts, STAC catalog discovery, and Cloud-Optimized GeoTIFF (COG) rendering.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="./features.html">Features</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./catalog.html">Public Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./changelog.html" aria-current="page">Changelog</a>
+        <a href="./beta.html">Closed Beta</a>
+        <a href="./press-kit.html">Press Kit</a>
+        <a href="./support.html">Support</a>
+        <a href="./security.html">Security</a>
+        <a href="./about.html">About</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms &amp; Safety</a>
+        <a href="./notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+  <script src="./app.js" defer></script>
+</body>
+</html>

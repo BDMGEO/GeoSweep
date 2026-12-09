@@ -6,7 +6,9 @@
   var themeMeta = document.querySelector('meta[name="theme-color"]');
   var themeToggle = document.getElementById("theme-toggle");
   var themeLabel = document.getElementById("theme-toggle-label");
-  var themeScreenshots = Array.prototype.slice.call(document.querySelectorAll(".screenshot-img[data-night-src][data-day-src]"));
+  var themeScreenshots = Array.prototype.slice.call(
+    document.querySelectorAll(".screenshot-img[data-night-src][data-day-src]")
+  );
 
   function applyTheme(theme) {
     var isDay = theme === "day";
@@ -44,10 +46,39 @@
     });
   }
 
+  /* Responsive Mobile Navigation Drawer */
+  var navMenuBtn = document.getElementById("nav-menu-toggle");
+  var primaryNav = document.getElementById("primary-nav");
+  if (navMenuBtn && primaryNav) {
+    function closeNav() {
+      primaryNav.classList.remove("is-open");
+      navMenuBtn.setAttribute("aria-expanded", "false");
+    }
+    navMenuBtn.addEventListener("click", function () {
+      var open = primaryNav.classList.toggle("is-open");
+      navMenuBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && primaryNav.classList.contains("is-open")) {
+        closeNav();
+        navMenuBtn.focus();
+      }
+    });
+    document.addEventListener("click", function (e) {
+      if (
+        primaryNav.classList.contains("is-open") &&
+        !primaryNav.contains(e.target) &&
+        !navMenuBtn.contains(e.target)
+      ) {
+        closeNav();
+      }
+    });
+  }
+
   /* Interactive 3-Surface HUD Switcher */
   var surfaceData = {
     phone: {
-      chip: "Phone \u2022 Portrait HUD",
+      chip: "Phone \u2022 Portrait & Landscape",
       meta: "MapLibre Native 11.8.0",
       rings: "Rings: 1 / 2.5 / 5 mi",
       coords: "39.0707\u00B0 N, 75.5602\u00B0 W",
@@ -55,14 +86,14 @@
     },
     auto: {
       chip: "Android Auto \u2022 Coolwalk",
-      meta: "Passive Overlay \u2022 Day/Night",
+      meta: "Car App Library 1.7.0 \u2022 Day/Night",
       rings: "Rings: 1 / 2.5 / 5 mi",
       coords: "Coexists w/ Maps & Waze",
-      transport: "Head Unit Safe"
+      transport: "Park-Gated Playback"
     },
     widget: {
-      chip: "Glance Widget \u2022 4\u00D72",
-      meta: "Offscreen Tile Composite",
+      chip: "Glance Widget \u2022 4\u00D72 & 2\u00D72",
+      meta: "Per-Widget Tile Composite",
       rings: "1-Tap EDR Identify",
       coords: "GPS Follow: Active",
       transport: "Low Power"
@@ -109,7 +140,7 @@
     });
   });
 
-  /* Interactive 6-Hour Radar Timeline Scrubber (72 frames @ 5 min) */
+  /* Interactive 6-Hour Radar Timeline Scrubber (72 frames @ 5 min, 25-min STALE threshold) */
   var slider = document.getElementById("radar-slider");
   var playBtn = document.getElementById("radar-play-btn");
   var speedBtn = document.getElementById("radar-speed-btn");
@@ -200,7 +231,7 @@
   }
 
   /* Interactive OGC Standards Example Switcher & Copy */
-  var ogcTabs = Array.prototype.slice.call(document.querySelectorAll(".ogc-tab"));
+  var ogcTabs = Array.prototype.slice.call(document.querySelectorAll(".ogc-tab[data-ogc-tab]"));
   var codeOutput = document.getElementById("ogc-code-output");
   var copyBtn = document.getElementById("ogc-copy-btn");
   var copyFeedback = document.getElementById("ogc-copy-feedback");
@@ -250,6 +281,14 @@
     });
   });
 
+  function copyTextToClipboard(text, onSuccess, onFail) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onSuccess).catch(onFail);
+    } else {
+      onFail();
+    }
+  }
+
   function setCopyFeedback(msg) {
     if (!copyFeedback) return;
     copyFeedback.textContent = msg;
@@ -260,16 +299,130 @@
 
   if (copyBtn && codeOutput) {
     copyBtn.addEventListener("click", function () {
-      var text = codeOutput.textContent;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () {
-          setCopyFeedback("Copied to clipboard");
-        }).catch(function () {
-          setCopyFeedback("Copy unavailable");
+      copyTextToClipboard(
+        codeOutput.textContent,
+        function () { setCopyFeedback("Copied to clipboard"); },
+        function () { setCopyFeedback("Copy unavailable"); }
+      );
+    });
+  }
+
+  /* Auto-Add Copy Buttons to All Standalone Code Panels Across Docs & Subpages */
+  var preBlocks = Array.prototype.slice.call(
+    document.querySelectorAll("pre.code-panel, .doc-article pre")
+  );
+  preBlocks.forEach(function (pre) {
+    if (pre.id === "ogc-code-output") return;
+    if (pre.parentElement && pre.parentElement.classList.contains("code-block-wrap")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "code-block-wrap";
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-copy-btn";
+    btn.textContent = "Copy";
+    btn.setAttribute("aria-label", "Copy code block to clipboard");
+    btn.addEventListener("click", function () {
+      copyTextToClipboard(
+        pre.textContent,
+        function () {
+          btn.textContent = "Copied";
+          setTimeout(function () { btn.textContent = "Copy"; }, 1800);
+        },
+        function () {
+          btn.textContent = "Failed";
+          setTimeout(function () { btn.textContent = "Copy"; }, 1800);
+        }
+      );
+    });
+    wrap.appendChild(btn);
+  });
+
+  /* Accessible Screenshot Lightbox (<dialog>) */
+  var galleryImgs = Array.prototype.slice.call(document.querySelectorAll(".screenshot-card img"));
+  if (galleryImgs.length > 0 && typeof HTMLDialogElement !== "undefined") {
+    var dialog = document.createElement("dialog");
+    dialog.className = "lightbox-dialog";
+    dialog.setAttribute("aria-label", "Screenshot preview");
+    dialog.innerHTML =
+      '<div class="lightbox-header">' +
+        '<span class="lightbox-title" id="lb-title"></span>' +
+        '<button type="button" class="btn btn-secondary btn-sm" id="lb-close" aria-label="Close screenshot preview">Close</button>' +
+      '</div>' +
+      '<div class="lightbox-stage"><img id="lb-img" src="" alt="" /></div>' +
+      '<div class="lightbox-footer">' +
+        '<span id="lb-caption"></span>' +
+        '<div class="lightbox-nav">' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="lb-prev">Previous</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="lb-next">Next</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(dialog);
+
+    var lbImg = dialog.querySelector("#lb-img");
+    var lbTitle = dialog.querySelector("#lb-title");
+    var lbCaption = dialog.querySelector("#lb-caption");
+    var lbClose = dialog.querySelector("#lb-close");
+    var lbPrev = dialog.querySelector("#lb-prev");
+    var lbNext = dialog.querySelector("#lb-next");
+    var currentIdx = 0;
+
+    function showLightbox(idx) {
+      currentIdx = (idx + galleryImgs.length) % galleryImgs.length;
+      var img = galleryImgs[currentIdx];
+      var card = img.closest(".screenshot-card");
+      var strong = card ? card.querySelector("figcaption strong") : null;
+      var cap = card ? card.querySelector("figcaption") : null;
+      lbImg.src = img.getAttribute("src") || "";
+      lbImg.alt = img.getAttribute("alt") || "";
+      lbTitle.textContent = strong ? strong.textContent : "GeoSweep Screenshot";
+      lbCaption.textContent = cap ? cap.textContent.replace(lbTitle.textContent, "").trim() : "";
+      if (!dialog.open) dialog.showModal();
+    }
+
+    galleryImgs.forEach(function (img, idx) {
+      img.setAttribute("tabindex", "0");
+      img.setAttribute("role", "button");
+      img.addEventListener("click", function () { showLightbox(idx); });
+      img.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          showLightbox(idx);
+        }
+      });
+    });
+
+    lbClose.addEventListener("click", function () { dialog.close(); });
+    lbPrev.addEventListener("click", function () { showLightbox(currentIdx - 1); });
+    lbNext.addEventListener("click", function () { showLightbox(currentIdx + 1); });
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") showLightbox(currentIdx - 1);
+      else if (e.key === "ArrowRight") showLightbox(currentIdx + 1);
+    });
+  }
+
+  /* Interactive Public Feeds Directory Filter (catalog.html) */
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-feed-filter]"));
+  var feedCards = Array.prototype.slice.call(document.querySelectorAll("[data-feed-category]"));
+  if (filterBtns.length > 0 && feedCards.length > 0) {
+    filterBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cat = btn.getAttribute("data-feed-filter");
+        filterBtns.forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
         });
-      } else {
-        setCopyFeedback("Copy unavailable");
-      }
+        feedCards.forEach(function (card) {
+          var cardCat = card.getAttribute("data-feed-category");
+          card.hidden = !(cat === "all" || cardCat === cat);
+        });
+      });
     });
   }
 })();

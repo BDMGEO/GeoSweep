@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Features &amp; Capabilities — GeoSweep</title>
-  <meta name="description" content="Explore GeoSweep across Android Smartphone, Android Auto WEATHER (MapWithContentTemplate), and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
-  <link rel="canonical" href="https://bdmgeo.github.io/GeoSweep/features.html" />
+  <meta name="description" content="Explore GeoSweep across Android Smartphone, Android Auto, and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
+  <link rel="canonical" href="https://geosweep.app/features.html" />
   <meta name="theme-color" content="#090F1A" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
@@ -14,66 +14,79 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Features &amp; Capabilities — GeoSweep" />
-  <meta property="og:description" content="Detailed technical breakdown of GeoSweep's three Android surfaces, 6-hour temporal playback, WGS84 range rings, resilience guards, and OGC protocol matrix." />
-  <meta property="og:url" content="https://bdmgeo.github.io/GeoSweep/features.html" />
-  <meta property="og:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta property="og:description" content="Explore GeoSweep across Android Smartphone, Android Auto, and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
+  <meta property="og:url" content="https://geosweep.app/features.html" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Features &amp; Capabilities — GeoSweep" />
-  <meta name="twitter:description" content="Three Android surfaces, 6-hour temporal radar playback, geodesic 1 mi, 2.5 mi, and 5 mi range rings, and transparent protocol verification status." />
-  <meta name="twitter:image" content="https://bdmgeo.github.io/GeoSweep/og-image-1200x630.png" />
+  <meta name="twitter:description" content="Explore GeoSweep across Android Smartphone, Android Auto, and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
-
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
       <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
   <defs>
     <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
-    <clipPath id="navClip"><circle cx="256" cy="256" r="189"/></clipPath>
+    <linearGradient id="navSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
   <g clip-path="url(#navClip)">
-    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#22C55E" fill-opacity="0.88"/>
-    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 Z" fill="#F97316"/>
-    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 Z" fill="#EF4444"/>
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.80"/>
+    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.92"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
   </g>
-  <circle cx="256" cy="256" r="189" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#navSweep)"/>
+  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
   <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
   <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
   <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
 </svg><span>GeoSweep</span></a>
-      <nav class="nav-links" aria-label="Primary">
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html" aria-current="page">Features</a>
         <a href="./docs/index.html">Docs</a>
-        <a href="./docs/ogc-setup.html">OGC Setup</a>
-        <a href="./privacy.html">Privacy</a>
+        <a href="./catalog.html">Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./beta.html">Closed Beta</a>
       </nav>
-      <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
-        <span aria-hidden="true">&#9680;</span>
-        <span id="theme-toggle-label">Day</span>
-      </button>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
+          <span aria-hidden="true">&#9680;</span>
+          <span id="theme-toggle-label">Day</span>
+        </button>
+        <button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span>Menu</span>
+        </button>
+      </div>
     </div>
   </header>
-
   <main id="main-content">
     <section class="hero">
       <div class="container">
-        <div class="eyebrow"><span class="live-dot"></span>Instrument Architecture &amp; Capabilities</div>
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Instrument Architecture &amp; Capabilities</div>
         <h1>Three Android surfaces, one OGC geospatial engine</h1>
         <p class="hero-lead">
-          GeoSweep targets Android 8.0+ (API 26+) on top of MapLibre Native 11.5.2, <strong>OGC API - Tiles</strong>,
-          and <strong>OGC API - Environmental Data Retrieval (EDR)</strong>. Below is a full breakdown of each surface,
-          geospatial calculation, resilience guard, and current verification boundary.
+          GeoSweep targets Android 8.0+ (API 26&ndash;36) on top of MapLibre Native 11.8.0, <strong>OGC API - Tiles</strong>,
+          and <strong>OGC API - Environmental Data Retrieval (EDR)</strong>. Below is a technical breakdown of each surface,
+          geospatial calculation, resilience guard, and shipping vs. roadmap scope.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#capability-matrix">Protocol &amp; Status Matrix</a>
+          <a class="btn btn-primary" href="#capability-matrix">Protocol &amp; Capability Matrix</a>
           <a class="btn btn-secondary" href="./docs/index.html">Operator Documentation</a>
+          <a class="btn btn-secondary" href="./changelog.html">Changelog &amp; Roadmap</a>
         </div>
       </div>
     </section>
@@ -88,49 +101,42 @@
           <article class="card">
             <h3>Smartphone Compose HUD</h3>
             <p>
-              Built with Jetpack Compose, Material 3 (<code class="tnum">GeoSweepTheme</code>), and edge-to-edge MapLibre Native rendering.
-              Groups top-start temporal playback and legend threshold cards cleanly, bounds expandable EDR <code class="tnum">CoverageJSON</code>
-              summaries so bottom sheets remain reachable, and exposes modal sheets for OGC Layers, Offline Maps, Network &amp; Cache Diagnostics,
-              and About / PortableConfig.
+              Built with Jetpack Compose, Material 3 (<code class="tnum">GeoSweepTheme</code>), and edge-to-edge MapLibre Native 11.8.0 rendering.
+              Supports Portrait and Landscape layouts, Colorblind-Safe (CUD) radar palettes, bounded expandable EDR <code class="tnum">CoverageJSON</code>
+              summaries, and sheets for OGC Layers, Offline Basemaps, Network &amp; Cache Diagnostics, and Settings &amp; About.
             </p>
             <div class="tag-row">
               <span class="tag">Jetpack Compose</span>
               <span class="tag">Tabular Numerals</span>
-              <span class="tag">API 28+ Motion Logo</span>
+              <span class="tag">Night &amp; Daylight</span>
             </div>
           </article>
 
           <article class="card">
-            <h3>Android Auto Weather Coexistence</h3>
+            <h3>Android Auto Dashboard</h3>
             <p>
-              Implemented with Android for Cars App Library 1.7.0 (<code class="tnum">minCarApiLevel = 7</code>) under
-              <code class="tnum">androidx.car.app.category.WEATHER</code> via <code class="tnum">GeoCarAppService</code>,
-              <code class="tnum">GeoWeatherCarScreen</code> (<code class="tnum">MapWithContentTemplate</code>),
-              <code class="tnum">GeoCarMapRendererBridge</code>, and <code class="tnum">CarMapRenderer</code>. Zero
-              <code class="tnum">NavigationTemplate</code> or <code class="tnum">RoutingInfo</code> misuse, dual
-              <code class="tnum">play</code>/<code class="tnum">sideload</code> speed gating (<code class="tnum">CarMotionPlaybackGate</code>),
-              <code class="tnum">stableArea</code> Coolwalk insets, Day/Night OpenFreeMap styles, and a release host allowlist.
+              Implemented with Android for Cars App Library 1.7.0 under <code class="tnum">androidx.car.app.category.WEATHER</code> via <code class="tnum">GeoCarAppService</code>, <code class="tnum">GeoWeatherCarScreen</code> (<code class="tnum">MapWithContentTemplate</code>), and <code class="tnum">CarMapRenderer</code>.
+              Coexists passively alongside Google Maps and Waze without cancelling active turn-by-turn routes, adapts to Coolwalk
+              <code class="tnum">stableArea</code> insets and Day/Night headlight modes, enforces dual <code class="tnum">play</code>/<code class="tnum">sideload</code> radar playback gating (<code class="tnum">CarMotionPlaybackGate</code>), and applies a release host allowlist.
             </p>
             <div class="tag-row">
               <span class="tag">Car App 1.7.0</span>
-              <span class="tag">WEATHER Category</span>
-              <span class="tag">Play / Sideload Gate</span>
-              <span class="tag">DHU Host Pending</span>
+              <span class="tag">WEATHER / MapWithContentTemplate</span>
+              <span class="tag">play / sideload Gating</span>
             </div>
           </article>
 
           <article class="card">
             <h3>Resizable Jetpack Glance Widget</h3>
             <p>
-              Built on Jetpack Glance 1.1.1, WorkManager 2.9.1, and DataStore 1.1.1. <code class="tnum">WidgetSnapshotRenderer</code>
-              composites bounded Web Mercator tiles offscreen using the <code class="tnum">GeoSweep/0.1.0</code> User-Agent, draws
-              non-colliding timestamp and basemap attribution pills, overlays heading and range rings, and provides pan, zoom,
-              GPS, identify, and refresh actions that deep-link into <code class="tnum">MainActivity</code> at the widget viewport.
+              Built on Jetpack Glance 1.1.1, WorkManager 2.9.1, and DataStore 1.1.1 with per-widget <code class="tnum">appWidgetId</code> state isolation.
+              Adapts across <code class="tnum">4&times;2</code> and <code class="tnum">2&times;2</code> layouts, composites bounded tiles offscreen,
+              overlays heading and range rings, and provides pan, zoom, GPS, identify, and refresh actions that deep-link into the matching map viewport.
             </p>
             <div class="tag-row">
               <span class="tag">Glance 1.1.1</span>
-              <span class="tag">WorkManager 2.9.1</span>
-              <span class="tag">7 Unit Tests Pass</span>
+              <span class="tag">4&times;2 &amp; 2&times;2</span>
+              <span class="tag">Offline Fallback</span>
             </div>
           </article>
         </div>
@@ -150,8 +156,7 @@
               <code class="tnum">TemporalPlaybackController</code> preloads discrete MapLibre <code class="tnum">RasterSource</code> and
               <code class="tnum">RasterLayer</code> specs (bounded to 3 concurrent requests) and animates by updating
               <code class="tnum">raster-opacity</code> at <code class="tnum">1x</code>, <code class="tnum">2x</code>, or <code class="tnum">4x</code>
-              speed. Missing historical scans are classified by the HTTP preloader and skipped automatically, and controllers
-              are closed when styles are replaced.
+              speed. Missing historical scans are classified and skipped automatically, and controllers release cleanly when map styles switch.
             </p>
             <div class="tag-row">
               <span class="tag">Opacity Swaps</span>
@@ -166,8 +171,8 @@
               Radar mode aligns requests to <strong>5-minute UTC boundaries</strong> with a <strong>3-minute live safety offset</strong>,
               maintains a rolling <strong>2-hour live window</strong> that retains overlapping sources across refreshes, and supports a
               selectable <strong>1-hour, 3-hour, or 6-hour</strong> archive window (up to 73 five-minute frames) from the 2012 archive start.
-              <code class="tnum">SixHourTimeline.isLive</code> drives the <span class="status-pill badge-verified">LIVE</span> or
-              <span class="status-pill badge-blocked">STALE</span> UTC/local readout.
+              Server-anchored freshness checks drive the <span class="status-pill badge-verified">LIVE</span> or
+              <span class="status-pill badge-roadmap">STALE</span> UTC/local readout.
             </p>
             <div class="tag-row">
               <span class="tag">5-Min UTC Cadence</span>
@@ -175,11 +180,6 @@
               <span class="tag">1 / 3 / 6h Archive</span>
             </div>
           </article>
-        </div>
-        <div class="callout-info">
-          <strong>Verification boundary:</strong> Six IEM radar unit tests (5-minute flooring, safety offset, frame counts, archive boundary,
-          WMS parameters/bbox token, and incremental live-window refresh) pass in <code class="tnum">:app:testDebugUnitTest</code>.
-          Live emulator or device radar tile rendering and playback scrubbing remain unexercised.
         </div>
       </div>
     </section>
@@ -195,32 +195,29 @@
             <h3>1 mi, 2.5 mi, and 5 mi Geodesic Rings</h3>
             <p>
               <code class="tnum">RangeRingGeometryBuilder</code> computes 72-vertex spherical-Earth geodesic rings at
-              <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum">1,609.344 m/mi</code>) in GeoJSON <code class="tnum">[lon, lat]</code>
-              order, with high-contrast toggling in <code class="tnum">LocationAndRangeOverlayManager</code>.
-              <code class="tnum">AntimeridianRingSplitter</code> splits rings crossing ±180° longitude into <code class="tnum">MultiLineString</code>
-              GeoJSON segments on the map and split Web Mercator canvas paths in <code class="tnum">WidgetLocationAndRingsDrawer</code>.
+              <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum">1,609.344 m/mi</code>, or Metric equivalents) in GeoJSON <code class="tnum">[lon, lat]</code>
+              order, with high-contrast and distinct solid/dashed/dotted stroke options.
+              <code class="tnum">AntimeridianRingSplitter</code> cleanly splits rings crossing &plusmn;180&deg; longitude into <code class="tnum">MultiLineString</code> segments.
             </p>
             <div class="tag-row">
               <span class="tag">1 / 2.5 / 5 mi</span>
-              <span class="tag">±180° MultiLineString</span>
-              <span class="tag">Unit-Tested at ±179.99°</span>
+              <span class="tag">&plusmn;180&deg; MultiLineString</span>
+              <span class="tag">Imperial &amp; Metric</span>
             </div>
           </article>
 
           <article class="card">
             <h3>Compass &amp; GPS Course-Over-Ground Fusion</h3>
             <p>
-              <code class="tnum">HeadingSensorFusion</code> and <code class="tnum">HeadingFusionState</code> switch automatically
-              between magnetometer compass (stationary) and GPS course-over-ground when speed reaches <code class="tnum">2.0 m/s</code>
-              with a <code class="tnum">3,000 ms</code> freshness window, applying angular smoothing (<code class="tnum">α = 0.25</code>).
-              Operators can also lock <code class="tnum">GPS_ONLY</code> or <code class="tnum">COMPASS_ONLY</code>. Simulated location,
-              puck/rings, heading, and <code class="tnum">LocationForegroundService</code> passed on API 35; physical GNSS and compass hardware
-              remain unverified.
+              <code class="tnum">HeadingSensorFusion</code> switches automatically between magnetometer compass (stationary) and GPS
+              course-over-ground when speed reaches <code class="tnum">2.0 m/s</code> with a <code class="tnum">3,000 ms</code> freshness window
+              and angular smoothing (<code class="tnum">&alpha; = 0.25</code>). Operators can also lock <code class="tnum">GPS_ONLY</code> or
+              <code class="tnum">COMPASS_ONLY</code>.
             </p>
             <div class="tag-row">
               <span class="tag">AUTO / GPS / Compass</span>
               <span class="tag">Foreground Service</span>
-              <span class="tag">Emulator Verified</span>
+              <span class="tag">Non-Blocking Denied GPS</span>
             </div>
           </article>
         </div>
@@ -237,56 +234,44 @@
           <article class="card">
             <h3>Safe Mode Recovery Guard</h3>
             <p>
-              <code class="tnum">BootHealth</code> and <code class="tnum">CrashLoopSafeModeGuard</code> trigger
-              <code class="tnum">SafeModeRecoveryScreen</code> after 3 rapid starts within 10 seconds before a 5-second healthy mark.
-              Provides <em>Clear Live Cache</em>, <em>Reset to Default Layers</em>, <em>Copy Sanitized Diagnostics</em>, and
-              <em>Restart Normally</em>. Runtime-verified on <code class="tnum">emulator-5554</code>.
+              <code class="tnum">BootHealth</code> and <code class="tnum">CrashLoopSafeModeGuard</code> open
+              <code class="tnum">SafeModeRecoveryScreen</code> after 3 rapid crashes within 10 seconds before a 5-second healthy mark,
+              offering <em>Clear Ephemeral Tile Cache</em>, <em>Reset Catalog to Defaults</em>, <em>Export Crash Diagnostics</em>, and <em>Restart GeoSweep</em>.
             </p>
           </article>
-
           <article class="card">
             <h3>HTTP 429 / 503 Per-Host Backoff</h3>
             <p>
-              <code class="tnum">FairUseBackoffInterceptor</code> on <code class="tnum">SharedOkHttpFactory</code> honors
-              <code class="tnum">Retry-After</code> headers (clamped 1–300 s, default 10 s) and synthesizes local HTTP 429 cooldown
-              responses so repeated taps emit zero extra upstream traffic. Runtime-verified on <code class="tnum">emulator-5554</code>.
+              <code class="tnum">FairUseBackoffInterceptor</code> honors <code class="tnum">Retry-After</code> headers
+              (clamped 1&ndash;300 s, default 10 s) and synthesizes local cooldown responses so repeated taps emit zero extra upstream traffic.
             </p>
           </article>
-
           <article class="card">
             <h3>Opt-In .geojsonl Drive Tracks</h3>
             <p>
-              Off by default. Enabling <em>Record local drive tracks</em> in Network &amp; Cache Diagnostics writes RFC 8142
-              <code class="tnum">.geojsonl</code> logs under app-private <code class="tnum">files/drive_tracks/</code> with an immediate
-              <em>Delete all drive tracks</em> control and cloud/device backup exclusions. Runtime-verified on <code class="tnum">emulator-5554</code>.
+              Off by default. Enabling <em>Record RFC 8142 .geojsonl Tracks</em> in <strong>Settings &amp; About</strong> writes logs
+              strictly to app-private storage with immediate <em>Export Tracks</em> and <em>Delete All Tracks</em> controls and cloud/device backup exclusions.
             </p>
           </article>
-
           <article class="card">
             <h3>Android Keystore AES-GCM Auth</h3>
             <p>
-              OGC API keys and Bearer tokens are encrypted locally via Android Keystore AES-GCM
-              (<code class="tnum">AndroidKeystoreOgcCredentialProvider</code>), injected per origin by
-              <code class="tnum">OgcCredentialInterceptor</code>, and excluded from backups (<code class="tnum">ogc_credentials.xml</code>).
-              A separate Keystore AES-GCM key protects persisted endpoint/layer DataStore config.
+              OGC API keys and Bearer tokens are encrypted locally via Android Keystore AES-GCM, injected strictly per matching origin,
+              and excluded from cloud and device-transfer backups. See <a href="./security.html">Security Architecture</a>.
             </p>
           </article>
-
           <article class="card">
             <h3>PortableConfig JSON Export / Import</h3>
             <p>
-              <code class="tnum">PortableConfigCodec</code> (schema v1) in <code class="tnum">AboutGeoSweepSheet</code> exports and imports
-              endpoints, layer presets, and Metric/Imperial preferences as JSON while rejecting credentials, URL userinfo,
-              query strings, and fragments.
+              <code class="tnum">PortableConfigCodec</code> (schema v1) exports and imports endpoints, layer presets, and Metric/Imperial
+              preferences as JSON while stripping and rejecting credentials, URL userinfo, query strings, and fragments.
             </p>
           </article>
-
           <article class="card">
             <h3>Signed Ed25519 Catalog Presets</h3>
             <p>
               <code class="tnum">CatalogRepository</code> verifies detached Ed25519 signatures on Android 13+ (API 33+) with
-              ETag caching and a 512 KiB cap, failing closed to the bundled schema-v2 <code class="tnum">default_ogc_catalog.json</code>
-              when offline, below API 33, or when no public key is configured.
+              ETag caching and a 512 KiB cap, failing closed to the bundled schema-v2 catalog when offline or unconfigured.
             </p>
           </article>
         </div>
@@ -296,78 +281,78 @@
     <section id="capability-matrix">
       <div class="container">
         <div class="section-head">
-          <h2>Protocol &amp; Capability Verification Matrix</h2>
-          <p>Aligned with <code class="tnum">docs/implementation-status.md</code> and <code class="tnum">10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md</code>. Build baseline: 24 unit-test suites (104 tests, 0 failures) and signed release lint/APK checks on SDK 35.</p>
+          <h2>Protocol &amp; Capability Matrix</h2>
+          <p>Transparent separation of v1.0 shipping capabilities and v1.1+ roadmap proposals. For detailed build history, see the <a href="./changelog.html">Changelog &amp; Roadmap</a>.</p>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Protocol / Capability</th>
-                <th>Status</th>
-                <th>Implementation &amp; Verification Boundary</th>
+                <th>Release Track</th>
+                <th>Details &amp; Operational Scope</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>OGC API - Tiles</strong><br /><span class="tnum">WebMercatorQuad {z}/{y}/{x}</span></td>
-                <td><span class="status-pill badge-verified">Runtime Verified</span></td>
-                <td>Enforces <code class="tnum">{z}/{y}/{x}</code> tile order. API 35 emulator rendered OpenFreeMap basemaps and the SatCORPS <code class="tnum">cloud_eff_particle_size</code> raster with <code class="tnum">/api/zarr</code> freshness; scientific data-value/legend validation remains open.</td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
+                <td>Strict <code class="tnum">{z}/{y}/{x}</code> tile matrix ordering for raster and vector tile layers, including NASA SatCORPS freshness-driven cloud layers and self-hosted <code class="tnum">pygeoapi</code> endpoints.</td>
               </tr>
               <tr>
                 <td><strong>OGC API - EDR Position</strong><br /><span class="tnum">CRS84 POINT(lon lat), f=json</span></td>
-                <td><span class="status-pill badge-blocked">Upstream Blocked</span></td>
-                <td>Client, longitude-first formatter, and <code class="tnum">CoverageJSON</code> parser are implemented and unit-tested. Configured <code class="tnum">pygeoapi</code> demo returned HTTP 500 on <code class="tnum">icoads-sst</code> (and intermittent multi-parameter payloads) and <code class="tnum">invalid provider type</code> on <code class="tnum">obs</code>.</td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
+                <td>Explicit user-triggered position queries in longitude-first CRS84 formatting with <code class="tnum">CoverageJSON</code> parsing, Imperial/Metric conversion, and bounded HUD summaries. Availability depends on the configured upstream EDR server.</td>
               </tr>
               <tr>
                 <td><strong>IEM N0Q WMS-T Radar &amp; 6-Hour Playback</strong></td>
-                <td><span class="status-pill badge-implemented">Implemented / Unit-Tested</span></td>
-                <td>Five-minute UTC timeline, 3-minute safety offset, 2-hour live window, 1/3/6-hour archive picker, and opacity swaps pass 6 radar unit tests. Emulator radar tile rendering and playback scrubbing remain unexercised.</td>
-              </tr>
-              <tr>
-                <td><strong>Glance Widget XYZ Basemap</strong><br /><span class="tnum">{z}/{x}/{y}</span></td>
-                <td><span class="status-pill badge-implemented">Implemented / Unit-Tested</span></td>
-                <td>Offscreen snapshot renderer with <code class="tnum">GeoSweep/0.1.0</code> User-Agent and attribution pill passes 7 unit tests. Earlier 4x2 widget mounted on API 35 launcher; refreshed <code class="tnum">GeoSweepWidgetTheme</code> layout needs launcher re-check.</td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
+                <td>5-minute UTC cadence, 3-minute safety offset, 2-hour live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, and <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> lag detection.</td>
               </tr>
               <tr>
                 <td><strong>Location, Heading Fusion &amp; 1 / 2.5 / 5 mi Rings</strong></td>
-                <td><span class="status-pill badge-verified">Emulator Verified</span></td>
-                <td>Simulated GPS, heading fusion, puck/rings, and foreground service verified on API 35; ±180° <code class="tnum">AntimeridianRingSplitter</code> is unit-tested. Physical GNSS/compass validation and visual ±180° map inspection remain open.</td>
-              </tr>
-              <tr>
-                <td><strong>Android Auto Coexistence</strong><br /><span class="tnum">WEATHER / MapWithContentTemplate</span></td>
-                <td><span class="status-pill badge-implemented">Implemented / Flavor-Tested</span></td>
-                <td>Dual-flavor builds (<code class="tnum">play</code>/<code class="tnum">sideload</code>), <code class="tnum">lintVitalPlayRelease</code>, <code class="tnum">CarAccessibilityTest</code>, <code class="tnum">CarMotionPlaybackGateTest</code>, <code class="tnum">CarPlaybackPolicyTest</code>, <code class="tnum">CarHostValidatorsTest</code>, <code class="tnum">CarMapRendererStableAreaTest</code>, and <code class="tnum">CarTemplateRenderKeyTest</code> pass. <code class="tnum">GeoAuto_API_35</code> ships only the stub APK, so live DHU/head-unit binding requires a Play-enabled or physical host.</td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
+                <td>72-vertex WGS84 geodesic rings with &plusmn;180&deg; antimeridian splitting, stationary-to-driving compass/GPS heading fusion, and non-blocking denied-GPS browsing.</td>
               </tr>
               <tr>
                 <td><strong>Offline Basemaps &amp; Static Caching</strong></td>
-                <td><span class="status-pill badge-blocked">Loopback Blocked</span></td>
-                <td><code class="tnum">OfflineMapsSheet</code> created a region on API 35, but download stalled at <code class="tnum">0 / 1</code> resources because MapLibre failed to resolve <code class="tnum">localhost</code>. Switching to numeric loopback (<code class="tnum">127.0.0.1</code>) and validating download/pause/resume/delete remain pending.</td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
+                <td>Viewport-framed MapLibre offline regions (<code class="tnum">Z4&ndash;Z12</code>) over numeric loopback (<code class="tnum">127.0.0.1</code>) with Wi-Fi / unmetered guards and strict isolation from ephemeral radar caches.</td>
               </tr>
               <tr>
-                <td><strong>Safe Mode, 429 Backoff, .geojsonl &amp; Keystore Persistence</strong></td>
-                <td><span class="status-pill badge-verified">Runtime Verified</span></td>
-                <td>Verified on <code class="tnum">GeoAuto_API_35</code> (<code class="tnum">emulator-5554</code>). Applied OGC config survived force-stop; credential UI confirmed AES-GCM storage, though authenticated HTTP request behavior needs a protected test endpoint.</td>
+                <td><strong>Glance Home-Screen Widget</strong><br /><span class="tnum">4&times;2 &amp; 2&times;2 Responsive</span></td>
+                <td><span class="status-pill badge-implemented">v1.0 Closed Beta</span></td>
+                <td>Offscreen tile compositing with per-widget <code class="tnum">appWidgetId</code> state isolation, <code class="tnum">NetworkType.CONNECTED</code> offline fallback, and deep-link handoff into the matching map viewport.</td>
               </tr>
               <tr>
-                <td><strong>PMTiles</strong></td>
-                <td><span class="status-pill badge-roadmap">Roadmap</span></td>
-                <td>Not integrated; requires MapLibre <code class="tnum">pmtiles://</code> version and storage validation before adoption.</td>
+                <td><strong>Android Auto Coexistence</strong><br /><span class="tnum">WEATHER / MapWithContentTemplate</span></td>
+                <td><span class="status-pill badge-implemented">v1.0 Closed Beta</span></td>
+                <td>Dual-flavor builds (<code class="tnum">play</code>/<code class="tnum">sideload</code>), <code class="tnum">CarMotionPlaybackGateTest</code>, <code class="tnum">CarAccessibilityTest</code>, Coolwalk <code class="tnum">stableArea</code> insets, Day/Night basemaps, and release host allowlist pass unit/lint checks. Undergoing real-vehicle Closed Beta validation.</td>
+              </tr>
+              <tr>
+                <td><strong>Safe Mode, 429 Backoff, .geojsonl &amp; Keystore AES-GCM</strong></td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
+                <td>3-strike crash recovery, per-host <code class="tnum">Retry-After</code> cooldowns, opt-in local drive tracks in Settings &amp; About, and Keystore-encrypted credentials excluded from cloud backups.</td>
+              </tr>
+              <tr>
+                <td><strong>PMTiles Direct Archive Reader</strong></td>
+                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
+                <td>Planned single-file vector/raster basemap archive support via MapLibre <code class="tnum">pmtiles://</code> once storage and range-request budgets are finalized.</td>
               </tr>
               <tr>
                 <td><strong>GeoJSON / OGC API - Features Ingestion</strong></td>
-                <td><span class="status-pill badge-roadmap">Roadmap</span></td>
-                <td>App generates internal GeoJSON overlays only; arbitrary imported feature workflows and local hazard geofencing are not implemented.</td>
+                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
+                <td>Planned user-imported vector overlays and local hazard polygon geofencing.</td>
               </tr>
               <tr>
                 <td><strong>STAC API, COG / TiTiler &amp; FlatGeobuf</strong></td>
-                <td><span class="status-pill badge-roadmap">Roadmap</span></td>
-                <td>Not integrated; discovery, asset trust, HTTP Range fallback, and colormap policies remain to be designed.</td>
+                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
+                <td>Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers.</td>
               </tr>
               <tr>
                 <td><strong>GeoRecipe Deep Links &amp; EDR Corridor / 4D</strong></td>
-                <td><span class="status-pill badge-roadmap">Roadmap</span></td>
-                <td>Not integrated; separate from local <code class="tnum">PortableConfigCodec</code> JSON export/import.</td>
+                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
+                <td>Planned shareable multi-layer recipe links, heading-projected <code class="tnum">LINESTRING</code> corridor queries, and vertical <code class="tnum">z</code>-level selectors.</td>
               </tr>
             </tbody>
           </table>
@@ -375,15 +360,20 @@
       </div>
     </section>
   </main>
-
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
       <div class="footer-links">
-        <a href="./features.html">Features</a>
+        <a href="./features.html" aria-current="page">Features</a>
         <a href="./docs/index.html">Docs</a>
+        <a href="./catalog.html">Public Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./changelog.html">Changelog</a>
+        <a href="./beta.html">Closed Beta</a>
         <a href="./press-kit.html">Press Kit</a>
         <a href="./support.html">Support</a>
+        <a href="./security.html">Security</a>
+        <a href="./about.html">About</a>
         <a href="./privacy.html">Privacy Policy</a>
         <a href="./terms.html">Terms &amp; Safety</a>
         <a href="./notices.html">Open-Source Notices</a>

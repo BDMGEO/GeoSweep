@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Glance Widget, Geodesic Rings &amp; HUD Accessibility — GeoSweep Docs</title>
+  <meta name="description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 / 2.5 / 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
+  <link rel="canonical" href="https://geosweep.app/docs/widget-and-hud.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Glance Widget, Geodesic Rings &amp; HUD Accessibility — GeoSweep Docs" />
+  <meta property="og:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 / 2.5 / 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
+  <meta property="og:url" content="https://geosweep.app/docs/widget-and-hud.html" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Glance Widget, Geodesic Rings &amp; HUD Accessibility — GeoSweep Docs" />
+  <meta name="twitter:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 / 2.5 / 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://geosweep.app/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Docs",
+        "item": "https://geosweep.app/docs/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Widget, Rings & HUD",
+        "item": "https://geosweep.app/docs/widget-and-hud.html"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Glance Widgets, Range Rings & HUD Accessibility",
+    "description": "Guide to Jetpack Glance 4x2 and 2x2 widgets, WGS84 geodesic range rings, heading fusion, Colorblind-Safe CUD radar palette, and Safe Mode recovery.",
+    "url": "https://geosweep.app/docs/widget-and-hud.html",
+    "author": {
+      "@type": "Organization",
+      "name": "GeoSweep"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "GeoSweep",
+      "url": "https://geosweep.app/"
+    },
+    "dateModified": "2026-12-08"
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="../"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
+    <linearGradient id="navSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
+    <clipPath id="navClip"><circle cx="256" cy="256" r="189.44"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navBg)"/>
+  <g clip-path="url(#navClip)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.80"/>
+    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.92"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
+  </g>
+  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#navSweep)"/>
+  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.55" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.80"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
+        <a href="../">Home</a>
+        <a href="../features.html">Features</a>
+        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="../catalog.html">Feeds</a>
+        <a href="../compare.html">Compare</a>
+        <a href="../beta.html">Closed Beta</a>
+      </nav>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
+          <span aria-hidden="true">&#9680;</span>
+          <span id="theme-toggle-label">Day</span>
+        </button>
+        <button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main-content" class="doc-shell">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="../">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="./index.html">Docs</a>
+        <span aria-hidden="true">/</span>
+        <span>Widget, Rings &amp; HUD</span>
+      </nav>
+
+      <div class="doc-layout">
+        <aside class="doc-nav" aria-label="Documentation Navigation">
+          <div class="doc-nav-group">
+            <h2>Operator Guides</h2>
+            <ul>
+            <li><a href="./index.html">Docs Overview</a></li>
+            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+            <li><a class="is-active" aria-current="page" href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="../features.html">Features &amp; Capabilities</a></li>
+              <li><a href="../catalog.html">Public OGC Feeds Directory</a></li>
+            </ul>
+          </div>
+          <div class="doc-nav-group">
+            <h2>Release &amp; Policy</h2>
+            <ul>
+              <li><a href="../beta.html">Closed Beta &amp; Install</a></li>
+              <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
+              <li><a href="../security.html">Security Architecture</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../terms.html">Terms &amp; Safety</a></li>
+              <li><a href="../notices.html">Open-Source Notices</a></li>
+              <li><a href="../support.html">Support &amp; FAQ</a></li>
+              <li><a href="../press-kit.html">Press Kit</a></li>
+            </ul>
+          </div>
+        </aside>
+        <article class="doc-article">
+          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Widgets, Geodesy &amp; Accessibility</div>
+          <h1>Glance Widgets, Range Rings &amp; HUD Controls</h1>
+          <p class="hero-lead">
+            How GeoSweep's resizable Jetpack Glance widgets, WGS84 concentric range rings, Colorblind-Safe (CUD)
+            radar palette, and 3-strike Safe Mode recovery work together for glanceable situational awareness.
+          </p>
+
+          <section id="glance-widgets">
+            <h2>Responsive Jetpack Glance Widgets (<span class="tnum">4&times;2</span> &amp; <span class="tnum">2&times;2</span>)</h2>
+            <p>
+              Built on Jetpack Glance <code class="tnum">1.1.1</code> and WorkManager <code class="tnum">2.9.1</code>,
+              GeoSweep's home-screen widget adapts automatically to launcher cell dimensions:
+            </p>
+            <div class="grid-2">
+              <article class="card">
+                <h3><span class="tnum">4&times;2</span> Wide Layout (&ge; 230 dp)</h3>
+                <p>Displays the live offscreen-composited map with radar overlay, concentric range rings, <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> timestamp badge, and full-size (&ge; 48 dp) Zoom Out, Zoom In, Recenter, and Refresh controls.</p>
+              </article>
+              <article class="card">
+                <h3><span class="tnum">2&times;2</span> Compact &amp; Offline Fallback</h3>
+                <p>Strips inline buttons to prevent clipping on tight launcher grids—tapping the map body deep-links directly into <code class="tnum">MainActivity</code> at the matching viewport. When offline, <code class="tnum">NetworkType.CONNECTED</code> constraints preserve battery and render the last cached frame with an amber <code class="tnum">Offline &ndash; Cached</code> badge.</p>
+              </article>
+            </div>
+            <ul>
+              <li><strong>Per-widget state isolation:</strong> Viewports and cached snapshot PNGs are namespaced by <code class="tnum">appWidgetId</code>, so placing separate <em>Home</em> and <em>Commute</em> widgets never causes collisions.</li>
+              <li><strong>Static iconography:</strong> Home-screen widgets always use the static Supercell v2 mark and respect launcher dark/light contrast.</li>
+            </ul>
+          </section>
+
+          <section id="range-rings">
+            <h2>WGS84 Geodesic Range Rings &amp; Heading Fusion</h2>
+            <ul>
+              <li><strong>True geodesic distance:</strong> <code class="tnum">RangeRingGeometryBuilder</code> computes 72-vertex spherical-Earth rings at <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> (or <code class="tnum">2 / 5 / 10 km</code> when Metric units are selected in <strong>Settings &amp; About</strong>).</li>
+              <li><strong>&plusmn;180&deg; Antimeridian splitting:</strong> Rings crossing the International Date Line split cleanly into <code class="tnum">MultiLineString</code> segments so lines never stretch horizontally across the world map.</li>
+              <li><strong>Stationary-to-driving heading fusion:</strong> Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground above <code class="tnum">2.0 m/s</code> (<code class="tnum">&alpha; = 0.25</code> angular smoothing).</li>
+            </ul>
+          </section>
+
+          <section id="cud-palette">
+            <h2>Colorblind-Safe (CUD) Radar Palette &amp; Accessibility</h2>
+            <p>
+              Standard green-yellow-red NEXRAD reflectivity ramps can collapse for red-green color vision deficiency.
+              GeoSweep includes an optional <strong>Color Universal Design (CUD / Okabe-Ito)</strong> radar palette pairing
+              high-separation sky-blue, yellow, orange, and magenta reflectivity steps with distinct non-color ring styles:
+            </p>
+            <ul>
+              <li><strong>1 mi inner ring:</strong> Solid stroke</li>
+              <li><strong>2.5 mi middle ring:</strong> Dashed stroke</li>
+              <li><strong>5 mi outer ring:</strong> Dotted stroke</li>
+              <li><strong>Touch &amp; font scaling:</strong> All primary HUD buttons maintain &ge; 48 dp touch targets, tabular numerals (<code class="tnum">tnum</code>), TalkBack state descriptions, and non-clipping layouts up to 1.5&times;&ndash;2.0&times; system font scaling.</li>
+            </ul>
+          </section>
+
+          <section id="safe-mode">
+            <h2>3-Strike Safe Mode Recovery</h2>
+            <p>
+              If a malformed custom OGC style or corrupted cache triggers 3 rapid crashes within 10 seconds before
+              GeoSweep reaches a 5-second healthy startup mark, <code class="tnum">SafeModeRecoveryScreen</code> opens
+              automatically and pauses live layers. From there you can <strong>Reset Catalog to Defaults</strong>,
+              <strong>Clear Ephemeral Tile Cache</strong> (leaving offline basemaps intact), <strong>Export Crash Diagnostics</strong>,
+              and <strong>Restart GeoSweep</strong>.
+            </p>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div class="footer-links">
+        <a href="../features.html">Features</a>
+        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="../catalog.html">Public Feeds</a>
+        <a href="../compare.html">Compare</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="../beta.html">Closed Beta</a>
+        <a href="../press-kit.html">Press Kit</a>
+        <a href="../support.html">Support</a>
+        <a href="../security.html">Security</a>
+        <a href="../about.html">About</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../terms.html">Terms &amp; Safety</a>
+        <a href="../notices.html">Open-Source Notices</a>
+        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../app.js" defer></script>
+</body>
+</html>

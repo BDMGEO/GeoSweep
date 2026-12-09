@@ -21,8 +21,8 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="GeoSweep — Live Radar, Clouds, &amp; OGC Maps for Android Auto" />
-  <meta name="twitter:description" content="Real-time weather radar, satellite cloud properties, 6-hour playback, and OGC API - EDR telemetry on your phone, widget, and car display." />
+  <meta name="twitter:title" content="GeoSweep — Real-Time Earth Observation for Android &amp; Android Auto" />
+  <meta name="twitter:description" content="Open-standards OGC API - Tiles &amp; OGC API - EDR viewer with 6-hour radar playback, offline basemaps, 1 mi, 2.5 mi, and 5 mi geodesic range rings, and a resizable home-screen widget." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
@@ -37,11 +37,6 @@
     "image": "https://geosweep.app/og-image-1200x630.png",
     "softwareVersion": "1.0.0",
     "description": "Native Android and Android Auto application for real-time Earth observation, weather radar, satellite cloud properties, 6-hour temporal playback, and OGC API - Tiles & OGC API - EDR telemetry.",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
     "featureList": [
       "OGC API - Tiles (WebMercatorQuad) live raster and vector overlays",
       "OGC API - EDR CoverageJSON point telemetry in CRS84",
@@ -87,7 +82,7 @@
         "name": "Does GeoSweep track my location, and can it work offline?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device and sent only to OGC or tile servers you explicitly configure, with optional drive track logging (.geojsonl) disabled by default. Offline basemaps and static OGC reference layers are designed to be cached by viewport and zoom range before driving."
+          "text": "GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device and sent only to OGC or tile servers you explicitly configure or query via Point Identify, with optional drive track logging (.geojsonl) disabled by default in Settings & About. Offline basemaps and static OGC reference layers are cached by viewport and zoom range before driving."
         }
       },
       {
@@ -95,7 +90,7 @@
         "name": "How is GeoSweep different from RadarScope, MyRadar, Weather & Radar, or QField?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "GeoSweep is built on open OGC API - Tiles and OGC API - EDR standards with zero advertising or analytics trackers. Unlike proprietary weather apps (such as RadarScope, MyRadar, or Weather & Radar), you can connect GeoSweep to public agency feeds or your own self-hosted server; unlike full mobile GIS editors (such as QField), it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay alongside Google Maps or Waze."
+          "text": "GeoSweep is built on open OGC API - Tiles and OGC API - EDR standards with zero advertising or analytics trackers. Unlike proprietary weather apps, you can connect GeoSweep to public agency feeds or your own self-hosted server; unlike full mobile GIS editors, it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay."
         }
       }
     ]
@@ -104,7 +99,6 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-
   <header class="site-header">
     <div class="container nav-inner">
       <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
@@ -130,25 +124,31 @@
   <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
 </svg><span>GeoSweep</span></a>
-      <nav class="nav-links" aria-label="Primary">
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./" aria-current="page">Home</a>
         <a href="./features.html">Features</a>
         <a href="./docs/index.html">Docs</a>
-        <a href="./docs/ogc-setup.html">OGC Setup</a>
-        <a href="./privacy.html">Privacy</a>
+        <a href="./catalog.html">Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./beta.html">Closed Beta</a>
       </nav>
-      <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
-        <span aria-hidden="true">&#9680;</span>
-        <span id="theme-toggle-label">Day</span>
-      </button>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
+          <span aria-hidden="true">&#9680;</span>
+          <span id="theme-toggle-label">Day</span>
+        </button>
+        <button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span>Menu</span>
+        </button>
+      </div>
     </div>
   </header>
-
   <main id="main-content">
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <div class="eyebrow"><span class="live-dot"></span>Open-Standards Earth Observation</div>
+          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open-Standards Earth Observation</div>
           <h1>Live weather radar and storm distance rings—on your phone, home screen, and car dash.</h1>
           <p class="hero-lead">
             Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings,
@@ -156,14 +156,14 @@
             <strong>OGC API - EDR</strong> so you can stream public NOAA/NASA feeds or your own self-hosted server.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="mailto:support@geosweep.app?subject=GeoSweep%20Android%20Closed%20Beta">Join Android Closed Beta</a>
-            <a class="btn btn-secondary" href="#ogc">Connect an OGC Server</a>
+            <a class="btn btn-primary" href="./beta.html">Join Android Closed Beta</a>
+            <a class="btn btn-secondary" href="./docs/ogc-setup.html">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
-            <span>Android 8.0+ (API 26+)</span>
-            <span>•</span>
+            <span>Android 8.0+ (API 26&ndash;36)</span>
+            <span aria-hidden="true">&bull;</span>
             <span>Android Auto Coexistence</span>
-            <span>•</span>
+            <span aria-hidden="true">&bull;</span>
             <span>Zero Ad SDKs</span>
           </div>
         </div>
@@ -176,7 +176,7 @@
           </div>
           <div class="hud-viewport">
             <div class="hud-viewport-meta tnum">
-              <span id="hud-surface-chip" class="hud-chip">Phone &bull; Portrait HUD</span>
+              <span id="hud-surface-chip" class="hud-chip">Phone &bull; Portrait &amp; Landscape</span>
               <span id="hud-surface-meta">MapLibre Native 11.8.0</span>
             </div>
             <div class="emblem-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="204" height="204" role="img" aria-label="GeoSweep Supercell Radar Emblem">
@@ -241,7 +241,7 @@
         <div class="grid-3">
           <article class="card">
             <h3>6-Hour Temporal Playback</h3>
-            <p>Animate weather radar and satellite cloud properties over the past 6-hour window using preloaded MapLibre layer swaps, a bottom-left <span class="tnum">-6h → Now</span> timeline, and automatic <strong>STALE</strong> feed-lag warnings.</p>
+            <p>Animate weather radar and satellite cloud properties over the past 6-hour window using preloaded MapLibre layer swaps, a bottom <span class="tnum">-6h &rarr; Now</span> timeline, and automatic <strong>STALE</strong> feed-lag warnings.</p>
             <div class="tag-row"><span class="tag">1x / 2x / 4x</span><span class="tag">Lag Detection</span></div>
           </article>
           <article class="card">
@@ -251,12 +251,12 @@
           </article>
           <article class="card">
             <h3>OGC API - EDR Point Identify</h3>
-            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query <code class="tnum">CoverageJSON</code> observations (such as temperature, wind, and precipitation) in Imperial or Metric units.</p>
+            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query <code class="tnum">CoverageJSON</code> observations (temperature, wind, and precipitation) in Imperial or Metric units.</p>
             <div class="tag-row"><span class="tag">CRS84 POINT(lon lat)</span><span class="tag">CoverageJSON</span></div>
           </article>
           <article class="card">
             <h3>Offline Basemap &amp; Static Caching</h3>
-            <p>Configure MapLibre basemaps and static OGC reference layers by viewport and zoom range with a metered-network guard so regional dead zones stay backed by local tiles.</p>
+            <p>Download MapLibre basemaps and static OGC reference layers by viewport and zoom range with a Wi-Fi / unmetered-network guard so regional dead zones stay backed by local tiles.</p>
             <div class="tag-row"><span class="tag">OfflineManager</span><span class="tag">Metered Guard</span></div>
           </article>
           <article class="card">
@@ -282,15 +282,15 @@
         <div class="grid-3">
           <article class="card">
             <h3>Android Smartphone</h3>
-            <p>Full Jetpack Compose and MapLibre Native 11.8.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, SatCORPS cloud presets, and Safe Mode startup recovery.</p>
+            <p>Full Jetpack Compose and MapLibre Native 11.8.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, SatCORPS cloud presets, colorblind-safe palettes, and Safe Mode startup recovery.</p>
           </article>
           <article class="card">
             <h3>Android Auto Dashboard</h3>
-            <p>Passive <code class="tnum">WEATHER</code> viewer (<code class="tnum">MapWithContentTemplate</code>, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen, Day/Night maps, and dual <code class="tnum">play</code>/<code class="tnum">sideload</code> radar playback gating.</p>
+            <p>Passive <code class="tnum">WEATHER</code> viewer (<code class="tnum">MapWithContentTemplate</code>, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual <code class="tnum">play</code>/<code class="tnum">sideload</code> radar playback gating.</p>
           </article>
           <article class="card">
             <h3>Resizable Glance Widget</h3>
-            <p>Pin a Jetpack Glance 1.1.1 map widget on your home screen with offscreen tile compositing, pan/zoom controls, GPS follow toggle, geodesic rings, and 1-tap OGC API - EDR point identify.</p>
+            <p>Pin a Jetpack Glance 1.1.1 map widget (<span class="tnum">4&times;2</span> or <span class="tnum">2&times;2</span>) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, and 1-tap OGC API - EDR point identify.</p>
           </article>
         </div>
       </div>
@@ -300,7 +300,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Inside the Android app</h2>
-          <p>Captured from GeoSweep running on Android—switch between Night HUD and Daylight using the header theme toggle.</p>
+          <p>Captured from GeoSweep running on Android—click any screenshot to expand, or switch between Night HUD and Daylight using the header theme toggle.</p>
         </div>
         <div class="screenshot-grid">
           <figure class="screenshot-card">
@@ -403,7 +403,8 @@ GET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad
 GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602 39.0707)&amp;f=json</pre>
         <div class="hero-actions" style="margin-top: 22px; margin-bottom: 0;">
           <a class="btn btn-primary" href="./docs/ogc-setup.html">OGC Setup &amp; Examples</a>
-          <a class="btn btn-secondary" href="./docs/android-auto-and-offline.html">Android Auto &amp; Offline Guide</a>
+          <a class="btn btn-secondary" href="./docs/self-hosting.html">Self-Host pygeoapi Guide</a>
+          <a class="btn btn-secondary" href="./catalog.html">Browse Public Feeds</a>
         </div>
       </div>
     </section>
@@ -428,25 +429,30 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
           </details>
           <details class="faq-item">
             <summary>Does GeoSweep track my location, and can it work offline?</summary>
-            <p>GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to the OGC or tile servers you configure. Optional <code class="tnum">.geojsonl</code> drive track logging is off by default and excluded from cloud backups. Offline basemap caching is designed to preserve map context in dead zones, with region download validation ongoing.</p>
+            <p>GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to OGC or tile servers you configure or query via Point Identify. Optional <code class="tnum">.geojsonl</code> drive track logging is off by default in <strong>Settings &amp; About</strong> and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.</p>
           </details>
           <details class="faq-item">
             <summary>How is GeoSweep different from RadarScope, MyRadar, Weather &amp; Radar, or QField?</summary>
-            <p>GeoSweep is built on open <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> standards with zero advertising or analytics trackers. Unlike proprietary weather apps (such as RadarScope, MyRadar, or Weather &amp; Radar), you can connect GeoSweep to public agency feeds or your own self-hosted <code class="tnum">pygeoapi</code> server; unlike full mobile GIS editors (such as QField), it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay alongside Google Maps or Waze.</p>
+            <p>GeoSweep is built on open <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> standards with zero advertising or analytics trackers. Unlike proprietary weather apps, you can connect GeoSweep to public agency feeds or your own self-hosted <code class="tnum">pygeoapi</code> server; unlike full mobile GIS editors, it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay. See the full <a href="./compare.html">Comparison Matrix</a>.</p>
           </details>
         </div>
       </div>
     </section>
   </main>
-
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
       <div class="footer-links">
         <a href="./features.html">Features</a>
         <a href="./docs/index.html">Docs</a>
+        <a href="./catalog.html">Public Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./changelog.html">Changelog</a>
+        <a href="./beta.html">Closed Beta</a>
         <a href="./press-kit.html">Press Kit</a>
         <a href="./support.html">Support</a>
+        <a href="./security.html">Security</a>
+        <a href="./about.html">About</a>
         <a href="./privacy.html">Privacy Policy</a>
         <a href="./terms.html">Terms &amp; Safety</a>
         <a href="./notices.html">Open-Source Notices</a>

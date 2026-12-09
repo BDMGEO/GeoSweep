@@ -5,34 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Page Not Found — GeoSweep</title>
   <meta name="description" content="Page not found on the GeoSweep documentation and project website." />
+  <link rel="canonical" href="https://geosweep.app/404.html" />
   <meta name="theme-color" content="#090F1A" />
-  <link rel="icon" href="./favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
-  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
-  <link rel="manifest" href="./site.webmanifest" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Page Not Found — GeoSweep" />
+  <meta property="og:description" content="Page not found on the GeoSweep documentation and project website." />
+  <meta property="og:url" content="https://geosweep.app/404.html" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Page Not Found — GeoSweep" />
+  <meta name="twitter:description" content="Page not found on the GeoSweep documentation and project website." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <link rel="stylesheet" href="/styles.css" />
   <style>
-    .fallback-wrap {
-      max-width: 720px;
-      margin: 56px auto;
-      padding: 32px 24px;
-      text-align: center;
-    }
-    .fallback-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-top: 24px;
-    }
+    .fallback-wrap { max-width: 720px; margin: 56px auto; padding: 32px 24px; text-align: center; }
+    .fallback-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+      <a class="brand-link" href="/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
   <defs>
     <radialGradient id="navBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
     <linearGradient id="navSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
@@ -55,47 +57,59 @@
   <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
 </svg><span>GeoSweep</span></a>
-      <nav class="nav-links" aria-label="Primary">
-        <a href="./">Home</a>
-        <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
-        <a href="./docs/ogc-setup.html">OGC Setup</a>
-        <a href="./privacy.html">Privacy</a>
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/features.html">Features</a>
+        <a href="/docs/index.html">Docs</a>
+        <a href="/catalog.html">Feeds</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/beta.html">Closed Beta</a>
       </nav>
-      <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
-        <span aria-hidden="true">&#9680;</span>
-        <span id="theme-toggle-label">Day</span>
-      </button>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
+          <span aria-hidden="true">&#9680;</span>
+          <span id="theme-toggle-label">Day</span>
+        </button>
+        <button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span>Menu</span>
+        </button>
+      </div>
     </div>
   </header>
-
   <main id="main-content" class="container">
-    <article class="legal-shell fallback-wrap" style="text-align:center;">
+    <article class="legal-shell fallback-wrap">
       <h1>404 — Signal Not Found</h1>
-      <p class="legal-meta">The requested page does not exist on this GeoSweep site.</p>
+      <p class="legal-meta">The requested page does not exist on geosweep.app.</p>
       <div class="fallback-actions">
-        <a class="btn btn-primary fallback-btn fallback-btn-primary" href="./">Return to GeoSweep Home</a>
-        <a class="btn btn-secondary fallback-btn" href="./docs/index.html">Browse Documentation</a>
+        <a class="btn btn-primary" href="/">Return to GeoSweep Home</a>
+        <a class="btn btn-secondary" href="/docs/index.html">Browse Documentation</a>
+        <a class="btn btn-secondary" href="/beta.html">Join Closed Beta</a>
       </div>
     </article>
   </main>
-
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>© 2026 GeoSweep • Built on MapLibre Native &amp; Open OGC Standards</div>
+      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
       <div class="footer-links">
-        <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
-        <a href="./press-kit.html">Press Kit</a>
-        <a href="./support.html">Support</a>
-        <a href="./privacy.html">Privacy Policy</a>
-        <a href="./terms.html">Terms &amp; Safety</a>
-        <a href="./notices.html">Open-Source Notices</a>
+        <a href="/features.html">Features</a>
+        <a href="/docs/index.html">Docs</a>
+        <a href="/catalog.html">Public Feeds</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/changelog.html">Changelog</a>
+        <a href="/beta.html">Closed Beta</a>
+        <a href="/press-kit.html">Press Kit</a>
+        <a href="/support.html">Support</a>
+        <a href="/security.html">Security</a>
+        <a href="/about.html">About</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html">Terms &amp; Safety</a>
+        <a href="/notices.html">Open-Source Notices</a>
         <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
         <a href="mailto:support@geosweep.app">support@geosweep.app</a>
       </div>
     </div>
   </footer>
-  <script src="./app.js" defer></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
