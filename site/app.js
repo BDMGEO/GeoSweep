@@ -291,6 +291,7 @@
   var ogcTabs = Array.prototype.slice.call(document.querySelectorAll(".ogc-tab[data-ogc-tab]"));
   var codeOutput = document.getElementById("ogc-code-output");
   var copyBtn = document.getElementById("ogc-copy-btn");
+  var copyBtnDesktop = document.getElementById("ogc-copy-btn-desktop");
   var copyFeedback = document.getElementById("ogc-copy-feedback");
 
   var ogcSnippets = {
@@ -354,15 +355,44 @@
     }, 2200);
   }
 
-  if (copyBtn && codeOutput) {
-    copyBtn.addEventListener("click", function () {
+  var clipboardIconSvg =
+    '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<rect x="5.5" y="4.5" width="8" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>' +
+      '<path d="M10.5 4.5V3.5A1.5 1.5 0 0 0 9 2H4A1.5 1.5 0 0 0 2.5 3.5v7A1.5 1.5 0 0 0 4 12h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+    '</svg>';
+  var checkIconSvg =
+    '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+      '<path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  function bindOgcCopyButton(btn) {
+    if (!btn || !codeOutput) return;
+    var revertTimer = null;
+    btn.addEventListener("click", function () {
       copyTextToClipboard(
         codeOutput.textContent,
-        function () { setCopyFeedback("Copied to clipboard"); },
-        function () { setCopyFeedback("Copy unavailable"); }
+        function () {
+          btn.innerHTML = checkIconSvg;
+          btn.classList.add("is-copied");
+          btn.setAttribute("aria-label", "Copied to clipboard");
+          setCopyFeedback("Copied to clipboard");
+          if (revertTimer) clearTimeout(revertTimer);
+          revertTimer = setTimeout(function () {
+            btn.innerHTML = clipboardIconSvg;
+            btn.classList.remove("is-copied");
+            btn.setAttribute("aria-label", "Copy snippet");
+            revertTimer = null;
+          }, 1800);
+        },
+        function () {
+          setCopyFeedback("Copy unavailable");
+        }
       );
     });
   }
+
+  bindOgcCopyButton(copyBtn);
+  bindOgcCopyButton(copyBtnDesktop);
 
   /* Auto-Add Copy Buttons to All Standalone Code Panels Across Docs & Subpages */
   var preBlocks = Array.prototype.slice.call(

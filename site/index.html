@@ -238,12 +238,12 @@
       <div class="container">
         <div class="section-head">
           <h2>Built like a scientific instrument, tuned for the road</h2>
-          <p>Every layer, timeline readout, and range ring is engineered for immediate legibility across compact phones, OLED flagships, and vehicle head units.</p>
+          <p>Every layer, timeline readout, and range ring is engineered for immediate legibility across compact phones, large displays, and vehicle head units.</p>
         </div>
         <div class="grid-3">
           <article class="card">
             <h3>6-Hour Temporal Playback</h3>
-            <p>Animate weather radar and satellite cloud properties over the past 6-hour window using a bounded MapLibre raster frame pool, a bottom <span class="tnum">-6h &rarr; Now</span> timeline, and automatic <strong>STALE</strong> feed-lag warnings.</p>
+            <p>Animate weather radar and satellite cloud properties over the past 6-hour window using a bounded MapLibre raster frame pool, a bottom <span class="tnum inline-range">-6h <svg class="inline-arrow" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Now</span> timeline, and automatic <strong>STALE</strong> feed-lag warnings.</p>
             <div class="tag-row"><span class="tag">1x / 2x / 4x</span><span class="tag">Lag Detection</span></div>
           </article>
           <article class="card">
@@ -288,7 +288,7 @@
           </article>
           <article class="card">
             <h3>Android Auto Dashboard</h3>
-            <p>Passive <code class="tnum">WEATHER</code> viewer (<code class="tnum">MapWithContentTemplate</code>, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual <code class="tnum">play</code>/<code class="tnum">sideload</code> radar playback gating.</p>
+            <p>Passive <code class="tnum">WEATHER</code> viewer (<code class="tnum code-token">MapWithContentTemplate</code>, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual <code class="tnum">play</code>/<code class="tnum">sideload</code> radar playback gating.</p>
           </article>
           <article class="card">
             <h3>Resizable Glance Widget</h3>
@@ -390,19 +390,32 @@
         <div class="ogc-toolbar">
           <div class="ogc-tabs" role="tablist" aria-label="OGC Endpoint Examples">
             <button class="ogc-tab" type="button" role="tab" aria-selected="true" tabindex="0" data-ogc-tab="both">Tiles + EDR</button>
-            <button class="ogc-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-ogc-tab="tiles">OGC API - Tiles</button>
-            <button class="ogc-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-ogc-tab="edr">OGC API - EDR</button>
+            <button class="ogc-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-ogc-tab="tiles">Tiles</button>
+            <button class="ogc-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-ogc-tab="edr">EDR</button>
           </div>
-          <div style="display:flex;align-items:center;gap:12px;">
-            <span id="ogc-copy-feedback" class="copy-feedback" role="status" aria-live="polite"></span>
-            <button id="ogc-copy-btn" class="btn btn-secondary btn-sm" type="button">Copy Snippet</button>
+          <div class="ogc-toolbar-actions">
+            <span id="ogc-copy-feedback" class="sr-only" role="status" aria-live="polite"></span>
+            <button id="ogc-copy-btn" class="copy-icon-btn" type="button" aria-label="Copy snippet" title="Copy snippet">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="5.5" y="4.5" width="8" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M10.5 4.5V3.5A1.5 1.5 0 0 0 9 2H4A1.5 1.5 0 0 0 2.5 3.5v7A1.5 1.5 0 0 0 4 12h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
           </div>
         </div>
-        <pre id="ogc-code-output" class="code-panel tnum"># OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)
+        <div class="ogc-code-wrap">
+          <button id="ogc-copy-btn-desktop" class="copy-icon-btn copy-icon-desktop" type="button" aria-label="Copy snippet" title="Copy snippet">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="5.5" y="4.5" width="8" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M10.5 4.5V3.5A1.5 1.5 0 0 0 9 2H4A1.5 1.5 0 0 0 2.5 3.5v7A1.5 1.5 0 0 0 4 12h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <pre id="ogc-code-output" class="code-panel tnum"># OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)
 GET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}
 
 # OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)
 GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602 39.0707)&amp;f=json</pre>
+        </div>
         <div class="hero-actions" style="margin-top: 22px; margin-bottom: 0;">
           <a class="btn btn-primary" href="./docs/ogc-setup.html">OGC Setup &amp; Examples</a>
           <a class="btn btn-secondary" href="./docs/self-hosting.html">Self-Host pygeoapi Guide</a>
@@ -442,24 +455,48 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
     </section>
   </main>
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
-      <div class="footer-links">
-        <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
-        <a href="./catalog.html">Public Feeds</a>
-        <a href="./compare.html">Compare</a>
-        <a href="./changelog.html">Changelog</a>
-        <a href="./beta.html">Closed Beta</a>
-        <a href="./press-kit.html">Press Kit</a>
-        <a href="./support.html">Support</a>
-        <a href="./security.html">Security</a>
-        <a href="./about.html">About</a>
-        <a href="./privacy.html">Privacy Policy</a>
-        <a href="./terms.html">Terms &amp; Safety</a>
-        <a href="./notices.html">Open-Source Notices</a>
-        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
-        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="./">GeoSweep</a>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <div class="footer-meta-links">
+            <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="./features.html">Features</a></li>
+            <li><a href="./catalog.html">Public Feeds</a></li>
+            <li><a href="./compare.html">Compare</a></li>
+            <li><a href="./beta.html">Closed Beta</a></li>
+            <li><a href="./changelog.html">Changelog</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Resources</h3>
+          <ul>
+            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./press-kit.html">Press Kit</a></li>
+            <li><a href="./support.html">Support</a></li>
+            <li><a href="./about.html">About</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Legal &amp; Trust</h3>
+          <ul>
+            <li><a href="./privacy.html">Privacy Policy</a></li>
+            <li><a href="./terms.html">Terms &amp; Safety</a></li>
+            <li><a href="./security.html">Security</a></li>
+            <li><a href="./notices.html">Open-Source Notices</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>
