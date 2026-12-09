@@ -22,7 +22,7 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 
 - **Branding token source:** Web colors in `site/styles.css` match [`Color.kt`](../../app/src/main/java/com/geoauto/app/ui/theme/Color.kt): `SweepNavy950` (`#090F1A`), `SweepSlate900` (`#0F172A`), `SweepSlate800` (`#1E293B`), `SweepBorder` (`#334155`), `SweepCyan400` (`#38BDF8`), `Cyan300` (`#7DD3FC`), `SweepBlue600` (`#0284C7`), `SweepTextPrimary` (`#F8FAFC`), `SweepTextSecondary` (`#94A3B8`), `StatusLiveGreen` (`#10B981`), `StatusStaleAmber` (`#F59E0B`), and `StatusErrorRed` (`#EF4444`).
 - **Relative paths (`./` and `../`):** Pages at the `site/` root use `./` references, and pages under `site/docs/` use `../` references. Root-relative `/` paths are prohibited so the same bundle works both under the project subpath (`https://bdmgeo.github.io/GeoSweep/`) and at a custom domain root (`https://geosweep.app/`).
-- **App Links (`assetlinks.json`):** `site/.nojekyll` ensures GitHub Pages serves `site/.well-known/assetlinks.json` with HTTP 200. The template currently targets `app.geosweep` with placeholder SHA-256 certificate fingerprints, whereas [`app/build.gradle.kts`](../../app/build.gradle.kts) currently sets `applicationId = "com.geoauto.app"`. Align the package name and real Play App Signing / release keystore fingerprints before enabling Android App Links verification.
+- **App Links (`assetlinks.json`):** `site/.nojekyll` ensures GitHub Pages serves `site/.well-known/assetlinks.json` with HTTP 200. Both `assetlinks.json` and [`app/build.gradle.kts`](../../app/build.gradle.kts) target `app.geosweep` (with `PENDING_*` SHA-256 certificate fingerprints in `assetlinks.json` until Play App Signing enrollment). Replace the placeholder fingerprints with your Play App Signing + upload certificate SHA-256 fingerprints before enabling Android App Links verification.
 
 ## Validation and deployment
 
@@ -38,10 +38,10 @@ python tools/validate_site.py
 python -m http.server --directory site 8080
 ```
 
-When switching from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.app/`, update canonical `<link>`, Open Graph/Twitter `og:url`/`og:image` metadata, `robots.txt` sitemap URL, `sitemap.xml` `<loc>` entries, and `CNAME`, then configure DNS and HTTPS in GitHub repository settings. See [remaining manual steps](../manual-steps.md#5-enable-github-pages-and-optional-geosweepapp-custom-domain) for the full checklist.
+When switching from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.app/`, update canonical `<link>`, Open Graph/Twitter `og:url`/`og:image` metadata, `robots.txt` sitemap URL, `sitemap.xml` `<loc>` entries, and `CNAME`, then configure DNS and HTTPS in GitHub repository settings. See [remaining manual steps](../manual-steps.md#5-live-geosweepapp-https-deployment-email--analytics-u-25) for the full checklist.
 
 ## Verification state
 
 - Implemented: `site/` asset/config structure, `tools/build_press_kit.py`, `site/press-kit.zip`, `tools/validate_site.py`, and `.github/workflows/deploy-pages.yml`.
-- Local verification: `python tools/validate_site.py` passed (`required_files=40`, `html_files=13`, `sitemap_urls=12`, `markdown_files=18`, `markdown_relative_links=227`, `errors=0`, including `site/press-kit.zip` CRC/contents check), and local `python -m http.server` smoke tests returned HTTP 200 across all 13 HTML pages, `press-kit.zip`, `styles.css`, `site.webmanifest`, `.well-known/assetlinks.json`, `robots.txt`, `sitemap.xml`, `og-image-1200x630.png`, and `site/assets/*`.
+- Local verification: `python tools/validate_site.py` passed (`required_files=42`, `html_files=24`, `sitemap_urls=21`, `markdown_files=26`, `markdown_relative_links=259`, `errors=0`, including `site/press-kit.zip` CRC/contents check), and local `python -m http.server` smoke tests returned HTTP 200 across the HTML pages, `press-kit.zip`, `styles.css`, `site.webmanifest`, `.well-known/assetlinks.json`, `robots.txt`, `sitemap.xml`, `og-image-1200x630.png`, and `site/assets/*`.
 - Outstanding: enable GitHub Pages (**Settings → Pages → Source: GitHub Actions**), trigger `workflow_dispatch` if needed, and verify the live workflow run and published URL.

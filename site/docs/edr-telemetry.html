@@ -175,6 +175,13 @@
               or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
             </p>
             <p>
+              With the default endpoint active, <code class="tnum">NwsPointTelemetryClient</code> queries NOAA/NWS
+              (<code class="tnum">https://api.weather.gov/points/{lat},{lon}</code>) for station observations and
+              hourly forecasts and falls back to <code class="tnum">https://demo.pygeoapi.io/master</code>
+              (<code class="tnum">icoads-sst</code>) on HTTP 404 for marine or international points. When you
+              configure a custom OGC API - EDR server, <code class="tnum">OgcEdrClient</code> queries it directly.
+            </p>
+            <p>
               <code class="tnum">OgcCoordinateFormatter.formatCrs84Point(lon, lat)</code> validates finite bounds
               (<code class="tnum">lon</code> in <code class="tnum">-180.0..180.0</code>, <code class="tnum">lat</code> in
               <code class="tnum">-90.0..90.0</code>) and emits Well-Known Text in <strong>CRS84</strong> longitude-first order.

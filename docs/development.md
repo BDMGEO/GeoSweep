@@ -93,7 +93,7 @@ The first build downloads Gradle and Maven dependencies. Flavor debug APKs are w
   from the VS Code task picker. Or install manually:
 
 ```powershell
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb install -r app\build\outputs\apk\play\debug\app-play-debug.apk
 ```
 
 Allow location access when requested. The map style, tiles, and EDR requests

@@ -147,6 +147,20 @@
 
           <article class="card" data-feed-category="edr">
             <div class="changelog-header">
+              <h3>NOAA / NWS Point Telemetry (+ Marine EDR Fallback)</h3>
+              <span class="status-pill badge-verified">Default Identify</span>
+            </div>
+            <p>Default Point Identify resolves live station observations and hourly forecasts via <code class="tnum">api.weather.gov</code>, falling back to <code class="tnum">demo.pygeoapi.io/master</code> (<code class="tnum">icoads-sst</code>) on HTTP 404 for marine or international coordinates.</p>
+            <pre class="code-panel tnum">https://api.weather.gov/points/{lat},{lon}</pre>
+            <div class="tag-row">
+              <span class="tag">CoverageJSON</span>
+              <span class="tag">Point Identify</span>
+              <span class="tag">NOAA / NWS</span>
+            </div>
+          </article>
+
+          <article class="card" data-feed-category="edr">
+            <div class="changelog-header">
               <h3>MSC GeoMet OGC API (Canada / North America)</h3>
               <span class="status-pill badge-implemented">Public Agency OGC</span>
             </div>

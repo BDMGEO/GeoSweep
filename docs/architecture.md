@@ -15,7 +15,7 @@ The main packages are:
 | Package | Responsibility |
 | --- | --- |
 | `config/` | Persisted UI theme (`ThemeMode`) and unit (`MeasurementSystem`) preferences via `GeoSweepPreferencesStore` |
-| `data/` | Shared location/identify state, adaptive GNSS profiles, OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
+| `data/` | Shared location/identify state, adaptive GNSS profiles, `NwsPointTelemetryClient` (`api.weather.gov` + `icoads-sst` fallback), OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
 | `catalog/` | Schema-v2 catalog parsing (`minSupportedAppVersion`), API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
 | `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
 | `networking/` | Shared OkHttp setup (`SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, `LocalNetworkGuard`), connectivity telemetry + pool eviction, cache stats, Keystore credentials |
@@ -25,7 +25,7 @@ The main packages are:
 | `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion |
 | `car/` | Android Auto `WEATHER` service (`GeoCarAppService`, `GeoCarSession`, `GeoWeatherCarScreen` using `MapWithContentTemplate`, `GeoCarMapRendererBridge`, `ParkedPhoneSetupScreen`, `CarMotionPlaybackGate` + `CarPlaybackPolicy` dual-flavor `play`/`sideload` gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled `CarMapRenderer`, glanceable `>= 24sp` `CarTimelineStampView` |
 | `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive` compact & 4-pill layouts), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
-| `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`), `MainMapHudScreen`, `MapHudEdgeStateOverlays`, `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen`, `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
+| `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`), `MainMapHudScreen`, `MapHudEdgeStateOverlays`, `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen` (with optional `CAMERA` QR-scan import + paste fallback), `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
 
 The widget and location/heading/range-ring features are integrated in this
 single app source tree. Their maintained component guides link to the canonical
@@ -49,7 +49,7 @@ MapLibre receives that same OkHttp client through `HttpRequestUtil`.
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
 owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2s/5m vs `STATIONARY` 10s/15m),
 and identify state. Automatic first-fix / 500 m EDR polling is disabled by default (`autoIdentifyWhileDrivingEnabled = false`)
-so EDR queries run only on explicit user action or opt-in. Phone and car consumers
+so EDR queries run only on explicit user action or opt-in. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast with `demo.pygeoapi.io` `icoads-sst` fallback on 404) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
 acquire/release location updates; the widget consumes per-`appWidgetId` persisted viewport state
 and refreshes snapshots through WorkManager (`NetworkType.CONNECTED`). Avoid adding parallel polling or
 duplicating mutable location state in a presentation layer.
@@ -88,7 +88,7 @@ The Android Auto renderer owns its separate `isCarMode = true` presentation time
 
 [`GeoCarAppService`](../app/src/main/java/com/geoauto/app/car/GeoCarAppService.kt)
 is registered under `androidx.car.app.category.WEATHER` (`androidx.car.app.minCarApiLevel = 7`,
-`androidx.car.app.MAP_TEMPLATES`, and `com.google.android.gms.permission.CAR_SPEED`).
+`androidx.car.app.MAP_TEMPLATES`, `androidx.car.app.ACCESS_SURFACE`, and `com.google.android.gms.permission.CAR_SPEED`).
 `createHostValidator()` uses `HostValidator.ALLOW_ALL_HOSTS_VALIDATOR` in debuggable builds and
 `androidx.car.app.R.array.hosts_allowlist_sample` in release builds via
 [`CarHostValidators`](../app/src/main/java/com/geoauto/app/car/CarHostValidators.kt).

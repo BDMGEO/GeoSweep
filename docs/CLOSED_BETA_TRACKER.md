@@ -2,7 +2,7 @@
 
 Tracker for the Google Play **Closed testing** track (`app.geosweep`, `1.0.0`, `targetSdk = 36`, `minSdk = 26`). Personal Google Play developer accounts created after November 13, 2023 require **at least 12 opted-in testers continuously for 14 consecutive days** before applying for Production Access.
 
-**Status:** `[PENDING_BETA_EXECUTION]` — Do not start Day 0 until all P0 release gates in [`launch-and-release-readiness.md`](launch-and-release-readiness.md) and [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) (`bundleRelease` R8 `.aab`, 16 KB alignment, `127.0.0.1` offline download, reliable default EDR, and Android Auto DHU verification) pass.
+**Status:** `[PENDING_BETA_EXECUTION]` — Do not start Day 0 until all P0 release gates in [`launch-and-release-readiness.md`](launch-and-release-readiness.md) and [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) (`bundlePlayRelease` R8 `.aab`, 16 KB alignment, `127.0.0.1` offline download, reliable default EDR, and Android Auto DHU verification) pass.
 
 ---
 

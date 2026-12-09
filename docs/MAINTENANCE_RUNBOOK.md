@@ -14,7 +14,7 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
 2. **Meteorological & OGC Feeds:**
    - Verify Iowa Environmental Mesonet (IEM) NEXRAD N0Q (`iem-nexrad-n0q`) and GOES-East (`iem-goes-east-ir`) endpoints return live 5-minute / 10-minute frames without excessive HTTP 429/503 throttling.
    - Verify NASA SatCORPS freshness endpoint (`/api/zarr/api/datastores/gcc_geo_leo/freshness`) and `gcc_geo_leo_spatial` `{z}/{y}/{x}` tile rendering.
-   - Verify the configured default **OGC API - EDR** endpoint returns HTTP `200` `CoverageJSON` for `CRS84 POINT(lon lat)` with `f=json` (do **not** rely blindly on public `demo.pygeoapi.io` collections without live verification).
+   - Verify the default **NOAA/NWS Point Telemetry** path (`https://api.weather.gov/points/{lat},{lon}` + `demo.pygeoapi.io` `icoads-sst` 404 fallback) and any configured custom **OGC API - EDR** endpoint returning HTTP `200` `CoverageJSON` for `CRS84 POINT(lon lat)` with `f=json` (do **not** rely blindly on public `demo.pygeoapi.io` collections without live verification).
 3. **Catalog Re-Signing & Compatibility Gate:**
    - Ensure [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json) remains UTF-8 **without a BOM**.
    - Re-sign remote catalog JSON + `.sig` via `sign_ogc_catalog.py` whenever presets change, verify `ETag` headers and `< 512 KiB` size, and update `minSupportedAppVersion` if older app versions encounter breaking upstream changes.
@@ -25,8 +25,8 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
 
 | Check | Frequency | Verification Command / Target |
 | :--- | :--- | :--- |
-| **Build, Unit Tests, & Release Lint** | Every PR & quarterly release | `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:lintVitalRelease` |
-| **Signed Release Bundle (`.aab`)** | Every release candidate | `./gradlew :app:clean :app:bundleRelease` and `jarsigner -verify -verbose -certs` |
+| **Build, Unit Tests, & Release Lint** | Every PR & quarterly release | `./gradlew :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease` |
+| **Signed Release Bundle (`.aab`)** | Every release candidate | `./gradlew :app:clean :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease` and `jarsigner -verify -verbose -certs` |
 | **16 KB ELF Page Alignment** | Every MapLibre / NDK dependency bump (mandatory Play deadline Feb 1, 2027) | Extract `base/lib/arm64-v8a/*.so` from `.aab` and inspect `LOAD` & `GNU_RELRO` alignment (`0x4000`) via `llvm-readelf -Wl` |
 | **Target SDK Annual Policy Review** | Q2/Q3 annually | Confirm `compileSdk` / `targetSdk` (`36`+) meets Google Play annual deadlines (August 31) and Android Auto Car App Library compatibility (`1.7.0`+) |
 | **Security & Backup Hygiene** | Every manifest / storage change | Confirm `network_security_config.xml` has `cleartextTrafficPermitted="false"` externally (`includeSubdomains="false"` on loopback), `ogc_credentials.xml` and `drive_tracks/` are excluded in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml), and no secrets exist in Git |

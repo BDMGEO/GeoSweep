@@ -8,7 +8,7 @@ This pack provides ready-to-paste Play Console declaration responses for **GeoSw
 
 - **Package ID (`applicationId`):** `app.geosweep` (from [`app/build.gradle.kts`](../app/build.gradle.kts))
 - **Target SDK / Min SDK:** `targetSdk = 36` (Android 16) / `minSdk = 26` (Android 8.0+)
-- **Artifact Format:** Signed Android App Bundle (`.aab`) via `./gradlew :app:bundleRelease`
+- **Artifact Format:** Signed Android App Bundle (`.aab`) via `./gradlew :app:bundlePlayRelease`
 - **Play App Signing:** Enroll `app.geosweep` in Play App Signing on initial console creation, then update [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with the Play App Signing SHA-256 fingerprint (**Pending external execution**).
 - **Canonical URLs:**
   - **Developer Website:** `https://geosweep.app/`
@@ -78,9 +78,9 @@ Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`
 1. In Play Console: **Setup → Advanced settings → Form factors → Add form factor → Android Auto**.
 2. Verify [`AndroidManifest.xml`](../app/src/main/AndroidManifest.xml) includes:
    - `<meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />`
-   - `<service android:name=".car.GeoCarAppService" android:exported="true">` with `androidx.car.app.CarAppService` and `androidx.car.app.category.NAVIGATION`.
+   - `<service android:name=".car.GeoCarAppService" android:exported="true">` with `androidx.car.app.CarAppService` and `androidx.car.app.category.WEATHER` (`minCarApiLevel = 7`, `MAP_TEMPLATES`, `ACCESS_SURFACE`, `CAR_SPEED`).
 3. **Compliance Verification Gates (`Pending external execution`):**
-   - Confirm zero `RoutingInfo` / `Step` misuse for non-navigation EDR telemetry and confirm `NavigationManager.navigationStarted()` is never called (passive coexistence alongside Google Maps / Waze).
+   - Confirm zero `NavigationTemplate`, `NavigationManager`, `RoutingInfo`, or `Step` usage (passive `WEATHER` coexistence alongside Google Maps / Waze).
    - Confirm 6-hour radar playback animates **only in Park / stationary** and pauses/snaps to the latest static frame when `speed > 0.5 m/s`.
    - Confirm non-debuggable release builds enforce `hosts_allowlist_sample`.
 4. **Submission Evidence (`Pending external execution`):**
@@ -102,3 +102,5 @@ Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`
 | **Government Apps** | **No** (not a government app or official agency client) | Paired with explicit non-affiliation disclaimer in [`site/terms.html`](../site/terms.html) and Store Listing: not affiliated with NOAA, NWS, NASA, OpenStreetMap, or any government agency. |
 | **News / Financial / Health** | **No** for all three | Utility meteorological/geospatial visualization instrument only. |
 | **Trader Status (Nov 2026+)** | *Non-trader* (if free/non-commercial) or *Trader* (if monetized/commercial) | **Pending human decision** under **Developer Account → About you / Trader status**. |
+
+**Optional `CAMERA` permission note:** `AndroidManifest.xml` declares `android.permission.CAMERA` (`android.hardware.camera`, `required="false"`) and requests it just-in-time only if the user taps the QR scan button on `CustomOgcServerScreen` to launch an external QR scanner (`com.google.zxing.client.android.SCAN`). No camera frames or photos are stored or transmitted by GeoSweep.

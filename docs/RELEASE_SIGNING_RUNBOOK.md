@@ -7,7 +7,7 @@ This runbook governs release signing for `app.geosweep` (`com.geoauto.app`), Pla
 GeoSweep uses **Google Play App Signing**:
 
 - **App Signing Key (held by Google Play):** Google manages and secures the production APK/AAB distribution signing key used to sign deliverables delivered to end-user devices. Never share or attempt to extract this key.
-- **Play Upload Key (`geosweep-upload.jks`):** Held by the GeoSweep release engineering team and stored in the GitHub `production-release` environment secrets. Used exclusively to sign release `.aab` / `.apk` artifacts produced by CI (`:app:bundleRelease` and `:app:assembleRelease`) before upload to Play Console.
+- **Play Upload Key (`geosweep-upload.jks`):** Held by the GeoSweep release engineering team and stored in the GitHub `production-release` environment secrets. Used exclusively to sign release `.aab` / `.apk` artifacts produced by CI (`:app:bundlePlayRelease`, `:app:assemblePlayRelease`, and `:app:assembleSideloadRelease`) before upload to Play Console.
 
 ### Generating the Play Upload Keystore
 
