@@ -38,8 +38,7 @@ jobs:
           test -n "$KEY_PASSWORD" || { echo "key password secret missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD >/dev/null
-          keytool -importkeystore -srckeystore "$RUNNER_TEMP/release.jks" -srcstoretype PKCS12 -srcalias "$KEY_ALIAS" -srcstorepass:env STORE_PASSWORD -srckeypass:env KEY_PASSWORD -destkeystore "$RUNNER_TEMP/verify-key.p12" -deststoretype PKCS12 -deststorepass verifycheck123 -destkeypass verifycheck123 >/dev/null
-          rm -f "$RUNNER_TEMP/verify-key.p12"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env KEY_PASSWORD >/dev/null
 
       - name: Run unit tests, lintVitalPlayRelease, and build signed release bundle and APKs
         env:
