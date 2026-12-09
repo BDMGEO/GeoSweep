@@ -155,7 +155,7 @@
               <li>Android 11+ recommended for wireless and wired Android Auto projection.</li>
               <li>Enable GeoSweep under <strong>Android Auto &rarr; Customize launcher</strong>.</li>
               <li>For sideloaded local builds only: enable <strong>Android Auto Developer Settings &rarr; Unknown sources</strong>.</li>
-              <li>Animated radar playback is park-gated while the vehicle is in motion.</li>
+              <li><strong>Distribution flavors:</strong> Google Play builds (<code class="tnum">play</code>) park-gate animated radar playback while in motion; personal <code class="tnum">sideload</code> builds allow continuous 6-hour radar playback.</li>
             </ul>
           </article>
           <article class="card">
@@ -176,10 +176,10 @@
           <p>For off-Play or GitHub Release verification, compare the SHA-256 checksum of any downloaded package against the published release digest before installing.</p>
         </div>
         <pre class="code-panel tnum"># Verify a downloaded GeoSweep release APK on macOS / Linux
-sha256sum geosweep-v1.0.0-release.apk
+sha256sum geosweep-v1.0.0-play-release.apk
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
-apksigner verify --print-certs geosweep-v1.0.0-release.apk</pre>
+apksigner verify --print-certs geosweep-v1.0.0-play-release.apk</pre>
         <div class="notice-box">
           <strong>Driving Safety Reminder:</strong> Always install, configure OGC servers, and download offline basemaps while parked. Never interact with your smartphone while driving.
         </div>

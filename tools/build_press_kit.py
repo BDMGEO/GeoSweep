@@ -103,11 +103,11 @@ FACT_SHEET_MD = """# GeoSweep — Media Fact Sheet & Boilerplates
 | :--- | :--- |
 | **Product Name** | **GeoSweep** |
 | **Tagline** | *Real-time Earth observation on your phone, home screen, and dash.* |
-| **Current Build Baseline** | `v0.1.0-draft` (`com.geoauto.app`; planned Play package ID `app.geosweep`) |
-| **Project Website** | `https://bdmgeo.github.io/GeoSweep/` (planned custom domain: `https://geosweep.app`) |
-| **Platforms** | Android 8.0+ (API 26+, `targetSdk = 35`), Android Auto (`NavigationTemplate`), Resizable Jetpack Glance Home-Screen Widget |
+| **Current Build Baseline** | `v1.0.0` Closed Beta (`app.geosweep`, `versionCode = 10000`; `.debug` suffix for side-by-side debug builds) |
+| **Project Website** | `https://geosweep.app/` |
+| **Platforms** | Android 8.0+ (API 26–36, `targetSdk = 36`), Android Auto (`androidx.car.app.category.WEATHER` / `MapWithContentTemplate`, `play` & `sideload` flavors), Resizable Jetpack Glance Home-Screen Widget (`4×2` & `2×2`) |
 | **Core Standards** | `OGC API - Tiles` (`WebMercatorQuad`, `{z}/{y}/{x}`), `OGC API - Environmental Data Retrieval (EDR)` (`CRS84` `POINT(lon lat)`, `f=json`, `CoverageJSON`), GeoJSON |
-| **Tech Stack** | Kotlin, Jetpack Compose, Material 3, MapLibre Native `11.5.2`, Android for Cars App Library `1.4.0`, Jetpack Glance `1.1.1`, WorkManager, DataStore, OkHttp, Kotlin Coroutines |
+| **Tech Stack** | Kotlin, Jetpack Compose, Material 3, MapLibre Native `11.8.0` (16 KB ELF aligned), Android for Cars App Library `1.7.0`, Jetpack Glance `1.1.1`, WorkManager `2.9.1`, DataStore `1.1.1`, OkHttp `4.12.0`, Kotlin Coroutines `1.9.0` |
 | **Privacy & Security** | On-device GPS/sensor processing; zero third-party ad or analytics SDKs; Android Keystore (AES-GCM) local credential and configuration encryption; opt-in `.geojsonl` drive tracks off by default |
 | **Licensing & Distribution** | **Source-Available (PolyForm Noncommercial 1.0.0)** for GeoSweep application source code (`LICENSE`); built on open OGC standards and permissive open-source Android libraries (`THIRD_PARTY_NOTICES.md`). Commercial licensing available via `support@geosweep.app`; GeoSweep name and Supercell v2 brand assets are **All Rights Reserved**. |
 | **Press & Support Contact** | `support@geosweep.app` |

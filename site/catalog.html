@@ -118,9 +118,10 @@
               <h3>US NEXRAD Base Reflectivity (IEM N0Q)</h3>
               <span class="status-pill badge-verified">Starter Default</span>
             </div>
-            <p>5-minute CONUS NEXRAD composite with 2-hour live rolling playback and 2012+ historical archive via Iowa Environmental Mesonet WMS-T.</p>
-            <pre class="code-panel tnum">https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi</pre>
+            <p>5-minute CONUS NEXRAD composite with 2-hour live rolling playback, 1h / 3h / 6h windows, and 2012+ historical archive via Iowa Environmental Mesonet ZXY &amp; WMS-T.</p>
+            <pre class="code-panel tnum">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png</pre>
             <div class="tag-row">
+              <span class="tag">XYZ_TEMPORAL</span>
               <span class="tag">REALTIME_NETWORK_ONLY</span>
               <span class="tag">Max Zoom 10</span>
               <span class="tag">NOAA/NWS &bull; IEM ISU</span>
@@ -132,11 +133,12 @@
               <h3>NASA SatCORPS Cloud Effective Particle Size</h3>
               <span class="status-pill badge-verified">Bundled Preset</span>
             </div>
-            <p>GOES/LEO satellite cloud microphysics served via OGC API - Tiles (<code class="tnum">{z}/{y}/{x}</code>) with dynamic <code class="tnum">/api/zarr</code> freshness timestamps.</p>
-            <pre class="code-panel tnum">https://satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness</pre>
+            <p>GOES/LEO satellite cloud microphysics served via OGC API - Tiles (<code class="tnum">{z}/{y}/{x}</code>) with dynamic <code class="tnum">/api/zarr</code> freshness timestamps and a custom white-to-magenta palette.</p>
+            <pre class="code-panel tnum">https://satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness
+https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size</pre>
             <div class="tag-row">
               <span class="tag">OGC API - Tiles</span>
-              <span class="tag">REALTIME_NETWORK_ONLY</span>
+              <span class="tag">WebMercatorQuad</span>
               <span class="tag">NASA LaRC SatCORPS</span>
             </div>
           </article>
@@ -146,10 +148,10 @@
               <h3>NOAA GOES-East Band 13 Clean IR</h3>
               <span class="status-pill badge-verified">Bundled Preset</span>
             </div>
-            <p>Longwave infrared cloud-top temperature mosaic useful for overnight storm tracking and deep convection identification.</p>
-            <pre class="code-panel tnum">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_ir/{z}/{x}/{y}.png</pre>
+            <p>Longwave infrared cloud-top temperature mosaic (10-minute cadence, up to 6-hour playback) useful for overnight storm tracking and deep convection identification.</p>
+            <pre class="code-panel tnum">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes-east-ir-13-900913/{z}/{x}/{y}.png</pre>
             <div class="tag-row">
-              <span class="tag">Temporal ZXY</span>
+              <span class="tag">XYZ_TEMPORAL</span>
               <span class="tag">REALTIME_NETWORK_ONLY</span>
               <span class="tag">NOAA GOES-East &bull; IEM</span>
             </div>
@@ -174,8 +176,9 @@
               <h3>MSC GeoMet OGC API (Canada / North America)</h3>
               <span class="status-pill badge-implemented">Public Agency OGC</span>
             </div>
-            <p>Environment and Climate Change Canada's open OGC API service providing meteorological collections, hydrometric stations, and alerts.</p>
-            <pre class="code-panel tnum">https://api.weather.gc.ca/collections?f=json</pre>
+            <p>Environment and Climate Change Canada's open OGC API service providing meteorological collections, RDPA 10 km precipitation, hydrometric stations, and alerts.</p>
+            <pre class="code-panel tnum">https://api.weather.gc.ca/collections/weather:rdpa:10km:24f
+https://api.weather.gc.ca/collections?f=json</pre>
             <div class="tag-row">
               <span class="tag">OGC API</span>
               <span class="tag">CRS84</span>

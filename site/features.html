@@ -161,12 +161,13 @@
         </div>
         <div class="grid-2">
           <article class="card">
-            <h3>Preloaded Raster Layer Pool</h3>
+            <h3>Sliding Raster Frame Pool</h3>
             <p>
-              <code class="tnum">TemporalPlaybackController</code> preloads discrete MapLibre <code class="tnum">RasterSource</code> and
-              <code class="tnum">RasterLayer</code> specs (bounded to 3 concurrent requests) and animates by updating
-              <code class="tnum">raster-opacity</code> at <code class="tnum">1x</code>, <code class="tnum">2x</code>, or <code class="tnum">4x</code>
-              speed. Missing historical scans are classified and skipped automatically, and controllers release cleanly when map styles switch.
+              <code class="tnum">TemporalPlaybackController</code> uses <code class="tnum">SlidingRasterFramePool</code>
+              (&le; 6 mounted MapLibre <code class="tnum">RasterSource</code>/<code class="tnum">RasterLayer</code> slots on phone,
+              &le; 3 in car mode or thermal/memory pressure, <code class="tnum">maxZoom = 10</code>, <code class="tnum">rasterFadeDuration = 0</code>)
+              and animates by updating <code class="tnum">raster-opacity</code> at <code class="tnum">1x</code>, <code class="tnum">2x</code>,
+              or <code class="tnum">4x</code> speed. Missing historical scans skip cleanly, and controllers release deterministically when map styles switch.
             </p>
             <div class="tag-row">
               <span class="tag">Opacity Swaps</span>

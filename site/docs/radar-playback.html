@@ -169,15 +169,15 @@
           </p>
 
           <section id="opacity-pool">
-            <h2>Preloaded <span class="tnum">RasterLayer</span> Pool &amp; Opacity Swaps</h2>
+            <h2>Sliding <span class="tnum">RasterLayer</span> Pool &amp; Opacity Swaps</h2>
             <p>
               Swapping tile URLs on a single map layer during animation causes visible blanking between scans. Instead,
-              <code class="tnum">TemporalPlaybackController</code> installs a bounded pool of discrete
-              <strong>MapLibre Native</strong> <code class="tnum">RasterSource</code> and <code class="tnum">RasterLayer</code>
-              instances:
+              <code class="tnum">TemporalPlaybackController</code> uses <code class="tnum">SlidingRasterFramePool</code>
+              to manage a bounded pool of discrete <strong>MapLibre Native</strong> <code class="tnum">RasterSource</code> and
+              <code class="tnum">RasterLayer</code> instances:
             </p>
             <ul>
-              <li><strong>Zero-flash initialization:</strong> Every timestamp in the active window is registered up front with <code class="tnum">raster-opacity</code> initialized to <code class="tnum">0f</code>.</li>
+              <li><strong>Bounded slot budget:</strong> Keeps at most <code class="tnum">6</code> mounted frame slots on phone and <code class="tnum">3</code> slots in Android Auto or under memory/thermal pressure, with <code class="tnum">rasterFadeDuration = 0</code>.</li>
               <li><strong>Bounded concurrent preloading:</strong> Concurrency is capped at <code class="tnum">maxConcurrentPreloads = 3</code>. HTTP <code class="tnum">404</code> and <code class="tnum">204</code> responses are classified as missing so gaps skip cleanly.</li>
               <li><strong>Opacity-only frame stepping:</strong> Advancing or scrubbing toggles the outgoing layer to <code class="tnum">0f</code> and the incoming layer to <code class="tnum">config.opacity</code> across <code class="tnum">1x</code>, <code class="tnum">2x</code>, or <code class="tnum">4x</code> speeds.</li>
               <li><strong>Gesture-excluded scrubber:</strong> The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.</li>

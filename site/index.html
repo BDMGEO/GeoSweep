@@ -36,6 +36,8 @@
     "url": "https://geosweep.app/",
     "image": "https://geosweep.app/og-image-1200x630.png",
     "softwareVersion": "1.0.0",
+    "license": "https://polyformproject.org/licenses/noncommercial/1.0.0/",
+    "downloadUrl": "https://geosweep.app/beta.html",
     "description": "Native Android and Android Auto application for real-time Earth observation, weather radar, satellite cloud properties, 6-hour temporal playback, and OGC API - Tiles & OGC API - EDR telemetry.",
     "featureList": [
       "OGC API - Tiles (WebMercatorQuad) live raster and vector overlays",
@@ -241,7 +243,7 @@
         <div class="grid-3">
           <article class="card">
             <h3>6-Hour Temporal Playback</h3>
-            <p>Animate weather radar and satellite cloud properties over the past 6-hour window using preloaded MapLibre layer swaps, a bottom <span class="tnum">-6h &rarr; Now</span> timeline, and automatic <strong>STALE</strong> feed-lag warnings.</p>
+            <p>Animate weather radar and satellite cloud properties over the past 6-hour window using a bounded MapLibre raster frame pool, a bottom <span class="tnum">-6h &rarr; Now</span> timeline, and automatic <strong>STALE</strong> feed-lag warnings.</p>
             <div class="tag-row"><span class="tag">1x / 2x / 4x</span><span class="tag">Lag Detection</span></div>
           </article>
           <article class="card">
@@ -251,7 +253,7 @@
           </article>
           <article class="card">
             <h3>OGC API - EDR Point Identify</h3>
-            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query <code class="tnum">CoverageJSON</code> observations (temperature, wind, and precipitation) in Imperial or Metric units.</p>
+            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query NOAA/NWS (<code class="tnum">api.weather.gov</code>) or custom <code class="tnum">CoverageJSON</code> observations in Imperial or Metric units.</p>
             <div class="tag-row"><span class="tag">CRS84 POINT(lon lat)</span><span class="tag">CoverageJSON</span></div>
           </article>
           <article class="card">
