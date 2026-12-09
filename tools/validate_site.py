@@ -103,6 +103,9 @@ class SiteHtmlParser(HTMLParser):
         self.in_ld_json = False
         self.ld_json_chunks: list[str] = []
         self.ld_json_blocks: list[str] = []
+        self.in_exec_script = False
+        self.exec_script_chunks: list[str] = []
+        self.inline_exec_scripts: list[str] = []
         self.is_redirect = False
         self.csp_values: list[str] = []
         self._skip_text_depth = 0
@@ -128,6 +131,9 @@ class SiteHtmlParser(HTMLParser):
             if script_type == "application/ld+json":
                 self.in_ld_json = True
                 self.ld_json_chunks = []
+            else:
+                self.in_exec_script = True
+                self.exec_script_chunks = []
         elif tag_lower == "style":
             self._skip_text_depth += 1
 
@@ -146,6 +152,12 @@ class SiteHtmlParser(HTMLParser):
                 self.ld_json_blocks.append("".join(self.ld_json_chunks))
                 self.ld_json_chunks = []
                 self.in_ld_json = False
+            if self.in_exec_script:
+                inline_body = "".join(self.exec_script_chunks).strip()
+                if inline_body:
+                    self.inline_exec_scripts.append(inline_body)
+                self.exec_script_chunks = []
+                self.in_exec_script = False
         elif tag_lower == "style":
             if self._skip_text_depth > 0:
                 self._skip_text_depth -= 1
@@ -155,6 +167,8 @@ class SiteHtmlParser(HTMLParser):
             self.title_chunks.append(data)
         if self.in_ld_json:
             self.ld_json_chunks.append(data)
+        if self.in_exec_script:
+            self.exec_script_chunks.append(data)
         if self._skip_text_depth == 0:
             self.text_chunks.append(data)
 
@@ -309,6 +323,11 @@ def check_html_files(site_dir: Path, errors: list[str]) -> int:
             errors.append(f"site/{rel_html}: missing 'GeoSweep' text")
 
         check_cloudflare_analytics(rel_html, content, parser, errors)
+
+        if parser.inline_exec_scripts:
+            errors.append(
+                f"site/{rel_html}: found {len(parser.inline_exec_scripts)} inline executable <script> block(s) violating CSP script-src"
+            )
 
         for idx, block in enumerate(parser.ld_json_blocks, start=1):
             stripped_block = block.strip()
