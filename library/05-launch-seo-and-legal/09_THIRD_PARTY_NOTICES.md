@@ -1,6 +1,8 @@
 # GeoSweep — Open-Source Licenses & Data Attributions
 
-GeoSweep is built with open-source libraries and open geospatial standards. Include this notice in your repository and inside the in-app **About → Open-Source Licenses** screen.
+GeoSweep is built with permissive open-source libraries and open geospatial standards (`OGC API - Tiles` and `OGC API - EDR`). Include this notice in your repository and inside the in-app **About → Open-Source Licenses** screen.
+
+> **Notice Scope:** Individual third-party open-source library licenses below govern their respective components only. GeoSweep's own application source code is **source-available** under the [PolyForm Noncommercial License 1.0.0](../../LICENSE) (commercial licensing inquiries: `support@geosweep.app`), and the GeoSweep name, Supercell v2 emblem, and brand assets are **All Rights Reserved**.
 
 ---
 

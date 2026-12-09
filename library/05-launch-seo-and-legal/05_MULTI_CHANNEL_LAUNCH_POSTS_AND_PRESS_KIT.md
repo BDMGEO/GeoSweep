@@ -78,6 +78,7 @@ More details at https://geosweep.app
 | **Core Standards** | `OGC API - Tiles` (`WebMercatorQuad`), `OGC API - EDR` (`CoverageJSON` / `CRS84`), GeoJSON |
 | **Tech Stack** | Kotlin, Jetpack Compose, MapLibre Native, Android for Cars App Library, Jetpack Glance, OkHttp, WorkManager |
 | **Privacy Stance** | On-device GPS only; zero third-party ad SDKs or location brokers; optional Android Keystore credential encryption |
+| **License & Brand** | **Source-Available (PolyForm Noncommercial 1.0.0)** for GeoSweep source code (`LICENSE`); built on open OGC standards and permissive open-source libraries (`THIRD_PARTY_NOTICES.md`). Commercial licensing via `support@geosweep.app`. GeoSweep name and Supercell v2 brand assets are **All Rights Reserved**. |
 | **Press / Support Contact** | `support@geosweep.app` |
 
 ---

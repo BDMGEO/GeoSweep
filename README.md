@@ -33,8 +33,11 @@ See [docs/implementation-status.md](docs/implementation-status.md) for the exact
 
 GeoSweep displays third-party geospatial, weather radar, and environmental telemetry layers that depend on upstream provider cadence, HTTP caching, and network connectivity. Displayed timestamps (`UTC` and local) reflect source scan or model valid times rather than instantaneous ground-truth conditions. Never interact with phone configuration sheets while operating a vehicle, and treat phone, widget, and Android Auto overlays strictly as supplemental situational-awareness instruments rather than primary navigation or safety-critical alerting systems.
 
-## Standards, libraries, and licensing
+## License & Brand
 
-GeoSweep is built on open OGC standards (`OGC API - Tiles`, `OGC API - EDR`, `CRS84`, `CoverageJSON`) and open-source Android libraries, including MapLibre Native, AndroidX Jetpack Compose, Material 3, Android for Cars App Library, Jetpack Glance, WorkManager, DataStore, OkHttp, and Kotlin Coroutines.
+GeoSweep is an open-standards, source-available application built on `OGC API - Tiles`, `OGC API - EDR`, `CRS84`, and `CoverageJSON`.
 
-Product licensing and distribution terms have not yet been finalized; current license and distribution status is documented in [library/05-launch-seo-and-legal/10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md](library/05-launch-seo-and-legal/10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md).
+- **Source Code License:** GeoSweep's source code is **source-available** under the [PolyForm Noncommercial License 1.0.0](./LICENSE), permitting personal, educational, and noncommercial use while prohibiting commercial use without permission.
+- **Commercial Licensing:** For commercial, enterprise, or workplace licensing inquiries, contact `support@geosweep.app`.
+- **Brand & Trademarks:** The GeoSweep name, Supercell v2 emblem, and brand assets are **All Rights Reserved** and may not be used to endorse or rebrand derivative builds without permission.
+- **Third-Party Notices:** See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for permissive open-source dependencies (including MapLibre Native, AndroidX, Jetpack Compose, Material 3, Android for Cars App Library, Jetpack Glance, WorkManager, DataStore, OkHttp, and Kotlin Coroutines) and data attributions.

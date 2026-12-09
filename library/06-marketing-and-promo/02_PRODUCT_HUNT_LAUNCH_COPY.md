@@ -8,7 +8,7 @@
   *(Alternate — 59 / 60: `Open-standards weather radar & OGC telemetry for Android`)*
 * **Description (Max 260 chars — 251 / 260):**
   `GeoSweep is a native Android & Android Auto mapping instrument built on MapLibre Native, OGC API - Tiles, and OGC API - EDR. Stream live radar and cloud layers with 6-hour playback, 1/2.5/5 mi range rings, offline basemaps, and a live Glance widget.`
-* **Topics (Select up to 3):** `Android`, `Maps`, `Weather` *(or `Open Source` / `Developer Tools`)*
+* **Topics (Select up to 3):** `Android`, `Maps`, `Weather` *(or `Developer Tools`)*
 * **Website URL:** `https://geosweep.app`
 * **Thumbnail:** `graphics/producthunt-thumbnail-240x240.png`
 

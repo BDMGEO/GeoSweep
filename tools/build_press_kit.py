@@ -109,7 +109,7 @@ FACT_SHEET_MD = """# GeoSweep — Media Fact Sheet & Boilerplates
 | **Core Standards** | `OGC API - Tiles` (`WebMercatorQuad`, `{z}/{y}/{x}`), `OGC API - Environmental Data Retrieval (EDR)` (`CRS84` `POINT(lon lat)`, `f=json`, `CoverageJSON`), GeoJSON |
 | **Tech Stack** | Kotlin, Jetpack Compose, Material 3, MapLibre Native `11.5.2`, Android for Cars App Library `1.4.0`, Jetpack Glance `1.1.1`, WorkManager, DataStore, OkHttp, Kotlin Coroutines |
 | **Privacy & Security** | On-device GPS/sensor processing; zero third-party ad or analytics SDKs; Android Keystore (AES-GCM) local credential and configuration encryption; opt-in `.geojsonl` drive tracks off by default |
-| **Licensing & Distribution** | Built on open OGC standards and open-source Android libraries; final product licensing and distribution terms are pending (`library/05-launch-seo-and-legal/10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md`) |
+| **Licensing & Distribution** | **Source-Available (PolyForm Noncommercial 1.0.0)** for GeoSweep application source code (`LICENSE`); built on open OGC standards and permissive open-source Android libraries (`THIRD_PARTY_NOTICES.md`). Commercial licensing available via `support@geosweep.app`; GeoSweep name and Supercell v2 brand assets are **All Rights Reserved**. |
 | **Press & Support Contact** | `support@geosweep.app` |
 
 ---

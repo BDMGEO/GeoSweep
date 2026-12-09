@@ -47,7 +47,7 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 
 ## 6. Store screenshots, promo video, legal decisions & Play Console (`U-24`, `U-28`, `U-29`, `U-30`)
 
-1. **Legal/business decisions (`U-29`)**: Choose Organization (LLC + EIN + D-U-N-S) vs Personal Play account, commit root `LICENSE` (Apache-2.0 vs proprietary), finalize monetization/Trader status, and reserve domain/trademark/social handles.
+1. **Legal/business decisions (`U-29`)**: Choose Organization (LLC + EIN + D-U-N-S) vs Personal Play account, replace `[COPYRIGHT_HOLDER_NAME]` in root [`LICENSE`](../LICENSE) (PolyForm Noncommercial 1.0.0), finalize monetization/Trader status, and reserve domain/trademark/social handles.
 2. **Demo & ASO captures (`U-24`)**: Capture 4–6 raw phone/widget screenshots (`1080×1920`, 24-bit PNG), 2 generic DHU screenshots (`1280×720`), and a 30–60 s YouTube promo/review video after hardware/DHU checks pass.
 3. **Play Console declarations (`U-28`)**: Submit [PLAY_CONSOLE_DECLARATIONS_PACK.md](PLAY_CONSOLE_DECLARATIONS_PACK.md) (`Data Safety`, `ACCESS_FINE_LOCATION`, `FOREGROUND_SERVICE_LOCATION`, IARC, Non-Gov, No-Ads, Trader status) and Android developer identity verification.
 4. **Closed Beta & Production Access (`U-30`)**: Run the 14-day / 12-tester rollout in [CLOSED_BETA_TRACKER.md](CLOSED_BETA_TRACKER.md), log issues in [TESTER_FEEDBACK_LOG.md](TESTER_FEEDBACK_LOG.md), and submit [PLAY_PRODUCTION_ACCESS_SUBMISSION.md](PLAY_PRODUCTION_ACCESS_SUBMISSION.md).

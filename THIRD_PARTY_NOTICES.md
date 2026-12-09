@@ -2,7 +2,7 @@
 
 GeoSweep is built on open geospatial standards from the Open Geospatial Consortium (OGC) and open-source Android libraries. This document lists the software dependencies compiled into the Android application (verified against [`app/build.gradle.kts`](app/build.gradle.kts) and aligned with [`site/notices.html`](site/notices.html)) alongside the attributions that apply to supported basemap and environmental data feeds.
 
-> **Notice Scope:** Individual third-party library licenses below govern their respective components. Listing third-party dependencies here does not grant an open-source license to the GeoSweep application repository itself. Product licensing and distribution terms remain undecided and are tracked in [`library/05-launch-seo-and-legal/10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md`](library/05-launch-seo-and-legal/10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md).
+> **Notice Scope:** Individual third-party open-source library licenses below govern their respective components only. GeoSweep's own application source code is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE) (commercial licensing inquiries: `support@geosweep.app`), and the GeoSweep name, Supercell v2 emblem, and brand assets are **All Rights Reserved**.
 
 ---
 
