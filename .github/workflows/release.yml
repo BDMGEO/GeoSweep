@@ -15,7 +15,7 @@ jobs:
     environment: production-release
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -44,21 +44,22 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
 
-      - name: Run unit tests, lintVitalRelease, and build signed release bundle and APK
+      - name: Run unit tests, lintVitalPlayRelease, and build signed release bundle and APKs
         env:
           GEOSWEEP_CATALOG_PUBKEY_HEX: ${{ secrets.GEOSWEEP_CATALOG_PUBKEY_HEX }}
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintVitalRelease :app:bundleRelease :app:assembleRelease
+        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease
 
       - name: Verify 16 KB ELF page alignment
-        run: python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/release/app-release.aab
+        run: python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: geosweep-release-${{ github.ref_name }}
           retention-days: 90
           path: |
-            app/build/outputs/bundle/release/*.aab
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/playRelease/*.aab
+            app/build/outputs/apk/play/release/*.apk
+            app/build/outputs/apk/sideload/release/*.apk
 
       - name: Draft GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -67,8 +68,9 @@ jobs:
           draft: true
           generate_release_notes: true
           files: |
-            app/build/outputs/bundle/release/*.aab
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/playRelease/*.aab
+            app/build/outputs/apk/play/release/*.apk
+            app/build/outputs/apk/sideload/release/*.apk
 
       - name: Remove keystore material
         if: always()
