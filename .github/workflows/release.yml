@@ -25,7 +25,7 @@ jobs:
           packages: 'platforms;android-36 build-tools;36.0.0'
       - run: chmod +x ./gradlew
 
-      - name: Write keystore (secrets only; never committed)
+      - name: Write and verify keystore (secrets only; never committed)
         env:
           KEYSTORE_BASE64: ${{ secrets.GEOSWEEP_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.GEOSWEEP_KEYSTORE_PASSWORD || secrets.GEOSWEEP_STORE_PASSWORD }}
@@ -36,16 +36,15 @@ jobs:
           test -n "$STORE_PASSWORD" || { echo "keystore password secret missing"; exit 1; }
           test -n "$KEY_ALIAS" || { echo "key alias secret missing"; exit 1; }
           test -n "$KEY_PASSWORD" || { echo "key password secret missing"; exit 1; }
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          {
-            echo "storeFile=$RUNNER_TEMP/release.jks"
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > keystore.properties
+          echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD >/dev/null
 
       - name: Run unit tests, lintVitalPlayRelease, and build signed release bundle and APKs
         env:
+          GEOSWEEP_STORE_FILE: ${{ runner.temp }}/release.jks
+          GEOSWEEP_STORE_PASSWORD: ${{ secrets.GEOSWEEP_KEYSTORE_PASSWORD || secrets.GEOSWEEP_STORE_PASSWORD }}
+          GEOSWEEP_KEY_ALIAS: ${{ secrets.GEOSWEEP_KEY_ALIAS }}
+          GEOSWEEP_KEY_PASSWORD: ${{ secrets.GEOSWEEP_KEY_PASSWORD }}
           GEOSWEEP_CATALOG_PUBKEY_HEX: ${{ secrets.GEOSWEEP_CATALOG_PUBKEY_HEX }}
         run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease
 
