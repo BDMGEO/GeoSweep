@@ -7,8 +7,8 @@
       "namespace": "android_app",
       "package_name": "app.geosweep",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_PLAY_APP_SIGNING_SHA256_FINGERPRINT_COLON_SEPARATED",
-        "REPLACE_WITH_LOCAL_RELEASE_UPLOAD_SHA256_FINGERPRINT_COLON_SEPARATED"
+        "99:65:98:E8:4A:AE:A4:49:78:7C:F3:A1:3F:82:4E:8D:CF:C9:8C:38:37:B7:58:19:F2:59:37:F2:53:97:B1:C7",
+        "08:9F:3E:AB:73:C2:A5:95:10:27:20:63:36:6A:A2:CD:B1:C9:7E:90:5B:13:D8:13:FD:48:7B:9B:4A:5A:91:57"
       ]
     }
   }
