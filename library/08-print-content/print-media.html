@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Print Media Pack &amp; Brand Collateral — GeoSweep</title>
+  <meta name="description" content="Download GeoSweep press-ready 6x4 postcards, 2-page OGC slick sheets, Night HUD and Daylight contact cards, and calibrated HEX/CMYK brand guides as 300 DPI PDFs, vector SVGs, and PNGs." />
+  <link rel="canonical" href="https://geosweep.app/print-media.html" />
+  <meta name="theme-color" content="#090F1A" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; font-src 'self' data:;" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="GeoSweep Print Media Pack &amp; Brand Collateral" />
+  <meta property="og:description" content="Press-calibrated postcards, two-page OGC slick sheets, contact cards, and brand identity guides as 300 DPI PDFs, vector SVGs, and PNGs." />
+  <meta property="og:url" content="https://geosweep.app/print-media.html" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and print-ready brand collateral overview." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GeoSweep Print Media Pack &amp; Brand Collateral" />
+  <meta name="twitter:description" content="Download 300 DPI PDFs, vector SVGs, and PNGs for GeoSweep postcards, slick sheets, contact cards, and brand guides." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "GeoSweep Print Media Pack & Brand Collateral",
+    "url": "https://geosweep.app/print-media.html",
+    "description": "Press-calibrated postcards, two-page product slick sheets, Night HUD and Daylight contact cards, and brand identity guides for GeoSweep.",
+    "isPartOf": { "@type": "WebSite", "name": "GeoSweep", "url": "https://geosweep.app/" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://geosweep.app/" },
+      { "@type": "ListItem", "position": 2, "name": "Press Kit", "item": "https://geosweep.app/press-kit.html" },
+      { "@type": "ListItem", "position": 3, "name": "Print Media Pack", "item": "https://geosweep.app/print-media.html" }
+    ]
+  }
+  </script>
+  <style>
+    /* Self-contained GeoSweep Night HUD + Daylight tokens & Print Media layout
+       (mirrors site/styles.css so page works identically inside site/ or standalone) */
+    :root {
+      --bg-canvas: #090F1A;
+      --bg-surface: #0F172A;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-strong: #0F172A;
+      --bg-elevated: #1E293B;
+      --border: #334155;
+      --border-soft: rgba(51, 65, 85, 0.72);
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --accent-sweep: #38BDF8;
+      --accent-blue: #0284C7;
+      --accent-blue-hover: #0369A1;
+      --live-green: #10B981;
+      --live-text: #34D399;
+      --warn-amber: #F59E0B;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --font-sans: 'Inter', 'Google Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    }
+    [data-theme="day"] {
+      --bg-canvas: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --bg-card-strong: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border: #CBD5E1;
+      --border-soft: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent-sweep: #0369A1;
+      --accent-blue: #0369A1;
+      --accent-blue-hover: #075985;
+      --live-green: #047857;
+      --live-text: #047857;
+      --warn-amber: #B45309;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tnum, code, pre { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    a { color: var(--accent-sweep); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-sweep); outline-offset: 2px; border-radius: 6px; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 999;
+      background: var(--accent-blue); color: #FFFFFF; padding: 10px 16px; border-radius: 8px; font-weight: 700;
+    }
+    .skip-link:focus { left: 16px; }
+    .container { width: min(1140px, 92vw); margin: 0 auto; }
+
+    /* Sticky Glass Navbar */
+    .site-header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(9, 15, 26, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    [data-theme="day"] .site-header { background: rgba(248, 250, 252, 0.90); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 16px; }
+    .brand-link { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--text-primary); text-decoration: none; }
+    .brand-link:hover { text-decoration: none; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.92rem; }
+    .nav-links a { color: var(--text-secondary); font-weight: 500; padding: 6px 2px; }
+    .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--accent-sweep); text-decoration: none; }
+    .nav-controls { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--bg-elevated); color: var(--text-primary);
+      border: 1px solid var(--border); border-radius: 99px;
+      padding: 7px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent-sweep); }
+    .mobile-menu-btn { display: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
+      border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: var(--accent-blue); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--accent-blue-hover); }
+    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--accent-sweep); }
+    .btn-sm { padding: 7px 12px; font-size: 0.80rem; border-radius: 8px; }
+
+    /* Breadcrumbs & Hero */
+    .breadcrumbs { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-muted); padding: 22px 0 6px; }
+    .pm-hero {
+      position: relative; padding: 26px 0 44px;
+      background: radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.15) 0%, transparent 52%);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    [data-theme="day"] .pm-hero { background: radial-gradient(circle at 82% 24%, rgba(3, 105, 161, 0.08) 0%, transparent 52%); }
+    .hero-split { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 36px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.76rem; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase;
+      color: var(--accent-sweep); margin-bottom: 12px;
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live-green); display: inline-block; }
+    .pm-hero h1 { font-size: clamp(1.95rem, 3.6vw, 2.85rem); line-height: 1.12; letter-spacing: -0.025em; margin: 0 0 14px; }
+    .hero-lead { font-size: 1.03rem; color: var(--text-secondary); max-width: 60ch; margin: 0 0 22px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .metric-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .metric-box {
+      background: var(--bg-card); border: 1px solid var(--border-soft); border-top: 2px solid var(--accent-sweep);
+      border-radius: var(--radius-sm); padding: 12px 10px; text-align: center;
+    }
+    .metric-val { font-size: 1.18rem; font-weight: 700; color: var(--accent-sweep); }
+    .metric-lbl { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
+    .hero-visual-card {
+      background: linear-gradient(155deg, rgba(15, 23, 42, 0.92), rgba(9, 15, 26, 0.96));
+      border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .hero-visual-meta {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.76rem; color: #CBD5E1; border-top: 1px solid #1E293B; padding-top: 10px;
+    }
+
+    /* Sections */
+    .section { padding: 52px 0; border-bottom: 1px solid var(--border-soft); }
+    .section-head { margin-bottom: 24px; max-width: 68ch; }
+    .section-head h2 { font-size: 1.65rem; letter-spacing: -0.02em; margin: 4px 0 8px; }
+    .section-head p { color: var(--text-secondary); margin: 0; }
+
+    /* Filter Bar */
+    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn {
+      background: var(--bg-elevated); color: var(--text-secondary);
+      border: 1px solid var(--border); border-radius: 99px;
+      padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .filter-btn[aria-pressed="true"] { background: var(--accent-blue); color: #FFFFFF; border-color: var(--accent-blue); }
+    .live-status { font-size: 0.82rem; color: var(--text-muted); }
+
+    /* Deliverable Cards */
+    .deliverable-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .deliv-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .deliv-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .spec-pill {
+      font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent-sweep); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    [data-theme="day"] .spec-pill { background: #E0F2FE; color: #0369A1; border-color: #BAE6FD; }
+    .fmt-list { font-size: 0.74rem; color: var(--live-text); font-weight: 700; }
+    .deliv-card h3 { font-size: 1.18rem; margin: 0; }
+    .deliv-card p { font-size: 0.90rem; color: var(--text-secondary); margin: 0; }
+    .stock-note {
+      font-size: 0.80rem; color: var(--text-muted); background: var(--bg-elevated);
+      border-left: 3px solid var(--accent-sweep); padding: 8px 12px; border-radius: 6px;
+    }
+    .deliv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+    /* Personalized Contact Preview Strip */
+    .contact-highlight {
+      margin-top: 22px; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 18px 22px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .contact-id { display: flex; align-items: center; gap: 14px; }
+    .contact-id h3 { margin: 0; font-size: 1.02rem; }
+    .contact-id p { margin: 2px 0 0; font-size: 0.84rem; color: var(--text-secondary); }
+
+    /* Swatches */
+    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .swatch-btn {
+      text-align: left; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; padding: 0; cursor: pointer; color: var(--text-primary);
+    }
+    .swatch-btn:hover { border-color: var(--accent-sweep); }
+    .swatch-bar { display: flex; align-items: center; height: 38px; padding: 0 12px; font-family: var(--font-mono); font-size: 0.80rem; font-weight: 700; }
+    .swatch-info { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; font-size: 0.80rem; }
+    .sw-cmyk { font-size: 0.72rem; color: var(--text-muted); }
+    .cud-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .cud-chip {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--text-primary); font-size: 0.74rem;
+    }
+    .cud-swatch { width: 100%; height: 18px; border-radius: 4px; }
+    .cud-lbl { color: var(--text-muted); font-size: 0.70rem; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 640px; }
+    th { text-align: left; background: var(--bg-elevated); color: var(--text-primary); padding: 12px 14px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border-soft); color: var(--text-secondary); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    .file-link { font-weight: 600; color: var(--accent-sweep); }
+    .file-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+    .fmt-badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
+    .fmt-pdf { background: rgba(239, 68, 68, 0.16); color: #FCA5A5; }
+    .fmt-svg { background: rgba(56, 189, 248, 0.16); color: #7DD3FC; }
+    .fmt-png { background: rgba(16, 185, 129, 0.16); color: #6EE7B7; }
+    [data-theme="day"] .fmt-pdf { background: #FEE2E2; color: #991B1B; }
+    [data-theme="day"] .fmt-svg { background: #E0F2FE; color: #075985; }
+    [data-theme="day"] .fmt-png { background: #D1FAE5; color: #065F46; }
+    .sha-cell { white-space: nowrap; }
+    .copy-mini-btn {
+      margin-left: 6px; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+      background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); cursor: pointer;
+    }
+    .copy-mini-btn:hover { border-color: var(--accent-sweep); }
+
+    /* CLI Block */
+    .code-card {
+      background: #090F1A; color: #E2E8F0; border: 1px solid #334155; border-top: 3px solid #38BDF8;
+      border-radius: var(--radius-md); padding: 18px 20px; position: relative; overflow-x: auto;
+    }
+    .code-card pre { margin: 0; font-size: 0.82rem; line-height: 1.6; }
+    .code-copy-btn {
+      position: absolute; top: 12px; right: 12px;
+      background: #1E293B; color: #38BDF8; border: 1px solid #334155; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* Categorized 4-Column GeoSweep Footer */
+    .site-footer { border-top: 1px solid var(--border-soft); padding: 44px 0 32px; color: var(--text-secondary); font-size: 0.88rem; }
+    .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr)); gap: 32px 24px; }
+    .footer-brand .brand-link { padding: 0; font-size: 1.05rem; }
+    .footer-brand p { margin: 8px 0 12px; max-width: 34ch; font-size: 0.86rem; color: var(--text-secondary); }
+    .footer-meta-links { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; }
+    .footer-col h3 { margin: 0 0 10px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-primary); }
+    .footer-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .footer-col a { color: var(--text-secondary); display: inline-block; padding: 3px 0; }
+    .footer-col a:hover, .footer-col a[aria-current="page"] { color: var(--accent-sweep); }
+    .footer-bottom { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border-soft); font-size: 0.82rem; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    @media (max-width: 880px) {
+      .hero-split, .deliverable-grid { grid-template-columns: 1fr; }
+      .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cud-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .nav-links { display: none; position: absolute; top: 68px; left: 0; right: 0; background: var(--bg-surface); border-bottom: 1px solid var(--border); flex-direction: column; padding: 16px 24px; align-items: flex-start; }
+      .nav-links.open { display: flex; }
+      .mobile-menu-btn { display: inline-flex; }
+      .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .footer-brand { grid-column: 1 / -1; padding-bottom: 16px; border-bottom: 1px solid var(--border-soft); }
+    }
+    @media (max-width: 600px) {
+      .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+      .footer-col a { min-height: 36px; display: inline-flex; align-items: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+    @media (prefers-reduced-transparency: reduce) { .site-header, .deliv-card { backdrop-filter: none; background: var(--bg-card-strong); } }
+    @media (forced-colors: active) { .deliv-card, .btn, .swatch-btn, .filter-btn { border: 1px solid CanvasText; } }
+    @media print { .site-header, .site-footer, .filter-bar, .code-copy-btn, .copy-mini-btn { display: none !important; } body { background: #FFFFFF !important; color: #000000 !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+  <defs>
+    <radialGradient id="navMark_bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#162A4A"/>
+      <stop offset="100%" stop-color="#090F1A"/>
+    </radialGradient>
+    <linearGradient id="navMark_sw" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="navMark_cl"><circle cx="256" cy="256" r="189.44"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navMark_bg)"/>
+  <g clip-path="url(#navMark_cl)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.82"/>
+    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.94"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
+  </g>
+  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#navMark_sw)"/>
+  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.58" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.82"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg><span>GeoSweep</span></a>
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
+        <a href="./features.html">Features</a>
+        <a href="./catalog.html">Public Feeds</a>
+        <a href="./compare.html">Compare</a>
+        <a href="./docs/index.html">Docs</a>
+        <a href="./press-kit.html">Press Kit</a>
+        <a href="./print-media.html" aria-current="page">Print Media</a>
+      </nav>
+      <div class="nav-controls">
+        <button id="theme-toggle" type="button" class="icon-btn" aria-label="Toggle Daylight and Night HUD theme">Day / Night</button>
+        <a class="btn btn-primary btn-sm" href="./beta.html">Join Beta</a>
+        <button id="mobile-menu-toggle" type="button" class="icon-btn mobile-menu-btn" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="./">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="./press-kit.html">Press Kit</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Print Media Pack</span>
+      </nav>
+    </div>
+
+    <!-- HERO -->
+    <section class="pm-hero">
+      <div class="container hero-split">
+        <div>
+          <div class="eyebrow tnum"><span class="live-dot" aria-hidden="true"></span>PRINT &amp; PRESS COLLATERAL &bull; v1.0.0</div>
+          <h1>Print-Ready Brand &amp; Marketing Media Pack</h1>
+          <p class="hero-lead">Press-calibrated postcards, two-page product slick sheets, Night HUD and Daylight contact cards, and brand identity guides for conferences, GIS meetups, press coverage, and community handouts—available as 300 DPI print-ready PDFs, scalable vector SVGs, and high-resolution PNGs.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="./assets/print-media/GeoSweep_Print_Media_Pack_v2.4.zip" download>Download Complete Pack (.zip)</a>
+            <a class="btn btn-secondary" href="#deliverables">Browse Deliverables</a>
+            <a class="btn btn-secondary" href="./press-kit.html">Digital Press Kit</a>
+          </div>
+          <div class="metric-strip">
+            <div class="metric-box"><div class="metric-val tnum">19</div><div class="metric-lbl">Press-Ready PDFs</div></div>
+            <div class="metric-box"><div class="metric-val tnum">10</div><div class="metric-lbl">Vector SVGs</div></div>
+            <div class="metric-box"><div class="metric-val tnum">23</div><div class="metric-lbl">High-Res PNGs</div></div>
+            <div class="metric-box"><div class="metric-val tnum">0.125&Prime;</div><div class="metric-lbl">Full Press Bleed</div></div>
+          </div>
+        </div>
+        <aside class="hero-visual-card" aria-label="GeoSweep Night HUD Print Preview">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 258" width="215" height="198" aria-hidden="true">
+  <defs>
+    <radialGradient id="webHud_map" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#172E52"/>
+      <stop offset="65%" stop-color="#0C172B"/>
+      <stop offset="100%" stop-color="#070C15"/>
+    </radialGradient>
+    <linearGradient id="webHud_beam" x1="140" y1="120" x2="228" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.46"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="webHud_border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#334155" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.65"/>
+    </linearGradient>
+    <clipPath id="webHud_frame"><rect x="2" y="2" width="276" height="254" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#webHud_frame)">
+    <rect x="2" y="2" width="276" height="254" rx="18" fill="url(#webHud_map)"/>
+    <g stroke="#1E293B" stroke-width="0.9" opacity="0.9">
+      <line x1="0" y1="50" x2="280" y2="50"/><line x1="0" y1="100" x2="280" y2="100"/>
+      <line x1="0" y1="150" x2="280" y2="150"/><line x1="0" y1="200" x2="280" y2="200"/>
+      <line x1="56" y1="0" x2="56" y2="258"/><line x1="112" y1="0" x2="112" y2="258"/>
+      <line x1="168" y1="0" x2="168" y2="258"/><line x1="224" y1="0" x2="224" y2="258"/>
+    </g>
+    <path d="M 8,195 Q 92,158 140,120 T 272,44" fill="none" stroke="#334155" stroke-width="2.2" opacity="0.72"/>
+    <path d="M 46,8 Q 102,90 140,120 T 232,248" fill="none" stroke="#334155" stroke-width="1.4" opacity="0.55"/>
+    <g opacity="0.92" transform="translate(26, 20) scale(0.40)">
+      <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.72"/>
+      <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.90"/>
+      <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+      <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+      <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+      <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
+    </g>
+    <path d="M 140,120 L 140,30 A 90,90 0 0,1 224,87 Z" fill="url(#webHud_beam)"/>
+    <line x1="140" y1="120" x2="224" y2="87" stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="140" cy="120" r="90" fill="none" stroke="#38BDF8" stroke-width="1.25" stroke-opacity="0.58" stroke-dasharray="2.5 3.5"/>
+    <circle cx="140" cy="120" r="60" fill="none" stroke="#38BDF8" stroke-width="1.35" stroke-opacity="0.78" stroke-dasharray="7 4"/>
+    <circle cx="140" cy="120" r="30" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-opacity="0.96"/>
+    <rect x="142" y="87" width="24" height="10" rx="3" fill="#090F1A" fill-opacity="0.82"/>
+    <text x="144" y="94.8" fill="#E0F2FE" font-family="DejaVu Sans Mono, monospace" font-size="7.2" font-weight="bold">1 mi</text>
+    <rect x="142" y="57" width="32" height="10" rx="3" fill="#090F1A" fill-opacity="0.82"/>
+    <text x="144" y="64.8" fill="#E0F2FE" font-family="DejaVu Sans Mono, monospace" font-size="7.2" font-weight="bold">2.5 mi</text>
+    <rect x="142" y="28" width="26" height="10" rx="3" fill="#090F1A" fill-opacity="0.82"/>
+    <text x="144" y="35.8" fill="#E0F2FE" font-family="DejaVu Sans Mono, monospace" font-size="7.2" font-weight="bold">5 mi</text>
+    <polygon points="140,101 148,115 140,111.5 132,115" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="140" cy="120" r="6" fill="#0284C7" stroke="#FFFFFF" stroke-width="2.2"/>
+    <rect x="81" y="10" width="118" height="21" rx="10.5" fill="#0F172A" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="94" cy="20.5" r="3.6" fill="#10B981"/>
+    <text x="103" y="23.5" fill="#F8FAFC" font-family="DejaVu Sans Mono, monospace" font-size="8.2" font-weight="bold">LIVE 19:55 UTC</text>
+    <rect x="10" y="72" width="24" height="48" rx="7" fill="#0F172A" fill-opacity="0.92" stroke="#334155" stroke-width="1"/>
+    <text x="22" y="90" text-anchor="middle" fill="#F8FAFC" font-family="sans-serif" font-size="13" font-weight="bold">+</text>
+    <line x1="14" y1="96" x2="30" y2="96" stroke="#334155" stroke-width="1"/>
+    <text x="22" y="113" text-anchor="middle" fill="#F8FAFC" font-family="sans-serif" font-size="14" font-weight="bold">−</text>
+    <rect x="10" y="127" width="24" height="24" rx="7" fill="#0F172A" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1"/>
+    <circle cx="22" cy="139" r="4.5" fill="none" stroke="#38BDF8" stroke-width="1.6"/>
+    <circle cx="22" cy="139" r="1.4" fill="#38BDF8"/>
+    <rect x="246" y="72" width="24" height="48" rx="7" fill="#0F172A" fill-opacity="0.92" stroke="#334155" stroke-width="1"/>
+    <polygon points="258,79 265,83.5 258,88 251,83.5" fill="none" stroke="#38BDF8" stroke-width="1.3"/>
+    <line x1="250" y1="96" x2="266" y2="96" stroke="#334155" stroke-width="1"/>
+    <circle cx="258" cy="108" r="5" fill="none" stroke="#38BDF8" stroke-width="1.3"/>
+    <circle cx="258" cy="108" r="2" fill="none" stroke="#38BDF8" stroke-width="1"/>
+    <rect x="246" y="127" width="24" height="24" rx="7" fill="#0F172A" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1"/>
+    <circle cx="258" cy="139" r="3.5" fill="none" stroke="#38BDF8" stroke-width="1.4"/>
+    <line x1="258" y1="133" x2="258" y2="145" stroke="#38BDF8" stroke-width="1.1"/>
+    <line x1="252" y1="139" x2="264" y2="139" stroke="#38BDF8" stroke-width="1.1"/>
+    <rect x="10" y="206" width="260" height="42" rx="12" fill="#0F172A" fill-opacity="0.95" stroke="#334155" stroke-width="1"/>
+    <circle cx="29" cy="227" r="11" fill="#0284C7"/>
+    <polygon points="26.5,222 33.5,227 26.5,232" fill="#FFFFFF"/>
+    <rect x="48" y="220" width="176" height="4.5" rx="2.25" fill="#334155"/>
+    <rect x="48" y="220" width="146" height="4.5" rx="2.25" fill="#38BDF8"/>
+    <circle cx="194" cy="222.25" r="5.5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.6"/>
+    <text x="48" y="238" fill="#94A3B8" font-family="DejaVu Sans Mono, monospace" font-size="6.8">-6h</text>
+    <text x="104" y="238" fill="#94A3B8" font-family="DejaVu Sans Mono, monospace" font-size="6.8">-3h</text>
+    <text x="158" y="238" fill="#94A3B8" font-family="DejaVu Sans Mono, monospace" font-size="6.8">-1h</text>
+    <text x="206" y="238" fill="#F8FAFC" font-family="DejaVu Sans Mono, monospace" font-size="6.8" font-weight="bold">Now</text>
+    <rect x="234" y="211" width="26" height="13" rx="4" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="0.8"/>
+    <text x="247" y="220" text-anchor="middle" fill="#38BDF8" font-family="DejaVu Sans Mono, monospace" font-size="7" font-weight="bold">1x</text>
+    <circle cx="247" cy="235" r="4.2" fill="none" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="2 1.2"/>
+    <circle cx="247" cy="235" r="1.5" fill="#94A3B8"/>
+  </g>
+  <rect x="2" y="2" width="276" height="254" rx="18" fill="none" stroke="url(#webHud_border)" stroke-width="1.6"/>
+</svg>
+          <div class="hero-visual-meta tnum">
+            <span>Supercell v2 &bull; HEX + CMYK</span>
+            <span style="color:#10B981;font-weight:700;">SHA-256 Verified</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- DELIVERABLES SHOWCASE -->
+    <section id="deliverables" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow tnum">Press-Ready &amp; Office-Ready Collateral</div>
+          <h2>Download Individual Deliverables</h2>
+          <p>Every PDF is built to commercial US press dimensions with 0.125&Prime; bleed and crop marks, paired with editable vector SVGs and 300 DPI PNG renders.</p>
+        </div>
+
+        <div class="deliverable-grid">
+          <article class="deliv-card">
+            <div>
+              <div class="deliv-top">
+                <span class="spec-pill tnum">6&Prime; &times; 4&Prime; + 0.125&Prime; Bleed</span>
+                <span class="fmt-list tnum">PDF &bull; SVG &bull; 300 DPI PNG</span>
+              </div>
+              <h3 style="margin-top:10px;">Storm Radar Postcard</h3>
+              <p style="margin-top:6px;">Full-bleed Night HUD radar front showcasing 1 mi, 2.5 mi, and 5 mi geodesic rings, paired with a USPS First-Class mailable Daylight back and scannable Closed Beta QR code.</p>
+            </div>
+            <div class="stock-note"><strong>Recommended Stock:</strong> 16 pt C1S (matte/silk laminated front, uncoated writable back for postage).</div>
+            <div class="deliv-actions">
+              <a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf" download>Download Print PDF</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Postcard_Front_v2.svg" download>Front SVG</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Postcard_Back_v2.svg" download>Back SVG</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Postcard_Front_300dpi_v2.png" download>300 DPI PNG</a>
+            </div>
+          </article>
+
+          <article class="deliv-card">
+            <div>
+              <div class="deliv-top">
+                <span class="spec-pill tnum">8.5&Prime; &times; 11&Prime; US Letter (2 Pages)</span>
+                <span class="fmt-list tnum">PDF &bull; 300 DPI PNG</span>
+              </div>
+              <h3 style="margin-top:10px;">Product Slick Sheet &amp; Technical Spec</h3>
+              <p style="margin-top:6px;">Page 1 delivers an executive overview of Android Mobile HUD, Jetpack Glance Widgets, and Android Auto coexistence; Page 2 details OGC API - Tiles, OGC API - EDR, offline quotas, and security guarantees.</p>
+            </div>
+            <div class="stock-note"><strong>Recommended Stock:</strong> 100 lb Silk/Matte Text or 80 lb Matte Cover for rich navy ink coverage without glare.</div>
+            <div class="deliv-actions">
+              <a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf" download>Download 2-Page PDF</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_SlickSheet_Page1_Executive_300dpi_v2.png" download>Page 1 PNG</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_SlickSheet_Page2_TechSpec_300dpi_v2.png" download>Page 2 PNG</a>
+            </div>
+          </article>
+
+          <article class="deliv-card">
+            <div>
+              <div class="deliv-top">
+                <span class="spec-pill tnum">3.5&Prime; &times; 2.0&Prime; + 10-Up Sheet</span>
+                <span class="fmt-list tnum">Night &amp; Day &bull; PDF &bull; SVG &bull; PNG</span>
+              </div>
+              <h3 style="margin-top:10px;">Contact &amp; Community Cards</h3>
+              <p style="margin-top:6px;">Press-ready Night HUD and Daylight Crisp editions featuring scannable QR codes on white quiet plates, plus a duplex-aligned 10-up US Letter sheet with hairline cut marks.</p>
+            </div>
+            <div class="stock-note"><strong>Recommended Stock:</strong> 16–18 pt Soft-Touch Matte Cover (or 80–110 lb cardstock printed at 100% Actual Size for 10-up).</div>
+            <div class="deliv-actions">
+              <a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf" download>Press PDF (4 pp)</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/pdf/GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf" download>10-Up Sheet PDF</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_ContactCard_Night_Front_v2.svg" download>Night SVG</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_ContactCard_Day_Front_v2.svg" download>Day SVG</a>
+            </div>
+          </article>
+
+          <article class="deliv-card">
+            <div>
+              <div class="deliv-top">
+                <span class="spec-pill tnum">Brand Identity &amp; Color Calibration</span>
+                <span class="fmt-list tnum">PDF &bull; SVG Emblem &bull; JSON</span>
+              </div>
+              <h3 style="margin-top:10px;">Print Brand Guide &amp; Specifications</h3>
+              <p style="margin-top:6px;">Official 6-band Supercell v2 emblem clear-space rules (&ge; 0.25&times;), 13 calibrated HEX and CMYK swatches, Okabe-Ito Colorblind-Safe (CUD) ramp, paper stocks, and editorial guardrails.</p>
+            </div>
+            <div class="stock-note"><strong>Includes:</strong> Standalone <code>GeoSweep_Emblem_Supercell_v2.svg</code> and <code>GeoSweep_HUD_Radar_Instrument_v2.svg</code>.</div>
+            <div class="deliv-actions">
+              <a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf" download>Brand Guide PDF</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Emblem_Supercell_v2.svg" download>Emblem SVG</a>
+              <a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_HUD_Radar_Instrument_v2.svg" download>HUD SVG</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="contact-highlight">
+          <div class="contact-id">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="44" height="44" aria-hidden="true">
+  <defs>
+    <radialGradient id="cardMark_bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#162A4A"/>
+      <stop offset="100%" stop-color="#090F1A"/>
+    </radialGradient>
+    <linearGradient id="cardMark_sw" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="cardMark_cl"><circle cx="256" cy="256" r="189.44"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#cardMark_bg)"/>
+  <g clip-path="url(#cardMark_cl)">
+    <path d="M 80,318 C 66,258 104,198 164,196 C 216,194 278,236 318,292 C 344,328 326,386 276,396 C 228,406 184,386 154,360 C 138,346 126,356 108,354 C 90,352 84,334 80,318 Z" fill="#4ADE80" fill-opacity="0.82"/>
+    <path d="M 92,312 C 80,262 114,212 166,210 C 212,208 266,246 298,294 C 318,324 302,370 262,378 C 222,386 184,366 156,344 C 142,332 130,342 114,340 C 98,338 96,326 92,312 Z" fill="#16A34A" fill-opacity="0.94"/>
+    <path d="M 102,306 C 94,268 124,226 168,224 C 208,222 252,256 276,296 C 290,320 278,352 246,358 C 214,364 182,346 158,328 C 144,318 134,328 120,326 C 108,324 106,316 102,306 Z" fill="#FACC15" fill-opacity="0.96"/>
+    <path d="M 110,302 C 104,272 132,238 170,236 C 204,234 240,264 260,296 C 270,314 260,338 234,342 C 208,346 180,332 158,316 C 146,308 136,316 124,314 C 114,312 112,308 110,302 Z" fill="#F97316" fill-opacity="0.98"/>
+    <path d="M 118,298 C 114,276 138,248 170,248 C 198,248 228,272 244,296 C 252,310 244,328 222,330 C 200,332 178,320 158,308 C 146,300 138,308 128,306 C 122,304 120,302 118,298 Z" fill="#EF4444"/>
+    <path d="M 128,294 C 126,278 144,258 170,258 C 192,258 214,276 226,294 C 232,304 226,316 208,318 C 190,320 172,310 156,300 C 146,294 138,300 132,298 Z" fill="#B91C1C"/>
+  </g>
+  <path d="M 256,256 L 256,66.56 A 189.44,189.44 0 0,1 431.65,185.03 Z" fill="url(#cardMark_sw)"/>
+  <circle cx="256" cy="256" r="189.44" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.58" stroke-dasharray="32 22"/>
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.82"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#38BDF8" stroke-width="10"/>
+  <line x1="256" y1="256" x2="431.65" y2="185.03" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
+</svg>
+            <div>
+              <h3>Active Contact Card Edition: Bradley D. Macpherson</h3>
+              <p>Creator &amp; Geospatial Engineer &bull; GeoSweep &bull; <span class="tnum">support@geosweep.app</span> &bull; Delaware, USA</p>
+            </div>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="#regenerate">Customize &amp; Regenerate via Python &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- TRADE-SHOW, BOOTH & SWAG COLLATERAL -->
+    <section id="booth-swag" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow tnum">Trade-Show, Conference &amp; Community Swag &bull; v2.4</div>
+          <h2>Conference Displays, Brochures &amp; Swag</h2>
+          <p>Large-format booth displays, 6-panel tri-fold brochures, counter QR standees, CutContour die-cut stickers, and table runners—calibrated for commercial printing with 0.125&Prime; full bleed and crop marks.</p>
+        </div>
+        <div class="deliverable-grid"><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png" alt="Night HUD Conference Poster preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">18&Prime; &times; 24&Prime; Portrait</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Night HUD Conference Poster</h3><p style="margin-top:6px;">Full-bleed avionics trade-show poster with vector Night HUD instrument, KPI strip, OGC endpoints, and 2.76&Prime; Closed Beta QR plate.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_18x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png" alt="Daylight &amp;amp; CUD Conference Poster preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">18&Prime; &times; 24&Prime; Daylight</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Daylight &amp; CUD Conference Poster</h3><p style="margin-top:6px;">High-contrast white-background poster featuring GeoSweep&apos;s Daylight palette and Okabe-Ito Colorblind-Safe reflectivity ramp for bright halls and low-ink plotting.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png" alt="16:9 Tabletop Booth Banner preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">32&Prime; &times; 18&Prime; (16:9)</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">16:9 Tabletop Booth Banner</h3><p style="margin-top:6px;">Widescreen 3-column booth banner with vector Night HUD, clean-crop mode strip, and distance-scannable 4.56&Prime; QR card. Scales to 48&Prime;&times;27&Prime;.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png" alt="Retractable Pull-Up Standee preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">33.5&Prime; &times; 80&Prime; Floor</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Retractable Pull-Up Standee</h3><p style="margin-top:6px;">Full-height floor standee with eye-level radar instrument, 3 surface blocks, giant chest-height QR plate, and a 6&Prime; roller-safe bottom leader.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png" alt="Tri-Fold Operator Brochure preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">11&Prime; &times; 8.5&Prime; (6-Panel)</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Tri-Fold Operator Brochure</h3><p style="margin-top:6px;">Double-sided letter-fold leave-behind covering Phone HUD, Glance Widgets, Android Auto coexistence, self-hosting pygeoapi over Tailscale, and offline quotas.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png" alt="Tabletop QR Standee (Night &amp;amp; Day) preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">5&Prime; &times; 7&Prime; Counter Card</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 style="margin-top:8px;">Tabletop QR Standee (Night &amp; Day)</h3><p style="margin-top:6px;">Two-sided counter tent / acrylic frame insert focused on instant Closed Beta QR scanning.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png" alt="Die-Cut Supercell v2 Vinyl Sticker preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">3&Prime; &times; 3&Prime; + 6-Up Sheet</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 style="margin-top:8px;">Die-Cut Supercell v2 Vinyl Sticker</h3><p style="margin-top:6px;">Weatherproof matte vinyl sticker with magenta CutContour vector die-line plus a 6-up US Letter kiss-cut sheet.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Sticker_DieCut_3x3_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png" alt="Booth Table Runner Front Panel preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">30&Prime; &times; 24&Prime; Drape</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 style="margin-top:8px;">Booth Table Runner Front Panel</h3><p style="margin-top:6px;">Centered Supercell v2 emblem, wordmark, proof pills, and geosweep.app URL for 6 ft or 8 ft conference table drapes.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Table_Runner_30x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Table_Runner_Front_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article></div>
+      </div>
+    </section>
+
+    <!-- GRAPHICS-HEAVY VISUAL EDITIONS -->
+    <section id="graphics-editions" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow tnum">Zero-Whitespace Visual Editions &bull; v2.4</div>
+          <h2>Graphics-Heavy Postcards, Cards &amp; Dark Slick Sheet</h2>
+          <p>Edge-to-edge themed visual editions with text-free cropped backgrounds, calibrated contrast halos, and symmetrically centered QR plates.</p>
+        </div>
+        <div class="deliverable-grid"><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg" alt="Avionics Radar Sweep — Night HUD • 6-Band NEXRAD Supercell" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Avionics Radar Sweep</h3><p>Night HUD • 6-Band NEXRAD Supercell</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_01_Avionics_Radar_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg" alt="Swiss Technical Topographic — OGC API - Tiles &amp; OGC API - EDR" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Swiss Technical Topographic</h3><p>OGC API - Tiles &amp; OGC API - EDR</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_02_Swiss_Topographic_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg" alt="Daylight Cartographic CUD — Colorblind-Safe (Okabe-Ito) • High-Contrast Print" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Daylight Cartographic CUD</h3><p>Colorblind-Safe (Okabe-Ito) • High-Contrast Print</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_03_Daylight_CUD_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg" alt="Automotive Horizon HUD — Phone • Glance Widget • Android Auto" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Automotive Horizon HUD</h3><p>Phone • Glance Widget • Android Auto</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_04_Automotive_Horizon_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg" download>Full-Res Artwork</a></div></div></article></div>
+        <div class="contact-highlight" style="margin-top:20px;">
+          <div>
+            <h3 style="margin:0;font-size:1.05rem;">Graphics-Heavy Slick Sheet &amp; 4-Style Contact Cards</h3>
+            <p style="margin:4px 0 0;font-size:0.86rem;color:var(--text-secondary);">Zero-whitespace Dark Avionics 2-page US Letter slick sheet and 8-page 4-style contact card pack.</p>
+          </div>
+          <div class="deliv-actions">
+            <a class="btn btn-primary btn-sm" href="./assets/print-media/GeoSweep_SlickSheet_GraphicsEdition_8.5x11_v2.4.pdf" download>Graphics Slick Sheet PDF</a>
+            <a class="btn btn-secondary btn-sm" href="./assets/print-media/GeoSweep_ContactCards_GraphicsEditions_3.5x2_v2.4.pdf" download>4-Style Contact Cards PDF</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALIBRATED BRAND PALETTE -->
+    <section id="palette" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow tnum">Calibrated Screen (HEX) &amp; Press (CMYK)</div>
+          <h2>Brand Color Palette &amp; Colorblind-Safe Ramp</h2>
+          <p>Click any swatch below to copy its exact HEX and CMYK press breakdown to your clipboard.</p>
+        </div>
+
+        <div class="swatch-grid"><button type="button" class="swatch-btn" data-copy="#090F1A / C85 M70 Y50 K75" title="Copy SweepNavy950 HEX and CMYK"><span class="swatch-bar" style="background:#090F1A;color:#F8FAFC;">#090F1A</span><span class="swatch-info"><strong>SweepNavy950</strong><span class="tnum sw-cmyk">C85 M70 Y50 K75</span></span></button><button type="button" class="swatch-btn" data-copy="#0F172A / C88 M74 Y46 K65" title="Copy SweepSlate900 HEX and CMYK"><span class="swatch-bar" style="background:#0F172A;color:#F8FAFC;">#0F172A</span><span class="swatch-info"><strong>SweepSlate900</strong><span class="tnum sw-cmyk">C88 M74 Y46 K65</span></span></button><button type="button" class="swatch-btn" data-copy="#1E293B / C82 M65 Y40 K50" title="Copy SweepSlate800 HEX and CMYK"><span class="swatch-bar" style="background:#1E293B;color:#F8FAFC;">#1E293B</span><span class="swatch-info"><strong>SweepSlate800</strong><span class="tnum sw-cmyk">C82 M65 Y40 K50</span></span></button><button type="button" class="swatch-btn" data-copy="#334155 / C72 M54 Y36 K30" title="Copy SweepBorder700 HEX and CMYK"><span class="swatch-bar" style="background:#334155;color:#F8FAFC;">#334155</span><span class="swatch-info"><strong>SweepBorder700</strong><span class="tnum sw-cmyk">C72 M54 Y36 K30</span></span></button><button type="button" class="swatch-btn" data-copy="#38BDF8 / C68 M10 Y0 K0" title="Copy SweepCyan400 HEX and CMYK"><span class="swatch-bar" style="background:#38BDF8;color:#090F1A;">#38BDF8</span><span class="swatch-info"><strong>SweepCyan400</strong><span class="tnum sw-cmyk">C68 M10 Y0 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#0284C7 / C88 M35 Y0 K0" title="Copy SweepBlue600 HEX and CMYK"><span class="swatch-bar" style="background:#0284C7;color:#FFFFFF;">#0284C7</span><span class="swatch-info"><strong>SweepBlue600</strong><span class="tnum sw-cmyk">C88 M35 Y0 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#0369A1 / C92 M45 Y5 K10" title="Copy DayActionBlue HEX and CMYK"><span class="swatch-bar" style="background:#0369A1;color:#FFFFFF;">#0369A1</span><span class="swatch-info"><strong>DayActionBlue</strong><span class="tnum sw-cmyk">C92 M45 Y5 K10</span></span></button><button type="button" class="swatch-btn" data-copy="#10B981 / C76 M0 Y58 K0" title="Copy StatusLiveGreen HEX and CMYK"><span class="swatch-bar" style="background:#10B981;color:#090F1A;">#10B981</span><span class="swatch-info"><strong>StatusLiveGreen</strong><span class="tnum sw-cmyk">C76 M0 Y58 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#F59E0B / C0 M42 Y96 K0" title="Copy StatusWarnAmber HEX and CMYK"><span class="swatch-bar" style="background:#F59E0B;color:#090F1A;">#F59E0B</span><span class="swatch-info"><strong>StatusWarnAmber</strong><span class="tnum sw-cmyk">C0 M42 Y96 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#16A34A / C82 M10 Y90 K2" title="Copy Radar Green HEX and CMYK"><span class="swatch-bar" style="background:#16A34A;color:#FFFFFF;">#16A34A</span><span class="swatch-info"><strong>Radar Green</strong><span class="tnum sw-cmyk">C82 M10 Y90 K2</span></span></button><button type="button" class="swatch-btn" data-copy="#FACC15 / C2 M16 Y95 K0" title="Copy Radar Yellow HEX and CMYK"><span class="swatch-bar" style="background:#FACC15;color:#090F1A;">#FACC15</span><span class="swatch-info"><strong>Radar Yellow</strong><span class="tnum sw-cmyk">C2 M16 Y95 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#F97316 / C0 M66 Y95 K0" title="Copy Radar Orange HEX and CMYK"><span class="swatch-bar" style="background:#F97316;color:#090F1A;">#F97316</span><span class="swatch-info"><strong>Radar Orange</strong><span class="tnum sw-cmyk">C0 M66 Y95 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#EF4444 / C0 M84 Y76 K0" title="Copy Supercell Red HEX and CMYK"><span class="swatch-bar" style="background:#EF4444;color:#FFFFFF;">#EF4444</span><span class="swatch-info"><strong>Supercell Red</strong><span class="tnum sw-cmyk">C0 M84 Y76 K0</span></span></button></div>
+
+        <h3 style="font-size:0.92rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent-sweep);margin:0 0 10px;">Colorblind-Safe (Okabe-Ito CUD) Reflectivity Ramp</h3>
+        <div class="cud-grid"><button type="button" class="cud-chip" data-copy="#38BDF8" title="Copy CUD Light (#38BDF8)"><span class="cud-swatch" style="background:#38BDF8;"></span><span class="tnum"><strong>#38BDF8</strong></span><span class="cud-lbl">CUD Light</span></button><button type="button" class="cud-chip" data-copy="#0072B2" title="Copy CUD Mod (#0072B2)"><span class="cud-swatch" style="background:#0072B2;"></span><span class="tnum"><strong>#0072B2</strong></span><span class="cud-lbl">CUD Mod</span></button><button type="button" class="cud-chip" data-copy="#F0E442" title="Copy CUD Mod-Hvy (#F0E442)"><span class="cud-swatch" style="background:#F0E442;"></span><span class="tnum"><strong>#F0E442</strong></span><span class="cud-lbl">CUD Mod-Hvy</span></button><button type="button" class="cud-chip" data-copy="#E69F00" title="Copy CUD Heavy (#E69F00)"><span class="cud-swatch" style="background:#E69F00;"></span><span class="tnum"><strong>#E69F00</strong></span><span class="cud-lbl">CUD Heavy</span></button><button type="button" class="cud-chip" data-copy="#CC79A7" title="Copy CUD Severe (#CC79A7)"><span class="cud-swatch" style="background:#CC79A7;"></span><span class="tnum"><strong>#CC79A7</strong></span><span class="cud-lbl">CUD Severe</span></button><button type="button" class="cud-chip" data-copy="#E11D48" title="Copy CUD Extreme (#E11D48)"><span class="cud-swatch" style="background:#E11D48;"></span><span class="tnum"><strong>#E11D48</strong></span><span class="cud-lbl">CUD Extreme</span></button></div>
+        <div id="copy-toast" class="live-status tnum" role="status" aria-live="polite" style="margin-top:12px;min-height:1.2em;"></div>
+      </div>
+    </section>
+
+    <!-- COMMERCIAL PRINT SPECIFICATIONS -->
+    <section id="print-specs" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow tnum">Pre-Press Verification</div>
+          <h2>Commercial Print Specifications</h2>
+          <p>Trim, bleed, safe-area margins, and paper finishes for commercial offset/digital printers and office duplex printing.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Deliverable</th><th>Trim Size</th><th>With 0.125&Prime; Bleed</th><th>Safe Area</th><th>Recommended Stock &amp; Finish</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Postcard v2 (Front &amp; Back)</strong></td><td class="tnum">6.0&Prime; &times; 4.0&Prime;</td><td class="tnum">6.25&Prime; &times; 4.25&Prime;</td><td class="tnum">5.75&Prime; &times; 3.75&Prime;</td><td>16 pt C1S (Silk/Matte laminate front; uncoated writable back for USPS postage).</td></tr>
+              <tr><td><strong>Slick Sheet v2 (2-Page Letter)</strong></td><td class="tnum">8.5&Prime; &times; 11.0&Prime;</td><td class="tnum">8.75&Prime; &times; 11.25&Prime;</td><td class="tnum">8.0&Prime; &times; 10.5&Prime;</td><td>100 lb Silk/Matte Text or 80 lb Matte Cover for glare-free booth lighting.</td></tr>
+              <tr><td><strong>Contact Cards v2 (Night &amp; Day)</strong></td><td class="tnum">3.5&Prime; &times; 2.0&Prime;</td><td class="tnum">3.75&Prime; &times; 2.25&Prime;</td><td class="tnum">3.25&Prime; &times; 1.75&Prime;</td><td>16 pt or 18 pt Soft-Touch Matte Cover (or 32 pt Triple-Layer with Cyan seam).</td></tr>
+              <tr><td><strong>10-Up Office Sheet (Duplex)</strong></td><td class="tnum">8.5&Prime; &times; 11.0&Prime;</td><td class="tnum">No bleed (cut marks)</td><td class="tnum">0.45&Prime; / 0.75&Prime;</td><td>80–110 lb White Cardstock, 100% Actual Size, Flip on Long Edge duplexing.</td></tr>
+              <tr><td><strong>Tri-Fold Brochure (6-Panel)</strong></td><td class="tnum">11.0&Prime; &times; 8.5&Prime;</td><td class="tnum">11.25&Prime; &times; 8.75&Prime;</td><td class="tnum">10.5&Prime; &times; 8.0&Prime;</td><td>100 lb Matte/Gloss Text; standard letter C-fold (3.67&Prime; panels).</td></tr>
+              <tr><td><strong>QR Counter Standee (Night &amp; Day)</strong></td><td class="tnum">5.0&Prime; &times; 7.0&Prime;</td><td class="tnum">5.25&Prime; &times; 7.25&Prime;</td><td class="tnum">4.5&Prime; &times; 6.5&Prime;</td><td>16 pt Matte Cover or 5&Prime;&times;7&Prime; acrylic counter frame.</td></tr>
+              <tr><td><strong>Die-Cut Vinyl Sticker (+ 6-Up)</strong></td><td class="tnum">3.0&Prime; &times; 3.0&Prime;</td><td class="tnum">3.25&Prime; &times; 3.25&Prime;</td><td class="tnum">2.65&Prime; &times; 2.65&Prime;</td><td>Weatherproof matte vinyl with spot <code>CutContour</code> vector die-line.</td></tr>
+              <tr><td><strong>Conference Posters (Night &amp; Daylight)</strong></td><td class="tnum">18.0&Prime; &times; 24.0&Prime;</td><td class="tnum">18.25&Prime; &times; 24.25&Prime;</td><td class="tnum">17.0&Prime; &times; 23.0&Prime;</td><td>100 lb Matte Poster or 10 mil Satin Photo; mount on 3/16&Prime; foam core.</td></tr>
+              <tr><td><strong>Tabletop Banner (16:9 Widescreen)</strong></td><td class="tnum">32.0&Prime; &times; 18.0&Prime;</td><td class="tnum">32.25&Prime; &times; 18.25&Prime;</td><td class="tnum">30.5&Prime; &times; 16.5&Prime;</td><td>13 oz Matte Curl-Free Vinyl or Tension Fabric; scales to 48&Prime;&times;27&Prime;.</td></tr>
+              <tr><td><strong>Retractable Pull-Up Standee</strong></td><td class="tnum">33.5&Prime; &times; 80.0&Prime;</td><td class="tnum">33.75&Prime; &times; 80.25&Prime;</td><td class="tnum">6&Prime; bottom leader</td><td>13 oz No-Curl Grey-Back Vinyl; bottom 6&Prime; reserved for roller clamp.</td></tr>
+              <tr><td><strong>Booth Table Runner Front Panel</strong></td><td class="tnum">30.0&Prime; &times; 24.0&Prime;</td><td class="tnum">30.25&Prime; &times; 24.25&Prime;</td><td class="tnum">28.0&Prime; &times; 22.0&Prime;</td><td>Polyester twill dye-sublimation drape for 6 ft or 8 ft tables.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETE ASSET MANIFEST -->
+    <section id="manifest" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow tnum">Integrity &amp; Direct Downloads</div>
+          <h2>Complete Asset Manifest (52 Files)</h2>
+          <p>Filter by format or verify file integrity against <a href="./assets/print-media/print-media-manifest.json" download><code>print-media-manifest.json</code></a> (updated <span class="tnum">2026-12-10T01:23:34Z</span>).</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-pills" role="group" aria-label="Filter downloadable assets by format">
+            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All Formats (52)</button>
+            <button type="button" class="filter-btn" data-filter="pdf" aria-pressed="false">Print PDFs (19)</button>
+            <button type="button" class="filter-btn" data-filter="svg" aria-pressed="false">Vector SVGs (10)</button>
+            <button type="button" class="filter-btn" data-filter="png" aria-pressed="false">High-Res PNGs (23)</button>
+          </div>
+          <div id="filter-status" class="live-status tnum" aria-live="polite">Showing all 52 verified assets.</div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="manifest-table">
+            <thead>
+              <tr><th>File &amp; Deliverable</th><th>Format</th><th>Dimensions</th><th>Size</th><th>SHA-256 Checksum</th></tr>
+            </thead>
+            <tbody><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf" download>GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf</a><div class="file-sub">GeoSweep Postcard 6x4 PrintReady v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">42.5 KB</td><td class="tnum sha-cell"><code>c471813843ecbdcc&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="c471813843ecbdccbd58234c17a3eba4bdfdd8b22e9b486c28a043a4ea30421d" aria-label="Copy SHA-256 for GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf" download>GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf</a><div class="file-sub">GeoSweep SlickSheet OnePager 8.5x11 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">59.5 KB</td><td class="tnum sha-cell"><code>0dc9a07dcadda0aa&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="0dc9a07dcadda0aa40c3d13507f0841bc5058ef618f5877ff57db328a9ab0007" aria-label="Copy SHA-256 for GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf" download>GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf</a><div class="file-sub">GeoSweep ContactCards 3.5x2 PrintReady v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">39.4 KB</td><td class="tnum sha-cell"><code>83cb089971df29f9&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="83cb089971df29f9e83af212ef8ace7baa44fc1dc7f94939f40712a842edf65a" aria-label="Copy SHA-256 for GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf" download>GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf</a><div class="file-sub">GeoSweep ContactCards 10Up LetterSheet v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">8.5&quot; × 11&quot; US Letter Duplex</td><td class="tnum">123.1 KB</td><td class="tnum sha-cell"><code>6306df63dbdbd3bc&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="6306df63dbdbd3bc35427ddf01821701e454aeee5a1994d708224e12454a9b34" aria-label="Copy SHA-256 for GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf" download>GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf</a><div class="file-sub">GeoSweep Print Brand Guide and Specs v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">8.5&quot; × 11&quot; US Letter (2 pp)</td><td class="tnum">49.1 KB</td><td class="tnum sha-cell"><code>b8844b2552527911&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="b8844b255252791101349fe0956efcebb5532a6ff8a8b095c94512ea7d5f0036" aria-label="Copy SHA-256 for GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Postcard_01_Avionics_Radar_6x4_v2.4.pdf" download>GeoSweep_Postcard_01_Avionics_Radar_6x4_v2.4.pdf</a><div class="file-sub">GeoSweep Postcard 01 Avionics Radar 6x4 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">21.8 KB</td><td class="tnum sha-cell"><code>83c6b9aced061a06&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="83c6b9aced061a068d99e6298803d3d2f59d6fd7c362be409471deebef2d06f7" aria-label="Copy SHA-256 for GeoSweep_Postcard_01_Avionics_Radar_6x4_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Postcard_02_Swiss_Topographic_6x4_v2.4.pdf" download>GeoSweep_Postcard_02_Swiss_Topographic_6x4_v2.4.pdf</a><div class="file-sub">GeoSweep Postcard 02 Swiss Topographic 6x4 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">21.7 KB</td><td class="tnum sha-cell"><code>e36ad5b6455fd63a&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="e36ad5b6455fd63af5720d9ef7e34b043bd26a6f6a362d89da4b5f327c6d9eab" aria-label="Copy SHA-256 for GeoSweep_Postcard_02_Swiss_Topographic_6x4_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Postcard_03_Daylight_CUD_6x4_v2.4.pdf" download>GeoSweep_Postcard_03_Daylight_CUD_6x4_v2.4.pdf</a><div class="file-sub">GeoSweep Postcard 03 Daylight CUD 6x4 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">21.8 KB</td><td class="tnum sha-cell"><code>7b5f4f5b873d4f6d&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="7b5f4f5b873d4f6d73d886cd9bbf4a6fbc89fe12269a4f6c181989cfb43104c2" aria-label="Copy SHA-256 for GeoSweep_Postcard_03_Daylight_CUD_6x4_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Postcard_04_Automotive_Horizon_6x4_v2.4.pdf" download>GeoSweep_Postcard_04_Automotive_Horizon_6x4_v2.4.pdf</a><div class="file-sub">GeoSweep Postcard 04 Automotive Horizon 6x4 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">21.6 KB</td><td class="tnum sha-cell"><code>111190e55ded6707&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="111190e55ded670783025402a5da655c3726c2e6fea10b9b9f180279e61e762d" aria-label="Copy SHA-256 for GeoSweep_Postcard_04_Automotive_Horizon_6x4_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_ContactCards_GraphicsEditions_3.5x2_v2.4.pdf" download>GeoSweep_ContactCards_GraphicsEditions_3.5x2_v2.4.pdf</a><div class="file-sub">GeoSweep ContactCards GraphicsEditions 3.5x2 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">45.1 KB</td><td class="tnum sha-cell"><code>1ddc9471c608b491&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="1ddc9471c608b4911d8f052c5cfed8db00af9c53f8a6cfba53895a37c9fc4581" aria-label="Copy SHA-256 for GeoSweep_ContactCards_GraphicsEditions_3.5x2_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_SlickSheet_GraphicsEdition_8.5x11_v2.4.pdf" download>GeoSweep_SlickSheet_GraphicsEdition_8.5x11_v2.4.pdf</a><div class="file-sub">GeoSweep SlickSheet GraphicsEdition 8.5x11 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">Press-Ready PDF (0.125&quot; bleed)</td><td class="tnum">47.4 KB</td><td class="tnum sha-cell"><code>18f09de7bcf2707d&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="18f09de7bcf2707d911d7f0deafb42d82a71668ef313bc30d30529d9700cadd4" aria-label="Copy SHA-256 for GeoSweep_SlickSheet_GraphicsEdition_8.5x11_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_18x24_v2.4.pdf" download>GeoSweep_Conference_Poster_18x24_v2.4.pdf</a><div class="file-sub">GeoSweep Conference Poster 18x24 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">18.0&quot; × 24.0&quot; (w/ 0.125&quot; bleed)</td><td class="tnum">50.6 KB</td><td class="tnum sha-cell"><code>2e7fda179cb82209&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="2e7fda179cb82209cf46f087aed814e8ec926e968fb2f3f14c95261e05d5d05b" aria-label="Copy SHA-256 for GeoSweep_Conference_Poster_18x24_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf" download>GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf</a><div class="file-sub">GeoSweep Conference Poster Daylight 18x24 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">18.0&quot; × 24.0&quot; Daylight (w/ 0.125&quot; bleed)</td><td class="tnum">46.9 KB</td><td class="tnum sha-cell"><code>d7bdb28103f4e5a2&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="d7bdb28103f4e5a23c6b4ff29f9e68c9ff1ee62eb05711069b23df25da9e3eb6" aria-label="Copy SHA-256 for GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf" download>GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf</a><div class="file-sub">GeoSweep Tabletop Banner 16x9 32x18 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">32.0&quot; × 18.0&quot; 16:9 (w/ 0.125&quot; bleed)</td><td class="tnum">39.0 KB</td><td class="tnum sha-cell"><code>2228cbfde11ec3d7&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="2228cbfde11ec3d71306e6b179d91aabb31d21f0c5c6bd94ff36217ac7f3b5be" aria-label="Copy SHA-256 for GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf" download>GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf</a><div class="file-sub">GeoSweep PullUp Banner 33.5x80 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">33.5&quot; × 80.0&quot; Pull-Up (w/ 6&quot; leader)</td><td class="tnum">37.6 KB</td><td class="tnum sha-cell"><code>7a4c9240dc9db11f&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="7a4c9240dc9db11f76a31c590e66ec0838262d5f38909a64f2c4d74639b9094f" aria-label="Copy SHA-256 for GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf" download>GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf</a><div class="file-sub">GeoSweep Tabletop QR Standee 5x7 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">5.0&quot; × 7.0&quot; (w/ 0.125&quot; bleed)</td><td class="tnum">25.2 KB</td><td class="tnum sha-cell"><code>38d93d589d3b458b&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="38d93d589d3b458b703d1bdeef0c73c0ec1a4d9f23094b843d1007a64b70db84" aria-label="Copy SHA-256 for GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Sticker_DieCut_3x3_v2.4.pdf" download>GeoSweep_Sticker_DieCut_3x3_v2.4.pdf</a><div class="file-sub">GeoSweep Sticker DieCut 3x3 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">3.0&quot; × 3.0&quot; Die-Cut + 6-Up Sheet</td><td class="tnum">27.0 KB</td><td class="tnum sha-cell"><code>3612b58829f3ccdd&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="3612b58829f3ccdd2cabad99c6f6151fbe6ec7c4797bf771cbd78fc5a5e727e2" aria-label="Copy SHA-256 for GeoSweep_Sticker_DieCut_3x3_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Table_Runner_30x24_v2.4.pdf" download>GeoSweep_Table_Runner_30x24_v2.4.pdf</a><div class="file-sub">GeoSweep Table Runner 30x24 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">30.0&quot; × 24.0&quot; Front Panel</td><td class="tnum">15.5 KB</td><td class="tnum sha-cell"><code>8a5bef9b4651ec39&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="8a5bef9b4651ec398eecd3fde700bcd92698dfaf317cf89ddd5ff25291513faa" aria-label="Copy SHA-256 for GeoSweep_Table_Runner_30x24_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="pdf"><td><a class="file-link" href="./assets/print-media/pdf/GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf" download>GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf</a><div class="file-sub">GeoSweep Trifold Brochure 8.5x11 v2.4</div></td><td><span class="fmt-badge fmt-pdf tnum">PDF</span></td><td class="tnum">11.0&quot; × 8.5&quot; 6-Panel Tri-Fold</td><td class="tnum">55.0 KB</td><td class="tnum sha-cell"><code>654df0d02ceb2c29&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="654df0d02ceb2c293e14624dee0e44edd80ad2699968933360bc5bc294aacbf3" aria-label="Copy SHA-256 for GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_Emblem_Supercell_v2.svg" download>GeoSweep_Emblem_Supercell_v2.svg</a><div class="file-sub">GeoSweep Emblem Supercell v2</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">2.8 KB</td><td class="tnum sha-cell"><code>c14d1a2394899790&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="c14d1a239489979045769512ac5d5d0ca8ff08fe283cc1efb4ed3e8f02aea416" aria-label="Copy SHA-256 for GeoSweep_Emblem_Supercell_v2.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_HUD_Radar_Instrument_v2.svg" download>GeoSweep_HUD_Radar_Instrument_v2.svg</a><div class="file-sub">GeoSweep HUD Radar Instrument v2</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">8.0 KB</td><td class="tnum sha-cell"><code>8c938127c1220c85&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="8c938127c1220c8544d9993eacb126e8252e5c060fe904c61743177e53230174" aria-label="Copy SHA-256 for GeoSweep_HUD_Radar_Instrument_v2.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_ContactCard_Night_Front_v2.svg" download>GeoSweep_ContactCard_Night_Front_v2.svg</a><div class="file-sub">GeoSweep ContactCard Night Front v2</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">4.5 KB</td><td class="tnum sha-cell"><code>864a6d76687e57af&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="864a6d76687e57afe20d70de19c3bb6972a0900f3ed5427b5d3828392d81276e" aria-label="Copy SHA-256 for GeoSweep_ContactCard_Night_Front_v2.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_ContactCard_Night_Back_v2.svg" download>GeoSweep_ContactCard_Night_Back_v2.svg</a><div class="file-sub">GeoSweep ContactCard Night Back v2</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">27.4 KB</td><td class="tnum sha-cell"><code>633029dd902ccb62&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="633029dd902ccb6236ac4ed338e40e6ad00c59cfdc15563e9e5494a79ee83fc4" aria-label="Copy SHA-256 for GeoSweep_ContactCard_Night_Back_v2.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_ContactCard_Day_Front_v2.svg" download>GeoSweep_ContactCard_Day_Front_v2.svg</a><div class="file-sub">GeoSweep ContactCard Day Front v2</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">4.2 KB</td><td class="tnum sha-cell"><code>9111fdca1e23138e&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="9111fdca1e23138eda926b35eed8945f7e9468154e99a49fdad090c8a945825f" aria-label="Copy SHA-256 for GeoSweep_ContactCard_Day_Front_v2.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_Postcard_Front_v2.svg" download>GeoSweep_Postcard_Front_v2.svg</a><div class="file-sub">GeoSweep Postcard Front v2</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">14.0 KB</td><td class="tnum sha-cell"><code>2d04828d849fb6e3&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="2d04828d849fb6e352045b1efad2de61d85970394ad9d9a46188119d51a4833e" aria-label="Copy SHA-256 for GeoSweep_Postcard_Front_v2.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_Postcard_Back_v2.svg" download>GeoSweep_Postcard_Back_v2.svg</a><div class="file-sub">GeoSweep Postcard Back v2</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">26.6 KB</td><td class="tnum sha-cell"><code>958e505ef287c29a&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="958e505ef287c29adfc0f27dd65f75512f1cac1948df0a22249cea2e5c955c97" aria-label="Copy SHA-256 for GeoSweep_Postcard_Back_v2.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg" download>GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg</a><div class="file-sub">GeoSweep Sticker DieCut 3x3 CutContour v2.4</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">3.2 KB</td><td class="tnum sha-cell"><code>111808f071a6bcb2&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="111808f071a6bcb25c3c27d8513500f5dd3659318ba3ae650f13affc616809cf" aria-label="Copy SHA-256 for GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg" download>GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg</a><div class="file-sub">GeoSweep Tabletop QR Standee 5x7 v2.4</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">27.1 KB</td><td class="tnum sha-cell"><code>f3ba833504091084&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="f3ba833504091084f8bf1b387d6106b3fb99290ba7331b0c02c402249b56fb62" aria-label="Copy SHA-256 for GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg">Copy SHA-256</button></td></tr><tr data-fmt="svg"><td><a class="file-link" href="./assets/print-media/svg/GeoSweep_Table_Runner_Front_v2.4.svg" download>GeoSweep_Table_Runner_Front_v2.4.svg</a><div class="file-sub">GeoSweep Table Runner Front v2.4</div></td><td><span class="fmt-badge fmt-svg tnum">SVG</span></td><td class="tnum">Scalable Vector</td><td class="tnum">4.0 KB</td><td class="tnum sha-cell"><code>cd1cf357fcc55edc&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="cd1cf357fcc55edcaec994fe499d5717140948ace1f6fe64fe065ba39c40b562" aria-label="Copy SHA-256 for GeoSweep_Table_Runner_Front_v2.4.svg">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Postcard_Front_300dpi_v2.png" download>GeoSweep_Postcard_Front_300dpi_v2.png</a><div class="file-sub">GeoSweep Postcard Front 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">386.4 KB</td><td class="tnum sha-cell"><code>87c559e20be91628&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="87c559e20be916286f6043fa5638d875b46a5e13ad25625e4c1c92a6f78a3d7b" aria-label="Copy SHA-256 for GeoSweep_Postcard_Front_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Postcard_Back_300dpi_v2.png" download>GeoSweep_Postcard_Back_300dpi_v2.png</a><div class="file-sub">GeoSweep Postcard Back 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">290.3 KB</td><td class="tnum sha-cell"><code>e97e41b6584afce3&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="e97e41b6584afce3a9053696a81cf52c67ba0a83c61c3843078704bed40ff1d9" aria-label="Copy SHA-256 for GeoSweep_Postcard_Back_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_SlickSheet_Page1_Executive_300dpi_v2.png" download>GeoSweep_SlickSheet_Page1_Executive_300dpi_v2.png</a><div class="file-sub">GeoSweep SlickSheet Page1 Executive 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">891.4 KB</td><td class="tnum sha-cell"><code>fa1adf96904cc3a1&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="fa1adf96904cc3a1ba750fe40e99f91363e044ae9219f311cd04775661acbf43" aria-label="Copy SHA-256 for GeoSweep_SlickSheet_Page1_Executive_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_SlickSheet_Page2_TechSpec_300dpi_v2.png" download>GeoSweep_SlickSheet_Page2_TechSpec_300dpi_v2.png</a><div class="file-sub">GeoSweep SlickSheet Page2 TechSpec 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">615.8 KB</td><td class="tnum sha-cell"><code>ed894ae39e99d213&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="ed894ae39e99d213fbeac8f883703276458de0d15b3f153bfd1d06994800b065" aria-label="Copy SHA-256 for GeoSweep_SlickSheet_Page2_TechSpec_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_ContactCard_Night_Front_300dpi_v2.png" download>GeoSweep_ContactCard_Night_Front_300dpi_v2.png</a><div class="file-sub">GeoSweep ContactCard Night Front 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">108.8 KB</td><td class="tnum sha-cell"><code>944ac8c88ca12cf8&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="944ac8c88ca12cf86c2f3a5dc351389c07d353ef7671951fe701a9163a82daf2" aria-label="Copy SHA-256 for GeoSweep_ContactCard_Night_Front_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_ContactCard_Night_Back_300dpi_v2.png" download>GeoSweep_ContactCard_Night_Back_300dpi_v2.png</a><div class="file-sub">GeoSweep ContactCard Night Back 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">70.3 KB</td><td class="tnum sha-cell"><code>92f66d318badf7c1&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="92f66d318badf7c1755bba410875d267655d76f5d3d6e45f1af664f3305ed6ae" aria-label="Copy SHA-256 for GeoSweep_ContactCard_Night_Back_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_ContactCard_Day_Front_300dpi_v2.png" download>GeoSweep_ContactCard_Day_Front_300dpi_v2.png</a><div class="file-sub">GeoSweep ContactCard Day Front 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">53.2 KB</td><td class="tnum sha-cell"><code>d11b0af65128d818&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="d11b0af65128d818cd16e3efd803a2b092bbeced04abdfd28ab568bb33d69cb1" aria-label="Copy SHA-256 for GeoSweep_ContactCard_Day_Front_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_ContactCard_Day_Back_300dpi_v2.png" download>GeoSweep_ContactCard_Day_Back_300dpi_v2.png</a><div class="file-sub">GeoSweep ContactCard Day Back 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">76.8 KB</td><td class="tnum sha-cell"><code>ed80cbda09f368e2&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="ed80cbda09f368e20ef8ce44292caf1a85cf3c5e33834716de1b368664c2d458" aria-label="Copy SHA-256 for GeoSweep_ContactCard_Day_Back_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_BrandGuide_Page1_Colors_300dpi_v2.png" download>GeoSweep_BrandGuide_Page1_Colors_300dpi_v2.png</a><div class="file-sub">GeoSweep BrandGuide Page1 Colors 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">597.5 KB</td><td class="tnum sha-cell"><code>c63313816b625dc9&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="c63313816b625dc9ed8fe76e30df9fd663b2ff9a0c2f7bb201be1a875e846a09" aria-label="Copy SHA-256 for GeoSweep_BrandGuide_Page1_Colors_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_BrandGuide_Page2_PrintSpecs_300dpi_v2.png" download>GeoSweep_BrandGuide_Page2_PrintSpecs_300dpi_v2.png</a><div class="file-sub">GeoSweep BrandGuide Page2 PrintSpecs 300dpi v2</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">809.2 KB</td><td class="tnum sha-cell"><code>64f8f38616c0787a&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="64f8f38616c0787a42e08857aa08e02d3217be85861e749332c5b85b755f55d4" aria-label="Copy SHA-256 for GeoSweep_BrandGuide_Page2_PrintSpecs_300dpi_v2.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_SlickSheet_Graphics_Page1_300dpi_v2.4.png" download>GeoSweep_SlickSheet_Graphics_Page1_300dpi_v2.4.png</a><div class="file-sub">GeoSweep SlickSheet Graphics Page1 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">471.2 KB</td><td class="tnum sha-cell"><code>0b504a3e3be69c07&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="0b504a3e3be69c074b3b1b865d40d28c8a4769d6fc85ec3fab1903ea24db1800" aria-label="Copy SHA-256 for GeoSweep_SlickSheet_Graphics_Page1_300dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_SlickSheet_Graphics_Page2_300dpi_v2.4.png" download>GeoSweep_SlickSheet_Graphics_Page2_300dpi_v2.4.png</a><div class="file-sub">GeoSweep SlickSheet Graphics Page2 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">561.9 KB</td><td class="tnum sha-cell"><code>f750df86c0d3c900&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="f750df86c0d3c90044a0dcdd430bc0742c56e0236c5cd99f50f20729a07b1de8" aria-label="Copy SHA-256 for GeoSweep_SlickSheet_Graphics_Page2_300dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png" download>GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png</a><div class="file-sub">GeoSweep Conference Poster 18x24 150dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">150 DPI</td><td class="tnum">756.7 KB</td><td class="tnum sha-cell"><code>426721c34902b7b9&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="426721c34902b7b90652ea44811f293e835d8bb953b519073b622b88b424251b" aria-label="Copy SHA-256 for GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png" download>GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png</a><div class="file-sub">GeoSweep Conference Poster Daylight 18x24 150dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">150 DPI</td><td class="tnum">680.9 KB</td><td class="tnum sha-cell"><code>e5cce3594632a314&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="e5cce3594632a3149d63ed7bdebb69efef93ff5e826679cd3d1a7ceb3e870958" aria-label="Copy SHA-256 for GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png" download>GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png</a><div class="file-sub">GeoSweep Tabletop Banner 16x9 32x18 150dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">150 DPI</td><td class="tnum">480.6 KB</td><td class="tnum sha-cell"><code>4e68d1fd5d9d5229&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="4e68d1fd5d9d5229596e6b906d443129fc6331534254f54aba0cfb6b22fbbd3f" aria-label="Copy SHA-256 for GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png" download>GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png</a><div class="file-sub">GeoSweep PullUp Banner 33.5x80 72dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">72 DPI</td><td class="tnum">572.6 KB</td><td class="tnum sha-cell"><code>bc933f3e84778a13&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="bc933f3e84778a137eef47ef47493b1433dbc1222251c5598219b149277ee334" aria-label="Copy SHA-256 for GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png" download>GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png</a><div class="file-sub">GeoSweep Tabletop QR Standee Night 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">247.6 KB</td><td class="tnum sha-cell"><code>f11da88595412e6e&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="f11da88595412e6edd8e63c035c1d2f02f8aad6e390535865a4563eccda217da" aria-label="Copy SHA-256 for GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Daylight_300dpi_v2.4.png" download>GeoSweep_Tabletop_QR_Standee_Daylight_300dpi_v2.4.png</a><div class="file-sub">GeoSweep Tabletop QR Standee Daylight 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">132.8 KB</td><td class="tnum sha-cell"><code>8b2fac88b83abc48&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="8b2fac88b83abc481838d8dab10f708b26cc31358af01938b7f39a622a746514" aria-label="Copy SHA-256 for GeoSweep_Tabletop_QR_Standee_Daylight_300dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png" download>GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png</a><div class="file-sub">GeoSweep Sticker DieCut 3x3 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">102.0 KB</td><td class="tnum sha-cell"><code>cc6e73e2d5b72354&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="cc6e73e2d5b7235420d0f65a25158aca069b64edc39399dbf098b1d736e93b27" aria-label="Copy SHA-256 for GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Sticker_6Up_Sheet_300dpi_v2.4.png" download>GeoSweep_Sticker_6Up_Sheet_300dpi_v2.4.png</a><div class="file-sub">GeoSweep Sticker 6Up Sheet 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">495.3 KB</td><td class="tnum sha-cell"><code>4b7e6ae5cde76157&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="4b7e6ae5cde761575eecf853c0d98cdec947d843a550260c18ed960405353090" aria-label="Copy SHA-256 for GeoSweep_Sticker_6Up_Sheet_300dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png" download>GeoSweep_Table_Runner_30x24_150dpi_v2.4.png</a><div class="file-sub">GeoSweep Table Runner 30x24 150dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">150 DPI</td><td class="tnum">584.7 KB</td><td class="tnum sha-cell"><code>d2972cb00ecbc2ef&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="d2972cb00ecbc2effd6beb5c18a83e51efa4221d614a26a65fcdda281b9fcd96" aria-label="Copy SHA-256 for GeoSweep_Table_Runner_30x24_150dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png" download>GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png</a><div class="file-sub">GeoSweep Trifold Brochure Outside 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">635.8 KB</td><td class="tnum sha-cell"><code>23fcc41cba593108&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="23fcc41cba59310809f35f12f9725751c9fa86d3185196029914a5f913a1ea3b" aria-label="Copy SHA-256 for GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png">Copy SHA-256</button></td></tr><tr data-fmt="png"><td><a class="file-link" href="./assets/print-media/png/GeoSweep_Trifold_Brochure_Inside_300dpi_v2.4.png" download>GeoSweep_Trifold_Brochure_Inside_300dpi_v2.4.png</a><div class="file-sub">GeoSweep Trifold Brochure Inside 300dpi v2.4</div></td><td><span class="fmt-badge fmt-png tnum">PNG</span></td><td class="tnum">300 DPI</td><td class="tnum">505.2 KB</td><td class="tnum sha-cell"><code>b21ac526b6e0bec9&hellip;</code> <button type="button" class="copy-mini-btn" data-copy="b21ac526b6e0bec9f4ce7d48a84d980c50db5d3cfbee5798d8b7ffaa61cc6a7e" aria-label="Copy SHA-256 for GeoSweep_Trifold_Brochure_Inside_300dpi_v2.4.png">Copy SHA-256</button></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PYTHON REGENERATION -->
+    <section id="regenerate" class="section" style="border-bottom:0;">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow tnum">Reproducible Build Pipeline</div>
+          <h2>Regenerate Collateral After Future App Updates</h2>
+          <p>All copy, contact details, version numbers, and QR destinations live in <a href="./assets/print-media/print_pack_v2.4_config.json" download><code>print_pack_v2.4_config.json</code></a>. Edit the JSON and run <a href="./assets/print-media/generate_geosweep_print_pack_v2.4.py" download><code>generate_geosweep_print_pack_v2.4.py</code></a> to rebuild every PDF, SVG, 300 DPI PNG, manifest, and this standalone page.</p>
+        </div>
+
+        <div class="code-card">
+          <button type="button" class="code-copy-btn" data-copy="pip install weasyprint reportlab&#10;python3 generate_geosweep_print_pack_v2.4.py --config print_pack_v2.4_config.json --out-dir ./output">Copy CLI</button>
+          <pre class="tnum"># 1. Install Python dependencies (plus poppler-utils for pdftoppm PNG export)
+pip install weasyprint reportlab
+
+# 2. Regenerate all PDFs, SVGs, 300 DPI PNGs, SHA-256 manifest, and print-media.html
+python3 generate_geosweep_print_pack_v2.4.py --config print_pack_v2.4_config.json --out-dir ./output
+
+# 3. Optional: export web/digital PDFs without printer crop marks
+python3 generate_geosweep_print_pack_v2.4.py --no-crop-marks --formats pdf,svg,png,web</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="./">GeoSweep</a>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <div class="footer-meta-links">
+            <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="./features.html">Features</a></li>
+            <li><a href="./catalog.html">Public Feeds</a></li>
+            <li><a href="./compare.html">Compare</a></li>
+            <li><a href="./beta.html">Closed Beta</a></li>
+            <li><a href="./changelog.html">Changelog</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Resources</h3>
+          <ul>
+            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./press-kit.html">Press Kit</a></li>
+            <li><a href="./print-media.html" aria-current="page">Print Media</a></li>
+            <li><a href="./support.html">Support</a></li>
+            <li><a href="./about.html">About</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Legal &amp; Trust</h3>
+          <ul>
+            <li><a href="./privacy.html">Privacy Policy</a></li>
+            <li><a href="./terms.html">Terms &amp; Safety</a></li>
+            <li><a href="./security.html">Security</a></li>
+            <li><a href="./notices.html">Open-Source Notices</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span class="tnum">PolyForm Noncommercial 1.0.0</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+  <script src="./print-media.js" defer></script>
+  <!-- Cloudflare Web Analytics -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script>
+</body>
+</html>
