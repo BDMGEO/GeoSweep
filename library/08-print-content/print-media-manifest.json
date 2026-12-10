@@ -3,7 +3,7 @@
   "version": "v1.0.0",
   "packVersion": "2.4.0",
   "units": "imperial",
-  "updatedUtc": "2026-12-10T01:23:34Z",
+  "updatedUtc": "2026-12-10T01:48:22Z",
   "license": "PolyForm Noncommercial 1.0.0",
   "assetCount": 52,
   "assets": [
@@ -68,9 +68,9 @@
       "format": "PDF",
       "title": "GeoSweep Postcard 01 Avionics Radar 6x4 v2.4",
       "dimensions": "Press-Ready PDF (0.125\" bleed)",
-      "sizeBytes": 22369,
-      "sizeHuman": "21.8 KB",
-      "sha256": "83c6b9aced061a068d99e6298803d3d2f59d6fd7c362be409471deebef2d06f7",
+      "sizeBytes": 374251,
+      "sizeHuman": "365.5 KB",
+      "sha256": "6d6dbad42744e9b512376107cf8d0be5f5f207b87e56f9ad4be82cabcf9a758c",
       "alt": "GeoSweep print-ready PDF: GeoSweep Postcard 01 Avionics Radar 6x4 v2.4."
     },
     {
@@ -79,9 +79,9 @@
       "format": "PDF",
       "title": "GeoSweep Postcard 02 Swiss Topographic 6x4 v2.4",
       "dimensions": "Press-Ready PDF (0.125\" bleed)",
-      "sizeBytes": 22226,
-      "sizeHuman": "21.7 KB",
-      "sha256": "e36ad5b6455fd63af5720d9ef7e34b043bd26a6f6a362d89da4b5f327c6d9eab",
+      "sizeBytes": 445352,
+      "sizeHuman": "434.9 KB",
+      "sha256": "946455ae03ee12124278d0f989f6c1c84212280aff3c93e4c03619e504783175",
       "alt": "GeoSweep print-ready PDF: GeoSweep Postcard 02 Swiss Topographic 6x4 v2.4."
     },
     {
@@ -90,9 +90,9 @@
       "format": "PDF",
       "title": "GeoSweep Postcard 03 Daylight CUD 6x4 v2.4",
       "dimensions": "Press-Ready PDF (0.125\" bleed)",
-      "sizeBytes": 22287,
-      "sizeHuman": "21.8 KB",
-      "sha256": "7b5f4f5b873d4f6d73d886cd9bbf4a6fbc89fe12269a4f6c181989cfb43104c2",
+      "sizeBytes": 1070345,
+      "sizeHuman": "1.02 MB",
+      "sha256": "09f70ea0d90ca7669ad9d6d2be0f8352b76075db4cb157313526e6d33153fad9",
       "alt": "GeoSweep print-ready PDF: GeoSweep Postcard 03 Daylight CUD 6x4 v2.4."
     },
     {
@@ -101,9 +101,9 @@
       "format": "PDF",
       "title": "GeoSweep Postcard 04 Automotive Horizon 6x4 v2.4",
       "dimensions": "Press-Ready PDF (0.125\" bleed)",
-      "sizeBytes": 22071,
-      "sizeHuman": "21.6 KB",
-      "sha256": "111190e55ded670783025402a5da655c3726c2e6fea10b9b9f180279e61e762d",
+      "sizeBytes": 360374,
+      "sizeHuman": "351.9 KB",
+      "sha256": "903bf854a919b1689d4adbe41c71923baff564b7ada9092dbad42d6c83cc088b",
       "alt": "GeoSweep print-ready PDF: GeoSweep Postcard 04 Automotive Horizon 6x4 v2.4."
     },
     {
@@ -112,9 +112,9 @@
       "format": "PDF",
       "title": "GeoSweep ContactCards GraphicsEditions 3.5x2 v2.4",
       "dimensions": "Press-Ready PDF (0.125\" bleed)",
-      "sizeBytes": 46233,
-      "sizeHuman": "45.1 KB",
-      "sha256": "1ddc9471c608b4911d8f052c5cfed8db00af9c53f8a6cfba53895a37c9fc4581",
+      "sizeBytes": 992348,
+      "sizeHuman": "969.1 KB",
+      "sha256": "336a800a97e99fb2c2efcda77e807ccaa1b2c2ffc5c67ade61ce69410e284663",
       "alt": "GeoSweep print-ready PDF: GeoSweep ContactCards GraphicsEditions 3.5x2 v2.4."
     },
     {
@@ -123,9 +123,9 @@
       "format": "PDF",
       "title": "GeoSweep SlickSheet GraphicsEdition 8.5x11 v2.4",
       "dimensions": "Press-Ready PDF (0.125\" bleed)",
-      "sizeBytes": 48542,
-      "sizeHuman": "47.4 KB",
-      "sha256": "18f09de7bcf2707d911d7f0deafb42d82a71668ef313bc30d30529d9700cadd4",
+      "sizeBytes": 1015144,
+      "sizeHuman": "991.4 KB",
+      "sha256": "af69873f814c8f0e503b641a2e5aad7c8751fdb3d571477d5d5ab3b4924f765c",
       "alt": "GeoSweep print-ready PDF: GeoSweep SlickSheet GraphicsEdition 8.5x11 v2.4."
     },
     {
@@ -134,9 +134,9 @@
       "format": "PDF",
       "title": "GeoSweep Conference Poster 18x24 v2.4",
       "dimensions": "18.0\" \u00d7 24.0\" (w/ 0.125\" bleed)",
-      "sizeBytes": 51795,
-      "sizeHuman": "50.6 KB",
-      "sha256": "2e7fda179cb82209cf46f087aed814e8ec926e968fb2f3f14c95261e05d5d05b",
+      "sizeBytes": 1430004,
+      "sizeHuman": "1.36 MB",
+      "sha256": "f237409f6e27661ff9ae3394221f5083fe29754c35faa7ae7ffbce0cad146f74",
       "alt": "GeoSweep print-ready PDF: GeoSweep Conference Poster 18x24 v2.4."
     },
     {
@@ -145,9 +145,9 @@
       "format": "PDF",
       "title": "GeoSweep Conference Poster Daylight 18x24 v2.4",
       "dimensions": "18.0\" \u00d7 24.0\" Daylight (w/ 0.125\" bleed)",
-      "sizeBytes": 48055,
-      "sizeHuman": "46.9 KB",
-      "sha256": "d7bdb28103f4e5a23c6b4ff29f9e68c9ff1ee62eb05711069b23df25da9e3eb6",
+      "sizeBytes": 1253750,
+      "sizeHuman": "1.20 MB",
+      "sha256": "f85d0f1e4d5e4742c0a4c435561880cf796046d5f00c73fd6c6a842106261833",
       "alt": "GeoSweep print-ready PDF: GeoSweep Conference Poster Daylight 18x24 v2.4."
     },
     {
@@ -156,9 +156,9 @@
       "format": "PDF",
       "title": "GeoSweep Tabletop Banner 16x9 32x18 v2.4",
       "dimensions": "32.0\" \u00d7 18.0\" 16:9 (w/ 0.125\" bleed)",
-      "sizeBytes": 39924,
-      "sizeHuman": "39.0 KB",
-      "sha256": "2228cbfde11ec3d71306e6b179d91aabb31d21f0c5c6bd94ff36217ac7f3b5be",
+      "sizeBytes": 1029880,
+      "sizeHuman": "1005.7 KB",
+      "sha256": "577a5150949627c80600e42ee16bfdaceb0373e28310be772facf256c9052301",
       "alt": "GeoSweep print-ready PDF: GeoSweep Tabletop Banner 16x9 32x18 v2.4."
     },
     {
@@ -167,9 +167,9 @@
       "format": "PDF",
       "title": "GeoSweep PullUp Banner 33.5x80 v2.4",
       "dimensions": "33.5\" \u00d7 80.0\" Pull-Up (w/ 6\" leader)",
-      "sizeBytes": 38453,
-      "sizeHuman": "37.6 KB",
-      "sha256": "7a4c9240dc9db11f76a31c590e66ec0838262d5f38909a64f2c4d74639b9094f",
+      "sizeBytes": 1173323,
+      "sizeHuman": "1.12 MB",
+      "sha256": "3f70efbffbcff85abd589f8edfcaf991c58de9b8c294154c83c2979b79e6e1ab",
       "alt": "GeoSweep print-ready PDF: GeoSweep PullUp Banner 33.5x80 v2.4."
     },
     {
@@ -211,9 +211,9 @@
       "format": "PDF",
       "title": "GeoSweep Trifold Brochure 8.5x11 v2.4",
       "dimensions": "11.0\" \u00d7 8.5\" 6-Panel Tri-Fold",
-      "sizeBytes": 56346,
-      "sizeHuman": "55.0 KB",
-      "sha256": "654df0d02ceb2c293e14624dee0e44edd80ad2699968933360bc5bc294aacbf3",
+      "sizeBytes": 302625,
+      "sizeHuman": "295.5 KB",
+      "sha256": "f8d9be9d3c6dce380c738a5397201d1e0f68befa3e5b959bc1b446f3731b3c3a",
       "alt": "GeoSweep print-ready PDF: GeoSweep Trifold Brochure 8.5x11 v2.4."
     },
     {
@@ -442,9 +442,9 @@
       "format": "PNG",
       "title": "GeoSweep SlickSheet Graphics Page1 300dpi v2.4",
       "dimensions": "300 DPI",
-      "sizeBytes": 482547,
-      "sizeHuman": "471.2 KB",
-      "sha256": "0b504a3e3be69c074b3b1b865d40d28c8a4769d6fc85ec3fab1903ea24db1800",
+      "sizeBytes": 2457683,
+      "sizeHuman": "2.34 MB",
+      "sha256": "31aa33ddd2199a4c1ff90317e0378e8b66cc8840dd9a15965d7d85fcdc4b763f",
       "alt": "GeoSweep 300 DPI preview: GeoSweep SlickSheet Graphics Page1 300dpi v2.4."
     },
     {
@@ -453,9 +453,9 @@
       "format": "PNG",
       "title": "GeoSweep SlickSheet Graphics Page2 300dpi v2.4",
       "dimensions": "300 DPI",
-      "sizeBytes": 575383,
-      "sizeHuman": "561.9 KB",
-      "sha256": "f750df86c0d3c90044a0dcdd430bc0742c56e0236c5cd99f50f20729a07b1de8",
+      "sizeBytes": 1114387,
+      "sizeHuman": "1.06 MB",
+      "sha256": "5b7b06a99190c31936cc4a743534a9e8c871293064a959b33a91519e4bbb8e53",
       "alt": "GeoSweep 300 DPI preview: GeoSweep SlickSheet Graphics Page2 300dpi v2.4."
     },
     {
@@ -464,9 +464,9 @@
       "format": "PNG",
       "title": "GeoSweep Conference Poster 18x24 150dpi v2.4",
       "dimensions": "150 DPI",
-      "sizeBytes": 774847,
-      "sizeHuman": "756.7 KB",
-      "sha256": "426721c34902b7b90652ea44811f293e835d8bb953b519073b622b88b424251b",
+      "sizeBytes": 2489938,
+      "sizeHuman": "2.37 MB",
+      "sha256": "7d116f54bea31fea4587dec2125b8803ddfeb53b576060ba16af6066044a0a68",
       "alt": "GeoSweep 150 DPI preview: GeoSweep Conference Poster 18x24 150dpi v2.4."
     },
     {
@@ -475,9 +475,9 @@
       "format": "PNG",
       "title": "GeoSweep Conference Poster Daylight 18x24 150dpi v2.4",
       "dimensions": "150 DPI",
-      "sizeBytes": 697233,
-      "sizeHuman": "680.9 KB",
-      "sha256": "e5cce3594632a3149d63ed7bdebb69efef93ff5e826679cd3d1a7ceb3e870958",
+      "sizeBytes": 1573500,
+      "sizeHuman": "1.50 MB",
+      "sha256": "41511597b80c7a1d2ce98a58615e2f5c8b2301787637fd6f6a5f037b5b780533",
       "alt": "GeoSweep 150 DPI preview: GeoSweep Conference Poster Daylight 18x24 150dpi v2.4."
     },
     {
@@ -486,9 +486,9 @@
       "format": "PNG",
       "title": "GeoSweep Tabletop Banner 16x9 32x18 150dpi v2.4",
       "dimensions": "150 DPI",
-      "sizeBytes": 492163,
-      "sizeHuman": "480.6 KB",
-      "sha256": "4e68d1fd5d9d5229596e6b906d443129fc6331534254f54aba0cfb6b22fbbd3f",
+      "sizeBytes": 2624079,
+      "sizeHuman": "2.50 MB",
+      "sha256": "22946f5771446249845a3b858e229df0bd7bd509a1f54821624c3eae830db48e",
       "alt": "GeoSweep 150 DPI preview: GeoSweep Tabletop Banner 16x9 32x18 150dpi v2.4."
     },
     {
@@ -497,9 +497,9 @@
       "format": "PNG",
       "title": "GeoSweep PullUp Banner 33.5x80 72dpi v2.4",
       "dimensions": "72 DPI",
-      "sizeBytes": 586350,
-      "sizeHuman": "572.6 KB",
-      "sha256": "bc933f3e84778a137eef47ef47493b1433dbc1222251c5598219b149277ee334",
+      "sizeBytes": 2380648,
+      "sizeHuman": "2.27 MB",
+      "sha256": "c39d73e094256929c7baad32b9f8f2a9cfba9286476d40a1e995b203a4b05267",
       "alt": "GeoSweep 72 DPI preview: GeoSweep PullUp Banner 33.5x80 72dpi v2.4."
     },
     {
@@ -563,9 +563,9 @@
       "format": "PNG",
       "title": "GeoSweep Trifold Brochure Outside 300dpi v2.4",
       "dimensions": "300 DPI",
-      "sizeBytes": 651097,
-      "sizeHuman": "635.8 KB",
-      "sha256": "23fcc41cba59310809f35f12f9725751c9fa86d3185196029914a5f913a1ea3b",
+      "sizeBytes": 1477208,
+      "sizeHuman": "1.41 MB",
+      "sha256": "50728287c655ff7603b700e21e3de921be459fe926a69e5c7a9d5d758ce9256e",
       "alt": "GeoSweep 300 DPI preview: GeoSweep Trifold Brochure Outside 300dpi v2.4."
     },
     {

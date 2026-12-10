@@ -1915,7 +1915,54 @@ def _artwork_data_uri(
                 im.save(buf, format="JPEG", quality=quality, optimize=True)
                 b64 = base64.b64encode(buf.getvalue()).decode("ascii")
                 return f"data:image/jpeg;base64,{b64}"
-    return ""
+    return _fallback_artwork_data_uri(rel_path, max_px=max_px, quality=quality)
+
+
+def _fallback_artwork_data_uri(rel_path: str, max_px: int = 1875, quality: int = 88) -> str:
+    """Synthesize a crisp 3:2 GeoSweep HUD fallback JPEG data URI when source artwork/*.jpg is absent."""
+    from PIL import ImageDraw
+
+    w = min(max_px, 1875)
+    h = int(round(w * 2 / 3))
+    key = Path(rel_path).name.lower()
+    if "daylight" in key or "03_" in key:
+        bg, grid_col, ring_col, accent, puck = "#F8FAFC", "#E2E8F0", "#94A3B8", "#0369A1", "#0369A1"
+        bands = [(-0.08, 0.03, 0.08, 0.07, "#56B4E9"), (-0.07, 0.03, 0.055, 0.05, "#009E73"), (-0.065, 0.025, 0.035, 0.032, "#E69F00"), (-0.06, 0.02, 0.02, 0.018, "#D55E00")]
+    elif "swiss" in key or "02_" in key:
+        bg, grid_col, ring_col, accent, puck = "#0B1324", "#1E293B", "#38BDF8", "#38BDF8", "#0284C7"
+        bands = [(-0.07, -0.03, 0.07, 0.065, "#0284C7"), (-0.065, -0.025, 0.045, 0.042, "#10B981"), (-0.06, -0.02, 0.025, 0.022, "#38BDF8")]
+    elif "automotive" in key or "04_" in key:
+        bg, grid_col, ring_col, accent, puck = "#090F1A", "#1E293B", "#1E40AF", "#10B981", "#0284C7"
+        bands = [(-0.075, 0.02, 0.08, 0.07, "#10B981"), (-0.068, 0.018, 0.05, 0.045, "#38BDF8"), (-0.06, 0.015, 0.028, 0.025, "#F59E0B")]
+    else:
+        bg, grid_col, ring_col, accent, puck = "#090F1A", None, "#1E3A5F", "#38BDF8", "#0284C7"
+        bands = [(-0.08, 0.03, 0.08, 0.075, "#16A34A"), (-0.075, 0.028, 0.056, 0.052, "#FACC15"), (-0.07, 0.025, 0.038, 0.035, "#F97316"), (-0.065, 0.022, 0.022, 0.02, "#EF4444")]
+
+    im = Image.new("RGB", (w, h), bg)
+    draw = ImageDraw.Draw(im)
+    if grid_col:
+        step = max(24, w // 24)
+        for gx in range(0, w, step):
+            draw.line((gx, 0, gx, h), fill=grid_col, width=2)
+        for gy in range(0, h, step):
+            draw.line((0, gy, w, gy), fill=grid_col, width=2)
+
+    cx, cy = int(w * 0.68), int(h * 0.52)
+    for frac in (0.11, 0.21, 0.32):
+        r = int(min(w, h) * frac)
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=ring_col, width=max(2, w // 450))
+    for dx, dy, rx, ry, col in bands:
+        bx, by, brx, bry = cx + int(w * dx), cy + int(h * dy), int(w * rx), int(h * ry)
+        draw.ellipse((bx - brx, by - bry, bx + brx, by + bry), fill=col)
+    r_max = int(min(w, h) * 0.32)
+    draw.line((cx, cy, cx + int(r_max * 0.91), cy - int(r_max * 0.41)), fill=accent, width=max(3, w // 320))
+    pr = max(8, w // 110)
+    draw.ellipse((cx - pr, cy - pr, cx + pr, cy + pr), fill=puck, outline="#FFFFFF", width=max(2, w // 400))
+
+    buf = BytesIO()
+    im.save(buf, format="JPEG", quality=quality, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 def build_graphic_postcard_html(cfg: dict[str, Any], theme: dict[str, Any], crop_marks: bool, base_dir: Path, proof_guides: bool = False) -> str:

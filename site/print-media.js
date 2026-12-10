@@ -1,0 +1,100 @@
+/* GeoSweep Print Media Catalog Interactions — Strict CSP, Zero Dependencies */
+(function () {
+  "use strict";
+
+  var PAGE_SIZE = 10;
+  var currentFilter = "all";
+  var currentPage = 1;
+
+  var filterBtns = document.querySelectorAll(".filter-btn[data-filter]");
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#manifest-table tbody tr"));
+  var filterStatus = document.getElementById("filter-status");
+  var pageIndicator = document.getElementById("page-indicator");
+  var prevBtn = document.getElementById("page-prev");
+  var nextBtn = document.getElementById("page-next");
+
+  function renderTable() {
+    var matching = rows.filter(function (row) {
+      return currentFilter === "all" || row.getAttribute("data-fmt") === currentFilter;
+    });
+    var total = matching.length;
+    var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    var start = (currentPage - 1) * PAGE_SIZE;
+    var end = start + PAGE_SIZE;
+
+    rows.forEach(function (row) {
+      row.style.display = "none";
+    });
+    matching.slice(start, end).forEach(function (row) {
+      row.style.display = "";
+    });
+
+    if (filterStatus) {
+      var label = currentFilter === "all" ? "verified assets." : currentFilter.toUpperCase() + " assets.";
+      if (total === 0) {
+        filterStatus.textContent = "Showing 0 " + label;
+      } else {
+        filterStatus.textContent =
+          "Showing " + (start + 1) + "\u2013" + Math.min(end, total) + " of " + total + " " + label;
+      }
+    }
+    if (pageIndicator) {
+      pageIndicator.textContent = "Page " + currentPage + " of " + totalPages;
+    }
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+  }
+
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentFilter = btn.getAttribute("data-filter") || "all";
+      currentPage = 1;
+      filterBtns.forEach(function (b) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      renderTable();
+    });
+  });
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", function () {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        renderTable();
+      }
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", function () {
+      currentPage += 1;
+      renderTable();
+    });
+  }
+
+  renderTable();
+
+  var toast = document.getElementById("copy-toast");
+  document.querySelectorAll("[data-copy]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      var val = el.getAttribute("data-copy");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(function () {});
+      }
+      var orig = el.textContent;
+      if (el.classList.contains("copy-mini-btn") || el.classList.contains("code-copy-btn")) {
+        el.textContent = "Copied";
+        setTimeout(function () {
+          el.textContent = orig;
+        }, 1400);
+      }
+      if (toast) {
+        toast.textContent =
+          "Copied to clipboard: " + (val.length > 52 ? val.slice(0, 52) + "..." : val);
+      }
+    });
+  });
+})();

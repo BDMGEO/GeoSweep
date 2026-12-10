@@ -10,6 +10,7 @@
 - [Live Feed Status](https://geosweep.app/status.html): Real-time client-side reachability check for upstream basemaps and meteorological endpoints.
 - [How GeoSweep Compares](https://geosweep.app/compare.html): Architectural comparison against RadarScope, MyRadar, Weather & Radar, and QField.
 - [Changelog & Roadmap](https://geosweep.app/changelog.html): Release history (`v1.0.0`) and planned post-v1.0 roadmap.
+- [Print Media & Booth Collateral Pack](https://geosweep.app/print-media.html): Press-ready PDFs, vector SVGs, 300 DPI PNGs, HEX/CMYK brand guide, and SHA-256 manifest.
 
 ## Operator Documentation (Markdown Mirrors Available)
 - [OGC Setup & Data Feeds](https://geosweep.app/docs/ogc-setup.md): `{z}/{y}/{x}` tile order, SatCORPS freshness, and Ed25519 signed catalogs.

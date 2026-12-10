@@ -3,7 +3,7 @@
 Complete, reproducible print collateral, booth display, swag, and strict-CSP website catalog suite for **GeoSweep** (`app.geosweep`, `v1.0.0`)—generated from a single Python script (`generate_geosweep_print_pack_v2.4.py`) and JSON configuration (`print_pack_v2.4_config.json`).
 
 * **Active Units:** `imperial` (1 mi, 2.5 mi, and 5 mi geodesic range rings)
-* **Generated Timestamp (UTC):** `2026-12-10T01:23:34Z`
+* **Generated Timestamp (UTC):** `2026-12-10T01:48:22Z`
 * **Total Verified Catalog Assets:** 52 (19 PDFs, 10 SVGs, 23 PNGs) + 4 source artwork JPGs
 
 ---
