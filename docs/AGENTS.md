@@ -58,3 +58,12 @@ Documentation alone is not proof that a feature works.
   validation state changed.
 - Do not claim Android Auto, launcher, offline download, or credential runtime
   validation without an actual host/device test.
+
+## Brand, Editorial & Scope Guardrails
+
+When writing or updating pages under `docs/`, also follow the repository-level rules in:
+- [`.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md`](../.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md) — calm instrument-grade voice, Oxford commas, `OGC API - Tiles` / `OGC API - EDR`, PolyForm Noncommercial 1.0.0 (`open-standards, source-available`), and banned-word blocklist.
+- [`.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md`](../.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md) — canonical v1.0 stack (`app.geosweep`, `targetSdk 36`, MapLibre `11.8.0`, Car App `1.7.0+`, `STALE >= 10 min`), GitHub Releases sideload track, and v1.1+ feature quarantine.
+- [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](../.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md) — anti-fabrication and evidence discipline aligned with `implementation-status.md`.
+
+*(Keep all agent guardrail modules inside `.agents/` at the repository root—do not move prompts, ZIPs, or agent specs into `docs/`.)*

@@ -1,5 +1,24 @@
 # Agent handoff
 
+## Specialized Agent Guardrails (Read Before Editing)
+
+Every coding, documentation, design, web, or QA agent working in this repository **must** read the relevant specialist module(s) in `.agents/` before making changes:
+
+| Task Domain | Mandatory Module | Enforces |
+| :--- | :--- | :--- |
+| Copy, UI strings, docs, store text, print copy | [`.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md`](.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md) | Calm instrument-grade voice, Oxford commas, `OGC API - Tiles` / `OGC API - EDR`, PolyForm Noncommercial 1.0.0 (`open-standards, source-available`), banned-word blocklist |
+| UI themes, CSS, Compose, SVG marks, graphics, print | [`.agents/02_BRAND_CONSISTENCY_AND_COLOR_SYSTEM.md`](.agents/02_BRAND_CONSISTENCY_AND_COLOR_SYSTEM.md) | Supercell v2 6-band mark (`>= 0.25x` clear space), Night HUD & Daylight HEX/CMYK tokens, Okabe-Ito CUD palette, `tnum`, WCAG AA contrast (`>= 4.5:1`), approved HUD layout |
+| Specs, READMEs, feature lists, release notes, CTAs | [`.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md`](.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md) | `app.geosweep`, `targetSdk 36`, MapLibre `11.8.0`, Car App `1.7.0+` (`WEATHER`), `STALE >= 10 min`, GitHub Releases sideload-only CTAs, v1.1+ feature quarantine |
+| Kotlin, Compose, Glance, Android Auto, XML, Gradle | [`.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md`](.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md) | `16 KB` ELF alignment, APK v3 signing, `127.0.0.1`-only cleartext, SSRF/payload caps, Android Keystore AES-GCM, backup exclusions, API 36 runtime hardening |
+| `site/`, `tools/`, `.github/workflows/site-ci.yml` | [`.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md`](.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md) | Strict CSP (zero inline executable `<script>`, zero `'unsafe-inline'`), exact-1 Cloudflare beacon (`b8aab094006b4e148442457b24854258`), zero cookies, `https://geosweep.app/` canonicals, `/llms.txt` |
+| Tests, QA matrices, release readiness, screenshots | [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md) | Zero fabricated hashes/logs/captures, `[!] Blocked on External Asset` tagging, `-debug` screenshot rejection, 3-tier verification, 2-strike escape hatch |
+
+### Universal Non-Negotiables (Always Active)
+- **Identity & Licensing:** Brand is `GeoSweep`, public package ID is `app.geosweep`, and license is **PolyForm Noncommercial 1.0.0** (always **"open-standards, source-available"**—never `"open source"` or `"license undecided"`).
+- **Truth Boundaries:** `STALE` threshold is `>= 10 min` (`StaleDataPolicy`); never present quarantined v1.1+ features (`PMTiles`, `GeoRecipe`, `EDR /corridor`, `4D z-levels`, native `GeoJSON / OGC API - Features`) as shipping v1.0.
+- **Privacy & Security:** Zero ad SDKs, zero analytics SDKs, zero website cookies, explicit-only EDR Identify, Android Keystore AES-GCM (never `EncryptedSharedPreferences`), and strict CSP with zero inline executable `<script>` tags on `site/`.
+- **Verification & Honesty:** Separate **implemented**, **build/test verified**, and **runtime verified** claims; never fabricate SHA-256 fingerprints, hardware captures, or pass logs; stop after two failed verification attempts and ask the owner.
+
 ## Documentation
 
 - Start at [docs/README.md](docs/README.md) for the current documentation index.
