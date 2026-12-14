@@ -60,8 +60,9 @@ the SDK's `avdmanager`.
 Open this project folder in VS Code and accept the recommended Java, Gradle,
 and Kotlin extensions. The included tasks provide:
 
-- **Android: Build debug APK** (`Ctrl+Shift+B`)
-- **Android: Install debug APK** (builds, then installs on a connected device)
+- **Android: Build debug APK** (`Ctrl+Shift+B`) — runs `:app:clean :app:assembleDebug --no-build-cache`
+- **Android: Start all** — runs a full clean sideload build, starts `GeoAuto_API_35` if needed, installs `app-sideload-debug.apk`, and launches GeoSweep
+- **Android Auto: Start all** — sets up `GeoAuto_Play_API_35`, runs a full clean sideload build, installs `app-sideload-debug.apk`, forwards `tcp:5277`, and launches DHU
 
 The VS Code tasks use the default Miniforge location above. If Miniforge was
 installed elsewhere, update the paths in `.vscode/tasks.json`. To build from an
@@ -88,8 +89,8 @@ The first build downloads Gradle and Maven dependencies. Flavor debug APKs are w
 
 - For a phone, enable **Developer options** and **USB debugging**, connect it,
   and approve the debugging prompt.
-- Start an API 35 AVD if using an emulator.
-- Confirm the device with `adb devices`, then run **Android: Install debug APK**
+- Start an API 35 AVD if using an emulator, or let **Android: Start all** start `GeoAuto_API_35` for you.
+- Confirm the device with `adb devices`, then run **Android: Start all**
   from the VS Code task picker. Or install manually:
 
 ```powershell

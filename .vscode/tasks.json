@@ -5,14 +5,18 @@
       "label": "Android: Build debug APK",
       "type": "shell",
       "command": "${workspaceFolder}\\gradlew.bat",
-      "args": [":app:assembleDebug"],
+      "args": [
+        ":app:clean",
+        ":app:assembleDebug",
+        "--no-build-cache"
+      ],
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
           "JAVA_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\lib\\jvm",
           "ANDROID_HOME": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
           "ANDROID_SDK_ROOT": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk",
-          "PATH": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\cmdline-tools\\latest\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator;${env:PATH}"
+          "PATH": "${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\lib\\jvm\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Library\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\cmdline-tools\\latest\\bin;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\platform-tools;${env:USERPROFILE}\\miniforge3\\envs\\geoauto-android\\Android\\Sdk\\emulator;${env:PATH}"
         }
       },
       "group": {

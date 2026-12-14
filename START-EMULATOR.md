@@ -7,18 +7,22 @@ Windows. Android Studio is not required.
 
 From **Terminal -> Run Task...** in VS Code (defined in [`.vscode/tasks.json`](.vscode/tasks.json)):
 
+All three Android tasks run a full clean Gradle build (`:app:clean` with `--no-build-cache`) so the emulator receives the latest changes:
+
 - **Android: Start all** ([`tools/start_android_emulator.ps1`](tools/start_android_emulator.ps1)) —
-  starts `GeoAuto_API_35` if no device is connected, builds `:app:assembleSideloadDebug`,
+  runs `:app:clean :app:assembleSideloadDebug --no-build-cache`, starts
+  `GeoAuto_API_35` if no device is connected (or reuses an active device),
   installs `app-sideload-debug.apk`, and launches GeoSweep.
 - **Android Auto: Start all** ([`tools/start_android_auto.ps1`](tools/start_android_auto.ps1)) —
-  sets up `GeoAuto_Play_API_35` (Google Play API 35 image) if missing, starts
-  the emulator (or reuses a connected device), builds and installs
-  `app-sideload-debug.apk`, forwards `tcp:5277`, and launches Desktop Head Unit (DHU).
-  Requires a Play-enabled emulator or physical phone with the full Android
-  Auto app and **Start head unit server** enabled in Android Auto Developer
-  settings.
-- **Android: Build debug APK** (`Ctrl+Shift+B`) — build-only check (already
-  included in both `Start all` tasks).
+  sets up `GeoAuto_Play_API_35` (Google Play API 35 image) if missing, runs
+  `:app:clean :app:assembleSideloadDebug --no-build-cache`, starts the emulator
+  (or reuses a connected device), installs `app-sideload-debug.apk`, forwards
+  `tcp:5277`, and launches Desktop Head Unit (DHU). Requires a Play-enabled
+  emulator or physical phone with the full Android Auto app and **Start head
+  unit server** enabled in Android Auto Developer settings.
+- **Android: Build debug APK** (`Ctrl+Shift+B`) — build-only full clean check
+  (`:app:clean :app:assembleDebug --no-build-cache` for both `play` and
+  `sideload` flavors).
 
 ## 1. Build the debug APK
 
@@ -64,7 +68,7 @@ $serial = "emulator-5554"
 & $adb -s $serial wait-for-device
 do {
     Start-Sleep -Seconds 2
-    $boot = (& $adb -s $serial shell getprop sys.boot_completed).Trim()
+    $boot = ("$(& $adb -s $serial shell getprop sys.boot_completed)").Trim()
 } while ($boot -ne "1")
 
 & $adb -s $serial install -r "app\build\outputs\apk\sideload\debug\app-sideload-debug.apk"
