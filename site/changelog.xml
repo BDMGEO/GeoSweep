@@ -3,7 +3,7 @@
   <title>GeoSweep Releases &amp; Catalog Updates</title>
   <link href="https://geosweep.app/changelog.xml" rel="self" />
   <link href="https://geosweep.app/changelog.html" />
-  <updated>2026-12-13T19:00:00Z</updated>
+  <updated>2026-12-13T20:05:00Z</updated>
   <id>https://geosweep.app/changelog.xml</id>
   <author>
     <name>GeoSweep</name>
@@ -13,8 +13,8 @@
     <title>GeoSweep v1.0.0-rc1 — Pre-Release Hardening &amp; OGC Remediation</title>
     <link href="https://geosweep.app/changelog.html#v1.0.0-rc1" />
     <id>https://geosweep.app/changelog#v1.0.0-rc1</id>
-    <updated>2026-12-13T19:00:00Z</updated>
-    <summary>Replaced failing default EDR fallbacks with NOAA/NWS and GeoSweep CoverageJSON bridge routing, added VersaTiles failover and transparent Viridis SatCORPS styling, hardened API 36 deep links, LAN diagnostics, heading hysteresis, RTL scrubbers, and strict 16 KB ELF verification, and aligned legal.html, strict CSP, @graph JSON-LD, PortableConfig schema, and root NOTICE.</summary>
+    <updated>2026-12-13T20:05:00Z</updated>
+    <summary>Hardened GeoSweep v1.0.0-rc1 across Android 16 (API 36), Cloudflare EDR bridge, and geosweep.app: split US/AK/HI/PR-USVI EDR routing with 8s timeouts and kt/km_h/mph wind normalization, added geosweep://open and resizeableActivity="true", wired WidgetResponsiveSizeBucketsAdapter (110x110..250x220 dp), excluded SQLite WAL/SHM and widget_frames from backups, standardized geosweep-v1.0.0-rc1-sideload-release.apk artifact naming, enforced zero-'unsafe-inline' CSP and zero-innerHTML DOM hygiene across all 30 site pages, upgraded hero-map failover/theme-sync/antimeridian rings and sw.js v3, purged stale library/ configs and *.kt.txt handoffs, and synced docs and validate_site.py.</summary>
   </entry>
   <entry>
     <title>GeoSweep v1.0.0 — Core Multi-Surface Baseline (API 36, MapLibre 11.8.0, Car App 1.7.0)</title>
