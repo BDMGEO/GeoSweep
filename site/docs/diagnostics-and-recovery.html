@@ -37,7 +37,7 @@
     "url": "https://geosweep.app/docs/diagnostics-and-recovery.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
     "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
-    "dateModified": "2026-12-09"
+    "dateModified": "2026-12-13"
   }
   </script>
   <script type="application/ld+json">
@@ -141,7 +141,7 @@
             </p>
             <ul>
               <li><strong>Reset Catalog to Defaults:</strong> Restores the bundled, verified <code>default_ogc_catalog.json</code>.</li>
-              <li><strong>Clear Ephemeral Tile Cache:</strong> Purges <code>cache/ogc_tiles/</code> without touching your saved persistent offline basemaps.</li>
+              <li><strong>Clear Ephemeral Tile Cache:</strong> Purges both <code>cacheDir/ogc_shared_http_cache</code> and the 6-hour frame cache index in <code>cacheDir/ogc_tiles/</code> without touching your saved persistent offline basemaps (<code>filesDir/basemaps/</code> and <code>mbgl-offline.db</code>).</li>
               <li><strong>Export Crash Diagnostics:</strong> Copies or shares a sanitized metadata log with zero secrets.</li>
               <li><strong>Restart GeoSweep:</strong> Resets the crash counter and relaunches <code>MainActivity</code> normally.</li>
             </ul>
@@ -170,7 +170,10 @@
             <h2>4. Network &amp; Cache Diagnostics Sheet</h2>
             <p>
               Open <strong>Diagnostics</strong> from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, Offline),
-              HTTP latency, per-layer tile cache hit rates, and ephemeral vs. persistent storage sizes. Tapping
+              HTTP latency, per-layer tile cache hit rates, <strong>Retained 6h Frames</strong> alongside <strong>Ephemeral Radar Cache</strong>,
+              and persistent offline storage sizes. Clearing the ephemeral cache purges both <code>ogc_shared_http_cache</code> and
+              the 6-hour frame cache index (<code>cacheDir/ogc_tiles/temporal_frame_cache_v1.json</code>) without touching saved
+              persistent offline basemaps (<code>filesDir/basemaps/</code> and <code>mbgl-offline.db</code>). Tapping
               <strong>Export Redacted Log</strong> automatically strips <code>Authorization</code> headers, API keys, and query secrets.
             </p>
           </section>

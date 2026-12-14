@@ -101,3 +101,27 @@ Displays local and explicit UTC timestamps alongside relative age (`LIVE` or `-X
                 
 
 Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.
+              
+            
+          
+
+          
+            
+
+## Persistent 6-Hour Radar & Active Imagery Tile Retention
+
+            
+
+              Closing and reopening GeoSweep retains downloaded weather radar (`IEM NEXRAD N0Q` WMS-T)
+              and active imagery tiles (`OGC API - Tiles` temporal observations and active raster imagery)
+              on disk within the rolling 6-hour window so tiles still inside the window do not need to be re-downloaded on relaunch:
+            
+            
+              
+- 6-hour HTTP cache normalization: `SixHourImageryCacheInterceptor` (`SixHourImageryCachePolicy`, `SixHourImageryRequestInterceptor`, and `SixHourImageryResponseInterceptor` in `SharedOkHttpFactory`) normalizes cache headers for eligible HTTP `200` `image/*` tiles in the `250 MiB` `cacheDir/ogc_shared_http_cache`—retaining timestamped scans for their remaining 6-hour window (up to `21,600` seconds) and non-timestamped active imagery tiles for 6 hours while preserving longer `≥ 7-day` upstream floors and keeping authenticated requests `private`.
+              
+- Cross-restart frame index pre-seeding: `FileTemporalFrameCacheIndex` (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) persists available frame timestamps across restarts, pre-seeds `TemporalPlaybackController` on relaunch across both phone and Android Auto so only newly arrived scans are fetched, and automatically expires entries older than 6 hours.
+              
+- Persisted active layer state: `GeoSweepPreferencesStore` persists active NEXRAD and basemap visibility, opacity, and active playback layer (`RADAR_LIVE` or `OBSERVATIONS`) across restarts.
+              
+- Isolated ephemeral cleanup: `Diagnostics` reports `Retained 6h Frames` alongside `Ephemeral Radar Cache`, and clearing ephemeral cache purges both `ogc_shared_http_cache` and the 6-hour frame cache index without touching persistent offline basemaps (`filesDir/basemaps/` and `mbgl-offline.db`).

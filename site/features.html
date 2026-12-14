@@ -156,7 +156,8 @@
               (&le; 6 mounted MapLibre <code class="tnum">RasterSource</code>/<code class="tnum">RasterLayer</code> slots on phone,
               &le; 3 in car mode or thermal/memory pressure, <code class="tnum">maxZoom = 10</code>, <code class="tnum">rasterFadeDuration = 0</code>)
               and animates by updating <code class="tnum">raster-opacity</code> at <code class="tnum">1x</code>, <code class="tnum">2x</code>,
-              or <code class="tnum">4x</code> speed. Missing historical scans skip cleanly, and controllers release deterministically when map styles switch.
+              or <code class="tnum">4x</code> speed. Missing historical scans skip cleanly, controllers release deterministically when map styles switch,
+              and <code class="tnum">FileTemporalFrameCacheIndex</code> pre-seeds available frames across phone and Android Auto restarts while <code class="tnum">GeoSweepPreferencesStore</code> persists active layer visibility, opacity, and playback mode.
             </p>
             <div class="tag-row">
               <span class="tag">Opacity Swaps</span>
@@ -172,12 +173,12 @@
               maintains a configurable rolling live window (<strong>-30 min</strong> default, selectable in steps from <strong>-6hr to -30 min</strong>
               in Quick Settings or <strong>Settings &amp; About</strong> while retaining overlapping sources across refreshes), and supports a
               selectable <strong>1-hour, 3-hour, or 6-hour</strong> archive window (up to 73 five-minute frames) from the 2012 archive start.
-              Server-anchored freshness checks drive the <span class="status-pill badge-verified">LIVE</span> or
+              Downloaded radar and active imagery tiles are retained on disk across app restarts within the rolling 6-hour window (<code class="tnum">SixHourImageryCachePolicy</code> in the <code class="tnum">250 MiB</code> <code class="tnum">ogc_shared_http_cache</code>) and expire automatically past 6 hours, while server-anchored freshness checks drive the <span class="status-pill badge-verified">LIVE</span> or
               <span class="status-pill badge-roadmap">STALE</span> UTC/local readout.
             </p>
             <div class="tag-row">
               <span class="tag">5-Min UTC Cadence</span>
-              <span class="tag">3-Min Safety Offset</span>
+              <span class="tag">6h Restart Cache</span>
               <span class="tag">-6hr to -30 min Live</span>
             </div>
           </article>
@@ -310,7 +311,7 @@
               <tr>
                 <td><strong>IEM N0Q WMS-T Radar &amp; 6-Hour Playback</strong></td>
                 <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
-                <td>5-minute UTC cadence, 3-minute safety offset, 2-hour live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, and <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> lag detection.</td>
+                <td>5-minute UTC cadence, 3-minute safety offset, configurable -6hr to -30 min live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, 6-hour disk cache retention across app restarts, and <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> lag detection.</td>
               </tr>
               <tr>
                 <td><strong>Location, Heading Fusion &amp; 1 / 2.5 / 5 mi Rings</strong></td>

@@ -27,6 +27,21 @@ class GeoSweepPreferencesStore(
     private val _nexradHistoryWindow = MutableStateFlow(readNexradHistoryWindow())
     val nexradHistoryWindow: StateFlow<NexradHistoryWindow> = _nexradHistoryWindow.asStateFlow()
 
+    private val _nexradEnabled = MutableStateFlow(prefs.getBoolean(KEY_NEXRAD_ENABLED, true))
+    val nexradEnabled: StateFlow<Boolean> = _nexradEnabled.asStateFlow()
+
+    private val _nexradOpacity = MutableStateFlow(readClampedOpacity(KEY_NEXRAD_OPACITY, DEFAULT_NEXRAD_OPACITY))
+    val nexradOpacity: StateFlow<Float> = _nexradOpacity.asStateFlow()
+
+    private val _basemapEnabled = MutableStateFlow(prefs.getBoolean(KEY_BASEMAP_ENABLED, true))
+    val basemapEnabled: StateFlow<Boolean> = _basemapEnabled.asStateFlow()
+
+    private val _basemapOpacity = MutableStateFlow(readClampedOpacity(KEY_BASEMAP_OPACITY, DEFAULT_BASEMAP_OPACITY))
+    val basemapOpacity: StateFlow<Float> = _basemapOpacity.asStateFlow()
+
+    private val _activePlaybackLayerName = MutableStateFlow(readActivePlaybackLayerName())
+    val activePlaybackLayerName: StateFlow<String> = _activePlaybackLayerName.asStateFlow()
+
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _themeMode.value = mode
@@ -42,6 +57,34 @@ class GeoSweepPreferencesStore(
         _nexradHistoryWindow.value = window
     }
 
+    fun setNexradEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NEXRAD_ENABLED, enabled).apply()
+        _nexradEnabled.value = enabled
+    }
+
+    fun setNexradOpacity(opacity: Float) {
+        val clamped = clampOpacity(opacity, DEFAULT_NEXRAD_OPACITY)
+        prefs.edit().putFloat(KEY_NEXRAD_OPACITY, clamped).apply()
+        _nexradOpacity.value = clamped
+    }
+
+    fun setBasemapEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BASEMAP_ENABLED, enabled).apply()
+        _basemapEnabled.value = enabled
+    }
+
+    fun setBasemapOpacity(opacity: Float) {
+        val clamped = clampOpacity(opacity, DEFAULT_BASEMAP_OPACITY)
+        prefs.edit().putFloat(KEY_BASEMAP_OPACITY, clamped).apply()
+        _basemapOpacity.value = clamped
+    }
+
+    fun setActivePlaybackLayerName(name: String) {
+        val normalized = normalizePlaybackLayerName(name)
+        prefs.edit().putString(KEY_ACTIVE_PLAYBACK_LAYER, normalized).apply()
+        _activePlaybackLayerName.value = normalized
+    }
+
     private fun readThemeMode(): ThemeMode {
         val raw = prefs.getString(KEY_THEME_MODE, null) ?: return ThemeMode.AUTO
         return ThemeMode.entries.firstOrNull { it.name == raw } ?: ThemeMode.AUTO
@@ -55,10 +98,34 @@ class GeoSweepPreferencesStore(
     private fun readNexradHistoryWindow(): NexradHistoryWindow =
         NexradHistoryWindow.fromName(prefs.getString(KEY_NEXRAD_HISTORY_WINDOW, null))
 
+    private fun readClampedOpacity(key: String, defaultValue: Float): Float =
+        clampOpacity(prefs.getFloat(key, defaultValue), defaultValue)
+
+    private fun readActivePlaybackLayerName(): String =
+        normalizePlaybackLayerName(prefs.getString(KEY_ACTIVE_PLAYBACK_LAYER, null))
+
+    private fun clampOpacity(value: Float, fallback: Float): Float =
+        if (value.isFinite()) value.coerceIn(0f, 1f) else fallback
+
+    private fun normalizePlaybackLayerName(raw: String?): String =
+        when (raw) {
+            PLAYBACK_LAYER_OBSERVATIONS -> PLAYBACK_LAYER_OBSERVATIONS
+            else -> PLAYBACK_LAYER_RADAR_LIVE
+        }
+
     companion object {
         const val PREFS_NAME = "geosweep_ui_prefs"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_UNIT_SYSTEM = "unit_system"
         const val KEY_NEXRAD_HISTORY_WINDOW = "nexrad_history_window"
+        const val KEY_NEXRAD_ENABLED = "nexrad_enabled"
+        const val KEY_NEXRAD_OPACITY = "nexrad_opacity"
+        const val KEY_BASEMAP_ENABLED = "basemap_enabled"
+        const val KEY_BASEMAP_OPACITY = "basemap_opacity"
+        const val KEY_ACTIVE_PLAYBACK_LAYER = "active_playback_layer"
+        const val DEFAULT_NEXRAD_OPACITY = 0.75f
+        const val DEFAULT_BASEMAP_OPACITY = 1.0f
+        const val PLAYBACK_LAYER_RADAR_LIVE = "RADAR_LIVE"
+        const val PLAYBACK_LAYER_OBSERVATIONS = "OBSERVATIONS"
     }
 }

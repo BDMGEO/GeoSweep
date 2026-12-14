@@ -735,7 +735,8 @@ internal class CarMapRenderer(
             scope = rendererScope,
             layerPort = StyleTemporalLayerPort(style),
             preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient),
-            isCarMode = true
+            isCarMode = true,
+            frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null
         )
         temporalController = controller
         temporalStateJob = rendererScope.launch {

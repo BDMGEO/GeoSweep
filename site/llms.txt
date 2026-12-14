@@ -29,7 +29,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 
 - [OGC Setup](https://geosweep.app/docs/ogc-setup.md): `{z}/{y}/{x}` tiles, OGC API - EDR, and Ed25519 signed catalogs.
 - [EDR Telemetry](https://geosweep.app/docs/edr-telemetry.md): `CRS84 POINT(lon lat)`, `f=json`, `CoverageJSON`, and NOAA/NWS fallback.
-- [Radar Playback](https://geosweep.app/docs/radar-playback.md): `SlidingRasterFramePool`, IEM N0Q 5-min UTC cadence, and `>= 10 min` `STALE`.
+- [Radar Playback](https://geosweep.app/docs/radar-playback.md): `SlidingRasterFramePool`, IEM N0Q 5-min UTC cadence, 6h restart cache retention, and `>= 10 min` `STALE`.
 - [Auto & Offline](https://geosweep.app/docs/android-auto-and-offline.md): Passive `WEATHER` coexistence, `127.0.0.1` loopback, and 8-region / 256 MiB / 20k-tile caps.
 - [Widget & HUD](https://geosweep.app/docs/widget-and-hud.md): Glance `4x2`/`2x2` widgets, `1 / 2.5 / 5 mi` rings, CUD palette, and 3-strike Safe Mode.
 - [Self-Hosting](https://geosweep.app/docs/self-hosting.md): `pygeoapi` Docker Compose, HTTPS/TLS, Tailscale MagicDNS, and Android 16 LAN rules.

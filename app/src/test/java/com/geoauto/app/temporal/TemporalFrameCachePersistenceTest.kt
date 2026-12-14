@@ -1,0 +1,204 @@
+package com.geoauto.app.temporal
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+
+class TemporalFrameCachePersistenceTest {
+    private lateinit var tempDir: File
+    private lateinit var indexFile: File
+
+    @Before
+    fun setUp() {
+        tempDir = Files.createTempDirectory("temporal_frame_cache_test").toFile()
+        indexFile = File(tempDir, "temporal_frame_cache_v1.json")
+    }
+
+    @After
+    fun tearDown() {
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun fileIndexPersistsPrunesSixHourWindowChecksBackingCacheAndClears() {
+        val now = Instant.parse("2026-12-14T06:00:00Z")
+        val layerId = "iem-nexrad-n0q"
+        val template = IemRadarWmsUrlBuilder.ENDPOINT
+
+        val expired = now.minus(Duration.ofHours(6)).minusSeconds(1)
+        val boundary = now.minus(Duration.ofHours(6))
+        val recent = now.minus(Duration.ofMinutes(15))
+
+        val writer = FileTemporalFrameCacheIndex(indexFile)
+        writer.recordAvailable(layerId, template, expired, now = now)
+        writer.recordAvailable(layerId, template, boundary, now = now)
+        writer.recordAvailable(layerId, template, recent, now = now)
+
+        assertTrue(indexFile.isFile)
+        assertFalse(File(tempDir, "${indexFile.name}.tmp").exists())
+
+        // Reopen from disk with a brand-new FileTemporalFrameCacheIndex instance.
+        val reader = FileTemporalFrameCacheIndex(indexFile)
+        val loaded = reader.loadValidTimestamps(layerId, template, now = now)
+        assertEquals(setOf(boundary, recent), loaded)
+        assertEquals(2, reader.cachedFrameCount(now = now))
+
+        // Advancing time by 5 minutes prunes `boundary` (`now - 6h5m < now - 6h`).
+        val later = now.plus(Duration.ofMinutes(5))
+        assertEquals(1, reader.pruneExpired(later))
+        assertEquals(setOf(recent), reader.loadValidTimestamps(layerId, template, now = later))
+        assertEquals(1, reader.cachedFrameCount(now = later))
+
+        // Backing cache gone -> invalidates index and deletes file.
+        val backingExists = AtomicBoolean(false)
+        val invalidatedReader = FileTemporalFrameCacheIndex(
+            indexFile = indexFile,
+            hasBackingCache = { backingExists.get() }
+        )
+        assertTrue(invalidatedReader.loadValidTimestamps(layerId, template, now = later).isEmpty())
+        assertEquals(0, invalidatedReader.cachedFrameCount(now = later))
+        assertFalse(indexFile.exists())
+
+        // Re-record and verify explicit clear().
+        reader.recordAvailable(layerId, template, recent, now = later)
+        assertEquals(1, reader.cachedFrameCount(now = later))
+        reader.clear()
+        assertEquals(0, reader.cachedFrameCount(now = later))
+        assertFalse(indexFile.exists())
+    }
+
+    @Test
+    fun controllerPreSeedsCachedFramesOnReopenAndOnlyPreloadsMissingNewFrames() = runBlocking {
+        val t0 = Instant.parse("2026-12-14T05:45:00Z")
+        val t1 = Instant.parse("2026-12-14T05:50:00Z")
+        val t2 = Instant.parse("2026-12-14T05:55:00Z")
+        val t3 = Instant.parse("2026-12-14T06:00:00Z")
+        val config = TemporalLayerConfig(
+            layerId = "iem-nexrad-n0q",
+            layerName = "IEM NEXRAD N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = 73,
+            opacity = 0.75f,
+            wmsTimeParameter = true
+        )
+
+        val session1Preloads = CopyOnWriteArrayList<Instant>()
+        val scope1 = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val index1 = FileTemporalFrameCacheIndex(indexFile)
+        val controller1 = TemporalPlaybackController(
+            scope = scope1,
+            layerPort = RecordingLayerPort(),
+            preloader = TemporalFramePreloader { _, frame ->
+                session1Preloads += frame.timestamp
+                FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined,
+            frameCacheIndex = index1
+        )
+
+        try {
+            controller1.loadTimeline(config, now = t2, observedTimestamps = listOf(t0, t1, t2))
+            awaitCondition { controller1.state.value.framesLoaded == 3 }
+            assertEquals(setOf(t0, t1, t2), session1Preloads.toSet())
+        } finally {
+            controller1.close()
+            scope1.cancel()
+        }
+
+        // Session 2: reopen with a brand-new controller and FileTemporalFrameCacheIndex on the same file,
+        // sliding the live window forward by 5 minutes (t1, t2 already cached; t3 is new).
+        val session2Preloads = CopyOnWriteArrayList<Instant>()
+        val port2 = RecordingLayerPort()
+        val scope2 = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val index2 = FileTemporalFrameCacheIndex(indexFile)
+        val controller2 = TemporalPlaybackController(
+            scope = scope2,
+            layerPort = port2,
+            preloader = TemporalFramePreloader { _, frame ->
+                session2Preloads += frame.timestamp
+                FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined,
+            frameCacheIndex = index2
+        )
+
+        try {
+            controller2.loadTimeline(config, now = t3, observedTimestamps = listOf(t1, t2, t3))
+            awaitCondition { controller2.state.value.framesLoaded == 3 }
+            assertEquals(listOf(t3), session2Preloads.toList())
+            assertFalse(controller2.state.value.isBuffering)
+            assertEquals(0.75f, port2.opacities[radarLayerId(t3)])
+        } finally {
+            controller2.close()
+            scope2.cancel()
+        }
+
+        // Session 3: exact same timeline again -> 0 preload calls, immediate cached activation.
+        val session3Preloads = CopyOnWriteArrayList<Instant>()
+        val port3 = RecordingLayerPort()
+        val scope3 = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller3 = TemporalPlaybackController(
+            scope = scope3,
+            layerPort = port3,
+            preloader = TemporalFramePreloader { _, frame ->
+                session3Preloads += frame.timestamp
+                FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined,
+            frameCacheIndex = FileTemporalFrameCacheIndex(indexFile)
+        )
+
+        try {
+            controller3.loadTimeline(config, now = t3, observedTimestamps = listOf(t1, t2, t3))
+            assertEquals(3, controller3.state.value.framesLoaded)
+            assertEquals(0.75f, port3.opacities[radarLayerId(t3)])
+            assertTrue(session3Preloads.isEmpty())
+        } finally {
+            controller3.close()
+            scope3.cancel()
+        }
+    }
+
+    private suspend fun awaitCondition(condition: () -> Boolean) {
+        withTimeout(3_000L) {
+            while (!condition()) delay(5L)
+        }
+    }
+
+    private fun radarLayerId(timestamp: Instant): String =
+        "iem-nexrad-n0q-${timestamp.epochSecond}-${timestamp.nano}-layer"
+
+    private class RecordingLayerPort : MapLibreTemporalLayerPort {
+        val opacities = ConcurrentHashMap<String, Float>()
+
+        override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
+            opacities[spec.rasterLayerId] = 0f
+        }
+
+        override fun setRasterOpacity(rasterLayerId: String, opacity: Float) {
+            opacities[rasterLayerId] = opacity
+        }
+
+        override fun removeRasterFrame(sourceId: String, rasterLayerId: String) {
+            opacities.remove(rasterLayerId)
+        }
+    }
+}

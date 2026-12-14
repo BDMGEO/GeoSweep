@@ -37,8 +37,18 @@ data class CacheClearResult(
     val message: String
 )
 
-class CacheStatsTracker(context: Context) {
-    private val appContext = context.applicationContext
+class CacheStatsTracker internal constructor(
+    private val cacheProvider: () -> Cache,
+    private val onCacheCleared: (() -> Unit)? = null
+) {
+    constructor(
+        context: Context,
+        onCacheCleared: (() -> Unit)? = null
+    ) : this(
+        cacheProvider = { SharedOkHttpFactory.sharedCache(context.applicationContext) },
+        onCacheCleared = onCacheCleared
+    )
+
     private val lock = Any()
     private val perLayerBytes = Collections.synchronizedMap(LinkedHashMap<String, Long>())
     private val perLayerTiles = Collections.synchronizedMap(LinkedHashMap<String, Long>())
@@ -126,9 +136,10 @@ class CacheStatsTracker(context: Context) {
         resetSessionCounters(layerId)
         // OkHttp exposes eviction only as a whole HTTP cache operation; URL-level eviction
         // is not public API. Evicting it does not delete saved MapLibre offline regions.
-        val cache: Cache = SharedOkHttpFactory.sharedCache(appContext)
+        val cache: Cache = cacheProvider()
         return try {
             cache.evictAll()
+            onCacheCleared?.invoke()
             synchronized(lock) {
                 perLayerBytes.remove(layerId)
                 perLayerTiles.remove(layerId)
@@ -163,9 +174,14 @@ class CacheTrackingInterceptor(
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val layerId = request.header("X-GeoAuto-Layer-Id").orEmpty()
+        val explicitLayerId = request.header("X-GeoAuto-Layer-Id").orEmpty()
         return try {
             val response = chain.proceed(request)
+            val layerId = if (explicitLayerId.isNotBlank()) {
+                explicitLayerId
+            } else {
+                inferLayerId(request, response)
+            }
             if (layerId.isNotBlank()) {
                 tracker.recordResponse(layerId, response, response.isSuccessful)
             }
@@ -173,5 +189,21 @@ class CacheTrackingInterceptor(
         } catch (error: Exception) {
             throw error
         }
+    }
+
+    private fun inferLayerId(request: okhttp3.Request, response: Response): String {
+        val urlString = request.url.toString()
+        if (urlString.contains("nexrad/n0q-t.cgi", ignoreCase = true) ||
+            urlString.contains("nexrad-n0q", ignoreCase = true)
+        ) {
+            return "temporal-iem-nexrad-n0q"
+        }
+        val mediaType = response.header("Content-Type")?.substringBefore(';')?.trim()
+        if (mediaType?.startsWith("image/", ignoreCase = true) == true &&
+            SixHourImageryCachePolicy.isActiveImageryTileUrl(request.url)
+        ) {
+            return "active-imagery-tiles"
+        }
+        return ""
     }
 }

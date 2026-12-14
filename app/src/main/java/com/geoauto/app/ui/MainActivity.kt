@@ -100,6 +100,7 @@ import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.offline.OfflineBounds
+import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.offline.OfflineRegionRequest
 import com.geoauto.app.temporal.IemRadarTimeline
 import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
@@ -235,6 +236,10 @@ class MainActivity : ComponentActivity() {
                     autoSetupHandoffNonce = autoSetupHandoffNonce,
                     onClearVolatileCache = {
                         runCatching { SharedOkHttpFactory.sharedCache(this@MainActivity).evictAll() }
+                        runCatching { OfflineCacheManager.clearEphemeralTileCache(this@MainActivity) }
+                        if (AppServicesContainer.isInitialized) {
+                            runCatching { AppServicesContainer.temporalFrameCache.clear() }
+                        }
                     },
                     onResetToDefaultCatalog = {
                         CoroutineScope(Dispatchers.Main).launch {
@@ -464,10 +469,10 @@ private fun GeoSweepPhoneRoot(
     }
 
     var showRangeRings by remember { mutableStateOf(true) }
-    var nexradEnabled by remember { mutableStateOf(true) }
-    var nexradOpacity by remember { mutableFloatStateOf(0.75f) }
-    var basemapEnabled by remember { mutableStateOf(true) }
-    var basemapOpacity by remember { mutableFloatStateOf(1.0f) }
+    var nexradEnabled by remember { mutableStateOf(preferencesStore.nexradEnabled.value) }
+    var nexradOpacity by remember { mutableFloatStateOf(preferencesStore.nexradOpacity.value) }
+    var basemapEnabled by remember { mutableStateOf(preferencesStore.basemapEnabled.value) }
+    var basemapOpacity by remember { mutableFloatStateOf(preferencesStore.basemapOpacity.value) }
 
     var showOgcLayerManager by remember { mutableStateOf(false) }
     var showNetworkDiagnostics by remember { mutableStateOf(false) }
@@ -476,7 +481,14 @@ private fun GeoSweepPhoneRoot(
     var identifyCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var capturedOfflineBounds by remember { mutableStateOf<OfflineBounds?>(null) }
 
-    var playbackLayer by remember { mutableStateOf(TemporalPlaybackLayer.RADAR_LIVE) }
+    var playbackLayer by remember {
+        mutableStateOf(
+            when (preferencesStore.activePlaybackLayerName.value) {
+                GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS -> TemporalPlaybackLayer.OBSERVATIONS
+                else -> TemporalPlaybackLayer.RADAR_LIVE
+            },
+        )
+    }
     var radarHistoryEnd by remember { mutableStateOf(IemRadarTimeline.liveEnd()) }
     var radarHistoryHours by remember { mutableIntStateOf(6) }
     var lockedCameraBearing by remember { mutableFloatStateOf(0f) }
@@ -719,6 +731,7 @@ private fun GeoSweepPhoneRoot(
             scope = compositionScope,
             layerPort = StyleTemporalLayerPort(style, radarColorMode),
             preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient),
+            frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null,
         )
         try {
             if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
@@ -967,12 +980,19 @@ private fun GeoSweepPhoneRoot(
             radarPaletteRepo.saveMode(mode)
         }
         when (target.playbackMode) {
-            "observations" -> playbackLayer = TemporalPlaybackLayer.OBSERVATIONS
+            "observations" -> {
+                playbackLayer = TemporalPlaybackLayer.OBSERVATIONS
+                preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.OBSERVATIONS.name)
+            }
             "radar_historical" -> playbackLayer = TemporalPlaybackLayer.RADAR_HISTORICAL
-            "radar_live" -> playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+            "radar_live" -> {
+                playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+                preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
+            }
         }
         if (target.presetId == "iem-nexrad-n0q") {
             playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+            preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
         }
         target.ogcEndpoint?.let { endpoint ->
             LiveGeoRepository.configureOgcLayers(endpoint, latestState.value.ogcLayers)
@@ -1183,6 +1203,7 @@ private fun GeoSweepPhoneRoot(
                     onTogglePlayback = {
                         if (!nexradEnabled) {
                             nexradEnabled = true
+                            preferencesStore.setNexradEnabled(true)
                             temporalPlaybackController?.setOpacity(nexradOpacity)
                         }
                         if (temporalPlaybackState.isPlaying) {
@@ -1482,7 +1503,12 @@ private fun GeoSweepPhoneRoot(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         AssistChip(
-                                            onClick = { playbackLayer = TemporalPlaybackLayer.OBSERVATIONS },
+                                            onClick = {
+                                                playbackLayer = TemporalPlaybackLayer.OBSERVATIONS
+                                                preferencesStore.setActivePlaybackLayerName(
+                                                    TemporalPlaybackLayer.OBSERVATIONS.name,
+                                                )
+                                            },
                                             label = { Text("Global Layer", maxLines = 1) },
                                         )
                                     }
@@ -1572,19 +1598,24 @@ private fun GeoSweepPhoneRoot(
                     catalogRepository = AppServicesContainer.catalogRepository,
                     onToggleNexrad = { enabled ->
                         nexradEnabled = enabled
+                        preferencesStore.setNexradEnabled(enabled)
                         if (enabled) {
                             playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+                            preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
                         }
                     },
                     onChangeNexradOpacity = { opacity ->
                         nexradOpacity = opacity
+                        preferencesStore.setNexradOpacity(opacity)
                         temporalPlaybackController?.setOpacity(if (nexradEnabled) opacity else 0f)
                     },
                     onToggleBasemap = { enabled ->
                         basemapEnabled = enabled
+                        preferencesStore.setBasemapEnabled(enabled)
                     },
                     onChangeBasemapOpacity = { opacity ->
                         basemapOpacity = opacity
+                        preferencesStore.setBasemapOpacity(opacity)
                     },
                     onToggleLayer = { id, enabled ->
                         val updated = state.ogcLayers.map { layer ->
@@ -1612,7 +1643,9 @@ private fun GeoSweepPhoneRoot(
                     },
                     onActivateTemporalPreset = { _ ->
                         nexradEnabled = true
+                        preferencesStore.setNexradEnabled(true)
                         playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+                        preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
                         temporalPlaybackController?.play()
                     },
                     onOpenCustomOgcServer = onOpenCustomOgc,

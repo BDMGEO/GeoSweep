@@ -14,14 +14,14 @@ The main packages are:
 
 | Package | Responsibility |
 | --- | --- |
-| `config/` | Persisted UI theme (`ThemeMode`), unit (`MeasurementSystem`), and default NEXRAD history window (`NexradHistoryWindow`) preferences via `GeoSweepPreferencesStore` |
+| `config/` | Persisted UI theme (`ThemeMode`), unit (`MeasurementSystem`), default NEXRAD history window (`NexradHistoryWindow`), and active radar/imagery preferences (`nexradEnabled`, `nexradOpacity`, `basemapEnabled`, `basemapOpacity`, and `activePlaybackLayerName` for `RADAR_LIVE`/`OBSERVATIONS`) via `GeoSweepPreferencesStore` |
 | `data/` | Shared location/identify state, adaptive GNSS profiles, `NwsPointTelemetryClient` (`api.weather.gov` US + `https://edr.geosweep.app/collections/surface-weather` global/404 fallback), OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
 | `catalog/` | Schema-v2 catalog parsing (`minSupportedAppVersion`), API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
 | `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
-| `networking/` | Shared OkHttp setup (`SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, `LocalNetworkGuard`), connectivity telemetry + pool eviction, cache stats, Keystore credentials |
+| `networking/` | Shared OkHttp setup (`SixHourImageryRequestInterceptor`, `SixHourImageryResponseInterceptor`, `SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, and `LocalNetworkGuard`), `250 MiB` `ogc_shared_http_cache`, connectivity telemetry + pool eviction, `CacheStatsTracker`, and Keystore credentials |
 | `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff (`BackoffCooldownState`), rotating `.geojsonl` writer |
 | `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService`), style composition |
-| `temporal/` | Configurable rolling NEXRAD timeline (up to 6 hours), bounded `SlidingRasterFramePool`, `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
+| `temporal/` | Configurable rolling NEXRAD timeline (up to 6 hours), bounded `SlidingRasterFramePool`, persistent 6-hour frame index (`TemporalFrameCacheIndex` / `FileTemporalFrameCacheIndex`), and `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
 | `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion |
 | `car/` | Android Auto `WEATHER` service (`GeoCarAppService`, `GeoCarSession`, `GeoWeatherCarScreen` using `MapWithContentTemplate`, `GeoCarMapRendererBridge`, `ParkedPhoneSetupScreen`, `CarMotionPlaybackGate` + `CarPlaybackPolicy` dual-flavor `play`/`sideload` gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled `CarMapRenderer`, glanceable `>= 24sp` `CarTimelineStampView` |
 | `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive` compact & 4-pill layouts), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
@@ -36,15 +36,26 @@ files; standalone handoff copies are not part of the Gradle project.
 [`GeoAutoApplication`](../app/src/main/java/com/geoauto/app/GeoAutoApplication.kt)
 initializes `BootHealth` and MapLibre first, then
 [`AppServicesContainer`](../app/src/main/java/com/geoauto/app/AppServicesContainer.kt)
-constructs the shared HTTP client (with `FairUseBackoffInterceptor`, `LocalNetworkGuard`,
-`ServerClockInterceptor`, `SafeRedirectAndSizeInterceptor`, and `GeoSweep` `User-Agent`),
-telemetry/cache services, credential provider, network monitor (registering `httpClient` so
-transport/VPN changes evict stale connections), offline cache manager, `catalogRepository`
-(with API 33+ Ed25519 verification and bundled asset fallback), `renderSurfaceArbiter`, and
-opt-in `driveTrackLogging` (off by default, excluded from backups alongside `ogc_credentials.xml`,
-`mbgl-offline.db`, `basemaps/`, and `cache/` in [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
+constructs the shared HTTP client via [`SharedOkHttpFactory`](../app/src/main/java/com/geoauto/app/networking/SharedOkHttpFactory.kt)
+(with [`SixHourImageryRequestInterceptor`](../app/src/main/java/com/geoauto/app/networking/SixHourImageryCacheInterceptor.kt),
+`FairUseBackoffInterceptor`, `LocalNetworkGuard`, `ServerClockInterceptor`,
+`SafeRedirectAndSizeInterceptor`, `OgcCredentialInterceptor`,
+`SixHourImageryResponseInterceptor`, `CacheTrackingInterceptor`, and `GeoSweep` `User-Agent`
+backed by the `250 MiB` `cacheDir/ogc_shared_http_cache`),
+telemetry/cache services (`cacheStats` triggering `temporalFrameCache.clear()` on eviction),
+credential provider, network monitor (registering `httpClient` so transport/VPN changes evict stale connections),
+offline cache manager, `temporalFrameCache` ([`FileTemporalFrameCacheIndex`](../app/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)
+at `cacheDir/ogc_tiles/temporal_frame_cache_v1.json`, pruned on startup), `preferencesStore`
+([`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt),
+persisting `nexradEnabled`, `nexradOpacity`, `basemapEnabled`, `basemapOpacity`, and
+`activePlaybackLayerName` across restarts while keeping `RADAR_HISTORICAL` session-only),
+`catalogRepository` (with API 33+ Ed25519 verification and bundled asset fallback),
+`renderSurfaceArbiter`, and opt-in `driveTrackLogging` (off by default, excluded from backups alongside
+`ogc_credentials.xml`, `mbgl-offline.db`, `basemaps/`, and `cache/` in
+[`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
 [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml)).
-MapLibre receives that same OkHttp client through `HttpRequestUtil`.
+MapLibre receives that same OkHttp client through `HttpRequestUtil`, and `temporalFrameCache`
+is shared across both phone (`MainActivity`) and Android Auto (`CarMapRenderer`).
 
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
 owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2s/5m vs `STATIONARY` 10s/15m),
@@ -85,7 +96,41 @@ windows are selectable from one to six hours, with timestamps aligned to UTC
 five-minute boundaries. Frame preloads classify unavailable scans so the
 controller can skip them, and tile-load errors surface via a dismissible HUD chip.
 Each controller remains scoped to its map style and is closed when that style is replaced.
-The Android Auto renderer owns its separate `isCarMode = true` presentation timeline.
+The Android Auto renderer owns its separate `isCarMode = true` presentation timeline while
+sharing `AppServicesContainer.temporalFrameCache` and `GeoSweepPreferencesStore` with the phone HUD.
+
+Across app restarts, downloaded radar and active imagery tiles still within the 6-hour window
+survive close and reopen through three coordinated layers while automatically expiring past
+6 hours and remaining strictly isolated from persistent offline basemaps (`filesDir/basemaps/`
+and `mbgl-offline.db`):
+
+1. **HTTP tile retention ([`SixHourImageryCachePolicy`](../app/src/main/java/com/geoauto/app/networking/SixHourImageryCacheInterceptor.kt)):**
+   `SharedOkHttpFactory` wires `SixHourImageryRequestInterceptor` (application interceptor) and
+   `SixHourImageryResponseInterceptor` (network interceptor after `SafeRedirectAndSizeInterceptor`
+   and `OgcCredentialInterceptor`), anchored to `serverClockInterceptor.estimatedServerNow()`,
+   into the `250 MiB` `cacheDir/ogc_shared_http_cache`. Eligible HTTP `200` `image/*` radar and
+   active imagery tile responses are rewritten to retain tiles for the remaining 6-hour window
+   (up to `21,600` seconds), preserving longer `>= 7-day` upstream floors and scoping
+   authenticated requests with `private`. On requests, `SixHourImageryRequestInterceptor` strips
+   `no-cache` and `max-age=0` on in-window tiles unless `X-GeoSweep-Force-Refresh: true` is sent.
+   Loopback hosts, EDR queries, catalog files, and MapLibre style, glyph, and sprite requests are
+   excluded, while `CacheTrackingInterceptor` infers `"temporal-iem-nexrad-n0q"` and
+   `"active-imagery-tiles"` for direct MapLibre image tile requests without `X-GeoAuto-Layer-Id`.
+2. **Temporal frame index ([`FileTemporalFrameCacheIndex`](../app/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)):**
+   Persists available in-window frame timestamps atomically at
+   `cacheDir/ogc_tiles/temporal_frame_cache_v1.json` (excluded from cloud and device backups via
+   `cache/`), prunes frames older than 6 hours, validates that `ogc_shared_http_cache` is
+   non-empty, and clears when ephemeral caches are evicted (`CacheStatsTracker.onCacheCleared`
+   or `DiagnosticsSheet`). `TemporalPlaybackController` pre-seeds `availability` from
+   `frameCacheIndex` in `loadTimeline`, activates the latest cached frame immediately, skips
+   already-cached frames during preload, and records newly loaded frames in `onFramePreloaded`.
+   [`DiagnosticsSheet`](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt)
+   reports the count as `"Retained 6h Frames"` (`retainedSixHourFrames`) in Card 3 and in
+   redacted diagnostics exports.
+3. **Active radar and imagery preferences ([`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt)):**
+   `MainActivity` and `CarMapRenderer` restore `nexradEnabled`, `nexradOpacity`,
+   `basemapEnabled`, `basemapOpacity`, and `activePlaybackLayerName` (`RADAR_LIVE` /
+   `OBSERVATIONS`, while `RADAR_HISTORICAL` stays session-only) on reopen.
 
 ## Android Auto lifecycle
 

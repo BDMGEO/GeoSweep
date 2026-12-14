@@ -70,7 +70,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-08"
+    "dateModified": "2026-12-13"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -234,7 +234,7 @@
                   <tr>
                     <td><code class="tnum">REALTIME_NETWORK_ONLY</code></td>
                     <td>Live weather radar, satellite cloud streams, and EDR point identify requests</td>
-                    <td>Excluded from offline region downloads so stale storm frames are never misread as current weather; pauses cleanly when connectivity drops.</td>
+                    <td>Excluded from permanent offline basemap region downloads, while downloaded radar (<code class="tnum">IEM NEXRAD N0Q</code> WMS-T) and active imagery tiles (<code class="tnum">OGC API - Tiles</code>) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (<code class="tnum">cacheDir/ogc_shared_http_cache</code> + <code class="tnum">cacheDir/ogc_tiles/</code>) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops.</td>
                   </tr>
                 </tbody>
               </table>
@@ -249,13 +249,13 @@
                   <tr><td><strong>Maximum Saved Regions</strong></td><td class="tnum">8 regions</td><td><code class="tnum">OfflineCacheLimits</code></td></tr>
                   <tr><td><strong>Persistent Basemap Cap</strong></td><td class="tnum">256 MiB / 20,000 tiles</td><td><code class="tnum">filesDir/basemaps/</code> + <code class="tnum">mbgl-offline.db</code> (excluded from backups)</td></tr>
                   <tr><td><strong>Pre-Flight Free Space Guard</strong></td><td class="tnum">Required + 150 MiB</td><td><code class="tnum">StatFs</code> pre-flight check before transfer</td></tr>
-                  <tr><td><strong>Ephemeral Tile Disk Cache</strong></td><td class="tnum">250 MiB</td><td>Shared OkHttp cache in <code class="tnum">cacheDir/ogc_tiles/</code></td></tr>
+                  <tr><td><strong>Ephemeral Tile Disk Cache</strong></td><td class="tnum">250 MiB (6h rolling)</td><td>Shared OkHttp cache in <code class="tnum">cacheDir/ogc_shared_http_cache</code> + <code class="tnum">cacheDir/ogc_tiles/</code> retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather</td></tr>
                   <tr><td><strong>Background Transfer (API 34+)</strong></td><td class="tnum">User-Initiated Job</td><td><code class="tnum">OfflineDownloadJobService</code> (<code class="tnum">RUN_USER_INITIATED_JOBS</code>) over <code class="tnum">127.0.0.1</code></td></tr>
                 </tbody>
               </table>
             </div>
             <ul>
-              <li><strong>Two-tier storage isolation:</strong> Persistent offline basemaps (<code class="tnum">mbgl-offline.db</code>) stay completely separate from ephemeral radar tile caches—clearing radar cache never deletes your saved offline regions.</li>
+              <li><strong>Two-tier storage isolation:</strong> Persistent offline basemaps (<code class="tnum">filesDir/basemaps/</code> + <code class="tnum">mbgl-offline.db</code>) stay completely separate from ephemeral tile caches (<code class="tnum">cacheDir/ogc_shared_http_cache</code> and <code class="tnum">cacheDir/ogc_tiles/</code>)—clearing ephemeral cache never deletes your saved offline regions.</li>
               <li><strong>Bounded offline quotas:</strong> Caps downloads at <strong>8 regions</strong>, <strong>256 MiB</strong> stored bytes, and <strong>20,000 estimated tiles</strong> per region, with pre-flight free-space checks and a Wi-Fi / unmetered-network guard.</li>
             </ul>
           </section>

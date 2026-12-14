@@ -104,6 +104,42 @@ class NexradHistoryWindowAndPreferencesTest {
         assertEquals(MeasurementSystem.METRIC, reloaded.unitSystem.value)
     }
 
+    @Test
+    fun preferencesStorePersistsRadarAndImageryLayerSettingsAcrossReload() {
+        val prefs = InMemorySharedPreferences()
+        val store = GeoSweepPreferencesStore(prefs)
+
+        assertEquals(true, store.nexradEnabled.value)
+        assertEquals(0.75f, store.nexradOpacity.value, 0.0001f)
+        assertEquals(true, store.basemapEnabled.value)
+        assertEquals(1.0f, store.basemapOpacity.value, 0.0001f)
+        assertEquals(GeoSweepPreferencesStore.PLAYBACK_LAYER_RADAR_LIVE, store.activePlaybackLayerName.value)
+
+        store.setNexradEnabled(false)
+        store.setNexradOpacity(1.4f) // clamped to 1.0
+        store.setBasemapEnabled(false)
+        store.setBasemapOpacity(-0.25f) // clamped to 0.0
+        store.setActivePlaybackLayerName(GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS)
+
+        assertEquals(false, store.nexradEnabled.value)
+        assertEquals(1.0f, store.nexradOpacity.value, 0.0001f)
+        assertEquals(false, store.basemapEnabled.value)
+        assertEquals(0.0f, store.basemapOpacity.value, 0.0001f)
+        assertEquals(GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS, store.activePlaybackLayerName.value)
+
+        // Reload on a new store instance and verify persistence
+        val reloaded = GeoSweepPreferencesStore(prefs)
+        assertEquals(false, reloaded.nexradEnabled.value)
+        assertEquals(1.0f, reloaded.nexradOpacity.value, 0.0001f)
+        assertEquals(false, reloaded.basemapEnabled.value)
+        assertEquals(0.0f, reloaded.basemapOpacity.value, 0.0001f)
+        assertEquals(GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS, reloaded.activePlaybackLayerName.value)
+
+        // Session-only or unknown playback layer names normalize back to RADAR_LIVE
+        reloaded.setActivePlaybackLayerName("RADAR_HISTORICAL")
+        assertEquals(GeoSweepPreferencesStore.PLAYBACK_LAYER_RADAR_LIVE, reloaded.activePlaybackLayerName.value)
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val values = linkedMapOf<String, Any?>()
         private val listeners = linkedSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()

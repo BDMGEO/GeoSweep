@@ -38,9 +38,13 @@ object SharedOkHttpFactory {
             HTTP_CACHE_MAX_BYTES
         )
         sharedCache = cache
+        val sixHourImageryCachePolicy = SixHourImageryCachePolicy {
+            serverClockInterceptor.estimatedServerNow()
+        }
         val builder = OkHttpClient.Builder()
             .cache(cache)
             .followSslRedirects(false)
+            .addInterceptor(SixHourImageryRequestInterceptor(sixHourImageryCachePolicy))
             .addInterceptor(UserAgentInterceptor())
             .addInterceptor(LocalNetworkGuard.GuardInterceptor())
             .addInterceptor(fairUseBackoffInterceptor)
@@ -48,6 +52,7 @@ object SharedOkHttpFactory {
             .addInterceptor(TelemetryInterceptor(telemetry))
             .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())
             .addNetworkInterceptor(OgcCredentialInterceptor(credentialProvider))
+            .addNetworkInterceptor(SixHourImageryResponseInterceptor(sixHourImageryCachePolicy))
 
         if (cacheTracker != null) {
             builder.addInterceptor(CacheTrackingInterceptor(cacheTracker))

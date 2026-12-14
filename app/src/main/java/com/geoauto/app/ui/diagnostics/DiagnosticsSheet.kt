@@ -47,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.R
 import com.geoauto.app.catalog.CatalogSource
@@ -85,6 +86,7 @@ data class DiagnosticsUiState(
     val backoffStatusLabel: String = "Clear",
     val isBackoffActive: Boolean = false,
     val ephemeralCacheMb: Int = 0,
+    val retainedSixHourFrames: Int = 0,
     val persistentBasemapsMb: Int = 0,
     val layerCacheStats: List<LayerCacheStats> = emptyList(),
     val isCheckingEndpoints: Boolean = false,
@@ -131,6 +133,14 @@ fun DiagnosticsSheet(
         }
     }
 
+    val retainedSixHourFrames = remember(layerCacheStats, localFeedback) {
+        if (AppServicesContainer.isInitialized) {
+            runCatching { AppServicesContainer.temporalFrameCache.cachedFrameCount() }.getOrDefault(0)
+        } else {
+            0
+        }
+    }
+
     val uiState = remember(
         networkStats,
         layerCacheStats,
@@ -139,6 +149,7 @@ fun DiagnosticsSheet(
         activeBasemapLabel,
         resolvedBackoffSeconds,
         ephemeralBytes,
+        retainedSixHourFrames,
         persistentBytes,
         isCheckingEndpoints,
         localFeedback,
@@ -151,6 +162,7 @@ fun DiagnosticsSheet(
             activeBasemapLabel = activeBasemapLabel,
             backoffCooldownSeconds = resolvedBackoffSeconds,
             ephemeralCacheBytes = ephemeralBytes,
+            retainedSixHourFrames = retainedSixHourFrames,
             persistentBasemapsBytes = persistentBytes,
             layerCacheStats = layerCacheStats,
             isCheckingEndpoints = isCheckingEndpoints,
@@ -520,6 +532,22 @@ fun DiagnosticsSheetContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
+                                text = "Retained 6h Frames",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                            )
+                            Text(
+                                text = "${state.retainedSixHourFrames}",
+                                style = GeoSweepMonoStyles.coordinateBadge,
+                                color = colors.textPrimary,
+                            )
+                        }
+                        HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
                                 text = "Persistent Basemaps",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
@@ -729,6 +757,7 @@ fun buildDiagnosticsUiState(
     activeBasemapLabel: String,
     backoffCooldownSeconds: Long = 0L,
     ephemeralCacheBytes: Long = 0L,
+    retainedSixHourFrames: Int = 0,
     persistentBasemapsBytes: Long = 0L,
     layerCacheStats: Map<String, LayerCacheStats> = emptyMap(),
     isCheckingEndpoints: Boolean = false,
@@ -762,6 +791,7 @@ fun buildDiagnosticsUiState(
         backoffStatusLabel = backoffLabel,
         isBackoffActive = backoffActive,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
+        retainedSixHourFrames = retainedSixHourFrames.coerceAtLeast(0),
         persistentBasemapsMb = (persistentBasemapsBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
         layerCacheStats = layerCacheStats.toSortedMap().values.toList(),
         isCheckingEndpoints = isCheckingEndpoints,
@@ -805,6 +835,7 @@ fun formatRedactedDiagnosticsLog(
         appendLine("Basemap Active: ${state.activeBasemapLabel}")
         appendLine("Fair-Use Backoff: ${state.backoffStatusLabel}")
         appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
+        appendLine("Retained 6h Frames: ${state.retainedSixHourFrames}")
         appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
         state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
             appendLine("Last Failure: $failure")
@@ -839,6 +870,9 @@ private fun clearEphemeralCaches(
     val tileDirCleared = runCatching {
         OfflineCacheManager.clearEphemeralTileCache(context)
     }.getOrDefault(false)
+    if (AppServicesContainer.isInitialized) {
+        runCatching { AppServicesContainer.temporalFrameCache.clear() }
+    }
     cacheStats.resetSessionCounters()
     return if (httpCleared || tileDirCleared) {
         "Ephemeral radar cache cleared; saved offline basemaps preserved."

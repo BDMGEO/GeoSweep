@@ -70,7 +70,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-08"
+    "dateModified": "2026-12-13"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -214,6 +214,21 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
                 <p>Freshness is anchored against HTTP <code class="tnum">Date</code> response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from <span class="status-pill badge-verified">LIVE</span> to <span class="status-pill badge-roadmap">STALE</span> when the latest frame lags at or beyond <strong>10 minutes</strong> (<code class="tnum">&ge; 10 min</code>, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See <a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a> for dBZ ramp and scan-vs-wall lag details.</p>
               </article>
             </div>
+          </section>
+
+          <section id="six-hour-tile-retention">
+            <h2>Persistent 6-Hour Radar &amp; Active Imagery Tile Retention</h2>
+            <p>
+              Closing and reopening GeoSweep retains downloaded weather radar (<code class="tnum">IEM NEXRAD N0Q</code> WMS-T)
+              and active imagery tiles (<code class="tnum">OGC API - Tiles</code> temporal observations and active raster imagery)
+              on disk within the rolling 6-hour window so tiles still inside the window do not need to be re-downloaded on relaunch:
+            </p>
+            <ul>
+              <li><strong>6-hour HTTP cache normalization:</strong> <code class="tnum">SixHourImageryCacheInterceptor</code> (<code class="tnum">SixHourImageryCachePolicy</code>, <code class="tnum">SixHourImageryRequestInterceptor</code>, and <code class="tnum">SixHourImageryResponseInterceptor</code> in <code class="tnum">SharedOkHttpFactory</code>) normalizes cache headers for eligible HTTP <code class="tnum">200</code> <code class="tnum">image/*</code> tiles in the <code class="tnum">250 MiB</code> <code class="tnum">cacheDir/ogc_shared_http_cache</code>—retaining timestamped scans for their remaining 6-hour window (up to <code class="tnum">21,600</code> seconds) and non-timestamped active imagery tiles for 6 hours while preserving longer <code class="tnum">&ge; 7-day</code> upstream floors and keeping authenticated requests <code class="tnum">private</code>.</li>
+              <li><strong>Cross-restart frame index pre-seeding:</strong> <code class="tnum">FileTemporalFrameCacheIndex</code> (<code class="tnum">cacheDir/ogc_tiles/temporal_frame_cache_v1.json</code>) persists available frame timestamps across restarts, pre-seeds <code class="tnum">TemporalPlaybackController</code> on relaunch across both phone and Android Auto so only newly arrived scans are fetched, and automatically expires entries older than 6 hours.</li>
+              <li><strong>Persisted active layer state:</strong> <code class="tnum">GeoSweepPreferencesStore</code> persists active NEXRAD and basemap visibility, opacity, and active playback layer (<code class="tnum">RADAR_LIVE</code> or <code class="tnum">OBSERVATIONS</code>) across restarts.</li>
+              <li><strong>Isolated ephemeral cleanup:</strong> <code class="tnum">Diagnostics</code> reports <code class="tnum">Retained 6h Frames</code> alongside <code class="tnum">Ephemeral Radar Cache</code>, and clearing ephemeral cache purges both <code class="tnum">ogc_shared_http_cache</code> and the 6-hour frame cache index without touching persistent offline basemaps (<code class="tnum">filesDir/basemaps/</code> and <code class="tnum">mbgl-offline.db</code>).</li>
+            </ul>
           </section>
 
           <div class="doc-edit-bar">

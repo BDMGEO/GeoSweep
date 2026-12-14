@@ -24,7 +24,7 @@ Resilience & Field Debugging
               
 - Reset Catalog to Defaults: Restores the bundled, verified `default_ogc_catalog.json`.
               
-- Clear Ephemeral Tile Cache: Purges `cache/ogc_tiles/` without touching your saved persistent offline basemaps.
+- Clear Ephemeral Tile Cache: Purges both `cacheDir/ogc_shared_http_cache` and the 6-hour frame cache index in `cacheDir/ogc_tiles/` without touching your saved persistent offline basemaps (`filesDir/basemaps/` and `mbgl-offline.db`).
               
 - Export Crash Diagnostics: Copies or shares a sanitized metadata log with zero secrets.
               
@@ -68,5 +68,8 @@ Resilience & Field Debugging
             
 
               Open Diagnostics from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, Offline),
-              HTTP latency, per-layer tile cache hit rates, and ephemeral vs. persistent storage sizes. Tapping
+              HTTP latency, per-layer tile cache hit rates, Retained 6h Frames alongside Ephemeral Radar Cache,
+              and persistent offline storage sizes. Clearing the ephemeral cache purges both `ogc_shared_http_cache` and
+              the 6-hour frame cache index (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) without touching saved
+              persistent offline basemaps (`filesDir/basemaps/` and `mbgl-offline.db`). Tapping
               Export Redacted Log automatically strips `Authorization` headers, API keys, and query secrets.
