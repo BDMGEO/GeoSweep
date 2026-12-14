@@ -2,7 +2,7 @@
 .SYNOPSIS
     GeoSweep Phase 2 Hardware & Android Auto DHU Verification Runner (TR-001, TR-004, TR-010, TR-014, TR-017, TR-021, TR-025).
 .DESCRIPTION
-    Probes upstream OGC/IEM/SatCORPS/EDR endpoints, validates 16 KB ELF alignment, tests
+    Probes upstream OGC/IEM/EDR endpoints, validates 16 KB ELF alignment, tests
     deep links and 2.0x font scale, captures memory/frame metrics for 6-hour radar playback
     and offline cutover, tests Android 16 RESTRICT_LOCAL_NETWORK, and launches Desktop Head Unit
     (DHU) forwarding for live Android Auto validation. Emits a timestamped Markdown evidence
@@ -51,7 +51,6 @@ $endpoints = @(
     @{ Name = "NOAA NWS Points (US)"; Url = "https://api.weather.gov/points/39.0707,-75.5602" },
     @{ Name = "IEM NEXRAD N0Q Tile"; Url = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png" },
     @{ Name = "IEM GOES-East Ch13 Tile"; Url = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/4/4/6.png" },
-    @{ Name = "NASA SatCORPS Freshness"; Url = "https://satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness" },
     @{ Name = "OpenFreeMap Dark Style"; Url = "https://tiles.openfreemap.org/styles/dark" },
     @{ Name = "VersaTiles Eclipse Fallback"; Url = "https://tiles.versatiles.org/assets/styles/eclipse/style.json" }
 )

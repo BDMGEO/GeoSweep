@@ -117,8 +117,8 @@ class PortableConfigAndThresholdTest {
             endpoint = "https://tiles.example.test/ogc",
             layers = listOf(
                 MapLayerConfig(
-                    id = "satcorps",
-                    name = "Cloud particle size",
+                    id = "regional-radar",
+                    name = "Regional radar",
                     urlTemplate = "https://tiles.example.test/{z}/{y}/{x}?time=2026-12-05T19%3A00",
                     type = MapLayerType.RASTER,
                     sourceLayer = null,

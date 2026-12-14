@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Support, Troubleshooting &amp; FAQ — GeoSweep</title>
   <meta name="description" content="GeoSweep FAQ and troubleshooting: Android Auto setup, custom OGC and pygeoapi servers, Safe Mode diagnostics, radar lag, and PortableConfig." />
   <link rel="canonical" href="https://geosweep.app/support.html" />
@@ -37,7 +37,7 @@
         "name": "What data sources work with GeoSweep?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "GeoSweep connects to standard OGC API - Tiles (WebMercatorQuad, {z}/{y}/{x}) and OGC API - EDR (CRS84 POINT(lon lat)) endpoints, public agency services such as NASA SatCORPS, self-hosted pygeoapi servers, and built-in IEM N0Q WMS-T radar timelines."
+          "text": "GeoSweep connects to standard OGC API - Tiles (WebMercatorQuad, {z}/{y}/{x}) and OGC API - EDR (CRS84 POINT(lon lat)) endpoints, public agency services such as NOAA/NWS, self-hosted pygeoapi servers, and built-in IEM N0Q WMS-T radar timelines."
         }
       },
       {
@@ -102,7 +102,7 @@
           <a class="btn btn-secondary" href="./docs/index.html">Browse Operator Guides</a>
         </div>
         <div class="callout-info mt-md-lg">
-          <strong>Testing Outside CONUS?</strong> Switch away from US-only NEXRAD to global <strong>NASA SatCORPS</strong> cloud particle size, <strong>GOES-East</strong> IR, or Canadian <strong>ECCC MSC GeoMet</strong> feeds in the <a href="./catalog.html">Public Feeds Directory</a>.
+          <strong>Testing Outside CONUS?</strong> Switch away from US-only NEXRAD to <strong>GOES-East</strong> IR, Canadian <strong>ECCC MSC GeoMet</strong>, or regional <strong>OGC API - Tiles / EDR</strong> feeds in the <a href="./catalog.html">Public Feeds Directory</a>.
         </div>
       </div>
     </section>
@@ -207,8 +207,7 @@
             <p>
               GeoSweep connects to standard <strong>OGC API - Tiles</strong> (<code class="tnum">WebMercatorQuad</code>,
               <code class="tnum">{z}/{y}/{x}</code>) and <strong>OGC API - EDR</strong> (<code class="tnum">CRS84</code>
-              <code class="tnum">POINT(lon lat)</code>) endpoints—whether public agency services (such as NASA SatCORPS
-              freshness/raster layers) or self-hosted <code class="tnum">pygeoapi</code> servers—plus built-in IEM N0Q
+              <code class="tnum">POINT(lon lat)</code>) endpoints—whether public agency services (such as NOAA/NWS) or self-hosted <code class="tnum">pygeoapi</code> servers—plus built-in IEM N0Q
               WMS-T radar timeline support. Browse verified endpoints in the <a href="./catalog.html">Public Feeds Directory</a>.
             </p>
           </details>

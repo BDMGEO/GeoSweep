@@ -10,7 +10,7 @@ This runbook documents infrastructure cost-scaling thresholds for **GeoSweep** (
 
 | Capability | Target Version | Engineering & Cost Considerations |
 | :--- | :---: | :--- |
-| **OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)`, `f=json`), IEM N0Q 6h playback, SatCORPS, Glance Widget, Passive Android Auto** | **v1.0** | Zero GeoSweep-hosted backend required at launch if pointing to public/user-configured endpoints; optional Cloudflare Worker EDR bridge if needed for reliable default Identify. |
+| **OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)`, `f=json`), IEM N0Q 6h playback, Glance Widget, Passive Android Auto** | **v1.0** | Zero GeoSweep-hosted backend required at launch if pointing to public/user-configured endpoints; optional Cloudflare Worker EDR bridge if needed for reliable default Identify. |
 | **PMTiles (`pmtiles://`)** | **v1.1 (Roadmap)** | Requires MapLibre `pmtiles://` version validation, local storage/eviction limits, and Cloudflare R2 object hosting for self-hosted basemap archives. |
 | **GeoRecipe Shareable Presets (`geosweep://preset`)** | **v1.1 (Roadmap)** | Requires strict schema versioning, origin/URL validation, credential-parameter stripping, and user import confirmation UI. |
 | **OGC API - EDR `/corridor` & 4D (`z` / `datetime`)** | **v1.1 (Roadmap)** | Requires compatible upstream EDR provider validation (`LINESTRING(lon lat, ...)`, width units, vertical `z` levels) before enabling in UI. |

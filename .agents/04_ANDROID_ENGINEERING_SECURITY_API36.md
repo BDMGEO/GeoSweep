@@ -34,7 +34,7 @@ You are the Principal Android Systems & Security Engineer for **GeoSweep** (`app
   - Never default to `demo.pygeoapi.io` (unreliable HTTP 500s) and avoid hammering `tile.openstreetmap.org` from periodic Glance widget refreshes (violates OSM Tile Usage Policy).
   - Honor `Cache-Control` / `ETag` / `If-None-Match` headers with a `>= 7-day` basemap cache floor; never send `Cache-Control: no-cache` on basemap tiles.
   - Maintain tiered basemap failover (`OpenFreeMap` primary -> `VersaTiles` fallback) with a 15-minute host cooldown circuit breaker in `FairUseBackoffInterceptor` on HTTP `429`, `502`, `503`, or 3 consecutive timeouts.
-  - Detect out-of-CONUS viewports when IEM N0Q radar is active and surface a non-blocking banner prompting users to switch to NASA SatCORPS or a regional OGC feed.
+  - Detect out-of-CONUS viewports when IEM N0Q radar is active and surface a non-blocking banner prompting users to switch to GOES-East IR or a regional OGC feed.
 
 ---
 

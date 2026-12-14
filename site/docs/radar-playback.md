@@ -99,4 +99,4 @@ Displays local and explicit UTC timestamps alongside relative age (`LIVE` or `-X
 
                 
 
-Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 90 minutes for hourly SatCORPS cloud products). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.
+Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.

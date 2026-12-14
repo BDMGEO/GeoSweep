@@ -931,7 +931,7 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
   <text x="56" y="132" fill="#0F172A" font-family="Google Sans, sans-serif" font-size="28" font-weight="700">Built for Storm Trackers, Commuters,</text>
   <text x="56" y="166" fill="#0F172A" font-family="Google Sans, sans-serif" font-size="28" font-weight="700">and GIS Operators</text>
   <text x="56" y="232" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Phone HUD, Glance Widgets (4×2 &amp; 2×2), &amp; Android Auto</text>
-  <text x="56" y="286" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Stream NOAA NEXRAD, NASA SatCORPS, &amp; custom OGC</text>
+  <text x="56" y="286" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Stream NOAA NEXRAD, GOES-East IR, &amp; custom OGC</text>
   <text x="56" y="340" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Persistent offline basemaps &amp; Colorblind-Safe (CUD)</text>
   <text x="56" y="394" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Zero ad SDKs, Keystore AES-GCM, &amp; local .geojsonl</text>
   <line x1="56" y1="670" x2="612" y2="670" stroke="#E2E8F0" stroke-width="1.5"/>

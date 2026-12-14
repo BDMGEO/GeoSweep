@@ -15,7 +15,7 @@
     "github_url": "https://github.com/BDMGEO/GeoSweep",
     "support_email": "support@geosweep.app",
     "security_email": "security@geosweep.app",
-    "attribution": "Map data \u00a9 OpenStreetMap contributors \u2022 NEXRAD via IEM \u2022 SatCORPS via NASA LaRC"
+    "attribution": "Map data \u00a9 OpenStreetMap contributors \u2022 NEXRAD & GOES-East via IEM"
   },
   "contact_card": {
     "name": "Bradley D. Macpherson",
@@ -40,7 +40,7 @@
     "back_heading": "Built for Storm Trackers, Commuters, and GIS Operators",
     "back_bullets": [
       "Three Unified Surfaces: Native Android Night/Daylight HUD, resizable Jetpack Glance widgets (4\u00d72 and 2\u00d72), and passive Android Auto coexistence alongside Google Maps or Waze.",
-      "Open Geospatial Standards: Stream NOAA/IEM NEXRAD, NASA SatCORPS clouds, or self-hosted OGC API - Tiles and OGC API - EDR servers over HTTPS or Tailscale MagicDNS.",
+      "Open Geospatial Standards: Stream NOAA/IEM NEXRAD, GOES-East IR, or self-hosted OGC API - Tiles and OGC API - EDR servers over HTTPS or Tailscale MagicDNS.",
       "Field & Offline Resilient: Persistent offline vector basemaps (up to 8 regions / 256 MiB / 20,000 tiles), Colorblind-Safe (CUD) palette, and 3-strike Safe-Mode Recovery.",
       "Local-First Privacy: Zero ad or analytics SDKs, on-device GPS, Android Keystore AES-GCM credentials, and opt-in local RFC 8142 .geojsonl tracks."
     ],
@@ -129,7 +129,7 @@
     "audiences": [
       {
         "title": "Meteorologists & Storm Trackers",
-        "body": "Scientific NEXRAD reflectivity and NASA SatCORPS cloud effective particle size (0\u2013100 \u00b5m), exact UTC timestamps with STALE alerts, and antimeridian-safe WGS84 range rings."
+        "body": "Scientific NEXRAD reflectivity and GOES-East IR imagery, exact UTC timestamps with STALE alerts, and antimeridian-safe WGS84 range rings."
       },
       {
         "title": "GIS Engineers & Self-Hosters",

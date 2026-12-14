@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -75,8 +74,6 @@ import com.geoauto.app.data.OgcCoordinateFormatter
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCollection
 import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
-import com.geoauto.app.data.network.SatcorpsDataFreshnessClient
-import com.geoauto.app.data.network.formatSatcorpsTileTime
 import com.geoauto.app.map.RadarColorMode
 import com.geoauto.app.map.RadarColorPalette
 import com.geoauto.app.offline.CachePolicy
@@ -91,10 +88,6 @@ import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.TelemetryNumericStyle
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
-import java.time.LocalDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.ResolverStyle
 
 /**
  * Standalone OGC endpoint discovery and layer configuration sheet.
@@ -111,7 +104,6 @@ fun OgcLayerManagerSheet(
     onApply: suspend (endpoint: String, layers: List<MapLayerConfig>) -> Unit,
     onDismiss: () -> Unit,
     credentialProvider: AndroidKeystoreOgcCredentialProvider? = null,
-    freshnessClient: SatcorpsDataFreshnessClient,
     discoveryClientFactory: (String) -> OgcEndpointDiscoveryClient = { endpoint ->
         OgcEndpointDiscoveryClient(baseUrl = endpoint)
     },
@@ -131,12 +123,6 @@ fun OgcLayerManagerSheet(
     var layerType by remember { mutableStateOf(MapLayerType.RASTER) }
     var sourceLayer by remember { mutableStateOf("") }
     var cachePolicy by remember { mutableStateOf(CachePolicy.OFFLINE_CACHEABLE) }
-    var satcorpsTime by remember { mutableStateOf("") }
-    var satcorpsTimeEdited by remember { mutableStateOf(false) }
-    var satcorpsError by remember { mutableStateOf<String?>(null) }
-    var satcorpsFreshnessMessage by remember { mutableStateOf("Checking latest available data time…") }
-    var satcorpsFreshnessSuccess by remember { mutableStateOf<Boolean?>(null) }
-    var isRefreshingSatcorpsTime by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
     var applyError by remember { mutableStateOf<String?>(null) }
     var isApplyingConfiguration by remember { mutableStateOf(false) }
@@ -170,38 +156,10 @@ fun OgcLayerManagerSheet(
         }
     }
 
-    suspend fun refreshSatcorpsLatestTime(forceUpdate: Boolean = false) {
-        isRefreshingSatcorpsTime = true
-        try {
-            freshnessClient.fetchLatestDataTime().fold(
-                onSuccess = { instant ->
-                    val latestTime = formatSatcorpsTileTime(instant)
-                    if (forceUpdate || !satcorpsTimeEdited) {
-                        satcorpsTime = latestTime
-                        satcorpsTimeEdited = false
-                    }
-                    satcorpsFreshnessSuccess = true
-                    satcorpsFreshnessMessage = "Latest available: $latestTime UTC"
-                },
-                onFailure = { error ->
-                    satcorpsFreshnessSuccess = false
-                    satcorpsFreshnessMessage =
-                        "Could not fetch latest time: ${error.message ?: "request failed"}. Enter a time manually."
-                }
-            )
-        } finally {
-            isRefreshingSatcorpsTime = false
-        }
-    }
-
     LaunchedEffect(credentialProvider, credentialOrigin) {
         hasStoredCredential = credentialOrigin?.let { origin ->
             credentialProvider?.hasCredentials(origin) == true
         } ?: false
-    }
-
-    LaunchedEffect(freshnessClient) {
-        refreshSatcorpsLatestTime()
     }
 
     LaunchedEffect(catalogRepository) {
@@ -245,7 +203,7 @@ fun OgcLayerManagerSheet(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Configure OGC API - Tiles, credentials & SatCORPS feeds",
+                        text = "Configure OGC API - Tiles, credentials, and feeds",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -457,93 +415,6 @@ fun OgcLayerManagerSheet(
                     }
                 }
 
-                // 3. NASA SatCORPS Cloud Product Section
-                OgcSectionCard {
-                    HudSectionHeader(
-                        title = "NASA SatCORPS Cloud Product",
-                        icon = GeoSweepIcons.RadarSweep
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color.White, Color(0xFFFF00FF))
-                                    )
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = extendedColors.hudBorder,
-                                    shape = RoundedCornerShape(5.dp)
-                                )
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "0",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "100 µm",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val freshnessPill = when {
-                            isRefreshingSatcorpsTime -> "Checking" to extendedColors.staleAmber
-                            satcorpsFreshnessSuccess == true -> "Live" to extendedColors.liveGreen
-                            satcorpsFreshnessSuccess == false -> "Manual" to extendedColors.staleAmber
-                            else -> "Pending" to MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                        HudStatusPill(
-                            text = freshnessPill.first,
-                            color = freshnessPill.second
-                        )
-                        Text(
-                            text = satcorpsFreshnessMessage,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            satcorpsError = runCatching {
-                                layers.add(createSatcorpsCloudParticleSizeLayer(layers, satcorpsTime))
-                                null
-                            }.getOrElse { it.message ?: "Invalid SatCORPS time." }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                    ) {
-                        Text("Add cloud effective particle size")
-                    }
-
-                    satcorpsError?.let { error ->
-                        Text(
-                            text = error,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = extendedColors.errorRed
-                        )
-                    }
-                }
-
                 // 4. Advanced / Custom OGC Server (Collapsed by default)
                 OgcSectionCard {
                     Row(
@@ -589,38 +460,6 @@ fun OgcLayerManagerSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-
-                            OutlinedTextField(
-                                value = satcorpsTime,
-                                onValueChange = {
-                                    satcorpsTime = it
-                                    satcorpsTimeEdited = true
-                                    satcorpsError = null
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text("SatCORPS Zarr UTC time (YYYY-MM-DDTHH:mm)") },
-                                supportingText = {
-                                    Text("Manual override for NASA SatCORPS cloud effective particle size")
-                                },
-                                trailingIcon = {
-                                    IconButton(
-                                        onClick = {
-                                            scope.launch { refreshSatcorpsLatestTime(forceUpdate = true) }
-                                        },
-                                        enabled = !isRefreshingSatcorpsTime,
-                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = GeoSweepIcons.Refresh,
-                                            contentDescription = "Refresh latest SatCORPS time",
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                },
-                                singleLine = true
-                            )
-
-                            HorizontalDivider(color = extendedColors.hudBorder.copy(alpha = 0.6f))
 
                             OutlinedTextField(
                                 value = endpoint,
@@ -1361,35 +1200,4 @@ private fun uniqueLayerId(collectionId: String, layers: List<MapLayerConfig>): S
     var suffix = 2
     while ("$base-$suffix" in existing) suffix++
     return "$base-$suffix"
-}
-
-internal fun createSatcorpsCloudParticleSizeLayer(
-    layers: List<MapLayerConfig>,
-    time: String
-): MapLayerConfig {
-    val timestamp = runCatching {
-        LocalDateTime.parse(
-            time,
-            DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm")
-                .withResolverStyle(ResolverStyle.STRICT)
-        )
-    }.getOrNull() ?: throw IllegalArgumentException("Enter a valid UTC time as YYYY-MM-DDTHH:mm.")
-    val encodedTime = formatSatcorpsTileTime(timestamp.toInstant(ZoneOffset.UTC))
-        .replace(":", "%3A")
-    val template = "https://satcorps.larc.nasa.gov/api/zarr/datasets/" +
-        "gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
-        "?variables=cloud_eff_particle_size&width=256&height=256&time=$encodedTime" +
-        "&colorscalerange=2%2C60&belowmincolor=%2300000000&abovemaxcolor=%23fde725" +
-        "&style=raster%2Fcustom" +
-        "&colormap=%7B%220%22%3A%22%2300000000%22%2C%2240%22%3A%22%23440154%22%2C%22110%22%3A%22%2331688e%22%2C%22185%22%3A%22%2335b779%22%2C%22255%22%3A%22%23fde725%22%7D"
-    return MapLayerConfig(
-        id = uniqueLayerId("satcorps-cloud-eff-particle-size", layers),
-        name = "SatCORPS Cloud Effective Particle Size",
-        urlTemplate = template,
-        type = MapLayerType.RASTER,
-        cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY,
-        minZoom = 0.0,
-        maxZoom = 22.0,
-        opacity = 0.72f
-    )
 }

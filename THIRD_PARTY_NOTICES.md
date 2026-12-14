@@ -46,7 +46,6 @@ Specific attributions apply depending on the basemap style, catalog preset, or u
 - **Meteorological & Earth Observation Feeds:**
   - NOAA / National Weather Service (NWS)
   - Open-Meteo Global Surface Model (via GeoSweep OGC API - EDR Bridge for global fallback)
-  - NASA LaRC SatCORPS (`cloud_eff_particle_size` raster preset and freshness API)
   - Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13 feeds)
   - User-hosted `pygeoapi` instances or agency OGC services configured in the app.
 

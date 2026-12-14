@@ -1,12 +1,12 @@
 Open Geospatial Consortium Setup
           
 
-# OGC API - Tiles, EDR, SatCORPS & Catalog Setup
+# OGC API - Tiles, EDR, & Catalog Setup
 
           
 
             Configure standard OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR),
-            NASA SatCORPS raster layers, signed Ed25519 catalog presets, and private `pygeoapi` instances
+            signed Ed25519 catalog presets, and private `pygeoapi` instances
             in GeoSweep.
           
 
@@ -63,26 +63,6 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
             
 
 See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion details.
-          
-
-          
-            
-
-## NASA SatCORPS cloud_eff_particle_size Raster Preset
-
-            
-
-              `OgcLayerManagerSheet` includes a preconfigured SatCORPS
-              `cloud_eff_particle_size` raster preset pointing at the
-              `gcc_geo_leo_spatial` WebMercator `{z}/{y}/{x}` route.
-            
-            
-              
-- Dynamic freshness lookup: When opened, `SatcorpsDataFreshnessClient` queries `/api/datastores/gcc_geo_leo/freshness` under `/api/zarr` so timestamps are never hardcoded.
-              
-- Cache policy: Classified as `REALTIME_NETWORK_ONLY` so satellite imagery is never mistaken for current conditions while offline.
-            
-
           
 
           
@@ -145,7 +125,7 @@ See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion 
   ],
   "layerPresets": [
     {
-      "name": "SatCORPS Cloud Effective Particle Size",
+      "name": "Regional Weather Radar",
       "enabled": true,
       "opacity": 0.75
     }

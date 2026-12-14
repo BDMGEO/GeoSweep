@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Features &amp; Capabilities — GeoSweep</title>
   <meta name="description" content="Explore GeoSweep on Android, Android Auto, and Glance widgets: 6-hour radar playback, geodesic range rings, Safe Mode, and OGC API support." />
   <link rel="canonical" href="https://geosweep.app/features.html" />
@@ -299,7 +299,7 @@
               <tr>
                 <td><strong>OGC API - Tiles</strong><br /><span class="tnum">WebMercatorQuad {z}/{y}/{x}</span></td>
                 <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
-                <td>Strict <code class="tnum">{z}/{y}/{x}</code> tile matrix ordering for raster and vector tile layers, including NASA SatCORPS freshness-driven cloud layers and self-hosted <code class="tnum">pygeoapi</code> endpoints.</td>
+                <td>Strict <code class="tnum">{z}/{y}/{x}</code> tile matrix ordering for raster and vector tile layers, including agency raster/vector feeds and self-hosted <code class="tnum">pygeoapi</code> endpoints.</td>
               </tr>
               <tr>
                 <td><strong>OGC API - EDR Position</strong><br /><span class="tnum">CRS84 POINT(lon lat), f=json</span></td>

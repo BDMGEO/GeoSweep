@@ -181,60 +181,6 @@ class IemRadarTimelineTest {
     }
 
     @Test
-    fun satcorpsTimelineCoversSixHoursAndBuildsEncodedTimeUrls() {
-        val end = Instant.parse("2026-12-05T18:24:00Z")
-        val timestamps = SatcorpsTimeline.range(end, SatcorpsTimeline.SIX_HOUR_WINDOW)
-        assertEquals(7, timestamps.size)
-        assertEquals(Instant.parse("2026-12-05T12:00:00Z"), timestamps.first())
-        assertEquals(Instant.parse("2026-12-05T18:00:00Z"), timestamps.last())
-
-        val template = "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/" +
-            "tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size&width=256&height=256" +
-            "&time=2026-12-05T18%3A00&colorscalerange=0%2C100&style=raster%2Fcustom"
-        val built = SatcorpsTileUrlBuilder.build(template, timestamps.first())
-        assertTrue(built.contains("/WebMercatorQuad/{z}/{y}/{x}?"))
-        assertTrue(built.contains("time=2026-12-05T12%3A00"))
-        assertTrue(built.contains("variables=cloud_eff_particle_size"))
-        assertFalse(built.contains("datetime="))
-        assertFalse(built.contains("f=png"))
-    }
-
-    @Test
-    fun satcorpsTemporalPlaybackLoadsOnlySixHourSatcorpsFrames() = runBlocking {
-        val end = Instant.parse("2026-12-05T18:00:00Z")
-        val timestamps = SatcorpsTimeline.range(end, SatcorpsTimeline.SIX_HOUR_WINDOW)
-        val port = RecordingRadarPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val controller = TemporalPlaybackController(
-            scope = scope,
-            layerPort = port,
-            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
-            mapDispatcher = Dispatchers.Unconfined
-        )
-        val config = TemporalLayerConfig(
-            layerId = "satcorps-cloud-eff-particle-size",
-            layerName = "SatCORPS Cloud Effective Particle Size",
-            tileUrlTemplate = "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/" +
-                "tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size&time=2026-12-05T18%3A00",
-            cadence = SatcorpsTimeline.CADENCE,
-            maxFrames = timestamps.size,
-            opacity = 0.8f,
-            satcorpsTimeParameter = true
-        )
-
-        try {
-            controller.loadTimeline(config, now = end, observedTimestamps = timestamps)
-            awaitCondition { controller.state.value.framesLoaded == timestamps.size }
-            assertEquals(timestamps, controller.state.value.timestamps)
-            assertTrue(port.added.all { it.tileUrlTemplate.contains("satcorps.larc.nasa.gov") })
-            assertTrue(port.added.any { it.tileUrlTemplate.contains("time=2026-12-05T18%3A00") })
-        } finally {
-            controller.close()
-            scope.cancel()
-        }
-    }
-
-    @Test
     fun freezesOnLastAvailableFrameWhenLatestMissingAndResumesWhenAvailable() = runBlocking {
         val t0 = Instant.parse("2026-12-05T12:20:00Z")
         val t1 = Instant.parse("2026-12-05T12:25:00Z")

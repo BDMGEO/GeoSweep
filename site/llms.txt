@@ -17,7 +17,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 - [Legal & Disambiguation](https://geosweep.app/legal.html#naming-disambiguation): Entity disambiguation, naming review, non-affiliation, and licensing.
 - [Features](https://geosweep.app/features.html): Shipping v1.0 capabilities (`>= 10 min` `STALE`, explicit EDR Identify, offline caps) vs. v1.1+ roadmap.
 - [Install & Releases](https://geosweep.app/beta.html): GitHub Releases APK sideload guide, SHA-256/`apksigner` checks, and Android Auto *Unknown sources*.
-- [Public Feeds](https://geosweep.app/catalog.html): Starter feeds (IEM N0Q, NASA SatCORPS, GOES-East, NOAA/NWS EDR, OpenFreeMap, and VersaTiles).
+- [Public Feeds](https://geosweep.app/catalog.html): Starter feeds (IEM N0Q, GOES-East, NOAA/NWS EDR, OpenFreeMap, and VersaTiles).
 - [Live Feed Status](https://geosweep.app/status.html): Client-side reachability check for upstream basemaps and meteorological endpoints.
 - [Compare](https://geosweep.app/compare.html): Comparison against RadarScope, MyRadar, Weather & Radar, and QField.
 - [Changelog](https://geosweep.app/changelog.html): Release history (`v1.0.0`) and planned post-v1.0 roadmap.
@@ -27,7 +27,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 
 ## Operator Documentation
 
-- [OGC Setup](https://geosweep.app/docs/ogc-setup.md): `{z}/{y}/{x}` tiles, SatCORPS freshness, and Ed25519 signed catalogs.
+- [OGC Setup](https://geosweep.app/docs/ogc-setup.md): `{z}/{y}/{x}` tiles, OGC API - EDR, and Ed25519 signed catalogs.
 - [EDR Telemetry](https://geosweep.app/docs/edr-telemetry.md): `CRS84 POINT(lon lat)`, `f=json`, `CoverageJSON`, and NOAA/NWS fallback.
 - [Radar Playback](https://geosweep.app/docs/radar-playback.md): `SlidingRasterFramePool`, IEM N0Q 5-min UTC cadence, and `>= 10 min` `STALE`.
 - [Auto & Offline](https://geosweep.app/docs/android-auto-and-offline.md): Passive `WEATHER` coexistence, `127.0.0.1` loopback, and 8-region / 256 MiB / 20k-tile caps.
@@ -35,7 +35,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 - [Self-Hosting](https://geosweep.app/docs/self-hosting.md): `pygeoapi` Docker Compose, HTTPS/TLS, Tailscale MagicDNS, and Android 16 LAN rules.
 - [Diagnostics](https://geosweep.app/docs/diagnostics-and-recovery.md): HTTP 429/503 cooldowns, redacted logs, and `SafeModeRecoveryScreen`.
 - [Portable Config](https://geosweep.app/docs/portable-config.md): `PortableConfigCodec` JSON/QR import (`CAMERA` rationale) and Keystore AES-GCM auth.
-- [Science & Accuracy](https://geosweep.app/docs/science-and-accuracy.md): dBZ reflectivity scales, SatCORPS particle sizing, and +/-180 deg antimeridian splitting.
+- [Science & Accuracy](https://geosweep.app/docs/science-and-accuracy.md): dBZ reflectivity scales and +/-180 deg antimeridian splitting.
 
 ## Trust, Source & Schemas
 

@@ -25,12 +25,12 @@ class DeepLinkParserTest {
         assertEquals("https://edr.geosweep.app", https?.ogcEndpoint)
 
         val customOpen = DeepLinkParser.parse(
-            "geosweep://open?lat=52.5200&lon=13.4050&zoom=8.5&preset=satcorps-cloud-eff-particle-size"
+            "geosweep://open?lat=52.5200&lon=13.4050&zoom=8.5&preset=iem-goes-east-ir"
         )
         assertEquals(52.5200, customOpen?.latitude ?: 0.0, 0.0001)
         assertEquals(13.4050, customOpen?.longitude ?: 0.0, 0.0001)
         assertEquals(8.5, customOpen?.zoom ?: 0.0, 0.0001)
-        assertEquals("satcorps-cloud-eff-particle-size", customOpen?.presetId)
+        assertEquals("iem-goes-east-ir", customOpen?.presetId)
     }
 
     @Test

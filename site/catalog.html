@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Public OGC Feeds &amp; Basemap Directory — GeoSweep</title>
   <meta name="description" content="Curated directory of public weather radar, satellite cloud, OGC API - EDR, and vector basemap feeds compatible with GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/catalog.html" />
@@ -46,7 +46,6 @@
     "description": "Curated directory of public OGC API - Tiles, OGC API - EDR, NEXRAD radar, satellite cloud, and vector basemap feeds compatible with GeoSweep.",
     "dataset": [
       { "@type": "Dataset", "name": "US NEXRAD Base Reflectivity (IEM N0Q)", "creator": { "@type": "Organization", "name": "Iowa Environmental Mesonet / NOAA NWS" } },
-      { "@type": "Dataset", "name": "NASA SatCORPS Cloud Effective Particle Size", "creator": { "@type": "Organization", "name": "NASA Langley Research Center" } },
       { "@type": "Dataset", "name": "NOAA GOES-East Band 13 Clean IR", "creator": { "@type": "Organization", "name": "NOAA / Iowa Environmental Mesonet" } }
     ]
   }
@@ -126,21 +125,6 @@
 
           <article class="card" data-feed-category="satellite">
             <div class="changelog-header">
-              <h3>NASA SatCORPS Cloud Effective Particle Size</h3>
-              <span class="status-pill badge-verified">Bundled Preset</span>
-            </div>
-            <p>GOES/LEO satellite cloud microphysics served via OGC API - Tiles (<code class="tnum">{z}/{y}/{x}</code>) with dynamic <code class="tnum">/api/zarr</code> freshness timestamps and a transparent clear-sky Viridis/CUD palette.</p>
-            <pre class="code-panel tnum">https://satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness
-https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size</pre>
-            <div class="tag-row">
-              <span class="tag">OGC API - Tiles</span>
-              <span class="tag">WebMercatorQuad</span>
-              <span class="tag">NASA LaRC SatCORPS</span>
-            </div>
-          </article>
-
-          <article class="card" data-feed-category="satellite">
-            <div class="changelog-header">
               <h3>NOAA GOES-East Band 13 Clean IR</h3>
               <span class="status-pill badge-verified">Bundled Preset</span>
             </div>
@@ -173,7 +157,7 @@ https://api.weather.gov/points/{lat},{lon}</pre>
               <h3>Regional EU &amp; Global OGC Presets (Custom Server)</h3>
               <span class="status-pill badge-implemented">Non-CONUS Compatible</span>
             </div>
-            <p>Outside North America, GeoSweep supports global NASA SatCORPS imagery, global VersaTiles/OpenFreeMap basemaps, and any regional <code class="tnum">OGC API - Tiles</code> (<code class="tnum">{z}/{y}/{x}</code>) or <code class="tnum">OGC API - EDR</code> (<code class="tnum">pygeoapi</code> / meteorological agency) endpoint configured in <strong>Custom OGC Server</strong>.</p>
+            <p>Outside North America, GeoSweep supports global VersaTiles/OpenFreeMap basemaps, NOAA GOES-East IR, ECCC MSC GeoMet, and any regional <code class="tnum">OGC API - Tiles</code> (<code class="tnum">{z}/{y}/{x}</code>) or <code class="tnum">OGC API - EDR</code> (<code class="tnum">pygeoapi</code> / meteorological agency) endpoint configured in <strong>Custom OGC Server</strong>.</p>
             <pre class="code-panel tnum">https://your-regional-ogc.example/collections/{collection}/tiles/WebMercatorQuad/{z}/{y}/{x}</pre>
             <div class="tag-row">
               <span class="tag">OGC API - Tiles</span>
@@ -230,7 +214,7 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
           <strong>Upstream Attribution &amp; Fair-Use Compliance:</strong> Basemap tiles require attribution to
           <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a> via
           <strong>OpenFreeMap</strong> and <strong>VersaTiles</strong>. Meteorological feeds are served directly from
-          <strong>Iowa Environmental Mesonet (IEM)</strong>, <strong>NOAA / NWS</strong>, <strong>NASA Langley Research Center (SatCORPS)</strong>,
+          <strong>Iowa Environmental Mesonet (IEM)</strong>, <strong>NOAA / NWS</strong>,
           and <strong>ECCC MSC GeoMet</strong> under their respective public fair-use policies (GeoSweep honors HTTP <code class="tnum">429</code> / <code class="tnum">503</code> <code class="tnum">Retry-After</code> cooldowns). See <a href="./notices.html">Open-Source &amp; Data Notices</a>.
         </div>
         <div class="callout-info mt-sm-md">

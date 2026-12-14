@@ -5,7 +5,7 @@ Geodesy & Atmospheric Data
 
           
 
-            A transparent breakdown of how GeoSweep handles radar scan latency, reflectivity color ramps, satellite cloud microphysics,
+            A transparent breakdown of how GeoSweep handles radar scan latency, reflectivity color ramps,
             and true spherical/WGS84 distance rings across all latitudes.
           
 
@@ -26,13 +26,11 @@ Geodesy & Atmospheric Data
           
             
 
-## 2. Reflectivity (dBZ) & NASA SatCORPS Microphysics
+## 2. Reflectivity (dBZ) Color Ramps
 
             
               
 - IEM N0Q Base Reflectivity: 8-bit 0.5 dBZ CONUS composite capped at `maxZoom = 10` with `rasterFadeDuration = 0` for crisp frame swaps. Both Classic NEXRAD and Color Universal Design (Okabe-Ito CUD) palettes are supported.
-              
-- NASA SatCORPS Cloud Effective Particle Size: Dynamic `/api/zarr` freshness timestamps over OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`) mapping cloud droplet/ice effective radius (`0–100 μm`).
             
 
           

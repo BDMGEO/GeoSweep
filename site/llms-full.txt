@@ -382,7 +382,7 @@ GeoSweep Documentation Hub
 
                 
 
-Configure OGC API - Tiles (`{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)` & `f=json`), NASA SatCORPS presets, signed Ed25519 catalogs, and `PortableConfig` JSON.
+Configure OGC API - Tiles (`{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)` & `f=json`), signed Ed25519 catalogs, and `PortableConfig` JSON.
               
               
                 
@@ -472,12 +472,12 @@ Source: https://geosweep.app/docs/ogc-setup.html
 Open Geospatial Consortium Setup
           
 
-# OGC API - Tiles, EDR, SatCORPS & Catalog Setup
+# OGC API - Tiles, EDR, & Catalog Setup
 
           
 
             Configure standard OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR),
-            NASA SatCORPS raster layers, signed Ed25519 catalog presets, and private `pygeoapi` instances
+            signed Ed25519 catalog presets, and private `pygeoapi` instances
             in GeoSweep.
           
 
@@ -534,26 +534,6 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
             
 
 See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion details.
-          
-
-          
-            
-
-## NASA SatCORPS cloud_eff_particle_size Raster Preset
-
-            
-
-              `OgcLayerManagerSheet` includes a preconfigured SatCORPS
-              `cloud_eff_particle_size` raster preset pointing at the
-              `gcc_geo_leo_spatial` WebMercator `{z}/{y}/{x}` route.
-            
-            
-              
-- Dynamic freshness lookup: When opened, `SatcorpsDataFreshnessClient` queries `/api/datastores/gcc_geo_leo/freshness` under `/api/zarr` so timestamps are never hardcoded.
-              
-- Cache policy: Classified as `REALTIME_NETWORK_ONLY` so satellite imagery is never mistaken for current conditions while offline.
-            
-
           
 
           
@@ -616,7 +596,7 @@ See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion 
   ],
   "layerPresets": [
     {
-      "name": "SatCORPS Cloud Effective Particle Size",
+      "name": "Regional Weather Radar",
       "enabled": true,
       "opacity": 0.75
     }
@@ -807,7 +787,7 @@ Displays local and explicit UTC timestamps alongside relative age (`LIVE` or `-X
 
                 
 
-Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 90 minutes for hourly SatCORPS cloud products). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.
+Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.
 
 
 ---
@@ -820,7 +800,7 @@ Geodesy & Atmospheric Data
 
           
 
-            A transparent breakdown of how GeoSweep handles radar scan latency, reflectivity color ramps, satellite cloud microphysics,
+            A transparent breakdown of how GeoSweep handles radar scan latency, reflectivity color ramps,
             and true spherical/WGS84 distance rings across all latitudes.
           
 
@@ -841,13 +821,11 @@ Geodesy & Atmospheric Data
           
             
 
-## 2. Reflectivity (dBZ) & NASA SatCORPS Microphysics
+## 2. Reflectivity (dBZ) Color Ramps
 
             
               
 - IEM N0Q Base Reflectivity: 8-bit 0.5 dBZ CONUS composite capped at `maxZoom = 10` with `rasterFadeDuration = 0` for crisp frame swaps. Both Classic NEXRAD and Color Universal Design (Okabe-Ito CUD) palettes are supported.
-              
-- NASA SatCORPS Cloud Effective Particle Size: Dynamic `/api/zarr` freshness timestamps over OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`) mapping cloud droplet/ice effective radius (`0–100 μm`).
             
 
           

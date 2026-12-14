@@ -87,11 +87,7 @@ internal class GnssProfileTracker(
 private const val DEFAULT_OGC_BASE_URL = "https://edr.geosweep.app"
 private const val DEFAULT_EDR_BASE_URL = "https://edr.geosweep.app"
 private const val DEFAULT_EDR_COLLECTION_ID = "surface-weather"
-private const val DEFAULT_OGC_TILE_TEMPLATE_URL =
-    "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
-        "?variables=cloud_eff_particle_size&width=256&height=256&colorscalerange=2%2C60" +
-        "&belowmincolor=%2300000000&abovemaxcolor=%23fde725&style=raster%2Fcustom" +
-        "&colormap=%7B%220%22%3A%22%2300000000%22%2C%2240%22%3A%22%23440154%22%2C%22110%22%3A%22%2331688e%22%2C%22185%22%3A%22%2335b779%22%2C%22255%22%3A%22%23fde725%22%7D"
+private const val DEFAULT_OGC_TILE_TEMPLATE_URL = ""
 
 data class LiveGeoState(
     val latitude: Double = 39.0707,

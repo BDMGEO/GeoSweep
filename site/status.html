@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://geosweep.app/status.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/status.html" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
@@ -16,13 +16,13 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Live Upstream Feed Status — GeoSweep" />
-  <meta property="og:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap, NASA SatCORPS, and NOAA/NWS endpoints." />
+  <meta property="og:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap and NOAA/NWS endpoints." />
   <meta property="og:url" content="https://geosweep.app/status.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Live Upstream Feed Status — GeoSweep" />
-  <meta name="twitter:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap, NASA SatCORPS, NOAA/NWS, and GeoSweep EDR endpoints." />
+  <meta name="twitter:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap, NOAA/NWS, and GeoSweep EDR endpoints." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
@@ -111,12 +111,6 @@
                 <td>6-Hour US Weather Radar Tiles</td>
                 <td><code class="tnum">mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png</code></td>
                 <td id="status-iem"><span class="status-pill badge-implemented">Ready to check</span></td>
-              </tr>
-              <tr id="row-satcorps">
-                <td><strong>NASA SatCORPS</strong></td>
-                <td>Cloud Particle Size Freshness</td>
-                <td><code class="tnum">satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness</code></td>
-                <td id="status-satcorps"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
               <tr id="row-nws">
                 <td><strong>NOAA / NWS API</strong></td>

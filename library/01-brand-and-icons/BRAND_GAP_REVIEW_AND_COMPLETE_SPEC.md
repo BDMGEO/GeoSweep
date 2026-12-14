@@ -57,5 +57,5 @@
 GeoSweep — Real-Time Earth Observation
 Powered by MapLibre Native for Android (BSD-2-Clause License).
 Built on open geospatial standards: OGC API - Tiles and OGC API - Environmental Data Retrieval (EDR).
-Basemap & environmental data attributions apply per user-configured server (e.g., © OpenStreetMap contributors, NOAA/NWS, NASA Earthdata / SatCORPS / POWER).
+Basemap & environmental data attributions apply per user-configured server (e.g., © OpenStreetMap contributors, NOAA/NWS, and NASA Earthdata / POWER).
 ```

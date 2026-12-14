@@ -26,4 +26,4 @@ GeoSweep is built with permissive open-source libraries and open geospatial stan
 * **Open Geospatial Consortium (OGC):** Implements `OGC API - Tiles` (`WebMercatorQuad`) and `OGC API - Environmental Data Retrieval (EDR)` (`CoverageJSON`, `CRS84`).
 * **Basemap & Environmental Feeds:** Specific data attributions apply per user-configured endpoint—for example:
   * Basemap tiles: `© OpenStreetMap contributors` (ODbL) or user-configured MapLibre style provider.
-  * Meteorological & Earth observation feeds: NOAA / National Weather Service (NWS), NASA Earthdata / SatCORPS / POWER, or user-hosted `pygeoapi` services.
+  * Meteorological & Earth observation feeds: NOAA / National Weather Service (NWS), NASA Earthdata / POWER, or user-hosted `pygeoapi` services.

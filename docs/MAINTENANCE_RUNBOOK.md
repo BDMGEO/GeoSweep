@@ -13,7 +13,6 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
    - Verify fallback basemap style availability (for example, VersaTiles) if configured in catalog failover.
 2. **Meteorological & OGC Feeds:**
    - Verify Iowa Environmental Mesonet (IEM) NEXRAD N0Q (`iem-nexrad-n0q`) and GOES-East (`iem-goes-east-ir`) endpoints return live 5-minute / 10-minute frames without excessive HTTP 429/503 throttling.
-   - Verify NASA SatCORPS freshness endpoint (`/api/zarr/api/datastores/gcc_geo_leo/freshness`) and `gcc_geo_leo_spatial` `{z}/{y}/{x}` tile rendering.
    - Verify the default **NOAA/NWS Point Telemetry** path (`https://api.weather.gov/points/{lat},{lon}` + `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and any configured custom **OGC API - EDR** endpoint returning HTTP `200` `CoverageJSON` for `CRS84 POINT(lon lat)` with `f=json` (do **not** rely blindly on public `demo.pygeoapi.io` collections without live verification).
 3. **Catalog Re-Signing & Compatibility Gate:**
    - Ensure [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json) remains UTF-8 **without a BOM**.

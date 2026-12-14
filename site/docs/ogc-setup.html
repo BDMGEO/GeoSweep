@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>OGC Setup &amp; Data Feeds — GeoSweep Docs</title>
-  <meta name="description" content="Configure OGC API - Tiles, OGC API - EDR, NASA SatCORPS presets, signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON." />
+  <meta name="description" content="Configure OGC API - Tiles, OGC API - EDR, signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON." />
   <link rel="canonical" href="https://geosweep.app/docs/ogc-setup.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/ogc-setup.html" />
   <link rel="alternate" type="text/markdown" href="./ogc-setup.md" />
@@ -17,7 +17,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="OGC Setup &amp; Data Feeds — GeoSweep Docs" />
-  <meta property="og:description" content="Configure OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR), NASA SatCORPS raster presets, signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON in GeoSweep." />
+  <meta property="og:description" content="Configure OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR), signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON in GeoSweep." />
   <meta property="og:url" content="https://geosweep.app/docs/ogc-setup.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,7 +25,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="OGC Setup &amp; Data Feeds — GeoSweep Docs" />
-  <meta name="twitter:description" content="Configure OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR), NASA SatCORPS raster presets, signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON in GeoSweep." />
+  <meta name="twitter:description" content="Configure OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR), signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON in GeoSweep." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
@@ -58,8 +58,8 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "OGC API - Tiles, EDR, SatCORPS & Catalog Setup",
-    "description": "Configure OGC API - Tiles, OGC API - EDR, NASA SatCORPS, signed Ed25519 catalogs, and PortableConfig JSON in GeoSweep.",
+    "headline": "OGC API - Tiles, EDR, & Catalog Setup",
+    "description": "Configure OGC API - Tiles, OGC API - EDR, signed Ed25519 catalogs, and PortableConfig JSON in GeoSweep.",
     "url": "https://geosweep.app/docs/ogc-setup.html",
     "author": {
       "@type": "Organization",
@@ -149,10 +149,10 @@
         </aside>
         <article class="doc-article">
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open Geospatial Consortium Setup</div>
-          <h1>OGC API - Tiles, EDR, SatCORPS &amp; Catalog Setup</h1>
+          <h1>OGC API - Tiles, EDR, &amp; Catalog Setup</h1>
           <p class="hero-lead">
             Configure standard <strong>OGC API - Tiles</strong>, <strong>OGC API - Environmental Data Retrieval (EDR)</strong>,
-            NASA SatCORPS raster layers, signed Ed25519 catalog presets, and private <code class="tnum">pygeoapi</code> instances
+            signed Ed25519 catalog presets, and private <code class="tnum">pygeoapi</code> instances
             in GeoSweep.
           </p>
 
@@ -189,19 +189,6 @@ GET https://your-ogc-server.example/collections/radar_reflectivity/tiles/WebMerc
             <pre class="code-panel tnum"># OGC API - EDR Position Query (CRS84 longitude-first, f=json)
 GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&amp;f=json</pre>
             <p>See <a href="./edr-telemetry.html">OGC API - EDR Telemetry</a> for full <code class="tnum">CoverageJSON</code> parsing and unit conversion details.</p>
-          </section>
-
-          <section id="satcorps">
-            <h2>NASA SatCORPS <span class="tnum">cloud_eff_particle_size</span> Raster Preset</h2>
-            <p>
-              <code class="tnum">OgcLayerManagerSheet</code> includes a preconfigured SatCORPS
-              <code class="tnum">cloud_eff_particle_size</code> raster preset pointing at the
-              <code class="tnum">gcc_geo_leo_spatial</code> WebMercator <code class="tnum">{z}/{y}/{x}</code> route.
-            </p>
-            <ul>
-              <li><strong>Dynamic freshness lookup:</strong> When opened, <code class="tnum">SatcorpsDataFreshnessClient</code> queries <code class="tnum">/api/datastores/gcc_geo_leo/freshness</code> under <code class="tnum">/api/zarr</code> so timestamps are never hardcoded.</li>
-              <li><strong>Cache policy:</strong> Classified as <code class="tnum">REALTIME_NETWORK_ONLY</code> so satellite imagery is never mistaken for current conditions while offline.</li>
-            </ul>
           </section>
 
           <section id="signed-catalog">
@@ -245,7 +232,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
   ],
   "layerPresets": [
     {
-      "name": "SatCORPS Cloud Effective Particle Size",
+      "name": "Regional Weather Radar",
       "enabled": true,
       "opacity": 0.75
     }

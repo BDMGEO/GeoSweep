@@ -89,7 +89,7 @@ object WidgetSnapshotRenderer {
             latitude = viewport.latitude,
             zoom = zoom,
             basemapTemplate = viewport.basemapTileTemplateUrl,
-            overlayTemplate = liveState.ogcTileTemplateUrl
+            overlayTemplate = liveState.ogcLayers.firstOrNull { it.enabled }?.urlTemplate ?: liveState.ogcTileTemplateUrl
         )
 
         val semaphore = Semaphore(MAX_CONCURRENT_TILE_REQUESTS)

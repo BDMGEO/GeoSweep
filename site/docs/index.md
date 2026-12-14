@@ -29,7 +29,7 @@ GeoSweep Documentation Hub
 
                 
 
-Configure OGC API - Tiles (`{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)` & `f=json`), NASA SatCORPS presets, signed Ed25519 catalogs, and `PortableConfig` JSON.
+Configure OGC API - Tiles (`{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)` & `f=json`), signed Ed25519 catalogs, and `PortableConfig` JSON.
               
               
                 

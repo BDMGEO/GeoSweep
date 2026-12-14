@@ -80,7 +80,7 @@ Only represent **verified v1.0 capabilities** as shipping features. Clearly labe
 
 ## 6. Safety, Privacy, Attribution & CTA Rules
 - **Safety Disclaimer Accuracy:** Never imply GeoSweep replaces official NOAA/NWS warnings, aviation instrumentation, or life-safety decision tools; state non-affiliation with NOAA, NWS, and NASA on legal and attribution surfaces.
-- **Upstream Attribution:** Preserve accurate credit for OpenStreetMap contributors, OpenFreeMap, VersaTiles, Iowa Environmental Mesonet (ISU) / NOAA NWS, and NASA Langley SatCORPS.
+- **Upstream Attribution:** Preserve accurate credit for OpenStreetMap contributors, OpenFreeMap, VersaTiles, and Iowa Environmental Mesonet (ISU) / NOAA NWS.
 - **Conversion CTAs:** Align primary web and print CTAs with the active distribution track (GitHub Releases APK download & verification). Avoid raw `mailto:` links as primary hero CTAs, and never hardcode unconfirmed pricing in JSON-LD or marketing copy.
 
 ---

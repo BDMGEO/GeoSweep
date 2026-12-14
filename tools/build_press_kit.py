@@ -135,7 +135,7 @@ concept artwork or roadmap mockups.
 
 Recommended captures (see library/06-marketing-and-promo/08_DEMO_CAPTURE_GUIDE.md):
 - Phone HUD (1080 x 1920, 24-bit PNG, no device frames):
-  1. Dark-mode map with SatCORPS/OGC overlay and 1 / 2.5 / 5 mi range rings
+  1. Dark-mode map with OGC radar/satellite overlay and 1 / 2.5 / 5 mi range rings
   2. 6-hour temporal playback with -6h -> Now timeline and date stamp
   3. OGC API - EDR CoverageJSON point telemetry card (from verified endpoint)
   4. Resizable Jetpack Glance home-screen widget on launcher

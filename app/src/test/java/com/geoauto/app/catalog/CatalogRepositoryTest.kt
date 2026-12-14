@@ -284,13 +284,15 @@ class CatalogRepositoryTest {
         assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("demo.pygeoapi.io") })
         assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("api.weather.gc.ca") })
 
-        val ogcLayer = doc.layers.first { it.id == "satcorps-cloud-eff-particle-size" }
+        assertTrue(doc.layers.none { it.id.contains("satcorps", ignoreCase = true) })
+
+        val ogcLayer = OgcCatalogParser.parseAndValidate(validJson).layers.single()
         val mapped = CatalogLayerMapper.toMapLayerConfig(ogcLayer, emptyList())!!
-        assertTrue(mapped.urlTemplate.contains("satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}"))
-        assertTrue(mapped.urlTemplate.contains("belowmincolor=%2300000000"))
+        assertEquals("tiles", mapped.id)
+        assertTrue(mapped.urlTemplate.contains("WebMercatorQuad/{z}/{y}/{x}"))
         assertEquals(MapLayerType.RASTER, mapped.type)
         assertEquals(CachePolicy.REALTIME_NETWORK_ONLY, mapped.cachePolicy)
-        assertEquals("NASA LaRC SatCORPS", mapped.attributionText)
+        assertEquals("NOAA / IEM", mapped.attributionText)
 
         val duplicate = CatalogLayerMapper.toMapLayerConfig(ogcLayer, listOf(mapped))!!
         assertEquals("${mapped.id}-2", duplicate.id)

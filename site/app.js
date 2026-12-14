@@ -542,7 +542,7 @@
     var docPrefix = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "../docs/" : "./docs/";
     var docEntries = [
       { title: "Docs Overview", url: docPrefix + "index.html", tags: "overview architecture stack" },
-      { title: "OGC Setup & Data Feeds", url: docPrefix + "ogc-setup.html", tags: "tiles zyx satcorps ed25519" },
+      { title: "OGC Setup & Data Feeds", url: docPrefix + "ogc-setup.html", tags: "tiles zyx ed25519" },
       { title: "OGC API - EDR Telemetry", url: docPrefix + "edr-telemetry.html", tags: "edr crs84 point coveragejson noaa nws" },
       { title: "6-Hour Radar Playback", url: docPrefix + "radar-playback.html", tags: "playback nexrad iem n0q stale 10 min" },
       { title: "Android Auto & Offline Maps", url: docPrefix + "android-auto-and-offline.html", tags: "coolwalk car app weather quotas sideload" },
@@ -550,7 +550,7 @@
       { title: "Self-Hosting pygeoapi", url: docPrefix + "self-hosting.html", tags: "pygeoapi docker tailscale magicdns android 16" },
       { title: "Diagnostics & Safe Mode", url: docPrefix + "diagnostics-and-recovery.html", tags: "safe mode 3-strike backoff 429 503 diagnostics" },
       { title: "Portable Config & QR Auth", url: docPrefix + "portable-config.html", tags: "portableconfig qr camera keystore aes-gcm" },
-      { title: "Science & Geodesic Accuracy", url: docPrefix + "science-and-accuracy.html", tags: "dbz satcorps antimeridian wgs84" }
+      { title: "Science & Geodesic Accuracy", url: docPrefix + "science-and-accuracy.html", tags: "dbz antimeridian wgs84" }
     ];
     var searchDialog = null;
     function openDocsSearch() {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>GeoSweep — Live Radar &amp; OGC Maps for Android Auto</title>
   <meta name="description" content="GeoSweep (app.geosweep) is an open-standards, source-available, non-commercial Android and Android Auto weather radar viewer built on MapLibre Native, OGC API - Tiles, and OGC API - EDR. Distributed directly via GitHub Releases." />
   <meta name="author" content="Bradley D. Macpherson" />
@@ -340,7 +340,7 @@
         <div class="grid-3">
           <article class="card">
             <h3>Android Smartphone</h3>
-            <p>Full Jetpack Compose and MapLibre Native 11.8.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, SatCORPS cloud presets, colorblind-safe palettes, and Safe Mode startup recovery.</p>
+            <p>Full Jetpack Compose and MapLibre Native 11.8.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.</p>
           </article>
           <article class="card">
             <h3>Android Auto Dashboard</h3>
@@ -420,12 +420,12 @@
             <div class="screenshot-frame">
               <picture>
                 <source type="image/webp" srcset="./assets/screenshots/02_layers_sheet.webp" />
-                <img class="screenshot-img" src="./assets/screenshots/02_layers_sheet.png" width="486" height="1080" data-night-src="./assets/screenshots/02_layers_sheet.png" data-day-src="./assets/screenshots/10_layers_daylight.png" alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, NASA SatCORPS toggle, OpenFreeMap Dark Basemap, and bundled catalog presets" data-night-alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, NASA SatCORPS toggle, OpenFreeMap Dark Basemap, and bundled catalog presets" data-day-alt="GeoSweep Map Layers bottom sheet in Daylight mode showing active radar, satellite, basemap toggles, and catalog presets" loading="lazy" decoding="async" />
+                <img class="screenshot-img" src="./assets/screenshots/02_layers_sheet.png" width="486" height="1080" data-night-src="./assets/screenshots/02_layers_sheet.png" data-day-src="./assets/screenshots/10_layers_daylight.png" alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, OpenFreeMap Dark Basemap, and bundled catalog presets" data-night-alt="GeoSweep Map Layers bottom sheet in Night HUD with US NEXRAD opacity slider, OpenFreeMap Dark Basemap, and bundled catalog presets" data-day-alt="GeoSweep Map Layers bottom sheet in Daylight mode showing active radar, satellite, basemap toggles, and catalog presets" loading="lazy" decoding="async" />
               </picture>
             </div>
             <figcaption>
               <strong>OGC Layer Manager</strong>
-              Toggle US NEXRAD, NASA SatCORPS, and OpenFreeMap layers with per-layer opacity sliders and catalog presets.
+              Toggle US NEXRAD, custom OGC overlays, and OpenFreeMap basemaps with per-layer opacity sliders and catalog presets.
             </figcaption>
           </figure>
           <figure class="screenshot-card">
@@ -496,7 +496,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Built on open OGC geospatial standards</h2>
-          <p>Point GeoSweep at public CONUS and global feeds (NOAA/IEM NEXRAD, NASA SatCORPS, GOES-East, and MSC GeoMet), agency endpoints, or your own self-hosted <code class="tnum">pygeoapi</code> instance. EDR queries send <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code> coordinates with <code class="tnum">f=json</code> and parse the returned <code class="tnum">CoverageJSON</code> payload.</p>
+          <p>Point GeoSweep at public CONUS and global feeds (NOAA/IEM NEXRAD, GOES-East, and MSC GeoMet), agency endpoints, or your own self-hosted <code class="tnum">pygeoapi</code> instance. EDR queries send <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code> coordinates with <code class="tnum">f=json</code> and parse the returned <code class="tnum">CoverageJSON</code> payload.</p>
         </div>
         <div class="ogc-builder-grid" aria-label="Interactive OGC Query Builder">
           <div class="ogc-builder-field">

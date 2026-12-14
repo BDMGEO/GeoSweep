@@ -38,7 +38,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,8 +63,6 @@ import com.geoauto.app.catalog.CatalogLayerMapper
 import com.geoauto.app.catalog.CatalogLoadResult
 import com.geoauto.app.catalog.CatalogRepository
 import com.geoauto.app.catalog.CatalogSource
-import com.geoauto.app.data.network.SatcorpsDataFreshnessClient
-import com.geoauto.app.data.network.formatSatcorpsTileTime
 import com.geoauto.app.map.ConusCoverageGuard
 import com.geoauto.app.map.RadarColorMode
 import com.geoauto.app.map.RadarColorPalette
@@ -73,7 +70,6 @@ import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.ui.components.SegmentedOptionRow
-import com.geoauto.app.ui.createSatcorpsCloudParticleSizeLayer
 import com.geoauto.app.ui.theme.GeoSweepIcons
 import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
@@ -82,11 +78,6 @@ import com.geoauto.app.ui.theme.ThemeMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,7 +93,6 @@ fun OgcLayerManagerSheet(
     radarColorMode: RadarColorMode = RadarColorMode.STANDARD_NEXRAD,
     viewportLat: Double? = null,
     viewportLon: Double? = null,
-    freshnessClient: SatcorpsDataFreshnessClient? = null,
     catalogRepository: CatalogRepository? = null,
     onToggleNexrad: (Boolean) -> Unit,
     onChangeNexradOpacity: (Float) -> Unit,
@@ -136,7 +126,6 @@ fun OgcLayerManagerSheet(
             radarColorMode = radarColorMode,
             viewportLat = viewportLat,
             viewportLon = viewportLon,
-            freshnessClient = freshnessClient,
             catalogRepository = catalogRepository,
             onToggleNexrad = onToggleNexrad,
             onChangeNexradOpacity = onChangeNexradOpacity,
@@ -175,7 +164,6 @@ fun OgcLayerManagerContent(
     radarColorMode: RadarColorMode = RadarColorMode.STANDARD_NEXRAD,
     viewportLat: Double? = null,
     viewportLon: Double? = null,
-    freshnessClient: SatcorpsDataFreshnessClient? = null,
     catalogRepository: CatalogRepository? = null,
     onToggleNexrad: (Boolean) -> Unit,
     onChangeNexradOpacity: (Float) -> Unit,
@@ -194,31 +182,8 @@ fun OgcLayerManagerContent(
 ) {
     val colors = GeoSweepThemeTokens.colors
 
-    var satcorpsLatestTime by remember { mutableStateOf<String?>(null) }
-    var satcorpsLatestDisplayTime by remember { mutableStateOf<String?>(null) }
-    var satcorpsFreshnessOk by remember { mutableStateOf<Boolean?>(null) }
-    var satcorpsPendingOpacity by remember { mutableFloatStateOf(0.8f) }
-    var satcorpsError by remember { mutableStateOf<String?>(null) }
-
     var catalogResult by remember { mutableStateOf<CatalogLoadResult?>(null) }
     var catalogError by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(freshnessClient) {
-        if (freshnessClient == null) return@LaunchedEffect
-        freshnessClient.fetchLatestDataTime().fold(
-            onSuccess = { instant ->
-                satcorpsLatestTime = formatSatcorpsTileTime(instant)
-                satcorpsLatestDisplayTime = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-                    .withZone(ZoneId.systemDefault())
-                    .format(instant)
-                satcorpsFreshnessOk = true
-                satcorpsError = null
-            },
-            onFailure = {
-                satcorpsFreshnessOk = false
-            },
-        )
-    }
 
     LaunchedEffect(catalogRepository) {
         val repo = catalogRepository ?: return@LaunchedEffect
@@ -234,12 +199,6 @@ fun OgcLayerManagerContent(
         }
     }
 
-    val satcorpsLayer = remember(layers) {
-        layers.firstOrNull { isSatcorpsLayer(it) }
-    }
-    val extraCustomLayers = remember(layers, satcorpsLayer) {
-        layers.filter { it.id != satcorpsLayer?.id }
-    }
     val conusWarning = remember(viewportLat, viewportLon) {
         if (viewportLat != null && viewportLon != null) {
             ConusCoverageGuard.coverageWarning(viewportLat, viewportLon)
@@ -343,57 +302,6 @@ fun OgcLayerManagerContent(
             )
         }
 
-        // 2. NASA SatCORPS Card
-        item {
-            val satcorpsEnabled = satcorpsLayer?.enabled == true
-            val satcorpsOpacity = satcorpsLayer?.opacity ?: satcorpsPendingOpacity
-            val satcorpsSubtitle = when {
-                satcorpsLatestDisplayTime != null -> "Cloud Particle Size · $satcorpsLatestDisplayTime"
-                freshnessClient != null && satcorpsFreshnessOk == null ->
-                    "Cloud Particle Size · Checking latest…"
-                else -> "Cloud Particle Size"
-            }
-
-            LayerControlCard(
-                title = "NASA SatCORPS",
-                subtitle = satcorpsSubtitle,
-                enabled = satcorpsEnabled,
-                opacity = satcorpsOpacity,
-                onToggle = { enable ->
-                    if (satcorpsLayer != null) {
-                        onToggleLayer(satcorpsLayer.id, enable)
-                    } else if (enable) {
-                        val targetTime = satcorpsLatestTime ?: defaultSatcorpsUtcTime()
-                        runCatching {
-                            createSatcorpsCloudParticleSizeLayer(layers, targetTime)
-                                .copy(opacity = satcorpsPendingOpacity.coerceIn(0f, 1f), enabled = true)
-                        }.onSuccess { created ->
-                            satcorpsError = null
-                            onAddLayer(created)
-                        }.onFailure { err ->
-                            satcorpsError = err.message ?: "Could not add SatCORPS layer."
-                        }
-                    }
-                },
-                onChangeOpacity = { nextOpacity ->
-                    if (satcorpsLayer != null) {
-                        onChangeLayerOpacity(satcorpsLayer.id, nextOpacity)
-                    } else {
-                        satcorpsPendingOpacity = nextOpacity
-                    }
-                },
-                footerContent = satcorpsError?.let { errorMsg ->
-                    {
-                        Text(
-                            text = errorMsg,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.statusError,
-                        )
-                    }
-                },
-            )
-        }
-
         // 3. Active Vector Basemap Card
         item {
             LayerControlCard(
@@ -407,7 +315,7 @@ fun OgcLayerManagerContent(
         }
 
         // Additional user/catalog OGC layers
-        items(extraCustomLayers, key = { it.id }) { layer ->
+        items(layers, key = { it.id }) { layer ->
             LayerControlCard(
                 title = layer.name,
                 subtitle = layer.attributionText.ifBlank {
@@ -785,15 +693,6 @@ private fun CatalogPresetsCard(
             }
         }
     }
-}
-
-internal fun isSatcorpsLayer(layer: MapLayerConfig): Boolean =
-    layer.id.startsWith("satcorps-cloud-eff-particle-size") ||
-        layer.urlTemplate.contains("satcorps.larc.nasa.gov", ignoreCase = true)
-
-private fun defaultSatcorpsUtcTime(): String {
-    val truncated = Instant.now().truncatedTo(ChronoUnit.HOURS)
-    return formatSatcorpsTileTime(truncated)
 }
 
 private val ChevronRightIcon: ImageVector by lazy {

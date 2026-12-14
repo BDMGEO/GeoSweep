@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>6-Hour Radar Playback &amp; IEM N0Q — GeoSweep Docs</title>
   <meta name="description" content="Technical guide to GeoSweep 6-hour MapLibre radar playback: RasterLayer swaps, IEM N0Q 5-minute UTC alignment, 2012+ archive, and STALE lag." />
   <link rel="canonical" href="https://geosweep.app/docs/radar-playback.html" />
@@ -210,7 +210,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
               </article>
               <article class="card">
                 <h3>Per-Layer STALE Thresholds</h3>
-                <p>Freshness is anchored against HTTP <code class="tnum">Date</code> response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from <span class="status-pill badge-verified">LIVE</span> to <span class="status-pill badge-roadmap">STALE</span> when the latest frame lags at or beyond <strong>10 minutes</strong> (<code class="tnum">&ge; 10 min</code>, configurable per catalog layer—for example, 90 minutes for hourly SatCORPS cloud products). See <a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a> for dBZ ramp and scan-vs-wall lag details.</p>
+                <p>Freshness is anchored against HTTP <code class="tnum">Date</code> response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from <span class="status-pill badge-verified">LIVE</span> to <span class="status-pill badge-roadmap">STALE</span> when the latest frame lags at or beyond <strong>10 minutes</strong> (<code class="tnum">&ge; 10 min</code>, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See <a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a> for dBZ ramp and scan-vs-wall lag details.</p>
               </article>
             </div>
           </section>

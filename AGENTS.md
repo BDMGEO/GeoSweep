@@ -170,24 +170,12 @@ unredacted logs.
 - The configured pygeoapi demo EDR endpoint accepts `f=json`; requesting
   `f=CoverageJSON` returns HTTP 400 (`Invalid format requested`). Keep the
   request-format regression test when changing `OgcEdrClient`.
-- SatCORPS `cloud_eff_particle_size` is configured as a raster tile layer in
-  the OGC layer manager, using the supplied `gcc_geo_leo_spatial` endpoint,
-  `{z}/{y}/{x}` order, and URL-encoded query values. Preserve its tile-template
-  regression test when changing the preset. Fetch its latest timestamp from
-  `/api/datastores/gcc_geo_leo/freshness` under the `/api/zarr` base path; do
-  not hardcode a current data time. The `/api/zarr/docs` Swagger page documents
-  this service; `/api/data/docs` documents a separate data-products API. On
-  the current API 35 emulator, the freshness request succeeded and the
-  SatCORPS raster was visibly rendered after applying the preset using the
-  shipped transparent clear-sky Viridis/CUD palette (`#00000000`..`#fde725`). Do
-  not treat older saved layer URLs as the updated preset; remove and re-add a
-  preset to exercise its current URL.
 - The Android 35 `GeoAuto_API_35` emulator launched the app and verified
   simulated location, heading/rings, foreground location service, basemap
   rendering, and Wi-Fi network metrics. This is not physical GNSS/sensor
   validation. DNS and HTTPS access to the default `api.weather.gov` /
-  `https://edr.geosweep.app/collections/surface-weather` bridge and SatCORPS
-  hosts worked on this emulator, whereas legacy public demo endpoints (such as
+  `https://edr.geosweep.app/collections/surface-weather` bridge
+  worked on this emulator, whereas legacy public demo endpoints (such as
   `api.weather.gc.ca` `obs` or unverified `pygeoapi` demos) can return HTTP
   400/500 (`invalid provider type`). Treat custom third-party EDR identify as
   upstream-dependent unless verified against a controlled endpoint.
@@ -200,7 +188,7 @@ unredacted logs.
     calls on repeat taps.
   - `CatalogRepository` + `Ed25519CatalogSignatureVerifier` (API 33+ gated):
     `OgcLayerManagerSheet` displayed `"Catalog presets"` in bundled fallback
-    mode alongside the preserved SatCORPS preset.
+    mode.
   - Opt-in `RotatingGeoJsonlLogger` (`DriveTrackLoggingController`): off by
     default (`files/drive_tracks` absent); enabling via `Network & Cache` +
     simulated GPS wrote `drive_track_active.geojsonl`, and `"Delete all drive

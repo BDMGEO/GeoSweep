@@ -19,7 +19,7 @@ Behavior:
 - `BuildConfig.CATALOG_ED25519_PUBKEY_HEX` is read from Gradle property or environment variable `GEOSWEEP_CATALOG_PUBKEY_HEX` (defaults to `""`).
 - When `signatureVerifier.isSupported` is `false` (API < 33 or blank/invalid public key), `CatalogRepository.resolveCatalog()` skips remote and cached catalogs and falls back directly to `app/src/main/assets/default_ogc_catalog.json` (`CATALOG_VERIFIER_UNAVAILABLE_USED_BUNDLED`).
 - When supported, `CatalogRepository` performs conditional HTTPS GET (`If-None-Match` ETag), enforces a 512 KiB size cap, verifies the detached Base64 Ed25519 `.sig`, validates schema v2 and non-blank attribution, and falls back to verified disk cache or bundled asset.
-- `OgcLayerManagerSheet` displays an optional `"Catalog presets"` section alongside the preserved SatCORPS `cloud_eff_particle_size` preset (`/api/datastores/gcc_geo_leo/freshness`). `CatalogLayerMapper` only offers `"Add preset"` for OGC `{z}/{y}/{x}` layers; `ZXY` temporal layers display `"XYZ temporal (use playback selector)"`.
+- `OgcLayerManagerSheet` displays an optional `"Catalog presets"` section. `CatalogLayerMapper` only offers `"Add preset"` for OGC `{z}/{y}/{x}` layers; `ZXY` temporal layers display `"XYZ temporal (use playback selector)"`.
 - EDR `format` remains `json` (never `CoverageJSON`) because the pygeoapi demo rejects `f=CoverageJSON` with HTTP 400.
 
 ## Decisions
@@ -32,7 +32,7 @@ Behavior:
 
 - Unit tests in `CatalogRepositoryTest` (11 tests) verify `Ed25519CatalogSignatureVerifier` (valid signature, tampered payload, 1-byte tampered signature fail-closed to bundled asset, wrong key, malformed Base64, blank key, API 32 gating), `minSupportedAppVersion` flagging, conditional GET / 304 / cache / bundled fallback, parsing of `app/src/main/assets/default_ogc_catalog.json`, and `CatalogLayerMapper` filtering.
 - `python library/03-android-engineering/tools/sign_ogc_catalog.py` `keygen`, `sign`, and `verify` succeeded against `app/src/main/assets/default_ogc_catalog.json` in a temporary directory outside the repository (deleted immediately afterward).
-- On `GeoAuto_API_35` (`emulator-5554`), opening `"OGC Layers"` displayed `"Catalog presets"`, `"Bundled fallback"`, friendly `"Using built-in verified catalog"`, 1-tap `"Activate"` radar buttons, `"Colorblind-Safe Radar (CUD)"`, SatCORPS freshness (`2026-12-07T00:00 UTC`), and the collapsed `"Advanced / Custom OGC Server"` section (containing raw verifier code & discovery inputs). Live remote signed-catalog fetch with a configured public key was not tested.
+- On `GeoAuto_API_35` (`emulator-5554`), opening `"OGC Layers"` displayed `"Catalog presets"`, `"Bundled fallback"`, friendly `"Using built-in verified catalog"`, 1-tap `"Activate"` radar buttons, `"Colorblind-Safe Radar (CUD)"`, and the collapsed `"Advanced / Custom OGC Server"` section (containing raw verifier code & discovery inputs). Live remote signed-catalog fetch with a configured public key was not tested.
 
 ## Tools, release signing, and CI
 
