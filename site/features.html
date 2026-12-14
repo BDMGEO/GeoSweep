@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Features &amp; Capabilities — GeoSweep</title>
   <meta name="description" content="Explore GeoSweep on Android, Android Auto, and Glance widgets: 6-hour radar playback, geodesic range rings, Safe Mode, and OGC API support." />
   <link rel="canonical" href="https://geosweep.app/features.html" />
@@ -115,7 +115,7 @@
               <span class="tag">WEATHER / MapWithContentTemplate</span>
               <span class="tag">play / sideload Gating</span>
             </div>
-            <svg viewBox="0 0 480 150" width="480" height="150" role="img" aria-label="Coolwalk split-screen coexistence diagram: Google Maps or Waze navigation alongside GeoSweep WEATHER radar" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--border);margin-top:12px;background:#090F1A;">
+            <svg viewBox="0 0 480 150" width="480" height="150" role="img" aria-label="Coolwalk split-screen coexistence diagram: Google Maps or Waze navigation alongside GeoSweep WEATHER radar" class="coolwalk-svg-sm">
               <rect x="6" y="6" width="222" height="138" rx="8" fill="#0F172A" stroke="#334155"/>
               <text x="18" y="30" fill="#94A3B8" font-size="11" font-family="sans-serif">Google Maps / Waze</text>
               <text x="18" y="54" fill="#10B981" font-size="13" font-family="monospace">Turn-by-Turn Active</text>
@@ -209,8 +209,10 @@
           <article class="card">
             <h3>Compass &amp; GPS Course-Over-Ground Fusion</h3>
             <p>
-              <code class="tnum">HeadingSensorFusion</code> switches automatically between magnetometer compass (stationary) and GPS
-              course-over-ground when speed reaches <code class="tnum">2.0 m/s</code> with a <code class="tnum">3,000 ms</code> freshness window
+              <code class="tnum">HeadingSensorFusion</code> / <code class="tnum">HeadingFusionState</code> switches cleanly between
+              magnetometer compass (stationary, with geomagnetic declination correction) and GPS course-over-ground using
+              dual-threshold speed hysteresis (<code class="tnum">&ge; 2.2 m/s</code> to engage GPS course;
+              <code class="tnum">&le; 1.2 m/s</code> to return to compass) with a <code class="tnum">3,000 ms</code> freshness window
               and angular smoothing (<code class="tnum">&alpha; = 0.25</code>). Operators can also lock <code class="tnum">GPS_ONLY</code> or
               <code class="tnum">COMPASS_ONLY</code>.
             </p>

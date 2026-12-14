@@ -1,13 +1,25 @@
-/* GeoSweep Offline-First Docs Service Worker (Zero Trackers) */
-const CACHE_NAME = "geosweep-docs-v2";
+/* GeoSweep Offline-First Docs Service Worker (v3 — Zero Trackers) */
+const CACHE_NAME = "geosweep-docs-v3";
 const PRECACHE_URLS = [
   "./",
   "./styles.css",
+  "./print-media.css",
   "./app.js",
   "./assets/icons.svg",
-  "./support.html",
+  "./features.html",
+  "./beta.html",
   "./catalog.html",
   "./status.html",
+  "./compare.html",
+  "./changelog.html",
+  "./support.html",
+  "./about.html",
+  "./legal.html",
+  "./privacy.html",
+  "./terms.html",
+  "./security.html",
+  "./notices.html",
+  "./llms.txt",
   "./docs/index.html",
   "./docs/ogc-setup.html",
   "./docs/edr-telemetry.html",
@@ -43,8 +55,9 @@ self.addEventListener("fetch", (event) => {
           if (response && response.status === 200) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            return response;
           }
-          return response;
+          return cached || response;
         })
         .catch(() => cached)
     )

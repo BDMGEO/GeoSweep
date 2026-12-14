@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>GeoSweep — Live Radar &amp; OGC Maps for Android Auto</title>
   <meta name="description" content="GeoSweep (app.geosweep) is an open-standards, source-available, non-commercial Android and Android Auto weather radar viewer built on MapLibre Native, OGC API - Tiles, and OGC API - EDR. Distributed directly via GitHub Releases." />
   <meta name="author" content="Bradley D. Macpherson" />
@@ -43,7 +43,7 @@
         "name": "GeoSweep",
         "alternateName": "GeoSweep Weather Radar",
         "identifier": "app.geosweep",
-        "softwareVersion": "1.0.0",
+        "softwareVersion": "1.0.0-rc1",
         "url": "https://geosweep.app/",
         "image": "https://geosweep.app/og-image-1200x630.png",
         "codeRepository": "https://github.com/BDMGEO/GeoSweep",
@@ -257,8 +257,8 @@
   <polygon points="256,171 284,218 256,207 228,218" fill="#0284C7" stroke="#FFFFFF" stroke-width="6.8" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="25.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="8.5"/>
 </svg></div>
-            <div id="hero-maplibre-stage" hidden style="width:100%;height:212px;border-radius:10px;overflow:hidden;margin-bottom:6px;"></div>
-            <div class="hud-stage-controls" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 8px;">
+            <div id="hero-maplibre-stage" hidden class="hero-stage-map"></div>
+            <div class="hud-stage-controls hero-stage-controls">
               <button id="launch-live-radar-btn" class="btn btn-secondary btn-sm" type="button">Launch Live Radar Preview</button>
               <button id="unit-toggle-btn" class="btn btn-secondary btn-sm" type="button" aria-label="Toggle distance units">Imperial (mi)</button>
             </div>
@@ -352,11 +352,11 @@
           </article>
         </div>
 
-        <div class="grid-2" style="margin-top: 22px;">
+        <div class="grid-2 mt-lg">
           <article class="card" aria-labelledby="coolwalk-diagram-title">
             <h3 id="coolwalk-diagram-title">Coolwalk Split-Screen Coexistence</h3>
             <p>GeoSweep registers under <code class="tnum">androidx.car.app.category.WEATHER</code> so Google Maps or Waze retains turn-by-turn navigation focus while live radar stays visible beside it.</p>
-            <svg viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="Android Auto Coolwalk split-screen diagram showing Google Maps or Waze navigation on the left and GeoSweep WEATHER radar on the right" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--border);margin-top:10px;background:#090F1A;">
+            <svg viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="Android Auto Coolwalk split-screen diagram showing Google Maps or Waze navigation on the left and GeoSweep WEATHER radar on the right" class="coolwalk-svg">
               <rect x="8" y="8" width="296" height="224" rx="12" fill="#0F172A" stroke="#334155" stroke-width="2"/>
               <text x="24" y="38" fill="#94A3B8" font-size="13" font-family="sans-serif">NAVIGATION FOCUS</text>
               <text x="24" y="66" fill="#F8FAFC" font-size="18" font-weight="bold" font-family="sans-serif">Google Maps / Waze</text>
@@ -376,10 +376,10 @@
           <article class="card" aria-labelledby="cud-comparator-title">
             <h3 id="cud-comparator-title">Classic NEXRAD vs. Colorblind (CUD) Palette</h3>
             <p>Toggle between standard NWS reflectivity and GeoSweep's Color Universal Design (Okabe-Ito) ramp paired with solid, dashed, and dotted range rings.</p>
-            <div style="margin: 12px 0;">
+            <div class="my-sm">
               <button id="cud-compare-toggle" class="btn btn-secondary btn-sm" type="button" aria-pressed="false">Preview Colorblind (CUD) Mode</button>
             </div>
-            <p id="cud-compare-readout" class="tnum" aria-live="polite" style="font-size:0.86rem;color:var(--text-secondary);">Active: Classic NEXRAD reflectivity ramp (green / yellow / red / magenta) + concentric range rings.</p>
+            <p id="cud-compare-readout" class="tnum cud-readout" aria-live="polite">Active: Classic NEXRAD reflectivity ramp (green / yellow / red / magenta) + concentric range rings.</p>
           </article>
         </div>
       </div>
@@ -512,10 +512,10 @@
             <input id="ogc-builder-coords" class="tnum" type="text" value="-75.5602 39.0707" />
           </div>
         </div>
-        <div class="hero-actions" style="margin-top:0;margin-bottom:14px;">
+        <div class="hero-actions mt-0-mb-md">
           <button id="ogc-qr-btn" class="btn btn-secondary btn-sm" type="button">Generate PortableConfig v1 JSON</button>
         </div>
-        <pre id="ogc-qr-output" class="code-panel tnum" hidden style="margin-bottom:14px;"></pre>
+        <pre id="ogc-qr-output" class="code-panel tnum mb-md" hidden></pre>
         <div class="ogc-toolbar">
           <div class="ogc-tabs" role="tablist" aria-label="OGC Endpoint Examples">
             <button class="ogc-tab" type="button" role="tab" aria-selected="true" tabindex="0" data-ogc-tab="both">Tiles + EDR</button>
@@ -545,7 +545,7 @@ GET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad
 # OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)
 GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602 39.0707)&amp;f=json</pre>
         </div>
-        <div class="hero-actions" style="margin-top: 22px; margin-bottom: 0;">
+        <div class="hero-actions mt-lg-mb-0">
           <a class="btn btn-primary" href="./docs/ogc-setup.html">OGC Setup &amp; Examples</a>
           <a class="btn btn-secondary" href="./docs/self-hosting.html">Self-Host pygeoapi Guide</a>
           <a class="btn btn-secondary" href="./catalog.html">Browse Public Feeds</a>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Security Architecture &amp; Disclosure — GeoSweep</title>
   <meta name="description" content="GeoSweep security: Android Keystore AES-GCM credentials, Ed25519 signed catalogs, scoped network config, backup exclusions, and disclosure." />
   <link rel="canonical" href="https://geosweep.app/security.html" />
@@ -68,7 +68,7 @@
     <article class="legal-shell">
       <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Security &amp; Trust</div>
       <h1>GeoSweep Security Architecture</h1>
-      <p class="legal-meta">Canonical Security Policy: <a href="https://geosweep.app/security.html">https://geosweep.app/security.html</a> &bull; RFC 9116: <a href="https://geosweep.app/.well-known/security.txt">/.well-known/security.txt</a> &bull; Contact: <a href="mailto:security@geosweep.app">security@geosweep.app</a></p>
+      <p class="legal-meta">Canonical Security Policy: <a href="https://geosweep.app/security.html">https://geosweep.app/security.html</a> &bull; RFC 9116: <a href="https://geosweep.app/.well-known/security.txt">/.well-known/security.txt</a> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a> (alias: <a href="mailto:security@geosweep.app">security@geosweep.app</a>)</p>
 
       <p>GeoSweep handles GPS coordinates and optional credentials for private self-hosted OGC servers. Its security architecture minimizes attack surface by running local-first with zero third-party advertising or analytics SDKs.</p>
 
@@ -93,7 +93,7 @@
       <p>Both <code class="tnum">backup_rules.xml</code> and <code class="tnum">data_extraction_rules.xml</code> explicitly exclude Keystore-encrypted credential files (<code class="tnum">ogc_credentials.xml</code>), persisted OGC configurations, optional local <code class="tnum">.geojsonl</code> drive tracks, ephemeral radar caches, and MapLibre offline databases (<code class="tnum">mbgl-offline.db</code>) from cloud backups and device-to-device transfers.</p>
 
       <h2>5. Responsible Vulnerability Disclosure</h2>
-      <p>If you discover a security vulnerability in the GeoSweep Android app, Android Auto integration, or <code class="tnum">geosweep.app</code>, please report it privately to <a href="mailto:security@geosweep.app">security@geosweep.app</a> (or <a href="mailto:support@geosweep.app">support@geosweep.app</a>) before public disclosure. Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.</p>
+      <p>If you discover a security vulnerability in the GeoSweep Android app, Android Auto integration, or <code class="tnum">geosweep.app</code>, please report it privately to <a href="mailto:support@geosweep.app">support@geosweep.app</a> (or <a href="mailto:security@geosweep.app">security@geosweep.app</a>) before public disclosure. Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.</p>
 
       <h2>6. Email Authentication &amp; Deliverability Runbook</h2>
       <p>To prevent domain spoofing on <code class="tnum">support@geosweep.app</code> and <code class="tnum">security@geosweep.app</code>, operators verify SPF, DKIM, and DMARC DNS records quarterly:</p>

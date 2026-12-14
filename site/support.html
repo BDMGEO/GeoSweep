@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Support, Troubleshooting &amp; FAQ — GeoSweep</title>
   <meta name="description" content="GeoSweep FAQ and troubleshooting: Android Auto setup, custom OGC and pygeoapi servers, Safe Mode diagnostics, radar lag, and PortableConfig." />
   <link rel="canonical" href="https://geosweep.app/support.html" />
@@ -101,19 +101,19 @@
           <a class="btn btn-secondary" href="https://github.com/BDMGEO/GeoSweep/discussions">GitHub Discussions</a>
           <a class="btn btn-secondary" href="./docs/index.html">Browse Operator Guides</a>
         </div>
-        <div class="callout-info" style="margin-top:18px;">
+        <div class="callout-info mt-md-lg">
           <strong>Testing Outside CONUS?</strong> Switch away from US-only NEXRAD to global <strong>NASA SatCORPS</strong> cloud particle size, <strong>GOES-East</strong> IR, or Canadian <strong>ECCC MSC GeoMet</strong> feeds in the <a href="./catalog.html">Public Feeds Directory</a>.
         </div>
       </div>
     </section>
 
-    <section id="log-inspector" class="container" style="padding-top: 0;">
+    <section id="log-inspector" class="container pt-0">
       <article class="card" aria-labelledby="log-inspector-title">
-        <h2 id="log-inspector-title" style="margin-top:0;">Verify &amp; Scrub Diagnostic Log (100% Local in Browser)</h2>
+        <h2 id="log-inspector-title" class="mt-0">Verify &amp; Scrub Diagnostic Log (100% Local in Browser)</h2>
         <p>Paste your exported GeoSweep diagnostic log below to verify zero API keys or Bearer tokens remain before emailing support or opening a GitHub Issue.</p>
         <label for="raw-log-input" class="sr-only">Paste diagnostic log</label>
-        <textarea id="raw-log-input" rows="5" class="code-panel" style="width:100%;margin-top:12px;" placeholder="Paste exported diagnostics here…"></textarea>
-        <div class="hero-actions" style="margin-top:12px;margin-bottom:0;">
+        <textarea id="raw-log-input" rows="5" class="code-panel w-full mt-sm" placeholder="Paste exported diagnostics here…"></textarea>
+        <div class="hero-actions mt-sm-mb-0">
           <button id="scrub-log-btn" type="button" class="btn btn-primary btn-sm">Scrub Secrets &amp; Copy Clean Log</button>
           <span id="scrub-log-status" class="copy-feedback" role="status" aria-live="polite"></span>
         </div>
@@ -252,7 +252,7 @@
           </details>
         </div>
 
-        <div class="notice-box" style="margin-top: 28px;">
+        <div class="notice-box mt-2xl">
           <strong>Safety &amp; Severe Weather Reminder:</strong> Never interact with phone configuration sheets while
           driving, and never rely on GeoSweep as your sole source for life-safety decisions during severe weather.
           Always follow official National Weather Service (NWS / NOAA) and local emergency alerts. See

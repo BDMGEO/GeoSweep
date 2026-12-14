@@ -15,7 +15,7 @@ The main packages are:
 | Package | Responsibility |
 | --- | --- |
 | `config/` | Persisted UI theme (`ThemeMode`) and unit (`MeasurementSystem`) preferences via `GeoSweepPreferencesStore` |
-| `data/` | Shared location/identify state, adaptive GNSS profiles, `NwsPointTelemetryClient` (`api.weather.gov` + `icoads-sst` fallback), OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
+| `data/` | Shared location/identify state, adaptive GNSS profiles, `NwsPointTelemetryClient` (`api.weather.gov` US + `https://edr.geosweep.app/collections/surface-weather` global/404 fallback), OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
 | `catalog/` | Schema-v2 catalog parsing (`minSupportedAppVersion`), API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
 | `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
 | `networking/` | Shared OkHttp setup (`SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, `LocalNetworkGuard`), connectivity telemetry + pool eviction, cache stats, Keystore credentials |
@@ -49,7 +49,7 @@ MapLibre receives that same OkHttp client through `HttpRequestUtil`.
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
 owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2s/5m vs `STATIONARY` 10s/15m),
 and identify state. Automatic first-fix / 500 m EDR polling is disabled by default (`autoIdentifyWhileDrivingEnabled = false`)
-so EDR queries run only on explicit user action or opt-in. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast with `demo.pygeoapi.io` `icoads-sst` fallback on 404) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
+so EDR queries run only on explicit user action or opt-in. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast for US coordinates with `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
 acquire/release location updates; the widget consumes per-`appWidgetId` persisted viewport state
 and refreshes snapshots through WorkManager (`NetworkType.CONNECTED`). Avoid adding parallel polling or
 duplicating mutable location state in a presentation layer.

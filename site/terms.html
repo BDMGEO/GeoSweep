@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Terms of Use &amp; Safety Disclaimer — GeoSweep</title>
   <meta name="description" content="Terms of use, driving safety rules, meteorological and Earth observation data latency disclaimers, and user-configured OGC server responsibilities for GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/terms.html" />
@@ -70,7 +70,7 @@
       <h2>1. Driving Safety</h2>
       <ul>
         <li>Never configure OGC servers, manage layers, download offline maps, or interact with GeoSweep on your smartphone while operating a vehicle.</li>
-        <li>When using GeoSweep on <strong>Android Auto</strong>, obey all local traffic laws, keep your attention on the road, and use only brief, glanceable interactions when safe to do so. Animated temporal playback is park-gated while in motion on <code class="tnum">play</code>-flavor source builds; direct GitHub Releases <code class="tnum">sideload</code> builds allow continuous playback.</li>
+        <li>When using GeoSweep on <strong>Android Auto</strong>, obey all local traffic laws, keep your attention on the road, and use only brief, glanceable interactions when safe to do so. Google Play source builds (<code class="tnum">play</code> flavor) park-gate animated radar playback at <code class="tnum">&ge; 0.5 m/s</code>, whereas direct GitHub Releases personal <code class="tnum">sideload</code> builds (<code class="tnum">ENFORCE_CAR_PARK_GATE=false</code>) allow continuous 6-hour playback with driver safety warnings.</li>
         <li>GeoSweep is a passive geospatial visualization tool designed to coexist alongside active navigation apps without claiming turn-by-turn routing ownership, and it is not a certified aviation, marine, or emergency navigation instrument.</li>
       </ul>
 

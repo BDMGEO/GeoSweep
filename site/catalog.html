@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Public OGC Feeds &amp; Basemap Directory — GeoSweep</title>
   <meta name="description" content="Curated directory of public weather radar, satellite cloud, OGC API - EDR, and vector basemap feeds compatible with GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/catalog.html" />
@@ -102,6 +102,7 @@
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="radar">Radar</button>
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="satellite">Satellite</button>
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="edr">OGC EDR</button>
+            <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="coverage">Coverages</button>
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="basemap">Basemaps</button>
           </div>
           <span class="copy-feedback">All URLs follow strict HTTPS &amp; attribution rules</span>
@@ -128,7 +129,7 @@
               <h3>NASA SatCORPS Cloud Effective Particle Size</h3>
               <span class="status-pill badge-verified">Bundled Preset</span>
             </div>
-            <p>GOES/LEO satellite cloud microphysics served via OGC API - Tiles (<code class="tnum">{z}/{y}/{x}</code>) with dynamic <code class="tnum">/api/zarr</code> freshness timestamps and a custom white-to-magenta palette.</p>
+            <p>GOES/LEO satellite cloud microphysics served via OGC API - Tiles (<code class="tnum">{z}/{y}/{x}</code>) with dynamic <code class="tnum">/api/zarr</code> freshness timestamps and a transparent clear-sky Viridis/CUD palette.</p>
             <pre class="code-panel tnum">https://satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness
 https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size</pre>
             <div class="tag-row">
@@ -181,17 +182,17 @@ https://api.weather.gov/points/{lat},{lon}</pre>
             </div>
           </article>
 
-          <article class="card" data-feed-category="edr">
+          <article class="card" data-feed-category="coverage">
             <div class="changelog-header">
               <h3>MSC GeoMet OGC API (Canada / North America)</h3>
-              <span class="status-pill badge-implemented">Public Agency OGC</span>
+              <span class="status-pill badge-implemented">OGC Coverages / Discovery</span>
             </div>
-            <p>Environment and Climate Change Canada's open OGC API service providing meteorological collections, RDPA 10 km precipitation, hydrometric stations, and alerts.</p>
+            <p>Environment and Climate Change Canada's open OGC API service providing meteorological collections, RDPA 10 km precipitation coverages, and <code class="tnum">/collections</code> discovery (RDPA is an OGC Coverages collection, not an EDR <code class="tnum">/position</code> endpoint).</p>
             <pre class="code-panel tnum">https://api.weather.gc.ca/collections/weather:rdpa:10km:24f
 https://api.weather.gc.ca/collections?f=json</pre>
             <div class="tag-row">
-              <span class="tag">OGC API</span>
-              <span class="tag">CRS84</span>
+              <span class="tag">OGC Coverages</span>
+              <span class="tag">/collections Discovery</span>
               <span class="tag">ECCC MSC GeoMet</span>
             </div>
           </article>
@@ -225,14 +226,14 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
           </article>
         </div>
 
-        <div class="callout-info" style="margin-top: 24px;">
+        <div class="callout-info mt-xl">
           <strong>Upstream Attribution &amp; Fair-Use Compliance:</strong> Basemap tiles require attribution to
           <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a> via
           <strong>OpenFreeMap</strong> and <strong>VersaTiles</strong>. Meteorological feeds are served directly from
           <strong>Iowa Environmental Mesonet (IEM)</strong>, <strong>NOAA / NWS</strong>, <strong>NASA Langley Research Center (SatCORPS)</strong>,
           and <strong>ECCC MSC GeoMet</strong> under their respective public fair-use policies (GeoSweep honors HTTP <code class="tnum">429</code> / <code class="tnum">503</code> <code class="tnum">Retry-After</code> cooldowns). See <a href="./notices.html">Open-Source &amp; Data Notices</a>.
         </div>
-        <div class="callout-info" style="margin-top: 14px;">
+        <div class="callout-info mt-sm-md">
           <strong>Have a public agency OGC endpoint to recommend?</strong> Open a preset request on
           <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">GitHub Issues</a> with the <code class="tnum">/collections?f=json</code> URL,
           required attribution string, and fair-use rate limits.

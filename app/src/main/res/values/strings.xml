@@ -73,9 +73,9 @@
     <string name="notification_rationale_confirm">Allow</string>
     <string name="notification_rationale_dismiss">Skip</string>
 
-    <!-- About & Open-Source Attribution -->
+    <!-- About & Licensing / Third-Party Attributions -->
     <string name="about_title">About GeoSweep</string>
-    <string name="about_attribution_body">GeoSweep — Real-Time Earth Observation.\n\nPowered by MapLibre Native for Android (BSD-2-Clause License).\nBuilt on open geospatial standards: OGC API - Tiles (WebMercatorQuad) and OGC API - Environmental Data Retrieval (EDR) (CoverageJSON, CRS84).\n\nAdditional open-source libraries: OkHttp (Apache 2.0), Kotlin Coroutines (Apache 2.0), AndroidX Jetpack Compose, Material 3, Glance, WorkManager, DataStore, Security Crypto, and Car App Library (Apache 2.0).\n\nBasemap and environmental data attributions apply per user-configured server (e.g., © OpenStreetMap contributors, NOAA/NWS, NASA Earthdata / SatCORPS, or user-hosted pygeoapi services).</string>
+    <string name="about_attribution_body">GeoSweep — Open-standards, source-available real-time Earth observation (PolyForm Noncommercial License 1.0.0; GeoSweep name and Supercell v2 emblem All Rights Reserved).\n\nPowered by MapLibre Native for Android (BSD-2-Clause) and built on OGC API - Tiles (WebMercatorQuad) and OGC API - Environmental Data Retrieval (EDR) (CoverageJSON, CRS84).\n\nThird-party runtime libraries: OkHttp (Apache 2.0), Kotlin Standard Library &amp; Coroutines (Apache 2.0), AndroidX Jetpack Compose, Material 3, Glance, WorkManager, DataStore, and Android for Cars App Library (Apache 2.0), and Google Play Services Location (Android SDK Terms). Credentials and configurations are encrypted locally using Android Keystore (AES-GCM).\n\nBasemap and environmental feed attributions apply per active source: © OpenFreeMap, © VersaTiles, © OpenStreetMap contributors (ODbL), NOAA/NWS, Open-Meteo (via GeoSweep EDR Bridge), NASA LaRC SatCORPS, Iowa Environmental Mesonet (IEM), or your configured OGC server. Independent app; not affiliated with NOAA, NWS, NASA, or any government agency.</string>
 
     <!-- Accessibility Content Descriptions -->
     <string name="cd_recenter_gps">Recenter map on current GPS location</string>
@@ -84,6 +84,5 @@
     <string name="cd_open_diagnostics">Open network and cache diagnostics</string>
     <string name="cd_playback_toggle">Toggle 6-hour radar and satellite playback</string>
     <string name="cd_timeline_scrubber">6-hour temporal playback timeline scrubber</string>
-    <string name="widget_description">Glanceable live weather radar and concentric distance rings.</string>
 
 </resources>

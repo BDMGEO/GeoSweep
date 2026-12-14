@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Changelog &amp; Public Roadmap — GeoSweep</title>
   <meta name="description" content="GeoSweep release history, v1.0.0-rc1 pre-release hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
   <link rel="canonical" href="https://geosweep.app/changelog.html" />
@@ -137,22 +137,22 @@
         </div>
         <div class="grid-2">
           <article class="card">
-            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.1 Planned</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1 Planned</span></div>
             <h3>PMTiles Direct Basemap Support</h3>
             <p>Read single-file <code class="tnum">.pmtiles</code> vector and raster archives over HTTP Range requests or local storage for zero-server offline basemaps and resilient widget snapshots.</p>
           </article>
           <article class="card">
-            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.1 Planned</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1 Planned</span></div>
             <h3>GeoRecipe Shareable Presets</h3>
             <p>Share sanitized multi-layer map recipes via QR codes and verified <code class="tnum">https://geosweep.app/open</code> deep links without exposing private credentials.</p>
           </article>
           <article class="card">
-            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
             <h3>OGC API - EDR Corridor &amp; 4D Vertical Levels</h3>
             <p>Heading-projected <code class="tnum">LINESTRING</code> corridor queries and interactive pressure/altitude <code class="tnum">z</code>-level selectors for atmospheric sounding and marine layers.</p>
           </article>
           <article class="card">
-            <div style="margin-bottom: 10px;"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
             <h3>OGC API - Features, STAC &amp; COG / TiTiler</h3>
             <p>User-imported GeoJSON / FlatGeobuf overlays, local hazard polygon alerts, STAC catalog discovery, and Cloud-Optimized GeoTIFF (COG) rendering.</p>
           </article>

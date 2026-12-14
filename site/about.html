@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>About GeoSweep — Open-Standards Earth Observation</title>
   <meta name="description" content="The mission behind GeoSweep: building an instrument-grade, ad-free Android and Android Auto weather and OGC geospatial viewer." />
   <link rel="canonical" href="https://geosweep.app/about.html" />
@@ -82,7 +82,7 @@
           </article>
           <article class="card">
             <h3>3. Respect the Driver &amp; the Dashboard</h3>
-            <p>On Android Auto, GeoSweep coexists passively with Google Maps and Waze—never cancelling your turn-by-turn route—with continuous 6-hour playback on GitHub Releases <code class="tnum">sideload</code> builds and an optional motion-gated <code class="tnum">play</code> source flavor.</p>
+            <p>On Android Auto, GeoSweep coexists passively with Google Maps and Waze—never cancelling your turn-by-turn route. GitHub Releases <code class="tnum">sideload</code> builds allow continuous 6-hour playback with driver safety warnings (<code class="tnum">ENFORCE_CAR_PARK_GATE=false</code>), while <code class="tnum">play</code> source builds park-gate animated radar playback at <code class="tnum">&ge; 0.5 m/s</code>.</p>
           </article>
           <article class="card">
             <h3>4. Local-First Privacy</h3>
@@ -101,7 +101,7 @@
           <article class="card">
             <h3>Install via GitHub Releases</h3>
             <p>Download signed <code class="tnum">sideload</code> APK releases with SHA-256 and <code class="tnum">apksigner</code> verification. GeoSweep is not distributed on Google Play or the Apple App Store.</p>
-            <div class="press-hero-actions"><a class="btn btn-primary btn-sm" href="./beta.html">Install Guide</a></div>
+            <div class="press-hero-actions"><a class="btn btn-primary btn-sm" href="./beta.html">Install Signed APK (GitHub Releases)</a></div>
           </article>
           <article class="card">
             <h3>GitHub &amp; Source License</h3>

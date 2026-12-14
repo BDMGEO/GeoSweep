@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="file" path="drive_tracks/" />
+    <exclude domain="file" path="widget_frames/" />
     <exclude domain="sharedpref" path="geoauto_drive_track_prefs.xml" />
     <exclude domain="sharedpref" path="geoauto_boot_health.xml" />
     <exclude domain="sharedpref" path="ogc_credentials.xml" />
     <exclude domain="file" path="datastore/ogc_map_configuration.preferences_pb" />
     <exclude domain="database" path="mbgl-offline.db" />
+    <exclude domain="database" path="mbgl-offline.db-wal" />
+    <exclude domain="database" path="mbgl-offline.db-shm" />
     <exclude domain="file" path="basemaps/" />
     <exclude domain="root" path="cache/" />
 </full-backup-content>

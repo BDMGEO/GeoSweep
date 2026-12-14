@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Open in GeoSweep — Android App Deep Link</title>
   <meta name="description" content="Fallback landing page for GeoSweep Android App Links (https://geosweep.app/open) and OGC layer presets." />
   <link rel="canonical" href="https://geosweep.app/open/" />
@@ -60,7 +60,7 @@
       <h1>Open This Link in GeoSweep</h1>
       <p class="hero-lead">
         This page handles web fallback for <strong>GeoSweep</strong> deep links
-        (<code class="tnum">https://geosweep.app/open</code> and <code class="tnum">geosweep://preset</code>)
+        (<code class="tnum">https://geosweep.app/open</code>, <code class="tnum">geosweep://open</code>, and <code class="tnum">geosweep://preset</code>)
         when opened on a device without the GeoSweep Android app installed or before Digital Asset Links verification completes.
       </p>
 
@@ -78,7 +78,7 @@
 
       <h2>Deep-Link &amp; Safety Notes</h2>
       <ul>
-        <li><strong>Supported Contracts:</strong> <code class="tnum">https://geosweep.app/open</code> and <code class="tnum">geosweep://preset</code> route into <code class="tnum">MainActivity</code> when verified on Android.</li>
+        <li><strong>Supported Contracts:</strong> <code class="tnum">https://geosweep.app/open</code>, <code class="tnum">geosweep://open</code>, and <code class="tnum">geosweep://preset</code> route into <code class="tnum">MainActivity</code> when verified on Android.</li>
         <li><strong>Zero Silent Server Calls:</strong> GeoSweep never auto-connects to unverified third-party endpoints or exposes stored Android Keystore (AES-GCM) credentials via deep links.</li>
         <li><strong>Driving Safety:</strong> Never inspect links or configure OGC endpoints on your phone while driving.</li>
       </ul>

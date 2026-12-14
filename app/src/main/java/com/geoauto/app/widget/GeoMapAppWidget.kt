@@ -8,7 +8,6 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,18 +54,14 @@ import java.util.Locale
 
 /**
  * Responsive Jetpack Glance radar widget:
- * - Compact (< 230dp width, e.g. 2x2): Map snapshot + Header + LIVE/Offline pill only (zero action buttons).
- * - Wide (>= 230dp width, e.g. 4x2+): Adds 4 equal-weight 48dp action buttons (Zoom Out, Zoom In, Recenter, Refresh).
+ * - Compact 2x2 (110x110dp): Map snapshot + Header + LIVE/Offline pill only (zero action buttons).
+ * - Medium 3x2 (180x110dp): Map snapshot + Header + single 48dp Sync action pill.
+ * - Wide 4x2 / Expanded 4x4 (>=240dp width): Adds 4 equal-weight 48dp action buttons (Zoom Out, Zoom In, Recenter, Sync).
  */
 class GeoMapAppWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(
-            DpSize(110.dp, 110.dp),
-            DpSize(180.dp, 140.dp),
-            DpSize(250.dp, 140.dp),
-            DpSize(250.dp, 220.dp)
-        )
+        WidgetResponsiveSizeBucketsAdapter.SUPPORTED_SIZES
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -93,7 +88,8 @@ private fun WidgetMapContent(
     viewport: WidgetViewport
 ) {
     val size = LocalSize.current
-    val showWideControls = size.width >= 230.dp
+    val layoutTier = WidgetResponsiveSizeBucketsAdapter.classify(size)
+    val showWideControls = WidgetResponsiveSizeBucketsAdapter.showActionStrip(layoutTier)
     val snapshotFile = WidgetViewportStore.frameFile(context, appWidgetId)
     val snapshotLastModified = snapshotFile.lastModified()
     val snapshotBitmap = remember(snapshotLastModified, viewport.lastRenderedEpochMs) {
@@ -264,6 +260,21 @@ private fun WidgetMapContent(
                         action = actionRunCallback<RefreshWidgetMapAction>(),
                         accessibleLabel = "Refresh widget map snapshot",
                         modifier = GlanceModifier.defaultWeight()
+                    )
+                }
+            } else if (layoutTier == WidgetLayoutTier.MEDIUM_3X2) {
+                Row(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WidgetActionPill(
+                        label = "Sync",
+                        action = actionRunCallback<RefreshWidgetMapAction>(),
+                        accessibleLabel = "Refresh widget map snapshot",
+                        modifier = GlanceModifier.fillMaxWidth()
                     )
                 }
             }

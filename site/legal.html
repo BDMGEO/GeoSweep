@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Legal, Naming &amp; Disambiguation — GeoSweep</title>
   <meta name="description" content="Official project identity, naming due diligence summary, non-affiliation notice, PolyForm Noncommercial 1.0.0 licensing posture, and intellectual property contact for GeoSweep (app.geosweep)." />
   <meta name="author" content="Bradley D. Macpherson" />
@@ -33,14 +33,26 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "WebPage",
-    "@id": "https://geosweep.app/legal.html#webpage",
-    "url": "https://geosweep.app/legal.html",
-    "name": "Legal, Naming & Disambiguation — GeoSweep",
-    "dateModified": "2026-12-13",
-    "isPartOf": { "@id": "https://geosweep.app/#website" },
-    "about": { "@id": "https://geosweep.app/#software" },
-    "description": "Project identity, naming disambiguation, non-affiliation statement, and licensing terms for GeoSweep (app.geosweep)."
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://geosweep.app/legal.html#webpage",
+        "url": "https://geosweep.app/legal.html",
+        "name": "Legal, Naming & Disambiguation — GeoSweep",
+        "dateModified": "2026-12-13",
+        "isPartOf": { "@id": "https://geosweep.app/#website" },
+        "about": { "@id": "https://geosweep.app/#app" },
+        "mainEntity": { "@id": "https://geosweep.app/#software" },
+        "description": "Project identity, naming disambiguation, non-affiliation statement, and licensing terms for GeoSweep (app.geosweep)."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://geosweep.app/" },
+          { "@type": "ListItem", "position": 2, "name": "Legal & Disambiguation", "item": "https://geosweep.app/legal.html" }
+        ]
+      }
+    ]
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />

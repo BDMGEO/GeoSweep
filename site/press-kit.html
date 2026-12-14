@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Press Kit &amp; Brand Guidelines — GeoSweep</title>
   <meta name="description" content="GeoSweep press kit: media fact sheet, boilerplate copy, Supercell v2 vector lockups, HEX/RGB/CMYK swatches, clear-space rules, and asset ZIP." />
   <link rel="canonical" href="https://geosweep.app/press-kit.html" />
@@ -69,7 +69,7 @@
           <a class="btn btn-secondary" href="#brand-assets">Browse Lockups &amp; Emblems</a>
           <a class="btn btn-secondary" href="./support.html">Support &amp; Troubleshooting</a>
         </div>
-        <p class="tnum" style="margin-top:10px;font-size:0.82rem;color:var(--text-secondary);">Archive SHA-256: <code>dd3996fa2b0923979471b9f11ed53a578342731a64687a488d9f719697632c50</code> (4,390,435 bytes)</p>
+        <p class="tnum press-sha-meta">Archive SHA-256: <code>dd3996fa2b0923979471b9f11ed53a578342731a64687a488d9f719697632c50</code> (4,390,435 bytes)</p>
       </div>
     </section>
 
@@ -207,7 +207,7 @@
           <article class="card">
             <h3>Surface Usage &amp; Motion Restrictions</h3>
             <p>Animated radar sweep assets are intended strictly for web pages, documentation, launch posts, and smartphone splash/about showcases.</p>
-            <div class="callout-warn" style="margin-bottom: 0;">
+            <div class="callout-warn mb-0">
               <strong>Restricted Surfaces:</strong> Animated logos and sweeping motion graphics are strictly restricted from <strong>Android Auto</strong> templates and <strong>Jetpack Glance</strong> home-screen widgets, which require static high-contrast iconography for driver glanceability and platform compliance.
             </div>
           </article>
@@ -262,19 +262,19 @@
               <tr><th>Token / Swatch</th><th>Role</th><th>HEX</th><th>RGB</th><th>CMYK (Print Approx.)</th></tr>
             </thead>
             <tbody>
-              <tr><td><span class="swatch-dot" style="background:#090F1A;"></span><strong>SweepNavy950</strong></td><td>Deep Canvas / Icon BG</td><td class="tnum"><code>#090F1A</code></td><td class="tnum"><code>9, 15, 26</code></td><td class="tnum"><code>C92 M80 Y56 K78</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#0F172A;"></span><strong>SweepSlate900</strong></td><td>HUD Surface</td><td class="tnum"><code>#0F172A</code></td><td class="tnum"><code>15, 23, 42</code></td><td class="tnum"><code>C88 M74 Y46 K65</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#1E293B;"></span><strong>SweepSlate800</strong></td><td>Elevated Sheet</td><td class="tnum"><code>#1E293B</code></td><td class="tnum"><code>30, 41, 59</code></td><td class="tnum"><code>C82 M64 Y42 K44</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#38BDF8;"></span><strong>SweepCyan400</strong></td><td>Radar Sweep &amp; Range Rings</td><td class="tnum"><code>#38BDF8</code></td><td class="tnum"><code>56, 189, 248</code></td><td class="tnum"><code>C68 M10 Y0 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#0284C7;"></span><strong>SweepBlue600</strong></td><td>GPS Dot &amp; Heading Arrow</td><td class="tnum"><code>#0284C7</code></td><td class="tnum"><code>2, 132, 199</code></td><td class="tnum"><code>C88 M35 Y0 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#10B981;"></span><strong>StatusLiveGreen</strong></td><td>LIVE Badge</td><td class="tnum"><code>#10B981</code></td><td class="tnum"><code>16, 185, 129</code></td><td class="tnum"><code>C78 M0 Y62 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#F59E0B;"></span><strong>StatusStaleAmber</strong></td><td>STALE Warning</td><td class="tnum"><code>#F59E0B</code></td><td class="tnum"><code>245, 158, 11</code></td><td class="tnum"><code>C0 M42 Y96 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#4ADE80;"></span><strong>Supercell Band 1</strong></td><td>Light Green Outer Rain</td><td class="tnum"><code>#4ADE80</code></td><td class="tnum"><code>74, 222, 128</code></td><td class="tnum"><code>C66 M0 Y68 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#16A34A;"></span><strong>Supercell Band 2</strong></td><td>Rich Radar Green</td><td class="tnum"><code>#16A34A</code></td><td class="tnum"><code>22, 163, 74</code></td><td class="tnum"><code>C82 M10 Y90 K2</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#FACC15;"></span><strong>Supercell Band 3</strong></td><td>Bright Yellow</td><td class="tnum"><code>#FACC15</code></td><td class="tnum"><code>250, 204, 21</code></td><td class="tnum"><code>C2 M16 Y95 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#F97316;"></span><strong>Supercell Band 4</strong></td><td>Vivid Orange</td><td class="tnum"><code>#F97316</code></td><td class="tnum"><code>249, 115, 22</code></td><td class="tnum"><code>C0 M66 Y95 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#EF4444;"></span><strong>Supercell Band 5</strong></td><td>Bright Red</td><td class="tnum"><code>#EF4444</code></td><td class="tnum"><code>239, 68, 68</code></td><td class="tnum"><code>C0 M84 Y76 K0</code></td></tr>
-              <tr><td><span class="swatch-dot" style="background:#B91C1C;"></span><strong>Supercell Band 6</strong></td><td>Deep Crimson Core</td><td class="tnum"><code>#B91C1C</code></td><td class="tnum"><code>185, 28, 28</code></td><td class="tnum"><code>C16 M96 Y94 K8</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-navy-950"></span><strong>SweepNavy950</strong></td><td>Deep Canvas / Icon BG</td><td class="tnum"><code>#090F1A</code></td><td class="tnum"><code>9, 15, 26</code></td><td class="tnum"><code>C92 M80 Y56 K78</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-slate-900"></span><strong>SweepSlate900</strong></td><td>HUD Surface</td><td class="tnum"><code>#0F172A</code></td><td class="tnum"><code>15, 23, 42</code></td><td class="tnum"><code>C88 M74 Y46 K65</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-slate-800"></span><strong>SweepSlate800</strong></td><td>Elevated Sheet</td><td class="tnum"><code>#1E293B</code></td><td class="tnum"><code>30, 41, 59</code></td><td class="tnum"><code>C82 M64 Y42 K44</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-cyan-400"></span><strong>SweepCyan400</strong></td><td>Radar Sweep &amp; Range Rings</td><td class="tnum"><code>#38BDF8</code></td><td class="tnum"><code>56, 189, 248</code></td><td class="tnum"><code>C68 M10 Y0 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-blue-600"></span><strong>SweepBlue600</strong></td><td>GPS Dot &amp; Heading Arrow</td><td class="tnum"><code>#0284C7</code></td><td class="tnum"><code>2, 132, 199</code></td><td class="tnum"><code>C88 M35 Y0 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-live-green"></span><strong>StatusLiveGreen</strong></td><td>LIVE Badge</td><td class="tnum"><code>#10B981</code></td><td class="tnum"><code>16, 185, 129</code></td><td class="tnum"><code>C78 M0 Y62 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-stale-amber"></span><strong>StatusStaleAmber</strong></td><td>STALE Warning</td><td class="tnum"><code>#F59E0B</code></td><td class="tnum"><code>245, 158, 11</code></td><td class="tnum"><code>C0 M42 Y96 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-band-1"></span><strong>Supercell Band 1</strong></td><td>Light Green Outer Rain</td><td class="tnum"><code>#4ADE80</code></td><td class="tnum"><code>74, 222, 128</code></td><td class="tnum"><code>C66 M0 Y68 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-band-2"></span><strong>Supercell Band 2</strong></td><td>Rich Radar Green</td><td class="tnum"><code>#16A34A</code></td><td class="tnum"><code>22, 163, 74</code></td><td class="tnum"><code>C82 M10 Y90 K2</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-band-3"></span><strong>Supercell Band 3</strong></td><td>Bright Yellow</td><td class="tnum"><code>#FACC15</code></td><td class="tnum"><code>250, 204, 21</code></td><td class="tnum"><code>C2 M16 Y95 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-band-4"></span><strong>Supercell Band 4</strong></td><td>Vivid Orange</td><td class="tnum"><code>#F97316</code></td><td class="tnum"><code>249, 115, 22</code></td><td class="tnum"><code>C0 M66 Y95 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-band-5"></span><strong>Supercell Band 5</strong></td><td>Bright Red</td><td class="tnum"><code>#EF4444</code></td><td class="tnum"><code>239, 68, 68</code></td><td class="tnum"><code>C0 M84 Y76 K0</code></td></tr>
+              <tr><td><span class="swatch-dot swatch-band-6"></span><strong>Supercell Band 6</strong></td><td>Deep Crimson Core</td><td class="tnum"><code>#B91C1C</code></td><td class="tnum"><code>185, 28, 28</code></td><td class="tnum"><code>C16 M96 Y94 K8</code></td></tr>
             </tbody>
           </table>
         </div>

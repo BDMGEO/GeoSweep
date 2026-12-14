@@ -44,11 +44,12 @@ Every coding, documentation, design, web, or QA agent working in this repository
   `%USERPROFILE%\miniforge3`; the `geoauto-android` environment contains
   OpenJDK 17 and the Android SDK. See [docs/development.md](docs/development.md)
   for setup and build commands.
-- With that toolchain, `:app:compileDebugKotlin`, `:app:testDebugUnitTest`
-  (36 suites, 159 tests, 0 failures/errors/skips), `:app:assembleDebug`,
-  and `:app:lintVitalRelease` have passed in documented runs (and signed
-  `:app:assembleRelease` passed on prior release-secret runs). The debug APK is
-  written to `app/build/outputs/apk/debug/app-debug.apk`.
+- With that toolchain, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`,
+  `:app:lintVitalPlayRelease`, `:app:assemblePlayDebug`, and
+  `:app:assembleSideloadDebug` pass locally (and signed `:app:assembleRelease` /
+  `:app:bundlePlayRelease` passed on prior release-secret runs). The debug APKs
+  are written to `app/build/outputs/apk/play/debug/app-play-debug.apk` and
+  `app/build/outputs/apk/sideload/debug/app-sideload-debug.apk`.
 - Release builds read signing config from `keystore.properties` (root project,
   gitignored) or environment variables (`GEOSWEEP_STORE_FILE`,
   `GEOSWEEP_STORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, `GEOSWEEP_KEY_PASSWORD`),
@@ -138,10 +139,9 @@ agents perform device checks; share the serial and observed boot/API state.
   - When polling `shared_prefs/geoauto_boot_health.xml` to test the 3-starts-in-10s
     Safe Mode trigger, match `start_timestamps_ms">[0-9]{10,}` rather than
     bare `[0-9]` (which false-matches `<?xml version='1.0'`).
-  - Multi-parameter `icoads-sst` CoverageJSON responses (`SST`, `AIRT`, `UWND`,
-    `VWND`) can expand the bottom HUD card and push the `Offline | Network | OGC
-    Layers` row off-screen; use inland test coordinates (e.g. `-105.0, 40.0`)
-    when automating bottom-bar actions until `lastIdentifySummary` is bounded.
+  - Multi-parameter `CoverageJSON` responses (`SST`, `AIRT`, `UWND`,
+    `VWND`) are bounded in `lastIdentifySummary`; use inland test coordinates
+    (e.g. `-105.0, 40.0`) when automating bottom-bar actions.
 
 To pass runtime results back to Copilot or a delegated agent, include:
 
@@ -178,22 +178,19 @@ unredacted logs.
   not hardcode a current data time. The `/api/zarr/docs` Swagger page documents
   this service; `/api/data/docs` documents a separate data-products API. On
   the current API 35 emulator, the freshness request succeeded and the
-  SatCORPS raster was visibly rendered after applying the preset. Its default
-  palette appeared as a blue overlay; a custom white-to-magenta palette was
-  added and exercised with the generated tile request. Do not treat older
-  saved layer URLs as the updated preset; remove and re-add a preset to exercise
-  its current URL.
+  SatCORPS raster was visibly rendered after applying the preset using the
+  shipped transparent clear-sky Viridis/CUD palette (`#00000000`..`#fde725`). Do
+  not treat older saved layer URLs as the updated preset; remove and re-add a
+  preset to exercise its current URL.
 - The Android 35 `GeoAuto_API_35` emulator launched the app and verified
   simulated location, heading/rings, foreground location service, basemap
   rendering, and Wi-Fi network metrics. This is not physical GNSS/sensor
-  validation. DNS and HTTPS access to the demo and SatCORPS hosts worked on
-  this emulator. The demo `icoads-sst` EDR position route returned HTTP 500
-  when requested directly in emulator Chrome with `f=json` and
-  `parameter-name=SST` (and during one coastal check at `39.0707, -75.5602`
-  intermittently returned a multi-parameter CoverageJSON whose long summary
-  expanded the bottom HUD card); the alternate `obs` collection returned
-  `invalid provider type`. Treat live EDR identify as unreliable/upstream-dependent
-  unless verified against a controlled endpoint.
+  validation. DNS and HTTPS access to the default `api.weather.gov` /
+  `https://edr.geosweep.app/collections/surface-weather` bridge and SatCORPS
+  hosts worked on this emulator, whereas legacy public demo endpoints (such as
+  `api.weather.gc.ca` `obs` or unverified `pygeoapi` demos) can return HTTP
+  400/500 (`invalid provider type`). Treat custom third-party EDR identify as
+  upstream-dependent unless verified against a controlled endpoint.
 - On `GeoAuto_API_35` (`emulator-5554`), runtime checks also verified:
   - `SafeModeRecoveryScreen`: 3 rapid `force-stop`/start cycles within 10 s
     triggered safe mode and all 4 recovery actions worked, clearing after 5 s
@@ -219,10 +216,12 @@ unredacted logs.
   and delete-all control in `SettingsAboutScreen`, and keep its
   paths excluded in `backup_rules.xml` and `data_extraction_rules.xml`.
 - Launcher placement of the `GeoAutoMap` 4x2 widget succeeded and its controls
-  appeared; tapping Refresh left the widget's EDR status at HTTP 500. The
-  offline sheet opened and created a region, but download remains at `0 / 1`
-  resources because MapLibre cannot resolve the loopback host `localhost`
-  (`No address associated with hostname`). Use a numeric loopback style URL
+  appeared; `WidgetResponsiveSizeBucketsAdapter` reconciles `110x110dp` (`2x2`),
+  `180x110dp` (`3x2`), `250x110dp` (`4x2`), and `250x220dp` (`4x4`). The
+  offline sheet opened, created a region via numeric `127.0.0.1` loopback
+  (`OfflineStyleFileServer`), and progressed live download (`338 / 417`
+  resources); 100% completion and Airplane Mode cutover remain pending hardware
+  verification. Use a numeric `127.0.0.1` loopback style URL
   and keep `includeSubdomains="false"` on scoped cleartext domains (`127.0.0.1`,
   `10.0.2.2`) in `network_security_config.xml` (`:app:lintVitalRelease` enforces
   `includeSubdomains`). Android Auto DHU (`extras;google;auto`) is installed in

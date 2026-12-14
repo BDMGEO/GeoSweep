@@ -16,18 +16,33 @@ REQUIRED_SITE_FILES = (
     ".nojekyll",
     "index.html",
     "features.html",
+    "compare.html",
+    "catalog.html",
+    "status.html",
+    "changelog.html",
+    "changelog.xml",
+    "beta.html",
     "press-kit.html",
+    "print-media.html",
+    "print-media.css",
     "support.html",
+    "about.html",
+    "security.html",
+    "legal.html",
     "privacy.html",
     "terms.html",
     "notices.html",
     "404.html",
     "styles.css",
     "app.js",
+    "hero-map.js",
+    "status.js",
+    "sw.js",
     "site.webmanifest",
     "robots.txt",
     "sitemap.xml",
     "CNAME",
+    "_headers",
     ".well-known/assetlinks.json",
     ".well-known/security.txt",
     "favicon.ico",
@@ -51,14 +66,29 @@ REQUIRED_SITE_FILES = (
     "assets/github-social-preview-1280x640.png",
     "assets/social-header-banner-1500x500.png",
     "docs/index.html",
+    "docs/index.md",
     "docs/ogc-setup.html",
+    "docs/ogc-setup.md",
     "docs/edr-telemetry.html",
+    "docs/edr-telemetry.md",
     "docs/radar-playback.html",
+    "docs/radar-playback.md",
     "docs/android-auto-and-offline.html",
-    "legal.html",
+    "docs/android-auto-and-offline.md",
+    "docs/widget-and-hud.html",
+    "docs/widget-and-hud.md",
+    "docs/self-hosting.html",
+    "docs/self-hosting.md",
+    "docs/diagnostics-and-recovery.html",
+    "docs/diagnostics-and-recovery.md",
+    "docs/portable-config.html",
+    "docs/portable-config.md",
+    "docs/science-and-accuracy.html",
+    "docs/science-and-accuracy.md",
     "llms.txt",
     "llms-full.txt",
     "open/index.html",
+    "open/open-intent-deeplink.js",
     "press-kit.json",
     "schemas/portable-config.v1.schema.json",
 )
@@ -89,6 +119,7 @@ BANNED_HTML_TERMS = (
     "license undecided",
     "REPLACE_WITH_PLAY_APP_SIGNING",
     "REPLACE_WITH_LOCAL_RELEASE_JKS",
+    "white-to-magenta",
 )
 
 CANONICAL_ONLY_CONFIGS = (
@@ -96,6 +127,12 @@ CANONICAL_ONLY_CONFIGS = (
     "default_ogc_catalog.json",
     "assetlinks.json",
     "AndroidManifest.xml",
+    "backup_rules.xml",
+    "data_extraction_rules.xml",
+    "automotive_app_desc.xml",
+    "proguard-rules.pro",
+    "site.webmanifest",
+    "404.html",
 )
 
 CLOUDFLARE_BEACON_SNIPPET = (
@@ -128,6 +165,8 @@ class SiteHtmlParser(HTMLParser):
         self.inline_exec_scripts: list[str] = []
         self.is_redirect = False
         self.csp_values: list[str] = []
+        self.has_style_tag = False
+        self.inline_style_count = 0
         self._skip_text_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -155,7 +194,11 @@ class SiteHtmlParser(HTMLParser):
                 self.in_exec_script = True
                 self.exec_script_chunks = []
         elif tag_lower == "style":
+            self.has_style_tag = True
             self._skip_text_depth += 1
+
+        if "style" in attr_map:
+            self.inline_style_count += 1
 
         for attr_name in ("href", "src"):
             if attr_name in attr_map:
@@ -291,6 +334,8 @@ def check_cloudflare_headers(site_dir: Path, errors: list[str]) -> None:
         errors.append(f"site/_headers: CSP missing {CLOUDFLARE_SCRIPT_ORIGIN}")
     if CLOUDFLARE_CONNECT_ORIGIN not in headers_text:
         errors.append(f"site/_headers: CSP missing {CLOUDFLARE_CONNECT_ORIGIN}")
+    if "'unsafe-inline'" in headers_text:
+        errors.append("site/_headers: CSP must not contain 'unsafe-inline'")
 
 
 def check_required_files(site_dir: Path, errors: list[str]) -> None:
@@ -348,6 +393,19 @@ def check_html_files(site_dir: Path, errors: list[str]) -> int:
             errors.append(
                 f"site/{rel_html}: found {len(parser.inline_exec_scripts)} inline executable <script> block(s) violating CSP script-src"
             )
+        if parser.has_style_tag:
+            errors.append(f"site/{rel_html}: inline <style> block violates zero-'unsafe-inline' CSP")
+        if parser.inline_style_count:
+            errors.append(f"site/{rel_html}: {parser.inline_style_count} inline style=\"...\" attribute(s) violate zero-'unsafe-inline' CSP")
+        for csp in parser.csp_values:
+            if "'unsafe-inline'" in csp:
+                errors.append(f"site/{rel_html}: meta CSP must not contain 'unsafe-inline'")
+            if rel_html != "index.html" and "unpkg.com" in csp:
+                errors.append(f"site/{rel_html}: unpkg.com CSP origin should be scoped to index.html only")
+        if not parser.is_redirect and rel_html != "404.html" and not rel_html.startswith("docs/") and not rel_html.startswith("open/"):
+            hrefs = {val for tag, attr, val in parser.links if tag == "a" and attr == "href" and val}
+            if "./legal.html" not in hrefs:
+                errors.append(f"site/{rel_html}: footer missing ./legal.html disambiguation link")
 
         for idx, block in enumerate(parser.ld_json_blocks, start=1):
             stripped_block = block.strip()
@@ -586,6 +644,38 @@ def check_no_duplicate_library_configs(repo_root: Path, errors: list[str]) -> No
     for fname in CANONICAL_ONLY_CONFIGS:
         for dup in lib_dir.rglob(fname):
             errors.append(f"Stale duplicate config in library/: {dup.relative_to(repo_root).as_posix()}")
+    for handoff in lib_dir.rglob("*.kt.txt"):
+        errors.append(f"Stale standalone source handoff in library/: {handoff.relative_to(repo_root).as_posix()}")
+
+
+def check_hardened_repo_hygiene(repo_root: Path, site_dir: Path, errors: list[str]) -> None:
+    llms_txt = site_dir / "llms.txt"
+    if llms_txt.is_file() and llms_txt.stat().st_size >= 5120:
+        errors.append(f"site/llms.txt exceeds 5 KiB limit ({llms_txt.stat().st_size} bytes)")
+
+    for js_name in ("app.js", "status.js"):
+        js_path = site_dir / js_name
+        if js_path.is_file():
+            js_text = js_path.read_text(encoding="utf-8")
+            js_no_comments = re.sub(r"/\*.*?\*/", "", js_text, flags=re.DOTALL)
+            js_no_comments = re.sub(r"//[^\n]*", "", js_no_comments)
+            if re.search(r"\binnerHTML\b", js_no_comments):
+                errors.append(f"site/{js_name}: innerHTML usage violates strict DOM hygiene")
+
+    strings_xml = repo_root / "app" / "src" / "main" / "res" / "values" / "strings.xml"
+    if strings_xml.is_file() and "Security Crypto" in strings_xml.read_text(encoding="utf-8"):
+        errors.append("app/src/main/res/values/strings.xml: stale 'Security Crypto' attribution found")
+
+    catalog_json = repo_root / "app" / "src" / "main" / "assets" / "default_ogc_catalog.json"
+    if catalog_json.is_file():
+        raw = catalog_json.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            errors.append("default_ogc_catalog.json contains forbidden UTF-8 BOM")
+        else:
+            try:
+                json.loads(raw.decode("utf-8"))
+            except json.JSONDecodeError as exc:
+                errors.append(f"default_ogc_catalog.json: invalid JSON ({exc})")
 
 
 def main() -> int:
@@ -605,6 +695,7 @@ def main() -> int:
     sitemap_count = check_sitemap(site_dir, errors)
     md_count, md_link_count = check_markdown_links(repo_root, errors)
     check_no_duplicate_library_configs(repo_root, errors)
+    check_hardened_repo_hygiene(repo_root, site_dir, errors)
 
     print(
         "Validation summary: "

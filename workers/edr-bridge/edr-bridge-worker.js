@@ -1,23 +1,16 @@
 /**
  * GeoSweep OGC API - EDR 1.0 CoverageJSON Bridge (Cloudflare Worker — Tier 0 $0/mo)
- *
- * Solves TR-001 & TR-002:
- *   - Replaces failing demo.pygeoapi.io icoads-sst (HTTP 500 inland) and
- *     api.weather.gc.ca RDPA (OGC Coverages HTTP 400 on /position).
- *   - Implements strict OGC API - EDR CRS84 POINT(lon lat) & f=json returning
- *     valid CoverageJSON (application/prs.coverage+json).
- *   - Zero user logging, zero cookies, zero tracking; edge-cached for 180s.
- *
- * Routes:
- *   GET /
- *   GET /conformance
- *   GET /collections
- *   GET /collections/surface-weather
- *   GET /collections/surface-weather/position?coords=POINT(lon lat)&f=json
+ * Hardened for TR-002 / TR-008 / TR-016:
+ * - Tightened US coverage boxes (CONUS, AK, HI, PR/USVI) so Canada/Mexico/Caribbean skip NWS 404 latency.
+ * - Safe ISO-8601 timestamp normalization for Open-Meteo (prevents double :00Z).
+ * - 8-second AbortSignal.timeout() on every upstream fetch.
+ * - Handles NWS km/h, m/s, and kt wind units + hourly fallback wind/RH extraction.
+ * - Validates OGC EDR `f` format parameter (json / CoverageJSON) and emits stale-while-revalidate caching.
  */
 
 const USER_AGENT = "GeoSweep-EDR-Bridge/1.0 (+https://geosweep.app; support@geosweep.app)";
 const CACHE_TTL_SECONDS = 180;
+const UPSTREAM_TIMEOUT_MS = 8000;
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +26,9 @@ function jsonResponse(body, status = 200, contentType = "application/json; chars
     headers: {
       ...CORS_HEADERS,
       "Content-Type": contentType,
-      "Cache-Control": status === 200 ? `public, max-age=${CACHE_TTL_SECONDS}` : "no-store",
+      "Cache-Control": status === 200
+        ? `public, max-age=${CACHE_TTL_SECONDS}, stale-while-revalidate=300`
+        : "no-store",
       ...extraHeaders,
     },
   });
@@ -50,10 +45,46 @@ function parsePointWkt(coordsRaw) {
   return { lon, lat };
 }
 
+function isInUsNwsCoverage(lat, lon) {
+  const inConus = lat >= 24.3 && lat <= 49.4 && lon >= -125.0 && lon <= -66.8;
+  const inAlaska = lat >= 51.2 && lat <= 71.5 && lon >= -179.2 && lon <= -129.9;
+  const inHawaii = lat >= 18.8 && lat <= 22.3 && lon >= -160.3 && lon <= -154.7;
+  const inPrUsvi = lat >= 17.6 && lat <= 18.6 && lon >= -67.3 && lon <= -64.5;
+  return inConus || inAlaska || inHawaii || inPrUsvi;
+}
+
+function normalizeUtcIso(rawTime) {
+  if (!rawTime || typeof rawTime !== "string") return new Date().toISOString();
+  const trimmed = rawTime.trim();
+  if (/(Z|[+-]\d{2}:\d{2})$/i.test(trimmed)) return trimmed;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) return `${trimmed}:00Z`;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(trimmed)) return `${trimmed}Z`;
+  const parsed = Date.parse(trimmed);
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : new Date().toISOString();
+}
+
+function toMetersPerSecond(value, unitCode) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const u = (unitCode || "").toLowerCase();
+  if (u.includes("km_h") || u.includes("km/h")) return value / 3.6;
+  if (u.includes("kt") || u.includes("kn")) return value * 0.514444;
+  if (u.includes("mi_h") || u.includes("mph")) return value * 0.44704;
+  return value;
+}
+
+async function fetchWithTimeout(url, headers) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  try {
+    return await fetch(url, { headers, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchNwsTelemetry(lat, lon) {
-  const ptsResp = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, {
-    headers: { "User-Agent": USER_AGENT, Accept: "application/geo+json" },
-  });
+  const hdrs = { "User-Agent": USER_AGENT, Accept: "application/geo+json" };
+  const ptsResp = await fetchWithTimeout(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, hdrs);
   if (!ptsResp.ok) return null;
   const pts = await ptsResp.json();
   const hourlyUrl = pts?.properties?.forecastHourly;
@@ -66,24 +97,21 @@ async function fetchNwsTelemetry(lat, lon) {
   let observedAt = new Date().toISOString();
 
   if (stationsUrl) {
-    const stResp = await fetch(stationsUrl, {
-      headers: { "User-Agent": USER_AGENT, Accept: "application/geo+json" },
-    });
+    const stResp = await fetchWithTimeout(stationsUrl, hdrs);
     if (stResp.ok) {
       const stJson = await stResp.json();
       const firstId = stJson?.features?.[0]?.properties?.stationIdentifier;
       if (firstId) {
-        const obsResp = await fetch(`https://api.weather.gov/stations/${encodeURIComponent(firstId)}/observations/latest`, {
-          headers: { "User-Agent": USER_AGENT, Accept: "application/geo+json" },
-        });
+        const obsResp = await fetchWithTimeout(
+          `https://api.weather.gov/stations/${encodeURIComponent(firstId)}/observations/latest`,
+          hdrs
+        );
         if (obsResp.ok) {
           const obs = (await obsResp.json())?.properties;
-          if (obs?.timestamp) observedAt = obs.timestamp;
+          if (obs?.timestamp) observedAt = normalizeUtcIso(obs.timestamp);
           if (typeof obs?.temperature?.value === "number") tempC = obs.temperature.value;
           if (typeof obs?.windSpeed?.value === "number") {
-            // NWS returns km/h or m/s depending on unitCode
-            const unit = obs.windSpeed.unitCode || "";
-            windMps = unit.includes("km_h") ? obs.windSpeed.value / 3.6 : obs.windSpeed.value;
+            windMps = toMetersPerSecond(obs.windSpeed.value, obs.windSpeed.unitCode);
           }
           if (typeof obs?.relativeHumidity?.value === "number") rhPct = obs.relativeHumidity.value;
           if (typeof obs?.barometricPressure?.value === "number") pressureHpa = obs.barometricPressure.value / 100.0;
@@ -92,24 +120,29 @@ async function fetchNwsTelemetry(lat, lon) {
     }
   }
 
-  // Fallback to hourly forecast if latest station obs has nulls
-  if (tempC === null && hourlyUrl) {
-    const hResp = await fetch(hourlyUrl, {
-      headers: { "User-Agent": USER_AGENT, Accept: "application/geo+json" },
-    });
+  if ((tempC === null || windMps === null || rhPct === null) && hourlyUrl) {
+    const hResp = await fetchWithTimeout(hourlyUrl, hdrs);
     if (hResp.ok) {
       const period = (await hResp.json())?.properties?.periods?.[0];
       if (period) {
-        if (typeof period.temperature === "number") {
+        if (tempC === null && typeof period.temperature === "number") {
           tempC = period.temperatureUnit === "F" ? (period.temperature - 32) * (5 / 9) : period.temperature;
         }
-        if (period.startTime) observedAt = period.startTime;
+        if (windMps === null && typeof period.windSpeed === "string") {
+          const m = /(\d+(?:\.\d+)?)/.exec(period.windSpeed);
+          if (m) windMps = Number(m[1]) * 0.44704;
+        }
+        if (rhPct === null && typeof period.relativeHumidity?.value === "number") {
+          rhPct = period.relativeHumidity.value;
+        }
+        if (period.startTime) observedAt = normalizeUtcIso(period.startTime);
       }
     }
   }
 
   if (tempC === null && windMps === null && rhPct === null) return null;
   return {
+    upstreamKey: "noaa-nws",
     source: "NOAA / National Weather Service (api.weather.gov)",
     observedAt,
     tempC: tempC !== null ? Number(tempC.toFixed(1)) : null,
@@ -121,14 +154,15 @@ async function fetchNwsTelemetry(lat, lon) {
 
 async function fetchOpenMeteoTelemetry(lat, lon) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC`;
-  const resp = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  const resp = await fetchWithTimeout(url, { "User-Agent": USER_AGENT });
   if (!resp.ok) return null;
   const data = await resp.json();
   const cur = data?.current;
   if (!cur) return null;
   return {
+    upstreamKey: "open-meteo",
     source: "Open-Meteo Global Surface Model",
-    observedAt: cur.time ? `${cur.time}:00Z` : new Date().toISOString(),
+    observedAt: normalizeUtcIso(cur.time),
     tempC: typeof cur.temperature_2m === "number" ? Number(cur.temperature_2m.toFixed(1)) : null,
     windMps: typeof cur.wind_speed_10m === "number" ? Number(cur.wind_speed_10m.toFixed(1)) : null,
     rhPct: typeof cur.relative_humidity_2m === "number" ? Number(cur.relative_humidity_2m.toFixed(0)) : null,
@@ -148,41 +182,15 @@ function buildCoverageJson(lon, lat, sample) {
         t: { values: [sample.observedAt] },
       },
       referencing: [
-        {
-          coordinates: ["x", "y"],
-          system: { type: "GeographicCRS", id: "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-        },
-        {
-          coordinates: ["t"],
-          system: { type: "TemporalRS", calendar: "Gregorian" },
-        },
+        { coordinates: ["x", "y"], system: { type: "GeographicCRS", id: "http://www.opengis.net/def/crs/OGC/1.3/CRS84" } },
+        { coordinates: ["t"], system: { type: "TemporalRS", calendar: "Gregorian" } },
       ],
     },
     parameters: {
-      air_temperature: {
-        type: "Parameter",
-        description: { en: "2 m Air Temperature" },
-        unit: { symbol: "°C" },
-        observedProperty: { id: "air_temperature", label: { en: "Air Temperature" } },
-      },
-      wind_speed: {
-        type: "Parameter",
-        description: { en: "10 m Wind Speed" },
-        unit: { symbol: "m/s" },
-        observedProperty: { id: "wind_speed", label: { en: "Wind Speed" } },
-      },
-      relative_humidity: {
-        type: "Parameter",
-        description: { en: "Relative Humidity" },
-        unit: { symbol: "%" },
-        observedProperty: { id: "relative_humidity", label: { en: "Relative Humidity" } },
-      },
-      surface_pressure: {
-        type: "Parameter",
-        description: { en: "Barometric Surface Pressure" },
-        unit: { symbol: "hPa" },
-        observedProperty: { id: "surface_pressure", label: { en: "Surface Pressure" } },
-      },
+      air_temperature: { type: "Parameter", description: { en: "2 m Air Temperature" }, unit: { symbol: "°C" }, observedProperty: { id: "air_temperature", label: { en: "Air Temperature" } } },
+      wind_speed: { type: "Parameter", description: { en: "10 m Wind Speed" }, unit: { symbol: "m/s" }, observedProperty: { id: "wind_speed", label: { en: "Wind Speed" } } },
+      relative_humidity: { type: "Parameter", description: { en: "Relative Humidity" }, unit: { symbol: "%" }, observedProperty: { id: "relative_humidity", label: { en: "Relative Humidity" } } },
+      surface_pressure: { type: "Parameter", description: { en: "Barometric Surface Pressure" }, unit: { symbol: "hPa" }, observedProperty: { id: "surface_pressure", label: { en: "Surface Pressure" } } },
     },
     ranges: {
       air_temperature: { type: "NdArray", dataType: "float", axisNames: ["t"], shape: [1], values: [sample.tempC] },
@@ -190,18 +198,13 @@ function buildCoverageJson(lon, lat, sample) {
       relative_humidity: { type: "NdArray", dataType: "float", axisNames: ["t"], shape: [1], values: [sample.rhPct] },
       surface_pressure: { type: "NdArray", dataType: "float", axisNames: ["t"], shape: [1], values: [sample.pressureHpa] },
     },
-    geosweepMeta: {
-      upstreamSource: sample.source,
-      crs: "CRS84",
-    },
+    geosweepMeta: { upstreamSource: sample.source, crs: "CRS84" },
   };
 }
 
 export default {
   async fetch(request, env, ctx) {
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (request.method !== "GET" && request.method !== "HEAD") {
       return jsonResponse({ code: "MethodNotAllowed", description: "Only GET/HEAD supported." }, 405);
     }
@@ -209,6 +212,11 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const base = `${url.protocol}//${url.host}`;
+
+    const fmt = (url.searchParams.get("f") || "json").toLowerCase();
+    if (fmt !== "json" && fmt !== "coveragejson") {
+      return jsonResponse({ code: "InvalidParameterValue", description: "Supported formats: f=json or f=CoverageJSON." }, 400);
+    }
 
     if (path === "/") {
       return jsonResponse({
@@ -240,13 +248,7 @@ export default {
       crs: ["CRS84"],
       output_formats: ["CoverageJSON", "json"],
       data_queries: {
-        position: {
-          link: {
-            href: `${base}/collections/surface-weather/position`,
-            rel: "data",
-            type: "application/prs.coverage+json",
-          },
-        },
+        position: { link: { href: `${base}/collections/surface-weather/position`, rel: "data", type: "application/prs.coverage+json" } },
       },
       parameter_names: {
         air_temperature: { type: "Parameter", unit: { symbol: "°C" } },
@@ -256,20 +258,13 @@ export default {
       },
     };
 
-    if (path === "/collections") {
-      return jsonResponse({ collections: [collectionMeta] });
-    }
-    if (path === "/collections/surface-weather") {
-      return jsonResponse(collectionMeta);
-    }
+    if (path === "/collections") return jsonResponse({ collections: [collectionMeta] });
+    if (path === "/collections/surface-weather") return jsonResponse(collectionMeta);
 
     if (path === "/collections/surface-weather/position") {
       const point = parsePointWkt(url.searchParams.get("coords"));
       if (!point) {
-        return jsonResponse(
-          { code: "InvalidParameterValue", description: "Expected coords=POINT(lon lat) in CRS84." },
-          400
-        );
+        return jsonResponse({ code: "InvalidParameterValue", description: "Expected coords=POINT(lon lat) in CRS84." }, 400);
       }
 
       const qLat = (Math.round(point.lat * 50) / 50).toFixed(2);
@@ -283,22 +278,12 @@ export default {
         return hitResp;
       }
 
-      // Prefer NOAA/NWS inside approximate US bounding box, otherwise Open-Meteo global
-      const inUsBounds = point.lat >= 17.5 && point.lat <= 72.0 && point.lon >= -180.0 && point.lon <= -64.0;
       let sample = null;
-      if (inUsBounds) {
-        try {
-          sample = await fetchNwsTelemetry(point.lat, point.lon);
-        } catch (_) {
-          sample = null;
-        }
+      if (isInUsNwsCoverage(point.lat, point.lon)) {
+        try { sample = await fetchNwsTelemetry(point.lat, point.lon); } catch (_) { sample = null; }
       }
       if (!sample) {
-        try {
-          sample = await fetchOpenMeteoTelemetry(point.lat, point.lon);
-        } catch (_) {
-          sample = null;
-        }
+        try { sample = await fetchOpenMeteoTelemetry(point.lat, point.lon); } catch (_) { sample = null; }
       }
       if (!sample) {
         return jsonResponse(
@@ -312,10 +297,9 @@ export default {
       const covJson = buildCoverageJson(point.lon, point.lat, sample);
       const resp = jsonResponse(covJson, 200, "application/prs.coverage+json; charset=utf-8", {
         "X-GeoSweep-Cache": "MISS",
+        "X-GeoSweep-Upstream": sample.upstreamKey,
       });
-      if (ctx && typeof ctx.waitUntil === "function") {
-        ctx.waitUntil(cache.put(cacheKey, resp.clone()));
-      }
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(cache.put(cacheKey, resp.clone()));
       return resp;
     }
 

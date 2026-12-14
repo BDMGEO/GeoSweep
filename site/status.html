@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://geosweep.app/status.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/status.html" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
@@ -94,29 +94,41 @@
               </tr>
             </thead>
             <tbody>
-              <tr>
+              <tr id="row-ofm">
                 <td><strong>OpenFreeMap Dark</strong></td>
                 <td>Primary Night HUD Basemap</td>
                 <td><code class="tnum">tiles.openfreemap.org/styles/dark</code></td>
                 <td id="status-ofm"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
-              <tr>
+              <tr id="row-versa">
                 <td><strong>VersaTiles Eclipse</strong></td>
                 <td>Automatic Failover Basemap</td>
                 <td><code class="tnum">tiles.versatiles.org/assets/styles/eclipse/style.json</code></td>
                 <td id="status-versa"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
-              <tr>
+              <tr id="row-iem">
+                <td><strong>IEM NEXRAD N0Q</strong></td>
+                <td>6-Hour US Weather Radar Tiles</td>
+                <td><code class="tnum">mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png</code></td>
+                <td id="status-iem"><span class="status-pill badge-implemented">Ready to check</span></td>
+              </tr>
+              <tr id="row-satcorps">
                 <td><strong>NASA SatCORPS</strong></td>
                 <td>Cloud Particle Size Freshness</td>
                 <td><code class="tnum">satcorps.larc.nasa.gov/api/zarr/api/datastores/gcc_geo_leo/freshness</code></td>
                 <td id="status-satcorps"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
-              <tr>
+              <tr id="row-nws">
                 <td><strong>NOAA / NWS API</strong></td>
-                <td>Default Point Identify Telemetry</td>
+                <td>Default US Point Identify Telemetry</td>
                 <td><code class="tnum">api.weather.gov/points/39.0707,-75.5602</code></td>
                 <td id="status-nws"><span class="status-pill badge-implemented">Ready to check</span></td>
+              </tr>
+              <tr id="row-edr">
+                <td><strong>GeoSweep OGC API - EDR Bridge</strong></td>
+                <td>Global Surface Weather CoverageJSON</td>
+                <td><code class="tnum">edr.geosweep.app/collections/surface-weather</code></td>
+                <td id="status-edr"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
             </tbody>
           </table>
@@ -126,26 +138,50 @@
     </section>
   </main>
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
-      <div class="footer-links">
-        <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
-        <a href="./catalog.html">Public Feeds</a>
-        <a href="./status.html">Feed Status</a>
-        <a href="./compare.html">Compare</a>
-        <a href="./changelog.html">Changelog</a>
-        <a href="./beta.html">Install</a>
-        <a href="./press-kit.html">Press Kit</a>
-        <a href="./support.html">Support</a>
-        <a href="./security.html">Security</a>
-        <a href="./about.html">About</a>
-        <a href="./legal.html">Legal &amp; Disambiguation</a>
-        <a href="./privacy.html">Privacy Policy</a>
-        <a href="./terms.html">Terms &amp; Safety</a>
-        <a href="./notices.html">Open-Source Notices</a>
-        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
-        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="./">GeoSweep</a>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <div class="footer-meta-links">
+            <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="./features.html">Features</a></li>
+            <li><a href="./catalog.html">Public Feeds</a></li>
+            <li><a href="./compare.html">Compare</a></li>
+            <li><a href="./beta.html">Install</a></li>
+            <li><a href="./changelog.html">Changelog</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Resources</h3>
+          <ul>
+            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./press-kit.html">Press Kit</a></li>
+            <li><a href="./print-media.html">Print Media</a></li>
+            <li><a href="./support.html">Support</a></li>
+            <li><a href="./about.html">About</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Legal &amp; Trust</h3>
+          <ul>
+            <li><a href="./legal.html">Legal &amp; Disambiguation</a></li>
+            <li><a href="./privacy.html">Privacy Policy</a></li>
+            <li><a href="./terms.html">Terms &amp; Safety</a></li>
+            <li><a href="./security.html">Security</a></li>
+            <li><a href="./notices.html">Open-Source Notices</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

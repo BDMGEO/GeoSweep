@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Install GeoSweep — GitHub Releases APK &amp; Track Guide</title>
   <meta name="description" content="Install GeoSweep for Android 8.0+ and Android Auto directly via signed GitHub Releases APK sideloading with SHA-256 and apksigner verification." />
   <link rel="canonical" href="https://geosweep.app/beta.html" />
@@ -43,7 +43,7 @@
     "@type": "HowTo",
     "name": "How to Install GeoSweep (GitHub Releases APK)",
     "step": [
-      { "@type": "HowToStep", "position": 1, "name": "Download Signed Sideload APK", "text": "Download app-sideload-release.apk and SHA256SUMS.txt from GitHub Releases." },
+      { "@type": "HowToStep", "position": 1, "name": "Download Signed Sideload APK", "text": "Download geosweep-v1.0.0-rc1-sideload-release.apk and SHA256SUMS.txt from GitHub Releases." },
       { "@type": "HowToStep", "position": 2, "name": "Verify SHA-256 & Signing Certificate", "text": "Compare sha256sum and inspect apksigner --print-certs before installing." },
       { "@type": "HowToStep", "position": 3, "name": "Enable Android Auto Unknown Sources", "text": "Open Android Auto settings on your phone, tap Version 10 times to unlock Developer Settings, and enable Unknown sources." }
     ]
@@ -92,7 +92,7 @@
           <a class="btn btn-secondary" href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report an Issue</a>
           <a class="btn btn-secondary" href="./changelog.html">View Release Notes</a>
         </div>
-        <div class="callout-info" style="margin-top:16px;">
+        <div class="callout-info mt-md">
           <strong>Testing Outside CONUS?</strong> US NEXRAD (IEM N0Q) covers North America; international testers can immediately validate global <strong>NASA SatCORPS</strong> cloud particle layers, <strong>ECCC MSC GeoMet</strong>, and self-hosted <code class="tnum">pygeoapi</code> endpoints in the <a href="./catalog.html">Public Feeds Directory</a>.
         </div>
         <div class="hero-specs tnum">
@@ -109,12 +109,12 @@
       <div class="container">
         <div class="section-head">
           <h2>How to Install via GitHub Releases in 4 Steps</h2>
-          <p>Download the signed <code class="tnum">app-sideload-release.apk</code> artifact and <code class="tnum">SHA256SUMS.txt</code> manifest directly from GitHub Releases, verify the signature, and enable Android Auto <em>Unknown sources</em>.</p>
+          <p>Download the signed <code class="tnum">geosweep-v1.0.0-rc1-sideload-release.apk</code> artifact and <code class="tnum">SHA256SUMS.txt</code> manifest directly from GitHub Releases, verify the signature, and enable Android Auto <em>Unknown sources</em>.</p>
         </div>
         <ol class="step-list">
           <li>
             <strong>Download APK &amp; Checksums</strong><br />
-            Fetch <code class="tnum">app-sideload-release.apk</code> and <code class="tnum">SHA256SUMS.txt</code> from <a href="https://github.com/BDMGEO/GeoSweep/releases">GitHub Releases</a>.
+            Fetch <code class="tnum">geosweep-v1.0.0-rc1-sideload-release.apk</code> and <code class="tnum">SHA256SUMS.txt</code> from <a href="https://github.com/BDMGEO/GeoSweep/releases">GitHub Releases</a>.
           </li>
           <li>
             <strong>Verify Checksum &amp; Signature</strong><br />
@@ -158,7 +158,7 @@
           </article>
           <article class="card">
             <h3>Scan on Your Phone</h3>
-            <div class="asset-preview asset-preview-light" style="margin: 12px 0;">
+            <div class="asset-preview asset-preview-light my-sm">
               <img src="./assets/geosweep-qr-code.svg" alt="QR code linking to geosweep.app" width="592" height="592" />
             </div>
             <p>Scan to open <code class="tnum">https://geosweep.app/</code> on your Android device.</p>
@@ -210,11 +210,11 @@
           <h2>Release APK Verification</h2>
           <p>Before installing a GitHub Release APK, compare its SHA-256 checksum against the published <code class="tnum">SHA256SUMS.txt</code> digest and inspect the signing certificate.</p>
         </div>
-        <pre class="code-panel tnum"># Verify a downloaded GeoSweep release APK on macOS / Linux
-sha256sum app-sideload-release.apk
+        <pre class="code-panel tnum"># Verify a downloaded GeoSweep release APK against SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
-apksigner verify --print-certs app-sideload-release.apk</pre>
+apksigner verify --verbose --print-certs geosweep-v1.0.0-rc1-sideload-release.apk</pre>
         <div class="notice-box">
           <strong>Driving Safety Reminder:</strong> Always install, configure OGC servers, and download offline basemaps while parked. Never interact with your smartphone while driving.
         </div>

@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://geosweep.app/print-media.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/print-media.html" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
@@ -49,234 +49,7 @@
     ]
   }
   </script>
-  <style>
-    /* Print Media Pack layout extensions (inherits :root & [data-theme="day"] tokens from site/styles.css) */
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      background: var(--bg-canvas);
-      color: var(--text-primary);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-    .tnum, code, pre { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    a { color: var(--accent-sweep); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-sweep); outline-offset: 2px; border-radius: 6px; }
-    .skip-link {
-      position: absolute; left: -9999px; top: 8px; z-index: 999;
-      background: var(--accent-blue); color: #FFFFFF; padding: 10px 16px; border-radius: 8px; font-weight: 700;
-    }
-    .skip-link:focus { left: 16px; }
-    .container { width: min(1140px, 92vw); margin: 0 auto; }
-
-    /* Sticky Glass Navbar */
-    .site-header {
-      position: sticky; top: 0; z-index: 100;
-      background: rgba(9, 15, 26, 0.84);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border-soft);
-    }
-    [data-theme="day"] .site-header { background: rgba(248, 250, 252, 0.90); }
-    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 16px; }
-    .brand-link { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--text-primary); text-decoration: none; }
-    .brand-link:hover { text-decoration: none; }
-    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.92rem; }
-    .nav-links a { color: var(--text-secondary); font-weight: 500; padding: 6px 2px; }
-    .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--accent-sweep); text-decoration: none; }
-    .nav-controls { display: flex; align-items: center; gap: 10px; }
-    .icon-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      background: var(--bg-elevated); color: var(--text-primary);
-      border: 1px solid var(--border); border-radius: 99px;
-      padding: 7px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
-    }
-    .icon-btn:hover { border-color: var(--accent-sweep); }
-    .nav-menu-btn { display: none; }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
-      border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: transform 0.14s ease, border-color 0.14s ease;
-    }
-    .btn:hover { text-decoration: none; transform: translateY(-1px); }
-    .btn-primary { background: var(--accent-blue); color: #FFFFFF; }
-    .btn-primary:hover { background: var(--accent-blue-hover); }
-    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border); }
-    .btn-secondary:hover { border-color: var(--accent-sweep); }
-    .btn-sm { padding: 7px 12px; font-size: 0.80rem; border-radius: 8px; }
-
-    /* Breadcrumbs & Hero */
-    .breadcrumbs { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-muted); padding: 22px 0 6px; }
-    .pm-hero {
-      position: relative; padding: 26px 0 44px;
-      background: radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.15) 0%, transparent 52%);
-      border-bottom: 1px solid var(--border-soft);
-    }
-    [data-theme="day"] .pm-hero { background: radial-gradient(circle at 82% 24%, rgba(3, 105, 161, 0.08) 0%, transparent 52%); }
-    .hero-split { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 36px; align-items: center; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 0.76rem; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase;
-      color: var(--accent-sweep); margin-bottom: 12px;
-    }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live-green); display: inline-block; }
-    .pm-hero h1 { font-size: clamp(1.95rem, 3.6vw, 2.85rem); line-height: 1.12; letter-spacing: -0.025em; margin: 0 0 14px; }
-    .hero-lead { font-size: 1.03rem; color: var(--text-secondary); max-width: 60ch; margin: 0 0 22px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
-    .metric-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .metric-box {
-      background: var(--bg-card); border: 1px solid var(--border-soft); border-top: 2px solid var(--accent-sweep);
-      border-radius: var(--radius-sm); padding: 12px 10px; text-align: center;
-    }
-    .metric-val { font-size: 1.18rem; font-weight: 700; color: var(--accent-sweep); }
-    .metric-lbl { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
-    .hero-visual-card {
-      background: linear-gradient(155deg, rgba(15, 23, 42, 0.92), rgba(9, 15, 26, 0.96));
-      border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;
-      display: flex; flex-direction: column; align-items: center; gap: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-    }
-    .hero-visual-meta {
-      width: 100%; display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.76rem; color: #CBD5E1; border-top: 1px solid #1E293B; padding-top: 10px;
-    }
-
-    /* Sections */
-    .section { padding: 52px 0; border-bottom: 1px solid var(--border-soft); }
-    .section-head { margin-bottom: 24px; max-width: 68ch; }
-    .section-head h2 { font-size: 1.65rem; letter-spacing: -0.02em; margin: 4px 0 8px; }
-    .section-head p { color: var(--text-secondary); margin: 0; }
-
-    /* Filter Bar */
-    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-    .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filter-btn {
-      background: var(--bg-elevated); color: var(--text-secondary);
-      border: 1px solid var(--border); border-radius: 99px;
-      padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
-    }
-    .filter-btn[aria-pressed="true"] { background: var(--accent-blue); color: #FFFFFF; border-color: var(--accent-blue); }
-    .live-status { font-size: 0.82rem; color: var(--text-muted); }
-
-    /* Deliverable Cards */
-    .deliverable-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-    .deliv-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
-      padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-    }
-    .deliv-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .spec-pill {
-      font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;
-      background: rgba(56, 189, 248, 0.14); color: var(--accent-sweep); border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    [data-theme="day"] .spec-pill { background: #E0F2FE; color: #0369A1; border-color: #BAE6FD; }
-    .fmt-list { font-size: 0.74rem; color: var(--live-text); font-weight: 700; }
-    .deliv-card h3 { font-size: 1.18rem; margin: 0; }
-    .deliv-card p { font-size: 0.90rem; color: var(--text-secondary); margin: 0; }
-    .stock-note {
-      font-size: 0.80rem; color: var(--text-muted); background: var(--bg-elevated);
-      border-left: 3px solid var(--accent-sweep); padding: 8px 12px; border-radius: 6px;
-    }
-    .deliv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-
-    /* Personalized Contact Preview Strip */
-    .contact-highlight {
-      margin-top: 22px; background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 18px 22px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
-    }
-    .contact-id { display: flex; align-items: center; gap: 14px; }
-    .contact-id h3 { margin: 0; font-size: 1.02rem; }
-    .contact-id p { margin: 2px 0 0; font-size: 0.84rem; color: var(--text-secondary); }
-
-    /* Swatches */
-    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
-    .swatch-btn {
-      text-align: left; background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 10px; overflow: hidden; padding: 0; cursor: pointer; color: var(--text-primary);
-    }
-    .swatch-btn:hover { border-color: var(--accent-sweep); }
-    .swatch-bar { display: flex; align-items: center; height: 38px; padding: 0 12px; font-family: var(--font-mono); font-size: 0.80rem; font-weight: 700; }
-    .swatch-info { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; font-size: 0.80rem; }
-    .sw-cmyk { font-size: 0.72rem; color: var(--text-muted); }
-    .cud-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-    .cud-chip {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--text-primary); font-size: 0.74rem;
-    }
-    .cud-swatch { width: 100%; height: 18px; border-radius: 4px; }
-    .cud-lbl { color: var(--text-muted); font-size: 0.70rem; }
-
-    /* Tables */
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 640px; }
-    th { text-align: left; background: var(--bg-elevated); color: var(--text-primary); padding: 12px 14px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); }
-    td { padding: 11px 14px; border-bottom: 1px solid var(--border-soft); color: var(--text-secondary); vertical-align: middle; }
-    tr:last-child td { border-bottom: 0; }
-    .file-link { font-weight: 600; color: var(--accent-sweep); }
-    .file-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
-    .fmt-badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
-    .fmt-pdf { background: rgba(239, 68, 68, 0.16); color: #FCA5A5; }
-    .fmt-svg { background: rgba(56, 189, 248, 0.16); color: #7DD3FC; }
-    .fmt-png { background: rgba(16, 185, 129, 0.16); color: #6EE7B7; }
-    [data-theme="day"] .fmt-pdf { background: #FEE2E2; color: #991B1B; }
-    [data-theme="day"] .fmt-svg { background: #E0F2FE; color: #075985; }
-    [data-theme="day"] .fmt-png { background: #D1FAE5; color: #065F46; }
-    .sha-cell { white-space: nowrap; }
-    .copy-mini-btn {
-      margin-left: 6px; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
-      background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); cursor: pointer;
-    }
-    .copy-mini-btn:hover { border-color: var(--accent-sweep); }
-
-    /* CLI Block */
-    .code-card {
-      background: #090F1A; color: #E2E8F0; border: 1px solid #334155; border-top: 3px solid #38BDF8;
-      border-radius: var(--radius-md); padding: 18px 20px; position: relative; overflow-x: auto;
-    }
-    .code-card pre { margin: 0; font-size: 0.82rem; line-height: 1.6; }
-    .code-copy-btn {
-      position: absolute; top: 12px; right: 12px;
-      background: #1E293B; color: #38BDF8; border: 1px solid #334155; border-radius: 8px;
-      padding: 6px 12px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
-    }
-
-    /* Categorized 4-Column GeoSweep Footer */
-    .site-footer { border-top: 1px solid var(--border-soft); padding: 44px 0 32px; color: var(--text-secondary); font-size: 0.88rem; }
-    .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr)); gap: 32px 24px; }
-    .footer-brand .brand-link { padding: 0; font-size: 1.05rem; }
-    .footer-brand p { margin: 8px 0 12px; max-width: 34ch; font-size: 0.86rem; color: var(--text-secondary); }
-    .footer-meta-links { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; }
-    .footer-col h3 { margin: 0 0 10px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-primary); }
-    .footer-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .footer-col a { color: var(--text-secondary); display: inline-block; padding: 3px 0; }
-    .footer-col a:hover, .footer-col a[aria-current="page"] { color: var(--accent-sweep); }
-    .footer-bottom { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border-soft); font-size: 0.82rem; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-
-    @media (max-width: 880px) {
-      .hero-split, .deliverable-grid { grid-template-columns: 1fr; }
-      .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .cud-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .nav-links { display: none; position: absolute; top: 68px; left: 0; right: 0; background: var(--bg-surface); border-bottom: 1px solid var(--border); flex-direction: column; padding: 16px 24px; align-items: flex-start; }
-      .nav-links.is-open { display: flex; }
-      .nav-menu-btn { display: inline-flex; }
-      .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .footer-brand { grid-column: 1 / -1; padding-bottom: 16px; border-bottom: 1px solid var(--border-soft); }
-    }
-    @media (max-width: 600px) {
-      .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
-      .footer-col a { min-height: 36px; display: inline-flex; align-items: center; }
-    }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
-    @media (prefers-reduced-transparency: reduce) { .site-header, .deliv-card { backdrop-filter: none; background: var(--bg-card-strong); } }
-    @media (forced-colors: active) { .deliv-card, .btn, .swatch-btn, .filter-btn { border: 1px solid CanvasText; } }
-    @media print { .site-header, .site-footer, .filter-bar, .pagination-bar, .code-copy-btn, .copy-mini-btn { display: none !important; } body { background: #FFFFFF !important; color: #000000 !important; } }
-    .pagination-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
-    .pagination-actions { display: flex; align-items: center; gap: 8px; }
-    .filter-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  </style>
+  <link rel="stylesheet" href="./print-media.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -424,7 +197,7 @@
 </svg>
           <div class="hero-visual-meta tnum">
             <span>Supercell v2 &bull; HEX + CMYK</span>
-            <span style="color:#10B981;font-weight:700;">SHA-256 Verified</span>
+            <span class="pm-live-cmyk">SHA-256 Verified</span>
           </div>
         </aside>
       </div>
@@ -446,8 +219,8 @@
                 <span class="spec-pill tnum">6&Prime; &times; 4&Prime; + 0.125&Prime; Bleed</span>
                 <span class="fmt-list tnum">PDF &bull; SVG &bull; 300 DPI PNG</span>
               </div>
-              <h3 style="margin-top:10px;">Storm Radar Postcard</h3>
-              <p style="margin-top:6px;">Full-bleed Night HUD radar front showcasing 1 mi, 2.5 mi, and 5 mi geodesic rings, paired with a USPS First-Class mailable Daylight back and scannable Closed Beta QR code.</p>
+              <h3 class="pm-mt-10">Storm Radar Postcard</h3>
+              <p class="deliv-p-mt">Full-bleed Night HUD radar front showcasing 1 mi, 2.5 mi, and 5 mi geodesic rings, paired with a USPS First-Class mailable Daylight back and scannable Closed Beta QR code.</p>
             </div>
             <div class="stock-note"><strong>Recommended Stock:</strong> 16 pt C1S (matte/silk laminated front, uncoated writable back for postage).</div>
             <div class="deliv-actions">
@@ -464,8 +237,8 @@
                 <span class="spec-pill tnum">8.5&Prime; &times; 11&Prime; US Letter (2 Pages)</span>
                 <span class="fmt-list tnum">PDF &bull; 300 DPI PNG</span>
               </div>
-              <h3 style="margin-top:10px;">Product Slick Sheet &amp; Technical Spec</h3>
-              <p style="margin-top:6px;">Page 1 delivers an executive overview of Android Mobile HUD, Jetpack Glance Widgets, and Android Auto coexistence; Page 2 details OGC API - Tiles, OGC API - EDR, offline quotas, and security guarantees.</p>
+              <h3 class="pm-mt-10">Product Slick Sheet &amp; Technical Spec</h3>
+              <p class="deliv-p-mt">Page 1 delivers an executive overview of Android Mobile HUD, Jetpack Glance Widgets, and Android Auto coexistence; Page 2 details OGC API - Tiles, OGC API - EDR, offline quotas, and security guarantees.</p>
             </div>
             <div class="stock-note"><strong>Recommended Stock:</strong> 100 lb Silk/Matte Text or 80 lb Matte Cover for rich navy ink coverage without glare.</div>
             <div class="deliv-actions">
@@ -481,8 +254,8 @@
                 <span class="spec-pill tnum">3.5&Prime; &times; 2.0&Prime; + 10-Up Sheet</span>
                 <span class="fmt-list tnum">Night &amp; Day &bull; PDF &bull; SVG &bull; PNG</span>
               </div>
-              <h3 style="margin-top:10px;">Contact &amp; Community Cards</h3>
-              <p style="margin-top:6px;">Press-ready Night HUD and Daylight Crisp editions featuring scannable QR codes on white quiet plates, plus a duplex-aligned 10-up US Letter sheet with hairline cut marks.</p>
+              <h3 class="pm-mt-10">Contact &amp; Community Cards</h3>
+              <p class="deliv-p-mt">Press-ready Night HUD and Daylight Crisp editions featuring scannable QR codes on white quiet plates, plus a duplex-aligned 10-up US Letter sheet with hairline cut marks.</p>
             </div>
             <div class="stock-note"><strong>Recommended Stock:</strong> 16–18 pt Soft-Touch Matte Cover (or 80–110 lb cardstock printed at 100% Actual Size for 10-up).</div>
             <div class="deliv-actions">
@@ -499,8 +272,8 @@
                 <span class="spec-pill tnum">Brand Identity &amp; Color Calibration</span>
                 <span class="fmt-list tnum">PDF &bull; SVG Emblem &bull; JSON</span>
               </div>
-              <h3 style="margin-top:10px;">Print Brand Guide &amp; Specifications</h3>
-              <p style="margin-top:6px;">Official 6-band Supercell v2 emblem clear-space rules (&ge; 0.25&times;), 13 calibrated HEX and CMYK swatches, Okabe-Ito Colorblind-Safe (CUD) ramp, paper stocks, and editorial guardrails.</p>
+              <h3 class="pm-mt-10">Print Brand Guide &amp; Specifications</h3>
+              <p class="deliv-p-mt">Official 6-band Supercell v2 emblem clear-space rules (&ge; 0.25&times;), 13 calibrated HEX and CMYK swatches, Okabe-Ito Colorblind-Safe (CUD) ramp, paper stocks, and editorial guardrails.</p>
             </div>
             <div class="stock-note"><strong>Includes:</strong> Standalone <code>GeoSweep_Emblem_Supercell_v2.svg</code> and <code>GeoSweep_HUD_Radar_Instrument_v2.svg</code>.</div>
             <div class="deliv-actions">
@@ -562,7 +335,7 @@
           <h2>Conference Displays, Brochures &amp; Swag</h2>
           <p>Large-format booth displays, 6-panel tri-fold brochures, counter QR standees, CutContour die-cut stickers, and table runners—calibrated for commercial printing with 0.125&Prime; full bleed and crop marks.</p>
         </div>
-        <div class="deliverable-grid"><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png" alt="Night HUD Conference Poster preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">18&Prime; &times; 24&Prime; Portrait</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Night HUD Conference Poster</h3><p style="margin-top:6px;">Full-bleed avionics trade-show poster with vector Night HUD instrument, KPI strip, OGC endpoints, and 2.76&Prime; Closed Beta QR plate.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_18x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png" alt="Daylight &amp;amp; CUD Conference Poster preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">18&Prime; &times; 24&Prime; Daylight</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Daylight &amp; CUD Conference Poster</h3><p style="margin-top:6px;">High-contrast white-background poster featuring GeoSweep&apos;s Daylight palette and Okabe-Ito Colorblind-Safe reflectivity ramp for bright halls and low-ink plotting.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png" alt="16:9 Tabletop Booth Banner preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">32&Prime; &times; 18&Prime; (16:9)</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">16:9 Tabletop Booth Banner</h3><p style="margin-top:6px;">Widescreen 3-column booth banner with vector Night HUD, clean-crop mode strip, and distance-scannable 4.56&Prime; QR card. Scales to 48&Prime;&times;27&Prime;.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png" alt="Retractable Pull-Up Standee preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">33.5&Prime; &times; 80&Prime; Floor</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Retractable Pull-Up Standee</h3><p style="margin-top:6px;">Full-height floor standee with eye-level radar instrument, 3 surface blocks, giant chest-height QR plate, and a 6&Prime; roller-safe bottom leader.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png" alt="Tri-Fold Operator Brochure preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">11&Prime; &times; 8.5&Prime; (6-Panel)</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 style="margin-top:8px;">Tri-Fold Operator Brochure</h3><p style="margin-top:6px;">Double-sided letter-fold leave-behind covering Phone HUD, Glance Widgets, Android Auto coexistence, self-hosting pygeoapi over Tailscale, and offline quotas.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png" alt="Tabletop QR Standee (Night &amp;amp; Day) preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">5&Prime; &times; 7&Prime; Counter Card</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 style="margin-top:8px;">Tabletop QR Standee (Night &amp; Day)</h3><p style="margin-top:6px;">Two-sided counter tent / acrylic frame insert focused on instant Closed Beta QR scanning.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png" alt="Die-Cut Supercell v2 Vinyl Sticker preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">3&Prime; &times; 3&Prime; + 6-Up Sheet</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 style="margin-top:8px;">Die-Cut Supercell v2 Vinyl Sticker</h3><p style="margin-top:6px;">Weatherproof matte vinyl sticker with magenta CutContour vector die-line plus a 6-up US Letter kiss-cut sheet.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Sticker_DieCut_3x3_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="./assets/print-media/png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png" alt="Booth Table Runner Front Panel preview" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" loading="lazy" /></div><div style="padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between;"><div><div class="deliv-top"><span class="spec-pill tnum">30&Prime; &times; 24&Prime; Drape</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 style="margin-top:8px;">Booth Table Runner Front Panel</h3><p style="margin-top:6px;">Centered Supercell v2 emblem, wordmark, proof pills, and geosweep.app URL for 6 ft or 8 ft conference table drapes.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Table_Runner_30x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Table_Runner_Front_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article></div>
+        <div class="deliverable-grid"><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png" alt="Night HUD Conference Poster preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">18&Prime; &times; 24&Prime; Portrait</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 class="deliv-h3-mt">Night HUD Conference Poster</h3><p class="deliv-p-mt">Full-bleed avionics trade-show poster with vector Night HUD instrument, KPI strip, OGC endpoints, and 2.76&Prime; Closed Beta QR plate.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_18x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png" alt="Daylight &amp;amp; CUD Conference Poster preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">18&Prime; &times; 24&Prime; Daylight</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 class="deliv-h3-mt">Daylight &amp; CUD Conference Poster</h3><p class="deliv-p-mt">High-contrast white-background poster featuring GeoSweep&apos;s Daylight palette and Okabe-Ito Colorblind-Safe reflectivity ramp for bright halls and low-ink plotting.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png" alt="16:9 Tabletop Booth Banner preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">32&Prime; &times; 18&Prime; (16:9)</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 class="deliv-h3-mt">16:9 Tabletop Booth Banner</h3><p class="deliv-p-mt">Widescreen 3-column booth banner with vector Night HUD, clean-crop mode strip, and distance-scannable 4.56&Prime; QR card. Scales to 48&Prime;&times;27&Prime;.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png" alt="Retractable Pull-Up Standee preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">33.5&Prime; &times; 80&Prime; Floor</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 class="deliv-h3-mt">Retractable Pull-Up Standee</h3><p class="deliv-p-mt">Full-height floor standee with eye-level radar instrument, 3 surface blocks, giant chest-height QR plate, and a 6&Prime; roller-safe bottom leader.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png" alt="Tri-Fold Operator Brochure preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">11&Prime; &times; 8.5&Prime; (6-Panel)</span><span class="fmt-list tnum">PDF &bull; PNG</span></div><h3 class="deliv-h3-mt">Tri-Fold Operator Brochure</h3><p class="deliv-p-mt">Double-sided letter-fold leave-behind covering Phone HUD, Glance Widgets, Android Auto coexistence, self-hosting pygeoapi over Tailscale, and offline quotas.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png" alt="Tabletop QR Standee (Night &amp;amp; Day) preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">5&Prime; &times; 7&Prime; Counter Card</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 class="deliv-h3-mt">Tabletop QR Standee (Night &amp; Day)</h3><p class="deliv-p-mt">Two-sided counter tent / acrylic frame insert focused on instant Closed Beta QR scanning.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png" alt="Die-Cut Supercell v2 Vinyl Sticker preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">3&Prime; &times; 3&Prime; + 6-Up Sheet</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 class="deliv-h3-mt">Die-Cut Supercell v2 Vinyl Sticker</h3><p class="deliv-p-mt">Weatherproof matte vinyl sticker with magenta CutContour vector die-line plus a 6-up US Letter kiss-cut sheet.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Sticker_DieCut_3x3_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png" download>Preview PNG</a></div></div></article><article class="deliv-card deliv-card-flush"><div class="deliv-media-stage"><img src="./assets/print-media/png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png" alt="Booth Table Runner Front Panel preview" loading="lazy" class="deliv-media-contain" /></div><div class="deliv-body deliv-body-grow"><div><div class="deliv-top"><span class="spec-pill tnum">30&Prime; &times; 24&Prime; Drape</span><span class="fmt-list tnum">PDF &bull; PNG &bull; SVG</span></div><h3 class="deliv-h3-mt">Booth Table Runner Front Panel</h3><p class="deliv-p-mt">Centered Supercell v2 emblem, wordmark, proof pills, and geosweep.app URL for 6 ft or 8 ft conference table drapes.</p></div><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Table_Runner_30x24_v2.4.pdf" download>Print PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/svg/GeoSweep_Table_Runner_Front_v2.4.svg" download>Vector SVG</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png" download>Preview PNG</a></div></div></article></div>
       </div>
     </section>
 
@@ -574,11 +347,11 @@
           <h2>Graphics-Heavy Postcards, Cards &amp; Dark Slick Sheet</h2>
           <p>Edge-to-edge themed visual editions with text-free cropped backgrounds, calibrated contrast halos, and symmetrically centered QR plates.</p>
         </div>
-        <div class="deliverable-grid"><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg" alt="Avionics Radar Sweep — Night HUD • 6-Band NEXRAD Supercell" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Avionics Radar Sweep</h3><p>Night HUD &bull; 6-Band NEXRAD Supercell</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_01_Avionics_Radar_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg" alt="Swiss Technical Topographic — OGC API - Tiles &amp; OGC API - EDR" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Swiss Technical Topographic</h3><p>OGC API - Tiles &amp; OGC API - EDR</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_02_Swiss_Topographic_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg" alt="Daylight Cartographic CUD — Colorblind-Safe (Okabe-Ito) • High-Contrast Print" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Daylight Cartographic CUD</h3><p>Colorblind-Safe (Okabe-Ito) &bull; High-Contrast Print</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_03_Daylight_CUD_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card" style="padding:0;overflow:hidden;"><img src="./assets/print-media/artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg" alt="Automotive Horizon HUD — Phone • Glance Widget • Android Auto" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" /><div style="padding:18px;display:flex;flex-direction:column;gap:10px;"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Automotive Horizon HUD</h3><p>Phone &bull; Glance Widget &bull; Android Auto</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_04_Automotive_Horizon_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg" download>Full-Res Artwork</a></div></div></article></div>
-        <div class="contact-highlight" style="margin-top:20px;">
+        <div class="deliverable-grid"><article class="deliv-card deliv-card-flush"><img src="./assets/print-media/artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg" alt="Avionics Radar Sweep — Night HUD • 6-Band NEXRAD Supercell" loading="lazy" class="deliv-media-cover" /><div class="deliv-body"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Avionics Radar Sweep</h3><p>Night HUD &bull; 6-Band NEXRAD Supercell</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_01_Avionics_Radar_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card deliv-card-flush"><img src="./assets/print-media/artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg" alt="Swiss Technical Topographic — OGC API - Tiles &amp; OGC API - EDR" loading="lazy" class="deliv-media-cover" /><div class="deliv-body"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Swiss Technical Topographic</h3><p>OGC API - Tiles &amp; OGC API - EDR</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_02_Swiss_Topographic_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card deliv-card-flush"><img src="./assets/print-media/artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg" alt="Daylight Cartographic CUD — Colorblind-Safe (Okabe-Ito) • High-Contrast Print" loading="lazy" class="deliv-media-cover" /><div class="deliv-body"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Daylight Cartographic CUD</h3><p>Colorblind-Safe (Okabe-Ito) &bull; High-Contrast Print</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_03_Daylight_CUD_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg" download>Full-Res Artwork</a></div></div></article><article class="deliv-card deliv-card-flush"><img src="./assets/print-media/artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg" alt="Automotive Horizon HUD — Phone • Glance Widget • Android Auto" loading="lazy" class="deliv-media-cover" /><div class="deliv-body"><div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div><h3>Automotive Horizon HUD</h3><p>Phone &bull; Glance Widget &bull; Android Auto</p><div class="deliv-actions"><a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_Postcard_04_Automotive_Horizon_6x4_v2.4.pdf" download>Postcard PDF</a><a class="btn btn-secondary btn-sm" href="./assets/print-media/artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg" download>Full-Res Artwork</a></div></div></article></div>
+        <div class="contact-highlight pm-mt-20">
           <div>
-            <h3 style="margin:0;font-size:1.05rem;">Graphics-Heavy Slick Sheet &amp; 4-Style Contact Cards</h3>
-            <p style="margin:4px 0 0;font-size:0.86rem;color:var(--text-secondary);">Zero-whitespace Dark Avionics 2-page US Letter slick sheet and 8-page 4-style contact card pack.</p>
+            <h3 class="pm-callout-title">Graphics-Heavy Slick Sheet &amp; 4-Style Contact Cards</h3>
+            <p class="pm-callout-sub">Zero-whitespace Dark Avionics 2-page US Letter slick sheet and 8-page 4-style contact card pack.</p>
           </div>
           <div class="deliv-actions">
             <a class="btn btn-primary btn-sm" href="./assets/print-media/pdf/GeoSweep_SlickSheet_GraphicsEdition_8.5x11_v2.4.pdf" download>Graphics Slick Sheet PDF</a>
@@ -597,11 +370,11 @@
           <p>Click any swatch below to copy its exact HEX and CMYK press breakdown to your clipboard.</p>
         </div>
 
-        <div class="swatch-grid"><button type="button" class="swatch-btn" data-copy="#090F1A / C85 M70 Y50 K75" title="Copy SweepNavy950 HEX and CMYK"><span class="swatch-bar" style="background:#090F1A;color:#F8FAFC;">#090F1A</span><span class="swatch-info"><strong>SweepNavy950</strong><span class="tnum sw-cmyk">C85 M70 Y50 K75</span></span></button><button type="button" class="swatch-btn" data-copy="#0F172A / C88 M74 Y46 K65" title="Copy SweepSlate900 HEX and CMYK"><span class="swatch-bar" style="background:#0F172A;color:#F8FAFC;">#0F172A</span><span class="swatch-info"><strong>SweepSlate900</strong><span class="tnum sw-cmyk">C88 M74 Y46 K65</span></span></button><button type="button" class="swatch-btn" data-copy="#1E293B / C82 M65 Y40 K50" title="Copy SweepSlate800 HEX and CMYK"><span class="swatch-bar" style="background:#1E293B;color:#F8FAFC;">#1E293B</span><span class="swatch-info"><strong>SweepSlate800</strong><span class="tnum sw-cmyk">C82 M65 Y40 K50</span></span></button><button type="button" class="swatch-btn" data-copy="#334155 / C72 M54 Y36 K30" title="Copy SweepBorder700 HEX and CMYK"><span class="swatch-bar" style="background:#334155;color:#F8FAFC;">#334155</span><span class="swatch-info"><strong>SweepBorder700</strong><span class="tnum sw-cmyk">C72 M54 Y36 K30</span></span></button><button type="button" class="swatch-btn" data-copy="#38BDF8 / C68 M10 Y0 K0" title="Copy SweepCyan400 HEX and CMYK"><span class="swatch-bar" style="background:#38BDF8;color:#090F1A;">#38BDF8</span><span class="swatch-info"><strong>SweepCyan400</strong><span class="tnum sw-cmyk">C68 M10 Y0 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#0284C7 / C88 M35 Y0 K0" title="Copy SweepBlue600 HEX and CMYK"><span class="swatch-bar" style="background:#0284C7;color:#FFFFFF;">#0284C7</span><span class="swatch-info"><strong>SweepBlue600</strong><span class="tnum sw-cmyk">C88 M35 Y0 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#0369A1 / C92 M45 Y5 K10" title="Copy DayActionBlue HEX and CMYK"><span class="swatch-bar" style="background:#0369A1;color:#FFFFFF;">#0369A1</span><span class="swatch-info"><strong>DayActionBlue</strong><span class="tnum sw-cmyk">C92 M45 Y5 K10</span></span></button><button type="button" class="swatch-btn" data-copy="#10B981 / C76 M0 Y58 K0" title="Copy StatusLiveGreen HEX and CMYK"><span class="swatch-bar" style="background:#10B981;color:#090F1A;">#10B981</span><span class="swatch-info"><strong>StatusLiveGreen</strong><span class="tnum sw-cmyk">C76 M0 Y58 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#F59E0B / C0 M42 Y96 K0" title="Copy StatusWarnAmber HEX and CMYK"><span class="swatch-bar" style="background:#F59E0B;color:#090F1A;">#F59E0B</span><span class="swatch-info"><strong>StatusWarnAmber</strong><span class="tnum sw-cmyk">C0 M42 Y96 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#16A34A / C82 M10 Y90 K2" title="Copy Radar Green HEX and CMYK"><span class="swatch-bar" style="background:#16A34A;color:#FFFFFF;">#16A34A</span><span class="swatch-info"><strong>Radar Green</strong><span class="tnum sw-cmyk">C82 M10 Y90 K2</span></span></button><button type="button" class="swatch-btn" data-copy="#FACC15 / C2 M16 Y95 K0" title="Copy Radar Yellow HEX and CMYK"><span class="swatch-bar" style="background:#FACC15;color:#090F1A;">#FACC15</span><span class="swatch-info"><strong>Radar Yellow</strong><span class="tnum sw-cmyk">C2 M16 Y95 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#F97316 / C0 M66 Y95 K0" title="Copy Radar Orange HEX and CMYK"><span class="swatch-bar" style="background:#F97316;color:#090F1A;">#F97316</span><span class="swatch-info"><strong>Radar Orange</strong><span class="tnum sw-cmyk">C0 M66 Y95 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#EF4444 / C0 M84 Y76 K0" title="Copy Supercell Red HEX and CMYK"><span class="swatch-bar" style="background:#EF4444;color:#FFFFFF;">#EF4444</span><span class="swatch-info"><strong>Supercell Red</strong><span class="tnum sw-cmyk">C0 M84 Y76 K0</span></span></button></div>
+        <div class="swatch-grid"><button type="button" class="swatch-btn" data-copy="#090F1A / C85 M70 Y50 K75" title="Copy SweepNavy950 HEX and CMYK"><span class="swatch-bar sw-navy-950">#090F1A</span><span class="swatch-info"><strong>SweepNavy950</strong><span class="tnum sw-cmyk">C85 M70 Y50 K75</span></span></button><button type="button" class="swatch-btn" data-copy="#0F172A / C88 M74 Y46 K65" title="Copy SweepSlate900 HEX and CMYK"><span class="swatch-bar sw-slate-900">#0F172A</span><span class="swatch-info"><strong>SweepSlate900</strong><span class="tnum sw-cmyk">C88 M74 Y46 K65</span></span></button><button type="button" class="swatch-btn" data-copy="#1E293B / C82 M65 Y40 K50" title="Copy SweepSlate800 HEX and CMYK"><span class="swatch-bar sw-slate-800">#1E293B</span><span class="swatch-info"><strong>SweepSlate800</strong><span class="tnum sw-cmyk">C82 M65 Y40 K50</span></span></button><button type="button" class="swatch-btn" data-copy="#334155 / C72 M54 Y36 K30" title="Copy SweepBorder700 HEX and CMYK"><span class="swatch-bar sw-border-700">#334155</span><span class="swatch-info"><strong>SweepBorder700</strong><span class="tnum sw-cmyk">C72 M54 Y36 K30</span></span></button><button type="button" class="swatch-btn" data-copy="#38BDF8 / C68 M10 Y0 K0" title="Copy SweepCyan400 HEX and CMYK"><span class="swatch-bar sw-cyan-400">#38BDF8</span><span class="swatch-info"><strong>SweepCyan400</strong><span class="tnum sw-cmyk">C68 M10 Y0 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#0284C7 / C88 M35 Y0 K0" title="Copy SweepBlue600 HEX and CMYK"><span class="swatch-bar sw-blue-600">#0284C7</span><span class="swatch-info"><strong>SweepBlue600</strong><span class="tnum sw-cmyk">C88 M35 Y0 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#0369A1 / C92 M45 Y5 K10" title="Copy DayActionBlue HEX and CMYK"><span class="swatch-bar sw-day-blue">#0369A1</span><span class="swatch-info"><strong>DayActionBlue</strong><span class="tnum sw-cmyk">C92 M45 Y5 K10</span></span></button><button type="button" class="swatch-btn" data-copy="#10B981 / C76 M0 Y58 K0" title="Copy StatusLiveGreen HEX and CMYK"><span class="swatch-bar sw-live-green">#10B981</span><span class="swatch-info"><strong>StatusLiveGreen</strong><span class="tnum sw-cmyk">C76 M0 Y58 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#F59E0B / C0 M42 Y96 K0" title="Copy StatusWarnAmber HEX and CMYK"><span class="swatch-bar sw-stale-amber">#F59E0B</span><span class="swatch-info"><strong>StatusWarnAmber</strong><span class="tnum sw-cmyk">C0 M42 Y96 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#16A34A / C82 M10 Y90 K2" title="Copy Radar Green HEX and CMYK"><span class="swatch-bar sw-band-2">#16A34A</span><span class="swatch-info"><strong>Radar Green</strong><span class="tnum sw-cmyk">C82 M10 Y90 K2</span></span></button><button type="button" class="swatch-btn" data-copy="#FACC15 / C2 M16 Y95 K0" title="Copy Radar Yellow HEX and CMYK"><span class="swatch-bar sw-band-3">#FACC15</span><span class="swatch-info"><strong>Radar Yellow</strong><span class="tnum sw-cmyk">C2 M16 Y95 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#F97316 / C0 M66 Y95 K0" title="Copy Radar Orange HEX and CMYK"><span class="swatch-bar sw-band-4">#F97316</span><span class="swatch-info"><strong>Radar Orange</strong><span class="tnum sw-cmyk">C0 M66 Y95 K0</span></span></button><button type="button" class="swatch-btn" data-copy="#EF4444 / C0 M84 Y76 K0" title="Copy Supercell Red HEX and CMYK"><span class="swatch-bar sw-band-5">#EF4444</span><span class="swatch-info"><strong>Supercell Red</strong><span class="tnum sw-cmyk">C0 M84 Y76 K0</span></span></button></div>
 
-        <h3 style="font-size:0.92rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent-sweep);margin:0 0 10px;">Colorblind-Safe (Okabe-Ito CUD) Reflectivity Ramp</h3>
-        <div class="cud-grid"><button type="button" class="cud-chip" data-copy="#38BDF8" title="Copy CUD Light (#38BDF8)"><span class="cud-swatch" style="background:#38BDF8;"></span><span class="tnum"><strong>#38BDF8</strong></span><span class="cud-lbl">CUD Light</span></button><button type="button" class="cud-chip" data-copy="#0072B2" title="Copy CUD Mod (#0072B2)"><span class="cud-swatch" style="background:#0072B2;"></span><span class="tnum"><strong>#0072B2</strong></span><span class="cud-lbl">CUD Mod</span></button><button type="button" class="cud-chip" data-copy="#F0E442" title="Copy CUD Mod-Hvy (#F0E442)"><span class="cud-swatch" style="background:#F0E442;"></span><span class="tnum"><strong>#F0E442</strong></span><span class="cud-lbl">CUD Mod-Hvy</span></button><button type="button" class="cud-chip" data-copy="#E69F00" title="Copy CUD Heavy (#E69F00)"><span class="cud-swatch" style="background:#E69F00;"></span><span class="tnum"><strong>#E69F00</strong></span><span class="cud-lbl">CUD Heavy</span></button><button type="button" class="cud-chip" data-copy="#CC79A7" title="Copy CUD Severe (#CC79A7)"><span class="cud-swatch" style="background:#CC79A7;"></span><span class="tnum"><strong>#CC79A7</strong></span><span class="cud-lbl">CUD Severe</span></button><button type="button" class="cud-chip" data-copy="#E11D48" title="Copy CUD Extreme (#E11D48)"><span class="cud-swatch" style="background:#E11D48;"></span><span class="tnum"><strong>#E11D48</strong></span><span class="cud-lbl">CUD Extreme</span></button></div>
-        <div id="copy-toast" class="live-status tnum" role="status" aria-live="polite" style="margin-top:12px;min-height:1.2em;"></div>
+        <h3 class="pm-cud-heading">Colorblind-Safe (Okabe-Ito CUD) Reflectivity Ramp</h3>
+        <div class="cud-grid"><button type="button" class="cud-chip" data-copy="#38BDF8" title="Copy CUD Light (#38BDF8)"><span class="cud-swatch cud-light"></span><span class="tnum"><strong>#38BDF8</strong></span><span class="cud-lbl">CUD Light</span></button><button type="button" class="cud-chip" data-copy="#0072B2" title="Copy CUD Mod (#0072B2)"><span class="cud-swatch cud-mod"></span><span class="tnum"><strong>#0072B2</strong></span><span class="cud-lbl">CUD Mod</span></button><button type="button" class="cud-chip" data-copy="#F0E442" title="Copy CUD Mod-Hvy (#F0E442)"><span class="cud-swatch cud-mod-hvy"></span><span class="tnum"><strong>#F0E442</strong></span><span class="cud-lbl">CUD Mod-Hvy</span></button><button type="button" class="cud-chip" data-copy="#E69F00" title="Copy CUD Heavy (#E69F00)"><span class="cud-swatch cud-heavy"></span><span class="tnum"><strong>#E69F00</strong></span><span class="cud-lbl">CUD Heavy</span></button><button type="button" class="cud-chip" data-copy="#CC79A7" title="Copy CUD Severe (#CC79A7)"><span class="cud-swatch cud-severe"></span><span class="tnum"><strong>#CC79A7</strong></span><span class="cud-lbl">CUD Severe</span></button><button type="button" class="cud-chip" data-copy="#E11D48" title="Copy CUD Extreme (#E11D48)"><span class="cud-swatch cud-extreme"></span><span class="tnum"><strong>#E11D48</strong></span><span class="cud-lbl">CUD Extreme</span></button></div>
+        <div id="copy-toast" class="live-status tnum pm-copy-toast" role="status" aria-live="polite"></div>
       </div>
     </section>
 
@@ -645,7 +418,7 @@
     </section>
 
     <!-- COMPLETE ASSET MANIFEST -->
-    <section id="manifest" class="section" style="border-bottom:0;">
+    <section id="manifest" class="section section-no-border">
       <div class="container">
         <div class="section-head">
           <div class="eyebrow tnum">Integrity &amp; Direct Downloads</div>

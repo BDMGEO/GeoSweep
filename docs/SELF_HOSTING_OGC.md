@@ -62,3 +62,50 @@ If you distribute curated presets to a team or community:
 1. Author a UTF-8 JSON file **without a UTF-8 BOM** matching [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json) (`schemaVersion: 2`). Note that BOM-encoded JSON fails `tools/sign_ogc_catalog.py` (see [`docs/components/catalog-and-ci.md`](components/catalog-and-ci.md)).
 2. Keep `OGC_API_TILES` layers strictly in `{z}/{y}/{x}` (`ZYX`) order and mark `{z}/{x}/{y}` temporal layers as `XYZ_TEMPORAL`.
 3. Sign the catalog JSON with your Ed25519 private key (`sign_ogc_catalog.py`), host both the `.json` and detached Base64 `.sig` over HTTPS with `ETag` support (under `512 KiB`), and supply the 64-char hex public key via `GEOSWEEP_CATALOG_PUBKEY_HEX` at build time (API 33+ verifies signatures via platform `Ed25519`).
+
+---
+
+## 5. Minimal `pygeoapi` + Caddy TLS Docker Compose Stack & PortableConfig Schema
+
+For standalone HTTPS hosting without Tailscale Serve, pair `pygeoapi` with Caddy automatic TLS on localhost/LAN:
+
+```yaml
+services:
+  pygeoapi:
+    image: geopython/pygeoapi:latest
+    container_name: geosweep-pygeoapi
+    restart: unless-stopped
+    volumes:
+      - ./pygeoapi-config.yml:/pygeoapi/local.config.yml:ro
+      - ./data:/data:ro
+    environment:
+      - PYGEOAPI_CONFIG=/pygeoapi/local.config.yml
+      - PYGEOAPI_OPENAPI=/pygeoapi/local.openapi.yml
+    expose:
+      - "80"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: geosweep-caddy
+    restart: unless-stopped
+    depends_on:
+      - pygeoapi
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:
+```
+
+Example `Caddyfile`:
+
+```caddyfile
+ogc.example.org {
+  reverse_proxy pygeoapi:80
+}
+```
+
+When sharing self-hosted endpoints and layer presets across devices (without exporting secrets), validate your JSON against [`site/schemas/portable-config.v1.schema.json`](../site/schemas/portable-config.v1.schema.json).
