@@ -138,6 +138,7 @@ class CatalogRepositoryTest {
             val result = repo(p, client(validJson, sig, etag = "\"v1\""), cache).resolveCatalog()
             assertEquals(CatalogSource.REMOTE_VERIFIED, result.source)
             assertTrue(File(cache, "cached_catalog_v1.json").exists())
+            assertTrue(File(cache, "cached_catalog_v1.json.sig").exists())
             assertEquals("\"v1\"", File(cache, "cached_catalog_v1.etag").readText())
         } finally {
             cache.deleteRecursively()
@@ -366,6 +367,46 @@ class CatalogRepositoryTest {
             val result = repository.resolveCatalog()
             assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, result.source)
             assertEquals("CATALOG_USED_BUNDLED_ASSET", result.diagnosticCode)
+            assertFalse(File(cache, "cached_catalog_v1.json").exists())
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun tamperedOrUnsignedCachedCatalogOnDiskIsRejectedAndFallsBackToBundled() {
+        val p = pair()
+        val cache = Files.createTempDirectory("catalog_cache_tamper").toFile()
+        try {
+            val sig = sign(p, validJson.toByteArray())
+            val initial = repo(p, client(validJson, sig), cache).resolveCatalog()
+            assertEquals(CatalogSource.REMOTE_VERIFIED, initial.source)
+
+            // 1. Tamper cached JSON on disk -> signature re-verification fails -> bundled fallback
+            val cachedJsonFile = File(cache, "cached_catalog_v1.json")
+            cachedJsonFile.writeText(validJson.replace("NOAA / IEM", "DISK_TAMPERED"))
+            val afterTamper = repo(p, client(null, null), cache).resolveCatalog()
+            assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, afterTamper.source)
+            assertEquals("NOAA / IEM", afterTamper.catalog.layers.first().attribution)
+
+            // 2. Restore JSON but delete .sig sidecar -> unverified cache rejected -> bundled fallback
+            cachedJsonFile.writeText(validJson)
+            assertTrue(File(cache, "cached_catalog_v1.json.sig").delete())
+            val afterSigDelete = repo(p, client(null, null), cache).resolveCatalog()
+            assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, afterSigDelete.source)
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun oversizedSignatureResponseIsRejectedAndFallsBackToBundled() {
+        val p = pair()
+        val cache = Files.createTempDirectory("catalog_oversized_sig").toFile()
+        try {
+            val hugeSig = "A".repeat(CatalogRepository.MAX_SIGNATURE_BYTES + 256)
+            val result = repo(p, client(validJson, hugeSig), cache).resolveCatalog()
+            assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, result.source)
             assertFalse(File(cache, "cached_catalog_v1.json").exists())
         } finally {
             cache.deleteRecursively()

@@ -140,14 +140,14 @@ class LiveGeoRepositoryTest {
         assertFalse(LiveGeoRepository.state.value.hasCachedLocation)
         assertEquals(0, store.saveCount)
 
-        // Valid seed (e.g. fusedClient.lastLocation) updates state and persists without marking hasGpsFix
+        // Valid seed (e.g. fusedClient.lastLocation) updates state and persists coarsened (~3 decimals)
         assertTrue(LiveGeoRepository.seedLocationForTests(34.0522, -118.2437))
         assertEquals(34.0522, LiveGeoRepository.state.value.latitude, 0.0)
         assertEquals(-118.2437, LiveGeoRepository.state.value.longitude, 0.0)
         assertTrue(LiveGeoRepository.state.value.hasCachedLocation)
         assertFalse(LiveGeoRepository.state.value.hasGpsFix)
         assertEquals(1, store.saveCount)
-        assertEquals(34.0522 to -118.2437, store.saved)
+        assertEquals(34.052 to -118.244, store.saved)
 
         // Once a live fix arrives, a late seed must not overwrite it
         LiveGeoRepository.processFixForState(34.0600, -118.2500, speedMps = 12f, elapsedRealtimeMs = 2_000L)
@@ -155,6 +155,17 @@ class LiveGeoRepositoryTest {
         assertFalse(LiveGeoRepository.seedLocationForTests(37.4220, -122.0841))
         assertEquals(34.0600, LiveGeoRepository.state.value.latitude, 0.0)
         assertEquals(-118.2500, LiveGeoRepository.state.value.longitude, 0.0)
+    }
+
+    @Test
+    fun clearLastKnownLocationWipesPersistedStore() {
+        val store = InMemoryLastKnownLocationStore(initial = 40.713 to -74.006)
+        LiveGeoRepository.initializePersistence(store)
+        assertTrue(LiveGeoRepository.state.value.hasCachedLocation)
+
+        LiveGeoRepository.clearLastKnownLocation()
+        assertEquals(null, store.saved)
+        assertFalse(LiveGeoRepository.state.value.hasCachedLocation)
     }
 
     private class InMemoryLastKnownLocationStore(
@@ -168,6 +179,10 @@ class LiveGeoRepositoryTest {
         override fun save(latitude: Double, longitude: Double) {
             saved = latitude to longitude
             saveCount++
+        }
+
+        override fun clear() {
+            saved = null
         }
     }
 }

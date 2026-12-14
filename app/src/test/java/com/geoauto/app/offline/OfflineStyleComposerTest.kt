@@ -136,6 +136,26 @@ class OfflineStyleComposerTest {
         }
     }
 
+    @Test
+    fun rejectsOversizedBaseStyleJsonInComposerAndRequest() {
+        val oversized = "{" + " ".repeat(OfflineStyleComposer.MAX_BASE_STYLE_JSON_CHARS + 1) + "}"
+        assertThrows(IllegalArgumentException::class.java) {
+            OfflineStyleComposer.compose(
+                baseStyleJson = oversized,
+                baseStyleUrl = "https://maps.example/style.json",
+                cacheableLayers = emptyList()
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            OfflineRegionRequest(
+                name = "Oversized",
+                bounds = OfflineBounds(40.0, -80.0, 41.0, -79.0),
+                baseStyleJson = oversized,
+                baseStyleUrl = "https://maps.example/style.json"
+            )
+        }
+    }
+
     private fun layer(
         id: String = "static",
         cachePolicy: CachePolicy = CachePolicy.OFFLINE_CACHEABLE,

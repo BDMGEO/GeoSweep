@@ -49,4 +49,34 @@ class DeepLinkParserTest {
         assertNull(DeepLinkParser.parse("geosweep://open?zoom=0.5"))
         assertNull(DeepLinkParser.parse("geosweep://open?zoom=25.0"))
     }
+
+    @Test
+    fun rejectsCleartextHttpLoopbackLanLinkLocalMdnsAndUnspecifiedOgcEndpoints() {
+        val rejectedEndpoints = listOf(
+            "http://edr.geosweep.app",
+            "http://example.com/ogc",
+            "https://127.0.0.1/ogc",
+            "https://localhost/ogc",
+            "https://[::1]/ogc",
+            "https://10.0.0.1/ogc",
+            "https://172.16.0.5/ogc",
+            "https://192.168.1.10/ogc",
+            "https://169.254.169.254/latest/meta-data",
+            "https://radar.local/ogc",
+            "https://0.0.0.0/ogc",
+            "https://[::]/ogc",
+        )
+        for (endpoint in rejectedEndpoints) {
+            assertNull(
+                "Expected endpoint to be rejected: $endpoint",
+                DeepLinkParser.parse("geosweep://open?endpoint=$endpoint"),
+            )
+            // When paired with another valid param, the unsafe endpoint itself must still be stripped.
+            val target = DeepLinkParser.parse("geosweep://open?lat=40.0&lon=-105.0&endpoint=$endpoint")
+            assertNull(
+                "Expected unsafe endpoint to be stripped: $endpoint",
+                target?.ogcEndpoint,
+            )
+        }
+    }
 }

@@ -27,7 +27,16 @@ class NetworkHardeningTest {
         for (target in listOf(
             "http://127.0.0.1:8765/secret.json",
             "http://localhost:8765/secret.json",
-            "http://[::1]:8765/secret.json"
+            "http://[::1]:8765/secret.json",
+            "http://0.0.0.0:8765/secret.json",
+            "http://[::]:8765/secret.json",
+            "http://192.168.1.10/secret.json",
+            "http://10.0.0.1/secret.json",
+            "http://172.16.0.5/secret.json",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://[fe80::1]/secret.json",
+            "http://[fd00::1]/secret.json",
+            "http://printer.local/secret.json"
         )) {
             val client = OkHttpClient.Builder()
                 .addInterceptor(SafeRedirectAndSizeInterceptor())
@@ -73,10 +82,11 @@ class NetworkHardeningTest {
     }
 
     @Test
-    fun rejectsEdrResponseExceedingTwoMibViaHeaderAndStreamingBody() {
-        val overTwoMib = SafeRedirectAndSizeInterceptor.MAX_EDR_RESPONSE_BYTES + 1024L
+    fun rejectsEdrResponseExceedingFiveTwelveKibViaHeaderAndStreamingBody() {
+        assertEquals(512L * 1024L, SafeRedirectAndSizeInterceptor.MAX_EDR_RESPONSE_BYTES)
+        val overCap = SafeRedirectAndSizeInterceptor.MAX_EDR_RESPONSE_BYTES + 1024L
 
-        // 1. Content-Length exceeds 2 MiB
+        // 1. Content-Length exceeds 512 KiB
         val headerClient = OkHttpClient.Builder()
             .addInterceptor(SafeRedirectAndSizeInterceptor())
             .addInterceptor(Interceptor { chain ->
@@ -85,7 +95,7 @@ class NetworkHardeningTest {
                     .protocol(Protocol.HTTP_1_1)
                     .code(200)
                     .message("OK")
-                    .header("Content-Length", overTwoMib.toString())
+                    .header("Content-Length", overCap.toString())
                     .body("{}".toResponseBody("application/json".toMediaType()))
                     .build()
             })
@@ -99,11 +109,11 @@ class NetworkHardeningTest {
             headerClient.newCall(edrRequest).execute()
         }
 
-        // 2. Unknown Content-Length streaming > 2 MiB
+        // 2. Unknown Content-Length streaming > 512 KiB
         val streamClient = OkHttpClient.Builder()
             .addInterceptor(SafeRedirectAndSizeInterceptor())
             .addInterceptor(Interceptor { chain ->
-                val payload = ByteArray(overTwoMib.toInt()) { 'a'.code.toByte() }
+                val payload = ByteArray(overCap.toInt()) { 'a'.code.toByte() }
                 val unknownLengthBody = object : okhttp3.ResponseBody() {
                     override fun contentType() = "application/json".toMediaType()
                     override fun contentLength() = -1L
@@ -189,9 +199,91 @@ class NetworkHardeningTest {
             })
             .build()
 
-        client.newCall(Request.Builder().url("https://example.test/ping").build()).execute().close()
+        client.newCall(Request.Builder().url("https://api.weather.gov/ping").build()).execute().close()
         assertEquals(-15L * 60L * 1000L, interceptor.serverClockOffsetMs)
         assertEquals(serverUtcMs, interceptor.estimatedServerNowMs())
+    }
+
+    @Test
+    fun serverClockInterceptorIgnoresUntrustedHostCacheHitsAndClampsExtremeSkew() {
+        val serverUtcMs = 1_796_565_600_000L // Sun, 06 Dec 2026 14:00:00 GMT
+        val deviceClockMs = serverUtcMs + 15L * 60L * 1000L
+        val interceptor = ServerClockInterceptor(clockEpochMs = { deviceClockMs })
+
+        // 1. Untrusted host is ignored
+        val untrustedClient = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Date", "Sun, 06 Dec 2026 14:00:00 GMT")
+                    .body("ok".toResponseBody())
+                    .build()
+            })
+            .build()
+        untrustedClient.newCall(Request.Builder().url("https://untrusted.example.test/ping").build())
+            .execute().close()
+        assertEquals(0L, interceptor.serverClockOffsetMs)
+
+        // 2. Cache-only response from trusted host is ignored
+        val cacheOnlyClient = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .addInterceptor(Interceptor { chain ->
+                val cached = Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Date", "Sun, 06 Dec 2026 14:00:00 GMT")
+                    .build()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Date", "Sun, 06 Dec 2026 14:00:00 GMT")
+                    .cacheResponse(cached)
+                    .body("ok".toResponseBody())
+                    .build()
+            })
+            .build()
+        cacheOnlyClient.newCall(Request.Builder().url("https://edr.geosweep.app/ping").build())
+            .execute().close()
+        assertEquals(0L, interceptor.serverClockOffsetMs)
+
+        // 3. Extreme Date skew from trusted host is clamped to +/-24h
+        val extremeClock = ServerClockInterceptor(clockEpochMs = { serverUtcMs })
+        val extremeClient = OkHttpClient.Builder()
+            .addInterceptor(extremeClock)
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Date", "Wed, 06 Dec 2034 14:00:00 GMT")
+                    .body("ok".toResponseBody())
+                    .build()
+            })
+            .build()
+        extremeClient.newCall(Request.Builder().url("https://geosweep.app/catalog/v1.json").build())
+            .execute().close()
+        assertEquals(ServerClockInterceptor.MAX_CLOCK_SKEW_MS, extremeClock.serverClockOffsetMs)
+    }
+
+    @Test
+    fun networkTransitionTrackerEvictsOnlyWhenActiveNetworkOrTransportChanges() {
+        val tracker = NetworkMonitor.NetworkTransitionTracker()
+        assertFalse(tracker.recordAndShouldEvict(NetworkTransport.WIFI, "101-WIFI"))
+        assertFalse(tracker.recordAndShouldEvict(NetworkTransport.WIFI, "101-WIFI"))
+        assertTrue(tracker.recordAndShouldEvict(NetworkTransport.CELLULAR, "202-CELLULAR"))
+        assertFalse(tracker.recordAndShouldEvict(NetworkTransport.CELLULAR, "202-CELLULAR"))
+        assertTrue(tracker.recordAndShouldEvict(NetworkTransport.OFFLINE, "offline"))
+        tracker.reset()
+        assertFalse(tracker.recordAndShouldEvict(NetworkTransport.WIFI, "101-WIFI"))
     }
 
     @Test

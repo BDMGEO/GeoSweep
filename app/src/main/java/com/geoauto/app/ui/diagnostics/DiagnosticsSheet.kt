@@ -3,6 +3,7 @@ package com.geoauto.app.ui.diagnostics
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.PersistableBundle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -855,8 +856,15 @@ private fun exportRedactedDiagnosticsLog(
 ): Boolean {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
     val text = formatRedactedDiagnosticsLog(diagnosticsLogger, state)
-    clipboard.setPrimaryClip(ClipData.newPlainText("GeoSweep Redacted Diagnostics", text))
-    return true
+    val clip = ClipData.newPlainText("GeoSweep Redacted Diagnostics", text).apply {
+        description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+    }
+    return runCatching {
+        clipboard.setPrimaryClip(clip)
+        true
+    }.getOrDefault(false)
 }
 
 private fun clearEphemeralCaches(

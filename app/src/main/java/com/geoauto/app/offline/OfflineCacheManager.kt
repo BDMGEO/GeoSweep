@@ -3,6 +3,7 @@ package com.geoauto.app.offline
 import android.content.Context
 import android.os.StatFs
 import android.util.Log
+import com.geoauto.app.diagnostics.DiagnosticsLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,9 +19,9 @@ import org.maplibre.android.offline.OfflineRegionStatus
 import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URLDecoder
@@ -70,6 +71,9 @@ data class OfflineRegionRequest(
 ) {
     init {
         require(name.isNotBlank()) { "Region name cannot be blank." }
+        require(baseStyleJson.length <= OfflineStyleComposer.MAX_BASE_STYLE_JSON_CHARS) {
+            "Base style JSON exceeds maximum allowed size."
+        }
         require(minZoom >= 0.0 && maxZoom <= 18.0 && minZoom <= maxZoom) {
             "Offline zoom range must be within 0..18."
         }
@@ -138,6 +142,9 @@ class OfflineCacheManager(
         _lastError.value = null
         val estimatedTilesPerSource = estimateTileCount(request.bounds, request.minZoom, request.maxZoom)
         val sourceCount = withContext(Dispatchers.IO) {
+            require(request.baseStyleJson.length <= OfflineStyleComposer.MAX_BASE_STYLE_JSON_CHARS) {
+                "Base style JSON exceeds maximum allowed size."
+            }
             val baseSources = JSONObject(request.baseStyleJson).optJSONObject("sources")
                 ?.let { sources ->
                     val keys = sources.keys()
@@ -183,7 +190,7 @@ class OfflineCacheManager(
                 check(styleFile.parentFile?.mkdirs() == true || styleFile.parentFile?.isDirectory == true) {
                     "Unable to create offline style directory."
                 }
-                styleFile.writeText(it, Charsets.UTF_8)
+                writeTextAtomically(styleFile, it)
             }
         }
         check(composedStyle.isNotBlank())
@@ -252,7 +259,10 @@ class OfflineCacheManager(
             }
         } catch (error: Throwable) {
             withContext(Dispatchers.IO) { styleFile.delete() }
-            Log.e(TAG, "Could not create offline region '${request.name.trim()}'", error)
+            val sanitized = DiagnosticsLogger.sanitizeSensitiveText(
+                error.message ?: error.javaClass.simpleName
+            )
+            Log.e(TAG, "Could not create offline region: $sanitized")
             _lastError.value = describeFailure(error, "Offline region could not be created")
             throw error
         }
@@ -265,7 +275,10 @@ class OfflineCacheManager(
             }
         }
     } catch (error: Throwable) {
-        Log.e(TAG, "Could not list saved offline regions", error)
+        val sanitized = DiagnosticsLogger.sanitizeSensitiveText(
+            error.message ?: error.javaClass.simpleName
+        )
+        Log.e(TAG, "Could not list saved offline regions: $sanitized")
         val description = describeFailure(error, "Saved offline regions could not be loaded")
         _lastError.value = description
         throw IllegalStateException(description, error)
@@ -309,7 +322,12 @@ class OfflineCacheManager(
             nativeRegions.remove(regionId)
             observers.remove(regionId)
             regionErrors.remove(regionId)
-            if (stylePath.isNotBlank()) File(stylePath).delete()
+            if (stylePath.isNotBlank()) {
+                deleteOfflineStyleFileIfContained(
+                    stylePath = stylePath,
+                    allowedDirs = listOf(offlineStylesDir(appContext), legacyStylesDir(appContext))
+                )
+            }
             refreshOnMain(manager())
         }
     }
@@ -536,8 +554,45 @@ class OfflineCacheManager(
         const val DEFAULT_DISK_HEADROOM_BYTES = 150L * 1024L * 1024L
 
         private fun describeFailure(error: Throwable, fallback: String): String =
-            error.message?.takeIf { it.isNotBlank() }
+            error.message?.takeIf { it.isNotBlank() }?.let(DiagnosticsLogger::sanitizeSensitiveText)
                 ?: "$fallback (${error.javaClass.simpleName})"
+
+        internal fun writeTextAtomically(targetFile: File, content: String) {
+            val parent = targetFile.parentFile
+            check(parent != null && (parent.mkdirs() || parent.isDirectory)) {
+                "Unable to create offline style directory."
+            }
+            val tmpFile = File(parent, "${targetFile.name}.tmp")
+            try {
+                tmpFile.writeText(content, Charsets.UTF_8)
+                if (!tmpFile.renameTo(targetFile)) {
+                    if (targetFile.exists()) {
+                        targetFile.delete()
+                    }
+                    check(tmpFile.renameTo(targetFile)) {
+                        "Unable to atomically persist offline style."
+                    }
+                }
+            } catch (error: Throwable) {
+                runCatching { tmpFile.delete() }
+                throw error
+            }
+        }
+
+        internal fun deleteOfflineStyleFileIfContained(
+            stylePath: String,
+            allowedDirs: List<File>
+        ): Boolean {
+            if (stylePath.isBlank()) return false
+            val candidate = runCatching { File(stylePath).canonicalFile }.getOrNull() ?: return false
+            val isContained = allowedDirs.any { dir ->
+                val canonicalDir = runCatching { dir.canonicalFile }.getOrNull() ?: return@any false
+                val dirPrefix = canonicalDir.path.trimEnd(File.separatorChar) + File.separatorChar
+                candidate.path.startsWith(dirPrefix) && candidate.parentFile == canonicalDir
+            }
+            if (!isContained) return false
+            return candidate.isFile && candidate.delete()
+        }
         private const val STYLE_DIRECTORY = "offline_styles"
         private const val META_NAME = "name"
         private const val META_STYLE_FILE = "styleFile"
@@ -629,8 +684,11 @@ class OfflineCacheManager(
 }
 
 /** MapLibre's Android request parser accepts HTTP(S), not app-private file: URLs. */
-private object OfflineStyleFileServer {
+internal object OfflineStyleFileServer {
     const val PORT = 8765
+    internal const val MAX_REQUEST_LINE_BYTES = 2048
+    internal const val MAX_HEADER_LINE_BYTES = 2048
+    internal const val MAX_HEADER_LINES = 32
     @Volatile private var server: ServerSocket? = null
 
     @Synchronized fun start(directory: File, legacyDirectory: File? = null) {
@@ -638,7 +696,7 @@ private object OfflineStyleFileServer {
         val socket = try {
             ServerSocket(PORT, 16, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
         } catch (error: Exception) {
-            Log.e("OfflineStyleFileServer", "Could not bind loopback style server on 127.0.0.1:$PORT", error)
+            Log.e("OfflineStyleFileServer", "Could not bind loopback style server on 127.0.0.1:$PORT")
             throw IllegalStateException("Offline style server could not bind 127.0.0.1:$PORT: ${error.message}", error)
         }
         server = socket
@@ -649,13 +707,21 @@ private object OfflineStyleFileServer {
                     try {
                         client.use {
                             it.soTimeout = 5000
-                            val input = BufferedReader(InputStreamReader(it.getInputStream(), Charsets.US_ASCII))
-                            val request = input.readLine().orEmpty().split(' ')
-                            while (input.readLine()?.isNotEmpty() == true) Unit
-                            val fileName = request.getOrNull(1)
-                                ?.substringBefore('?')
-                                ?.substringAfterLast('/')
-                                ?.let { requested -> URLDecoder.decode(requested, Charsets.UTF_8.name()) }
+                            val parsedRequest = readBoundedHttpRequest(it.getInputStream())
+                            val output = it.getOutputStream()
+                            if (parsedRequest == null) {
+                                Log.w("OfflineStyleFileServer", "Rejected malformed or oversized style request")
+                                output.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                                output.flush()
+                                return@use
+                            }
+                            val (method, rawTarget) = parsedRequest
+                            val fileName = rawTarget
+                                .substringBefore('?')
+                                .substringAfterLast('/')
+                                .let { requested ->
+                                    runCatching { URLDecoder.decode(requested, Charsets.UTF_8.name()) }.getOrNull()
+                                }
                             val validName = fileName?.takeIf { it.matches(Regex("[a-fA-F0-9-]+\\.json")) }
                             val file = validName?.let { name ->
                                 listOfNotNull(directory, legacyDirectory)
@@ -668,25 +734,58 @@ private object OfflineStyleFileServer {
                             }
                             val bytes = file?.readBytes()
                             if (bytes == null) {
-                                Log.w("OfflineStyleFileServer", "Style request was not found: ${request.getOrNull(1)}")
+                                Log.w("OfflineStyleFileServer", "Style request was not found")
                             } else {
-                                Log.i("OfflineStyleFileServer", "Served ${file.name} (${bytes.size} bytes)")
+                                Log.i("OfflineStyleFileServer", "Served offline style (${bytes.size} bytes)")
                             }
-                            val status = if (request.firstOrNull() == "GET" && bytes != null) "200 OK" else "404 Not Found"
+                            val status = if (method == "GET" && bytes != null) "200 OK" else "404 Not Found"
                             val body = bytes ?: ByteArray(0)
-                            val output = it.getOutputStream()
                             output.write("HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
                             output.write(body)
                             output.flush()
                         }
                     } catch (error: Exception) {
-                        Log.w("OfflineStyleFileServer", "Ignoring failed style client request", error)
+                        Log.w("OfflineStyleFileServer", "Ignoring failed style client request (${error.javaClass.simpleName})")
                     }
                 }
             } catch (error: Exception) {
-                Log.e("OfflineStyleFileServer", "Loopback style server stopped", error)
+                Log.e("OfflineStyleFileServer", "Loopback style server stopped (${error.javaClass.simpleName})")
                 server = null
             }
         }, "offline-style-http").apply { isDaemon = true }.start()
+    }
+
+    internal fun readBoundedHttpRequest(input: InputStream): Pair<String, String>? {
+        val requestLine = readBoundedLine(input, MAX_REQUEST_LINE_BYTES) ?: return null
+        if (requestLine.isEmpty()) return null
+        var headerCount = 0
+        while (true) {
+            val headerLine = readBoundedLine(input, MAX_HEADER_LINE_BYTES) ?: return null
+            if (headerLine.isEmpty()) break
+            headerCount++
+            if (headerCount > MAX_HEADER_LINES) return null
+        }
+        val parts = requestLine.split(' ')
+        if (parts.size < 2) return null
+        return parts[0] to parts[1]
+    }
+
+    private fun readBoundedLine(input: InputStream, maxBytes: Int): String? {
+        val buffer = ByteArrayOutputStream(minOf(256, maxBytes))
+        var count = 0
+        while (true) {
+            val next = input.read()
+            if (next == -1) {
+                return if (count == 0) null else String(buffer.toByteArray(), Charsets.US_ASCII)
+            }
+            if (next == '\n'.code) {
+                return String(buffer.toByteArray(), Charsets.US_ASCII).removeSuffix("\r")
+            }
+            count++
+            if (count > maxBytes) {
+                return null
+            }
+            buffer.write(next)
+        }
     }
 }

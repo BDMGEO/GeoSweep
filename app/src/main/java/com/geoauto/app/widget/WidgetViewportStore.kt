@@ -350,6 +350,9 @@ object WidgetViewportStore {
         require(parsed.username.isEmpty() && parsed.password.isEmpty()) {
             "Credentials must not be embedded in the basemap URL"
         }
+        require(parsed.query == null && parsed.fragment == null) {
+            "Basemap tile templates must not contain query parameters or fragments"
+        }
     }
 
     internal fun normalizeCenter(lat: Double, lon: Double): Pair<Double, Double> {

@@ -3,6 +3,7 @@ package com.geoauto.app.temporal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -11,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -349,31 +351,38 @@ class TemporalPlaybackController(
         }
 
         if (pendingIndices.isNotEmpty()) {
-            preloadJob = scope.launch {
-                val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), pendingIndices.size)
-                // Atomic ascending cursor over descending pendingIndices guarantees strict newest-to-oldest dispatch.
-                val cursor = AtomicInteger(0)
-                coroutineScope {
-                    repeat(workerCount) {
-                        launch {
-                            while (true) {
-                                val pos = cursor.getAndIncrement()
-                                if (pos >= pendingIndices.size) break
-                                val index = pendingIndices[pos]
-                                val frame = installedFrames[index]
-                                val result = try {
-                                    preloader.preload(config, frame)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    FrameAvailability.FAILED
+            val jobToStart = synchronized(lock) {
+                if (nextGeneration == generation && layer != null) {
+                    scope.launch(start = CoroutineStart.LAZY) {
+                        val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), pendingIndices.size)
+                        // Atomic ascending cursor over descending pendingIndices guarantees strict newest-to-oldest dispatch.
+                        val cursor = AtomicInteger(0)
+                        coroutineScope {
+                            repeat(workerCount) {
+                                launch {
+                                    while (true) {
+                                        val pos = cursor.getAndIncrement()
+                                        if (pos >= pendingIndices.size) break
+                                        val index = pendingIndices[pos]
+                                        val frame = installedFrames[index]
+                                        val result = try {
+                                            preloader.preload(config, frame)
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            FrameAvailability.FAILED
+                                        }
+                                        onFramePreloaded(nextGeneration, index, result)
+                                    }
                                 }
-                                onFramePreloaded(nextGeneration, index, result)
                             }
                         }
-                    }
+                    }.also { preloadJob = it }
+                } else {
+                    null
                 }
             }
+            jobToStart?.start()
         }
     }
 
@@ -469,16 +478,22 @@ class TemporalPlaybackController(
                     visibleFrameIndex = if (activeFrameToDrop != null) null else
                         oldVisible?.let { nextIndices[it.timestamp] }
                     activeTargetIndex = nextCurrentIndex
-                    _state.value = _state.value.copy(
-                        timestamps = timeline,
-                        currentFrameIndex = nextCurrentIndex,
-                        totalFrames = timeline.size,
-                        framesLoaded = availability.values.count { it == FrameAvailability.AVAILABLE },
-                        missingFrameIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys,
-                        firstPlayableFrameIndex = firstAvailableIndexLocked(),
-                        latestPlayableFrameIndex = latestAvailable,
-                        hasMissingLatestData = hasMissingLatestDataLocked()
-                    )
+                    val loadedCount = availability.values.count { it == FrameAvailability.AVAILABLE }
+                    val missingIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys
+                    val firstPlayable = firstAvailableIndexLocked()
+                    val missingLatest = hasMissingLatestDataLocked()
+                    _state.update { current ->
+                        current.copy(
+                            timestamps = timeline,
+                            currentFrameIndex = nextCurrentIndex,
+                            totalFrames = timeline.size,
+                            framesLoaded = loadedCount,
+                            missingFrameIndices = missingIndices,
+                            firstPlayableFrameIndex = firstPlayable,
+                            latestPlayableFrameIndex = latestAvailable,
+                            hasMissingLatestData = missingLatest
+                        )
+                    }
                 }
             }
         }
@@ -509,29 +524,36 @@ class TemporalPlaybackController(
         }
         if (added.isNotEmpty()) {
             val newestFirstAdded = added.sortedByDescending { it.first }
-            preloadJob = scope.launch {
-                val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), newestFirstAdded.size)
-                val cursor = AtomicInteger(0)
-                coroutineScope {
-                    repeat(workerCount) {
-                        launch {
-                            while (true) {
-                                val pos = cursor.getAndIncrement()
-                                if (pos >= newestFirstAdded.size) break
-                                val (index, frame) = newestFirstAdded[pos]
-                                val result = try {
-                                    preloader.preload(config, frame)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    FrameAvailability.FAILED
+            val jobToStart = synchronized(lock) {
+                if (nextGeneration == generation && layer != null) {
+                    scope.launch(start = CoroutineStart.LAZY) {
+                        val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), newestFirstAdded.size)
+                        val cursor = AtomicInteger(0)
+                        coroutineScope {
+                            repeat(workerCount) {
+                                launch {
+                                    while (true) {
+                                        val pos = cursor.getAndIncrement()
+                                        if (pos >= newestFirstAdded.size) break
+                                        val (index, frame) = newestFirstAdded[pos]
+                                        val result = try {
+                                            preloader.preload(config, frame)
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            FrameAvailability.FAILED
+                                        }
+                                        onFramePreloaded(nextGeneration, index, result)
+                                    }
                                 }
-                                onFramePreloaded(nextGeneration, index, result)
                             }
                         }
-                    }
+                    }.also { preloadJob = it }
+                } else {
+                    null
                 }
             }
+            jobToStart?.start()
         }
         if (activeFrameToDrop != null) seekTo(timeline.lastIndex)
     }
@@ -539,14 +561,14 @@ class TemporalPlaybackController(
     fun play() {
         synchronized(lock) {
             if (frames.isEmpty() || _state.value.isPlaying) return
-            _state.value = _state.value.copy(isPlaying = true)
+            _state.update { it.copy(isPlaying = true) }
             playbackJob = scope.launch { playbackLoop() }
         }
     }
 
     fun pause() {
         synchronized(lock) {
-            _state.value = _state.value.copy(isPlaying = false)
+            _state.update { it.copy(isPlaying = false) }
             playbackJob?.cancel()
             playbackJob = null
         }
@@ -565,10 +587,13 @@ class TemporalPlaybackController(
                 rawBounded
             }
             activeTargetIndex = boundedIndex
-            _state.value = _state.value.copy(
-                currentFrameIndex = boundedIndex,
-                isBuffering = availability[boundedIndex] == null
-            )
+            val isUnloaded = availability[boundedIndex] == null
+            _state.update { current ->
+                current.copy(
+                    currentFrameIndex = boundedIndex,
+                    isBuffering = isUnloaded
+                )
+            }
         }
         scope.launch {
             activateIfAvailable(boundedIndex)
@@ -577,11 +602,12 @@ class TemporalPlaybackController(
     }
 
     fun setPlaybackSpeed(speed: PlaybackSpeed) {
-        _state.value = _state.value.copy(playbackSpeed = speed)
+        _state.update { it.copy(playbackSpeed = speed) }
     }
 
     fun setLoopPause(loopPauseMs: Long) {
-        _state.value = _state.value.copy(loopPauseMs = loopPauseMs.coerceAtLeast(0L))
+        val clamped = loopPauseMs.coerceAtLeast(0L)
+        _state.update { it.copy(loopPauseMs = clamped) }
     }
 
     fun setOpacity(opacity: Float) {
@@ -640,13 +666,13 @@ class TemporalPlaybackController(
                 nextPlayableIndex(current.currentFrameIndex, currentFrames.size)
             }
             if (nextIndex == null) {
-                _state.value = _state.value.copy(isBuffering = true)
+                _state.update { it.copy(isBuffering = true) }
                 delay(100L)
                 continue
             }
             synchronized(lock) {
                 activeTargetIndex = nextIndex
-                _state.value = _state.value.copy(currentFrameIndex = nextIndex, isBuffering = false)
+                _state.update { it.copy(currentFrameIndex = nextIndex, isBuffering = false) }
             }
             activateIfAvailable(nextIndex)
             syncWindowTo(nextIndex)
@@ -858,15 +884,17 @@ class TemporalPlaybackController(
         val latestPlayable = latestAvailableIndexLocked()
         val missingLatest = hasMissingLatestDataLocked()
         val finalSelectedStatus = availability[currentIndex]
-        _state.value = _state.value.copy(
-            currentFrameIndex = currentIndex,
-            framesLoaded = loadedCount,
-            missingFrameIndices = missing,
-            firstPlayableFrameIndex = firstPlayable,
-            latestPlayableFrameIndex = latestPlayable,
-            hasMissingLatestData = missingLatest,
-            isBuffering = _state.value.isPlaying && finalSelectedStatus == null
-        )
+        _state.update { current ->
+            current.copy(
+                currentFrameIndex = currentIndex,
+                framesLoaded = loadedCount,
+                missingFrameIndices = missing,
+                firstPlayableFrameIndex = firstPlayable,
+                latestPlayableFrameIndex = latestPlayable,
+                hasMissingLatestData = missingLatest,
+                isBuffering = current.isPlaying && finalSelectedStatus == null
+            )
+        }
     }
 
     /** Must be called while holding [lock]. */

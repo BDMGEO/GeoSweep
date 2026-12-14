@@ -2,10 +2,14 @@ package com.geoauto.app.offline
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.File
 import java.net.URI
+import java.nio.file.Files
 
 class OfflineRegionPolicyTest {
     @Test
@@ -142,6 +146,82 @@ class OfflineRegionPolicyTest {
         assertEquals(
             OfflineDownloadScheduler.JOB_ID_BASE + 42,
             OfflineDownloadScheduler.jobIdForRegion(42L)
+        )
+        assertEquals(
+            OfflineDownloadScheduler.JOB_ID_BASE + 0x12345,
+            OfflineDownloadScheduler.jobIdForRegion(0x12345L)
+        )
+        val jobId = OfflineDownloadScheduler.jobIdForRegion(77L)
+        OfflineDownloadScheduler.markCancelled(jobId)
+        assertTrue(OfflineDownloadScheduler.consumeCancelled(jobId))
+        assertFalse(OfflineDownloadScheduler.consumeCancelled(jobId))
+    }
+
+    @Test
+    fun deleteOfflineStyleFileIfContainedBlocksTraversalAndDeletesAllowedFiles() {
+        val root = Files.createTempDirectory("offline_style_delete_test").toFile()
+        try {
+            val allowedDir = File(root, "offline_styles").apply { mkdirs() }
+            val outsideFile = File(root, "secret.json").apply { writeText("keep") }
+            val insideFile = File(allowedDir, "123e4567-e89b-12d3-a456-426614174000.json").apply {
+                writeText("{}")
+            }
+
+            assertFalse(
+                OfflineCacheManager.deleteOfflineStyleFileIfContained(
+                    File(allowedDir, "../secret.json").path,
+                    listOf(allowedDir)
+                )
+            )
+            assertTrue(outsideFile.exists())
+
+            assertTrue(
+                OfflineCacheManager.deleteOfflineStyleFileIfContained(
+                    insideFile.absolutePath,
+                    listOf(allowedDir)
+                )
+            )
+            assertFalse(insideFile.exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun writeTextAtomicallyPersistsContentWithoutLeavingTempFile() {
+        val root = Files.createTempDirectory("offline_style_atomic_test").toFile()
+        try {
+            val target = File(root, "style.json")
+            OfflineCacheManager.writeTextAtomically(target, """{"version":8}""")
+            assertEquals("""{"version":8}""", target.readText(Charsets.UTF_8))
+            assertFalse(File(root, "style.json.tmp").exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun offlineStyleFileServerBoundsRequestLineAndHeaderCount() {
+        val valid = "GET /offline_styles/abc.json HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        assertEquals(
+            "GET" to "/offline_styles/abc.json",
+            OfflineStyleFileServer.readBoundedHttpRequest(ByteArrayInputStream(valid.toByteArray(Charsets.US_ASCII)))
+        )
+
+        val oversizedLine = "GET /" + "a".repeat(OfflineStyleFileServer.MAX_REQUEST_LINE_BYTES + 10) + " HTTP/1.1\r\n\r\n"
+        assertNull(
+            OfflineStyleFileServer.readBoundedHttpRequest(ByteArrayInputStream(oversizedLine.toByteArray(Charsets.US_ASCII)))
+        )
+
+        val tooManyHeaders = buildString {
+            append("GET /offline_styles/abc.json HTTP/1.1\r\n")
+            repeat(OfflineStyleFileServer.MAX_HEADER_LINES + 1) { idx ->
+                append("X-Header-$idx: value\r\n")
+            }
+            append("\r\n")
+        }
+        assertNull(
+            OfflineStyleFileServer.readBoundedHttpRequest(ByteArrayInputStream(tooManyHeaders.toByteArray(Charsets.US_ASCII)))
         )
     }
 }

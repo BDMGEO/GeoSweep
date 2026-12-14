@@ -1,6 +1,8 @@
 package com.geoauto.app.ui
 
 import com.geoauto.app.map.RadarColorMode
+import com.geoauto.app.networking.LocalNetworkGuard
+import com.geoauto.app.networking.SafeRedirectAndSizeInterceptor
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
 import java.net.URLDecoder
@@ -84,9 +86,16 @@ object DeepLinkParser {
 
     private fun sanitizeOgcEndpoint(rawEndpoint: String): String? {
         val httpUrl = rawEndpoint.trim().toHttpUrlOrNull() ?: return null
-        if (httpUrl.scheme != "https" && httpUrl.scheme != "http") return null
+        if (httpUrl.scheme != "https") return null
         if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) return null
         if (httpUrl.query != null || httpUrl.fragment != null) return null
+        val host = httpUrl.host.trim().trimStart('[').trimEnd(']').lowercase(Locale.ROOT)
+        if (host.isEmpty()) return null
+        if (host == "0.0.0.0" || host.startsWith("0.") || host == "::" || host == "0:0:0:0:0:0:0:0") {
+            return null
+        }
+        if (SafeRedirectAndSizeInterceptor.isLoopbackHost(host)) return null
+        if (LocalNetworkGuard.isLocalOrLanHost(host)) return null
         return httpUrl.toString().trimEnd('/')
     }
 

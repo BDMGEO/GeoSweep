@@ -8,25 +8,32 @@ interface BootHealthStore {
     fun saveFailureTimestamps(timestamps: List<Long>)
 }
 
-/** SharedPreferences-backed store. Not wired into the app yet. */
+/** SharedPreferences-backed store for process crash-loop tracking. */
 class SharedPreferencesBootHealthStore(context: Context) : BootHealthStore {
     private val prefs = context.applicationContext
         .getSharedPreferences("geoauto_boot_health", Context.MODE_PRIVATE)
 
     override fun loadFailureTimestamps(): List<Long> =
-        prefs.getString(KEY, "").orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }
+        parseTimestamps(prefs.getString(KEY, ""))
 
     override fun saveFailureTimestamps(timestamps: List<Long>) {
         // commit(): the write must survive an immediate crash.
         prefs.edit().putString(KEY, timestamps.joinToString(",")).commit()
     }
 
-    private companion object { const val KEY = "start_timestamps_ms" }
+    internal companion object {
+        private const val KEY = "start_timestamps_ms"
+
+        internal fun parseTimestamps(raw: String?): List<Long> =
+            raw.orEmpty()
+                .split(',')
+                .mapNotNull { token -> token.trim().toLongOrNull()?.takeIf { it >= 0L } }
+    }
 }
 
 /**
  * Crash-loop watchdog (reviewed from the blockers pack, ADR-006 S-12).
- * Call [onAppStart] at process start and [markBootHealthy] once the first frame has been stable.
+ * Call [onAppStart] at UI launch and [markBootHealthy] once the first frame has been stable.
  * Safe mode is entered when [threshold] starts happen without a healthy mark inside [windowMs].
  * Unlike the pack's plain counter, old unhealthy starts outside the window are forgotten so a
  * slow-burning failure over days does not trap the user in safe mode.
@@ -40,7 +47,13 @@ class CrashLoopSafeModeGuard(
     /** Records this start; returns true when safe mode should be shown. */
     fun onAppStart(): Boolean {
         val now = clock()
-        val recent = store.loadFailureTimestamps().filter { now - it in 0..windowMs } + now
+        val stored = store.loadFailureTimestamps()
+        val recent = if (stored.any { it > now }) {
+            // Wall clock rolled back (or stored data is from the future): reset cleanly.
+            listOf(now)
+        } else {
+            stored.filter { now - it in 0..windowMs } + now
+        }
         store.saveFailureTimestamps(recent)
         return recent.size >= threshold
     }

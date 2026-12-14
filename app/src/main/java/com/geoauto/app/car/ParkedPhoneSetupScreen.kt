@@ -68,6 +68,7 @@ class ParkedPhoneSetupScreen(
                 ParkedOnlyOnClickListener.create {
                     val handoffIntent = Intent(carContext, MainActivity::class.java).apply {
                         putExtra(EXTRA_AUTO_SETUP_HANDOFF, true)
+                        putExtra(MainActivity.EXTRA_AUTO_SETUP_HANDOFF_TOKEN, MainActivity.INTERNAL_HANDOFF_TOKEN)
                         addFlags(
                             Intent.FLAG_ACTIVITY_NEW_TASK or
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or

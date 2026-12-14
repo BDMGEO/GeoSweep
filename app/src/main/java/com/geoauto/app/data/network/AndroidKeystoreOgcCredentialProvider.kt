@@ -2,6 +2,7 @@ package com.geoauto.app.data.network
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import okhttp3.Headers
@@ -14,8 +15,11 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.charset.StandardCharsets
+import java.security.InvalidKeyException
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.UnrecoverableKeyException
+import javax.crypto.AEADBadTagException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
@@ -88,7 +92,11 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
             val encrypted = preferences.getString(key, null) ?: return
             val credential = try {
                 decrypt(requestOrigin, encrypted)
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                if (isUnrecoverableKeystoreError(error)) {
+                    runCatching { preferences.edit().remove(key).commit() }
+                    return
+                }
                 throw IllegalStateException("Could not read OGC credentials")
             }
             if (!hasExactHttpsOrigin(credential.origin, url)) return
@@ -302,3 +310,20 @@ private fun originOf(url: HttpUrl): String =
         .build()
         .toString()
         .removeSuffix("/")
+
+internal fun isUnrecoverableKeystoreError(error: Throwable): Boolean {
+    var current: Throwable? = error
+    var depth = 0
+    while (current != null && depth < 8) {
+        if (current is AEADBadTagException ||
+            current is InvalidKeyException ||
+            current is KeyPermanentlyInvalidatedException ||
+            current is UnrecoverableKeyException
+        ) {
+            return true
+        }
+        current = current.cause
+        depth++
+    }
+    return false
+}

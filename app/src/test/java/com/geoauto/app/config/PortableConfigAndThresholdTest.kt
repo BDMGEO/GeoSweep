@@ -90,6 +90,64 @@ class PortableConfigAndThresholdTest {
     }
 
     @Test
+    fun portableConfigurationEnforcesPayloadCapsNameLengthAndHttpsScheme() {
+        val oversized = "{" + " ".repeat(PortableConfigCodec.MAX_JSON_LENGTH + 1) + "}"
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.decode(oversized)
+        }
+
+        val tooManyEndpoints = PortableConfig(
+            endpoints = (0..PortableConfigCodec.MAX_ENDPOINTS).map {
+                PortableOgcEndpoint("Endpoint $it", "https://example.test/ogc/$it")
+            },
+            layerPresets = emptyList(),
+            unitPreference = UnitPreference.METRIC
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.encode(tooManyEndpoints)
+        }
+
+        val tooManyPresets = PortableConfig(
+            endpoints = emptyList(),
+            layerPresets = (0..PortableConfigCodec.MAX_LAYER_PRESETS).map {
+                PortableLayerPreset("Preset $it", true, 0.5f)
+            },
+            unitPreference = UnitPreference.METRIC
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.encode(tooManyPresets)
+        }
+
+        val longName = "a".repeat(PortableConfigCodec.MAX_NAME_LENGTH + 1)
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.encode(
+                PortableConfig(
+                    endpoints = listOf(PortableOgcEndpoint(longName, "https://example.test/ogc")),
+                    layerPresets = emptyList(),
+                    unitPreference = UnitPreference.METRIC
+                )
+            )
+        }
+
+        // Rejects non-loopback cleartext HTTP, permits loopback HTTP.
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.encode(
+                PortableConfig(
+                    endpoints = listOf(PortableOgcEndpoint("Plaintext", "http://example.test/ogc")),
+                    layerPresets = emptyList(),
+                    unitPreference = UnitPreference.METRIC
+                )
+            )
+        }
+        val loopbackConfig = PortableConfig(
+            endpoints = listOf(PortableOgcEndpoint("Local", "http://127.0.0.1:8080/ogc")),
+            layerPresets = emptyList(),
+            unitPreference = UnitPreference.METRIC
+        )
+        assertEquals(loopbackConfig, PortableConfigCodec.decode(PortableConfigCodec.encode(loopbackConfig)))
+    }
+
+    @Test
     fun inMemoryOgcConfigurationRetainsAppliedEndpointAndLayers() {
         val layers = listOf(
             MapLayerConfig(

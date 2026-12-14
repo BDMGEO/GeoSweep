@@ -2,12 +2,17 @@ package com.geoauto.app.data
 
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.ResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,6 +20,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.coroutines.resumeWithException
 
 sealed interface EdrResult {
     data class Success(
@@ -82,6 +88,12 @@ sealed class CoverageValue {
 }
 
 object CoverageJsonParser {
+    const val MAX_AXES = 16
+    const val MAX_PARAMETERS = 64
+    const val MAX_RANGES = 64
+    const val MAX_VALUES_PER_RANGE = 256
+    const val MAX_SUMMARY_CHARS = 2000
+
     fun parse(raw: String): CoverageJson {
         val root = JSONObject(raw)
         val domain = root.optJSONObject("domain")
@@ -89,7 +101,7 @@ object CoverageJsonParser {
         val axes = linkedMapOf<String, CoverageAxis>()
         axesObject?.let { objectValue ->
             val names = objectValue.keys()
-            while (names.hasNext()) {
+            while (names.hasNext() && axes.size < MAX_AXES) {
                 val name = names.next()
                 val axis = objectValue.optJSONObject(name) ?: continue
                 axes[name] = CoverageAxis(name, axis.optJSONArray("values").asCoverageValues())
@@ -100,7 +112,7 @@ object CoverageJsonParser {
         val parameters = linkedMapOf<String, CoverageParameter>()
         parametersObject?.let { objectValue ->
             val ids = objectValue.keys()
-            while (ids.hasNext()) {
+            while (ids.hasNext() && parameters.size < MAX_PARAMETERS) {
                 val id = ids.next()
                 val parameter = objectValue.optJSONObject(id) ?: continue
                 val unit = parameter.optJSONObject("unit")
@@ -117,7 +129,7 @@ object CoverageJsonParser {
         val ranges = linkedMapOf<String, CoverageRange>()
         rangesObject?.let { objectValue ->
             val ids = objectValue.keys()
-            while (ids.hasNext()) {
+            while (ids.hasNext() && ranges.size < MAX_RANGES) {
                 val id = ids.next()
                 val range = objectValue.optJSONObject(id) ?: continue
                 ranges[id] = CoverageRange(
@@ -140,9 +152,10 @@ object CoverageJsonParser {
     private fun Double.isMissingSentinel(): Boolean =
         !isFinite() || this == -999.0 || this == -9999.0
 
-    private fun JSONArray?.asCoverageValues(): List<CoverageValue> {
+    private fun JSONArray?.asCoverageValues(maxCount: Int = MAX_VALUES_PER_RANGE): List<CoverageValue> {
         if (this == null) return emptyList()
-        return (0 until length()).map { index ->
+        val count = minOf(length(), maxCount)
+        return (0 until count).map { index ->
             when (val value = opt(index)) {
                 null, JSONObject.NULL -> CoverageValue.Missing
                 is Number -> {
@@ -164,16 +177,18 @@ object CoverageJsonParser {
         }
     }
 
-    private fun JSONArray?.asStrings(): List<String> {
+    private fun JSONArray?.asStrings(maxCount: Int = MAX_AXES): List<String> {
         if (this == null) return emptyList()
-        return (0 until length()).mapNotNull { index ->
+        val count = minOf(length(), maxCount)
+        return (0 until count).mapNotNull { index ->
             optString(index).takeIf { it.isNotBlank() }
         }
     }
 
-    private fun JSONArray?.asInts(): List<Int> {
+    private fun JSONArray?.asInts(maxCount: Int = MAX_AXES): List<Int> {
         if (this == null) return emptyList()
-        return (0 until length()).mapNotNull { index ->
+        val count = minOf(length(), maxCount)
+        return (0 until count).mapNotNull { index ->
             opt(index)?.toString()?.toIntOrNull()
         }
     }
@@ -231,7 +246,7 @@ class OgcEdrClient(
                 .header("X-GeoAuto-Layer-Id", "edr-identify")
             applyCredentials(requestBuilder, url)
 
-            httpClient.newCall(requestBuilder.build()).execute().use { response ->
+            executeCancellable(httpClient.newCall(requestBuilder.build())).use { response ->
                 when {
                     response.code == 429 || response.code == 503 -> {
                         val retryAfter = parseRetryAfterSeconds(response.header("Retry-After")) ?: 10L
@@ -280,6 +295,8 @@ class OgcEdrClient(
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: IOException) {
             EdrResult.Offline(error.message ?: "Network unavailable")
         } catch (error: IllegalArgumentException) {
@@ -301,7 +318,7 @@ class OgcEdrClient(
         datetime: String? = null,
         z: String? = null
     ): Result<EdrIdentifyResult> {
-        return runCatching {
+        return try {
             require(lon.isFinite() && lat.isFinite()) { "Coordinates must be finite" }
             require(lon in -180.0..180.0) { "Longitude must be between -180 and 180" }
             require(lat in -90.0..90.0) { "Latitude must be between -90 and 90" }
@@ -310,7 +327,7 @@ class OgcEdrClient(
             }
             require(collectionId.isNotBlank()) { "Collection ID must not be blank" }
 
-            when (val result = queryPositionResult(collectionId, lon, lat, parameters, datetime, z)) {
+            val identify = when (val result = queryPositionResult(collectionId, lon, lat, parameters, datetime, z)) {
                 is EdrResult.Success -> EdrIdentifyResult(
                     lon = lon,
                     lat = lat,
@@ -322,22 +339,12 @@ class OgcEdrClient(
                 is EdrResult.UpstreamError -> error(result.message)
                 is EdrResult.Offline -> error(result.message)
             }
+            Result.success(identify)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Result.failure(error)
         }
-    }
-
-    private fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
-        val stream = body.byteStream()
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        var total = 0L
-        while (true) {
-            val read = stream.read(buffer)
-            if (read < 0) break
-            total += read
-            if (total > maxBytes) return null
-            out.write(buffer, 0, read)
-        }
-        return out.toByteArray().toString(Charsets.UTF_8)
     }
 
     private fun parseRetryAfterSeconds(header: String?): Long? {
@@ -353,6 +360,45 @@ class OgcEdrClient(
 
     companion object {
         const val MAX_EDR_BYTES = 512L * 1024L
+
+        internal suspend fun executeCancellable(call: Call): Response =
+            suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation {
+                    runCatching { call.cancel() }
+                }
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(e)
+                        }
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        if (continuation.isActive) {
+                            continuation.resume(response) { _, value, _ ->
+                                value.close()
+                            }
+                        } else {
+                            response.close()
+                        }
+                    }
+                })
+            }
+
+        internal fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
+            val stream = body.byteStream()
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0L
+            while (true) {
+                val read = stream.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > maxBytes) return null
+                out.write(buffer, 0, read)
+            }
+            return out.toByteArray().toString(Charsets.UTF_8)
+        }
     }
 
     private fun collectionUrl(collectionId: String): HttpUrl.Builder {
@@ -391,9 +437,9 @@ class OgcEdrClient(
     }
 }
 
-private fun CoverageJson.toSummary(): String {
+internal fun CoverageJson.toSummary(): String {
     if (ranges.isEmpty()) return "CoverageJSON received"
-    return ranges.map { (id, range) ->
+    val rawSummary = ranges.map { (id, range) ->
         val unit = parameters[id]?.let { it.unitSymbol ?: it.unitLabel }?.takeIf { it.isNotBlank() }
         val values = range.values.map { it.displayValue }
             .ifEmpty { listOf(CoverageValue.Missing.displayValue) }
@@ -404,6 +450,11 @@ private fun CoverageJson.toSummary(): String {
         }
         "$id: ${samples.joinToString(", ")}${unit?.let { " $it" } ?: ""}"
     }.joinToString(" | ")
+    return if (rawSummary.length <= CoverageJsonParser.MAX_SUMMARY_CHARS) {
+        rawSummary
+    } else {
+        rawSummary.take(CoverageJsonParser.MAX_SUMMARY_CHARS - 3) + "..."
+    }
 }
 
 private val CoverageValue.displayValue: String

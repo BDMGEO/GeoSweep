@@ -6,6 +6,7 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ComponentCallbacks2
 import android.content.ComponentName
@@ -17,6 +18,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.text.format.DateFormat
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -73,6 +76,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.config.GeoSweepPreferencesStore
@@ -85,6 +89,7 @@ import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
 import com.geoauto.app.diagnostics.BootHealth
+import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.location.LocationForegroundService
 import com.geoauto.app.map.ConusCoverageGuard
 import com.geoauto.app.car.CarPlaybackPolicy
@@ -131,6 +136,7 @@ import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 import com.geoauto.app.widget.GeoMapAppWidgetReceiver
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -141,8 +147,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.Request
+import okhttp3.Response
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -158,7 +168,10 @@ import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.URI
+import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -166,6 +179,9 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.UUID
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -177,6 +193,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        BootHealth.recordUiLaunch(this)
         if (!BootHealth.safeMode) {
             MapLibre.getInstance(this)
             HttpRequestUtil.setOkHttpClient(AppServicesContainer.httpClient)
@@ -242,15 +259,29 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onResetToDefaultCatalog = {
-                        CoroutineScope(Dispatchers.Main).launch {
-                            runCatching { OgcMapConfigurationStore(this@MainActivity).clear() }
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            try {
+                                OgcMapConfigurationStore(this@MainActivity).clear()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                // Best-effort recovery action.
+                            }
                         }
                     },
                     onCopySanitizedDiagnostics = {
-                        val text = AppServicesContainer.diagnosticsLogger.recentEvents()
-                            .joinToString("\n")
-                        val clipboard = getSystemService(ClipboardManager::class.java)
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("GeoSweep diagnostics", text))
+                        runCatching {
+                            val rawText = AppServicesContainer.diagnosticsLogger.recentEvents()
+                                .joinToString("\n")
+                            val sanitizedText = DiagnosticsLogger.sanitizeSensitiveText(rawText)
+                            val clip = ClipData.newPlainText("GeoSweep diagnostics", sanitizedText).apply {
+                                description.extras = PersistableBundle().apply {
+                                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+                                }
+                            }
+                            val clipboard = getSystemService(ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(clip)
+                        }
                     },
                     onRestartNormally = {
                         MapLibre.getInstance(this@MainActivity)
@@ -274,9 +305,10 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         widgetLaunchTarget = extractWidgetTarget(intent)
         deepLinkTarget = DeepLinkParser.parse(intent?.dataString)
-        val hasHandoff = intent?.getBooleanExtra(GeoSweepFtueGate.EXTRA_AUTO_SETUP_HANDOFF, false) == true ||
+        val hasHandoffFlag = intent?.getBooleanExtra(GeoSweepFtueGate.EXTRA_AUTO_SETUP_HANDOFF, false) == true ||
             intent?.getBooleanExtra(EXTRA_AUTO_SETUP_HANDOFF_LEGACY, false) == true
-        if (hasHandoff) {
+        val handoffToken = intent?.getStringExtra(EXTRA_AUTO_SETUP_HANDOFF_TOKEN)
+        if (hasHandoffFlag && handoffToken == INTERNAL_HANDOFF_TOKEN) {
             autoSetupHandoffNonce += 1
         }
     }
@@ -286,8 +318,10 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    private companion object {
-        const val EXTRA_AUTO_SETUP_HANDOFF_LEGACY = "app.geosweep.extra.AUTO_SETUP_HANDOFF"
+    companion object {
+        private const val EXTRA_AUTO_SETUP_HANDOFF_LEGACY = "app.geosweep.extra.AUTO_SETUP_HANDOFF"
+        internal const val EXTRA_AUTO_SETUP_HANDOFF_TOKEN = "app.geosweep.extra.AUTO_SETUP_HANDOFF_TOKEN"
+        internal val INTERNAL_HANDOFF_TOKEN: String = UUID.randomUUID().toString()
     }
 }
 
@@ -624,6 +658,11 @@ private fun GeoSweepPhoneRoot(
             ftueGate.syncInitialState(hasLocationPermission = hasPerm, autoSetupHandoff = false)
             if (hasPerm && latestFtueState.value.hasAcceptedSafetyNotice) {
                 LiveGeoRepository.acquireLocationUpdates(context, ownerToken)
+            }
+            if (!AppServicesContainer.renderSurfaceArbiter.isCarSurfaceActive.value) {
+                compositionScope.launch {
+                    temporalPlaybackController?.onMemoryOrThermalPressure(severe = false)
+                }
             }
         }
 
@@ -976,11 +1015,21 @@ private fun GeoSweepPhoneRoot(
         )
     }
 
+    var pendingDeepLinkEndpoint by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        AppServicesContainer.renderSurfaceArbiter.isCarSurfaceActive.collect { carActive ->
+            if (!carActive) {
+                temporalPlaybackController?.onMemoryOrThermalPressure(severe = false)
+            }
+        }
+    }
+
     LaunchedEffect(mapLibreMap, deepLinkTarget) {
         val target = deepLinkTarget ?: return@LaunchedEffect
         target.radarColorMode?.let { mode ->
+            // Apply color mode for this session without silently overwriting persisted user preference.
             radarColorMode = mode
-            radarPaletteRepo.saveMode(mode)
         }
         when (target.playbackMode) {
             "observations" -> {
@@ -998,7 +1047,7 @@ private fun GeoSweepPhoneRoot(
             preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
         }
         target.ogcEndpoint?.let { endpoint ->
-            LiveGeoRepository.configureOgcLayers(endpoint, latestState.value.ogcLayers)
+            pendingDeepLinkEndpoint = endpoint
         }
         val map = mapLibreMap ?: return@LaunchedEffect
         val lat = target.latitude ?: return@LaunchedEffect
@@ -1876,6 +1925,37 @@ private fun GeoSweepPhoneRoot(
             )
         },
     )
+
+    pendingDeepLinkEndpoint?.let { candidateEndpoint ->
+        AlertDialog(
+            onDismissRequest = { pendingDeepLinkEndpoint = null },
+            title = { Text("Connect to OGC endpoint?") },
+            text = {
+                Text(
+                    "An external link requested switching your OGC endpoint to:\n\n$candidateEndpoint\n\n" +
+                        "Connecting will send map tile and viewport requests to this host.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val validated = validateEndpoint(candidateEndpoint)
+                        if (validated != null) {
+                            LiveGeoRepository.configureOgcLayers(validated, latestState.value.ogcLayers)
+                        }
+                        pendingDeepLinkEndpoint = null
+                    },
+                ) {
+                    Text("Connect")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeepLinkEndpoint = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
 }
 
 private fun persistAndApplyLayers(
@@ -1899,9 +1979,7 @@ private fun applyImportedPortableConfig(
     store: OgcMapConfigurationStore,
 ) {
     val primaryEndpoint = imported.endpoints.firstOrNull() ?: return
-    val endpointUri = runCatching { URI(primaryEndpoint.url) }.getOrNull() ?: return
-    val scheme = endpointUri.scheme?.lowercase(Locale.ROOT)
-    if ((scheme != "http" && scheme != "https") || endpointUri.host.isNullOrBlank()) return
+    val validatedUrl = validateEndpoint(primaryEndpoint.url) ?: return
 
     val presetByName = imported.layerPresets.associateBy { it.name.trim().lowercase(Locale.ROOT) }
     val updatedLayers = currentLayers.map { layer ->
@@ -1916,7 +1994,7 @@ private fun applyImportedPortableConfig(
         }
     }
 
-    persistAndApplyLayers(primaryEndpoint.url, updatedLayers, scope, store)
+    persistAndApplyLayers(validatedUrl, updatedLayers, scope, store)
 }
 
 private fun applyBasemapVisibility(
@@ -2130,13 +2208,46 @@ private suspend fun createCurrentViewportOfflineRequest(
     }.getOrNull() ?: return null
 
     val styleJson = withContext(Dispatchers.IO) {
-        AppServicesContainer.httpClient.newCall(
+        val call = AppServicesContainer.httpClient.newCall(
             Request.Builder().url(styleUrl).header("Accept", "application/json").build(),
-        ).execute().use { response ->
-            check(response.isSuccessful) {
-                "Could not load map style for offline download: HTTP ${response.code}"
+        )
+        val response = suspendCancellableCoroutine<Response> { cont ->
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    if (cont.isActive) {
+                        cont.resume(response)
+                    } else {
+                        response.close()
+                    }
+                }
+            })
+        }
+        response.use { res ->
+            check(res.isSuccessful) {
+                "Could not load map style for offline download: HTTP ${res.code}"
             }
-            response.body?.string() ?: error("Map style response was empty.")
+            val body = res.body ?: error("Map style response was empty.")
+            val maxBytes = 2 * 1024 * 1024
+            val buffer = ByteArrayOutputStream()
+            val chunk = ByteArray(8 * 1024)
+            body.byteStream().use { input ->
+                var total = 0
+                while (true) {
+                    val read = input.read(chunk)
+                    if (read == -1) break
+                    total += read
+                    check(total <= maxBytes) {
+                        "Map style response exceeded 2 MiB size limit."
+                    }
+                    buffer.write(chunk, 0, read)
+                }
+            }
+            buffer.toString(StandardCharsets.UTF_8.name())
         }
     }
 

@@ -1,26 +1,101 @@
 ﻿package com.geoauto.app.ogc
 
 import java.io.File
+import java.io.FileOutputStream
 
 /**
- * Crash-safe RFC 8142 GeoJSON Text Sequence (.geojsonl) writer with size rotation.
- * Standalone and unwired; distinct from the in-memory metadata-only DiagnosticsLogger.
+ * Append-only RFC 8142 GeoJSON Text Sequence (.geojsonl) writer with bounded size rotation
+ * and retention pruning. Distinct from the in-memory metadata-only DiagnosticsLogger.
+ * Writes are flushed to the OS page cache via [FileOutputStream] (not `fsync`'d per line).
  */
 class RotatingGeoJsonlLogger(
     private val logDir: File,
     private val maxBytesPerFile: Long = 10L * 1024L * 1024L,
     private val clockEpochMs: () -> Long = { System.currentTimeMillis() },
+    private val maxRotatedFiles: Int = DEFAULT_MAX_ROTATED_FILES,
+    private val maxTotalBytes: Long = DEFAULT_MAX_TOTAL_BYTES,
 ) {
+    init {
+        require(maxBytesPerFile > 0L) { "maxBytesPerFile must be positive" }
+        require(maxRotatedFiles >= 0) { "maxRotatedFiles must be non-negative" }
+        require(maxTotalBytes > 0L) { "maxTotalBytes must be positive" }
+    }
+
     @Synchronized
     fun appendFeatureLine(featureJson: String): File {
         logDir.mkdirs()
-        val activeFile = File(logDir, "drive_track_active.geojsonl")
+        val activeFile = File(logDir, ACTIVE_FILE_NAME)
         if (activeFile.exists() && activeFile.length() >= maxBytesPerFile) {
-            activeFile.renameTo(File(logDir, "drive_track_${clockEpochMs()}.geojsonl"))
+            rotateActiveFileLocked(activeFile)
+            pruneRotatedFilesLocked(activeFile)
         }
         val singleLine = featureJson.replace("\r", " ").replace("\n", " ").trim()
         // RFC 8142 record separator (0x1E) + Feature JSON + LF
-        activeFile.appendText("\u001e$singleLine\n")
+        val recordBytes = "\u001e$singleLine\n".toByteArray(Charsets.UTF_8)
+        FileOutputStream(activeFile, true).use { stream ->
+            stream.write(recordBytes)
+            stream.flush()
+        }
+        pruneRotatedFilesLocked(activeFile)
         return activeFile
+    }
+
+    private fun rotateActiveFileLocked(activeFile: File) {
+        val timestamp = clockEpochMs()
+        var target = File(logDir, "$ROTATED_PREFIX$timestamp$FILE_SUFFIX")
+        var collisionCounter = 1
+        while (target.exists()) {
+            target = File(logDir, "${ROTATED_PREFIX}${timestamp}_$collisionCounter$FILE_SUFFIX")
+            collisionCounter++
+        }
+        if (!activeFile.renameTo(target)) {
+            // Avoid unbounded active file growth if rename fails.
+            runCatching { activeFile.delete() }
+        }
+    }
+
+    private fun pruneRotatedFilesLocked(activeFile: File) {
+        val rotated = logDir.listFiles { file ->
+            file.isFile &&
+                file.name.startsWith(ROTATED_PREFIX) &&
+                file.name.endsWith(FILE_SUFFIX) &&
+                file.name != ACTIVE_FILE_NAME
+        }
+            ?.sortedWith(
+                compareBy<File>(
+                    { parseRotatedOrderKey(it.name)?.first ?: it.lastModified() },
+                    { parseRotatedOrderKey(it.name)?.second ?: 0 },
+                    { it.name }
+                )
+            )
+            ?.toMutableList()
+            ?: return
+
+        var totalBytes = (if (activeFile.isFile) activeFile.length() else 0L) +
+            rotated.sumOf { it.length() }
+
+        while (rotated.isNotEmpty() && (rotated.size > maxRotatedFiles || totalBytes > maxTotalBytes)) {
+            val oldest = rotated.removeAt(0)
+            val oldestLength = oldest.length()
+            if (oldest.delete()) {
+                totalBytes = (totalBytes - oldestLength).coerceAtLeast(0L)
+            }
+        }
+    }
+
+    private fun parseRotatedOrderKey(fileName: String): Pair<Long, Int>? {
+        val stem = fileName.removePrefix(ROTATED_PREFIX).removeSuffix(FILE_SUFFIX)
+        val parts = stem.split('_')
+        val timestamp = parts.getOrNull(0)?.toLongOrNull() ?: return null
+        val counter = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        return timestamp to counter
+    }
+
+    companion object {
+        private const val ACTIVE_FILE_NAME = "drive_track_active.geojsonl"
+        private const val ROTATED_PREFIX = "drive_track_"
+        private const val FILE_SUFFIX = ".geojsonl"
+        const val DEFAULT_MAX_ROTATED_FILES = 5
+        const val DEFAULT_MAX_TOTAL_BYTES = 50L * 1024L * 1024L
     }
 }

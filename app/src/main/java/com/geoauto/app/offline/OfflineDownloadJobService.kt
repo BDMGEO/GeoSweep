@@ -16,6 +16,7 @@ import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -34,9 +35,10 @@ object OfflineDownloadScheduler {
     internal const val EXTRA_REGION_ID = "region_id"
     internal const val EXTRA_REGION_NAME = "region_name"
     internal const val EXTRA_ESTIMATED_BYTES = "estimated_bytes"
+    private val cancelledJobIds = ConcurrentHashMap.newKeySet<Int>()
 
     fun jobIdForRegion(regionId: Long): Int =
-        JOB_ID_BASE + (regionId and 0x7FFF).toInt()
+        JOB_ID_BASE + (regionId.toInt() and 0x000FFFFF)
 
     fun buildJobInfo(
         context: Context,
@@ -72,6 +74,7 @@ object OfflineDownloadScheduler {
         regionName: String,
         estimatedBytes: Long
     ): Boolean {
+        cancelledJobIds.remove(jobIdForRegion(regionId))
         val appContext = context.applicationContext
         val scheduler = appContext.getSystemService(JobScheduler::class.java) ?: return false
         return try {
@@ -84,9 +87,20 @@ object OfflineDownloadScheduler {
     }
 
     fun cancelDownload(context: Context, regionId: Long) {
+        val jobId = jobIdForRegion(regionId)
+        markCancelled(jobId)
         val scheduler = context.applicationContext.getSystemService(JobScheduler::class.java) ?: return
-        runCatching { scheduler.cancel(jobIdForRegion(regionId)) }
+        runCatching { scheduler.cancel(jobId) }
     }
+
+    internal fun markCancelled(jobId: Int) {
+        if (cancelledJobIds.size > 256) {
+            cancelledJobIds.clear()
+        }
+        cancelledJobIds.add(jobId)
+    }
+
+    internal fun consumeCancelled(jobId: Int): Boolean = cancelledJobIds.remove(jobId)
 }
 
 /**
@@ -116,7 +130,7 @@ class OfflineDownloadJobService : JobService() {
             }
         }
 
-        val job = serviceScope.launch {
+        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
             var reschedule = false
             try {
                 if (AppServicesContainer.isInitialized) {
@@ -125,6 +139,9 @@ class OfflineDownloadJobService : JobService() {
                     if (regionId > 0L) {
                         val target = summaries.firstOrNull { it.id == regionId }
                         if (target != null && !target.isComplete && !target.isActive && target.error == null) {
+                            // `resume` re-activates MapLibre's native asynchronous download and refreshes
+                            // state without blocking until transfer completion; the user-initiated
+                            // notification detaches when this kick-off job finishes.
                             manager.resume(regionId)
                         }
                     }
@@ -135,17 +152,37 @@ class OfflineDownloadJobService : JobService() {
                 Log.w(TAG, "Offline download job failed for region $regionId", error)
                 reschedule = true
             } finally {
-                activeJobs.remove(params.jobId)
-                jobFinished(params, reschedule)
+                if (activeJobs.remove(params.jobId) != null) {
+                    jobFinished(params, reschedule)
+                }
             }
         }
         activeJobs[params.jobId] = job
+        job.start()
         return true
     }
 
     override fun onStopJob(params: JobParameters?): Boolean {
-        params?.jobId?.let { jobId ->
-            activeJobs.remove(jobId)?.cancel()
+        val jobId = params?.jobId ?: return false
+        activeJobs.remove(jobId)?.cancel()
+        if (OfflineDownloadScheduler.consumeCancelled(jobId)) {
+            return false
+        }
+        val regionId = params.extras.getLong(OfflineDownloadScheduler.EXTRA_REGION_ID, -1L)
+        if (regionId > 0L && AppServicesContainer.isInitialized) {
+            val regionStillExists = AppServicesContainer.offlineCacheManager.regions.value
+                .any { it.id == regionId }
+            if (!regionStillExists) {
+                return false
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val stopReason = params.stopReason
+            if (stopReason == JobParameters.STOP_REASON_CANCELLED_BY_APP ||
+                stopReason == JobParameters.STOP_REASON_USER
+            ) {
+                return false
+            }
         }
         return true
     }

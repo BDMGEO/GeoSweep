@@ -2,6 +2,7 @@ package com.geoauto.app.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.os.PersistableBundle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -257,9 +258,13 @@ fun AboutGeoSweepSheet(
                             val config = buildSanitizedPortableConfig(activeEndpoint, activeLayers)
                             val json = PortableConfigCodec.encode(config)
                             val clipboard = context.getSystemService(ClipboardManager::class.java)
-                            clipboard?.setPrimaryClip(
-                                ClipData.newPlainText("GeoSweep Portable Config", json)
-                            )
+                                ?: error("Unable to access clipboard.")
+                            val clip = ClipData.newPlainText("GeoSweep Portable Config", json).apply {
+                                description.extras = PersistableBundle().apply {
+                                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+                                }
+                            }
+                            clipboard.setPrimaryClip(clip)
                             config
                         }.onSuccess { config ->
                             exportIsError = false

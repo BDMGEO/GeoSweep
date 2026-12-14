@@ -11,10 +11,12 @@ import okio.ForwardingSource
 import okio.buffer
 import java.io.IOException
 import java.net.InetAddress
+import java.util.Locale
 
 /**
- * Blocks redirects from non-loopback origins to loopback targets (`127.0.0.1`, `localhost`, `::1`)
- * and enforces response size ceilings (2 MiB for EDR responses, 5 MiB for tile/other responses).
+ * Blocks redirects from non-local origins to loopback, private/RFC1918, link-local, ULA IPv6,
+ * `.local`, or unspecified (`0.0.0.0` / `::`) targets and enforces response size ceilings
+ * (512 KiB for EDR responses, 5 MiB for tile/other responses).
  */
 class SafeRedirectAndSizeInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -24,9 +26,12 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
         if (response.isRedirect) {
             val location = response.header("Location")
             val target = location?.let { request.url.resolve(it) }
-            if (target != null && !isLoopbackHost(request.url.host) && isLoopbackHost(target.host)) {
+            if (target != null &&
+                !isLocalOrRestrictedTarget(request.url.host) &&
+                isLocalOrRestrictedTarget(target.host)
+            ) {
                 response.close()
-                throw IOException("Blocked unsafe redirect from ${request.url.host} to loopback target ${target.host}")
+                throw IOException("Blocked unsafe redirect from ${request.url.host} to local/private target ${target.host}")
             }
         }
 
@@ -36,7 +41,7 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
         val bodyLength = body?.contentLength() ?: -1L
         if ((headerLength != null && headerLength > maxBytes) || bodyLength > maxBytes) {
             response.close()
-            throw IOException("Response exceeds ${maxBytes / (1024L * 1024L)} MiB cap")
+            throw IOException("Response exceeds ${formatCap(maxBytes)} cap")
         }
 
         if (body == null) return response
@@ -69,7 +74,7 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
                     if (read > 0L) {
                         totalRead += read
                         if (totalRead > maxBytes) {
-                            throw IOException("Response body exceeded ${maxBytes / (1024L * 1024L)} MiB cap")
+                            throw IOException("Response body exceeded ${formatCap(maxBytes)} cap")
                         }
                     }
                     return read
@@ -84,18 +89,37 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
     }
 
     companion object {
-        const val MAX_EDR_RESPONSE_BYTES = 2L * 1024L * 1024L
+        const val MAX_EDR_RESPONSE_BYTES = 512L * 1024L
         const val MAX_TILE_RESPONSE_BYTES = 5L * 1024L * 1024L
 
+        private fun formatCap(maxBytes: Long): String =
+            if (maxBytes >= 1024L * 1024L && maxBytes % (1024L * 1024L) == 0L) {
+                "${maxBytes / (1024L * 1024L)} MiB"
+            } else {
+                "${maxBytes / 1024L} KiB"
+            }
+
         fun isLoopbackHost(host: String): Boolean {
-            val normalized = host.trim().trimStart('[').trimEnd(']').lowercase()
-            if (normalized == "localhost" || normalized == "::1" || normalized == "0:0:0:0:0:0:0:1") {
+            val normalized = host.trim().trimStart('[').trimEnd(']').lowercase(Locale.ROOT)
+            if (normalized == "localhost" ||
+                normalized == "::1" ||
+                normalized == "0:0:0:0:0:0:0:1" ||
+                normalized == "0.0.0.0" ||
+                normalized == "::" ||
+                normalized == "0:0:0:0:0:0:0:0"
+            ) {
                 return true
             }
-            if (normalized.startsWith("127.")) {
-                return runCatching { InetAddress.getByName(normalized).isLoopbackAddress }.getOrDefault(true)
+            if (normalized.startsWith("127.") || normalized.startsWith("::ffff:")) {
+                return runCatching {
+                    val addr = InetAddress.getByName(normalized)
+                    addr.isLoopbackAddress || addr.isAnyLocalAddress
+                }.getOrDefault(normalized.startsWith("127."))
             }
             return false
         }
+
+        fun isLocalOrRestrictedTarget(host: String): Boolean =
+            isLoopbackHost(host) || LocalNetworkGuard.isLocalOrLanHost(host)
     }
 }

@@ -177,6 +177,51 @@ class TemporalFrameCachePersistenceTest {
         }
     }
 
+    @Test
+    fun fileIndexHashesTemplateUrlSoQuerySecretsNeverAppearOnDisk() {
+        val now = Instant.parse("2026-12-14T06:00:00Z")
+        val layerId = "private-radar"
+        val secretTemplate = "https://tiles.example.test/{z}/{y}/{x}.png?api_key=super-secret-token-123"
+        val recent = now.minus(Duration.ofMinutes(10))
+
+        val writer = FileTemporalFrameCacheIndex(indexFile)
+        writer.recordAvailable(layerId, secretTemplate, recent, now = now)
+
+        val persistedText = indexFile.readText(Charsets.UTF_8)
+        assertFalse(persistedText.contains("super-secret-token-123"))
+        assertFalse(persistedText.contains("api_key"))
+        assertTrue(persistedText.contains("$layerId|"))
+
+        val reader = FileTemporalFrameCacheIndex(indexFile)
+        assertEquals(setOf(recent), reader.loadValidTimestamps(layerId, secretTemplate, now = now))
+        assertTrue(
+            reader.loadValidTimestamps(
+                layerId,
+                "https://tiles.example.test/{z}/{y}/{x}.png?api_key=different",
+                now = now
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun fileIndexRejectsOversizedIndexFilesAndCapsPerKeyEntries() {
+        val now = Instant.parse("2026-12-14T06:00:00Z")
+        val layerId = "iem-nexrad-n0q"
+        val template = IemRadarWmsUrlBuilder.ENDPOINT
+
+        // Oversized (> 256 KiB) corrupt file is discarded cleanly without OOM.
+        indexFile.writeText("{" + " ".repeat(260 * 1024) + "}", Charsets.UTF_8)
+        val reader = FileTemporalFrameCacheIndex(indexFile)
+        assertTrue(reader.loadValidTimestamps(layerId, template, now = now).isEmpty())
+        assertFalse(indexFile.exists())
+
+        // Array with > 256 entries is capped to 256 on read.
+        val entries = (0 until 400).map { now.minusSeconds(it.toLong()).epochSecond }
+        val json = """{"$layerId|dummy":[${entries.joinToString(",")}]}"""
+        indexFile.writeText(json, Charsets.UTF_8)
+        assertEquals(256, reader.cachedFrameCount(now = now))
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)

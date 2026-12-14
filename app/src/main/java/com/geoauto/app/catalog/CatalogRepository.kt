@@ -4,8 +4,10 @@ import com.geoauto.app.BuildConfig
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 enum class CatalogSource {
@@ -136,6 +138,7 @@ class CatalogRepository(
     private val currentAppVersion: String = BuildConfig.VERSION_NAME,
 ) {
     private val cachedCatalogFile = File(cacheDir, "cached_catalog_v1.json")
+    private val cachedSigFile = File(cacheDir, "cached_catalog_v1.json.sig")
     private val cachedEtagFile = File(cacheDir, "cached_catalog_v1.etag")
 
     fun resolveCatalog(): CatalogLoadResult {
@@ -178,7 +181,9 @@ class CatalogRepository(
 
         val request = Request.Builder().url(catalogUrl).header("Accept", "application/json")
         val etag = if (cachedEtagFile.exists()) cachedEtagFile.readText().trim() else ""
-        if (etag.isNotEmpty() && cachedCatalogFile.exists()) request.header("If-None-Match", etag)
+        if (etag.isNotEmpty() && cachedCatalogFile.exists() && cachedSigFile.exists()) {
+            request.header("If-None-Match", etag)
+        }
 
         httpClient.newCall(request.build()).execute().use { response ->
             if (response.code == 304) {
@@ -191,18 +196,20 @@ class CatalogRepository(
                 )
             }
             if (!response.isSuccessful) return null
-            val payload = response.body?.bytes() ?: return null
-            if (payload.size > MAX_CATALOG_BYTES) return null
+            val responseBody = response.body ?: return null
+            val payload = readBoundedBytes(responseBody, MAX_CATALOG_BYTES) ?: return null
 
-            val sig = httpClient.newCall(Request.Builder().url(sigUrl).build()).execute().use {
-                if (!it.isSuccessful) return null
-                it.body?.string()?.trim().orEmpty()
+            val sig = httpClient.newCall(Request.Builder().url(sigUrl).build()).execute().use { sigResponse ->
+                if (!sigResponse.isSuccessful) return null
+                val sigBody = sigResponse.body ?: return null
+                readBoundedBytes(sigBody, MAX_SIGNATURE_BYTES)?.decodeToString()?.trim().orEmpty()
             }
             if (sig.isEmpty() || !signatureVerifier.verify(payload, sig)) return null
 
             val parsed = OgcCatalogParser.parseAndValidate(payload.decodeToString())
             cacheDir.mkdirs()
             cachedCatalogFile.writeBytes(payload)
+            cachedSigFile.writeText(sig)
             response.header("ETag")?.let { cachedEtagFile.writeText(it) }
             return CatalogLoadResult(
                 catalog = parsed,
@@ -214,12 +221,40 @@ class CatalogRepository(
     }
 
     private fun loadCachedCatalog(): OgcCatalogDocument? {
-        if (!cachedCatalogFile.exists()) return null
-        return runCatching { OgcCatalogParser.parseAndValidate(cachedCatalogFile.readText()) }.getOrNull()
+        if (!cachedCatalogFile.exists() || !cachedSigFile.exists()) return null
+        return runCatching {
+            if (cachedCatalogFile.length() > MAX_CATALOG_BYTES || cachedSigFile.length() > MAX_SIGNATURE_BYTES) {
+                return null
+            }
+            val cachedBytes = cachedCatalogFile.readBytes()
+            val cachedSig = cachedSigFile.readText().trim()
+            if (cachedSig.isEmpty() || !signatureVerifier.verify(cachedBytes, cachedSig)) {
+                return null
+            }
+            OgcCatalogParser.parseAndValidate(cachedBytes.decodeToString())
+        }.getOrNull()
+    }
+
+    private fun readBoundedBytes(body: ResponseBody, maxBytes: Int): ByteArray? {
+        val declared = body.contentLength()
+        if (declared > maxBytes) return null
+        val stream = body.byteStream()
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(4096)
+        var total = 0
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
     }
 
     companion object {
         const val MAX_CATALOG_BYTES = 512 * 1024
+        const val MAX_SIGNATURE_BYTES = 4 * 1024
         const val DEFAULT_REMOTE_CATALOG_URL = "https://geosweep.app/catalog/v1.json"
         const val DEFAULT_REMOTE_SIGNATURE_URL = "https://geosweep.app/catalog/v1.json.sig"
 

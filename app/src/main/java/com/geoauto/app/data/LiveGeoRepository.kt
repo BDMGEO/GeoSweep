@@ -16,6 +16,8 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -115,7 +117,10 @@ data class LiveGeoState(
 )
 
 object LiveGeoRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val exceptionHandler = CoroutineExceptionHandler { _, _ ->
+        _state.update { it.copy(isIdentifying = false) }
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + exceptionHandler)
     private val _state = MutableStateFlow(LiveGeoState())
     val state: StateFlow<LiveGeoState> = _state.asStateFlow()
 
@@ -129,6 +134,7 @@ object LiveGeoRepository {
     private var locationCallback: LocationCallback? = null
     private var headingSensorFusion: HeadingSensorFusion? = null
     private var headingJob: Job? = null
+    private var identifyJob: Job? = null
     private var callbackGeneration = 0L
     private var lastAutoEdrLatLon: Pair<Double, Double>? = null
     private var lastFinePermission = false
@@ -263,7 +269,10 @@ object LiveGeoRepository {
                 profileChangedTo?.let { newProfile ->
                     reconfigureLocationRequest(newProfile)
                 }
-                if (isValidFix && AppServicesContainer.isInitialized) {
+                if (isValidFix &&
+                    AppServicesContainer.isInitialized &&
+                    AppServicesContainer.driveTrackLogging.state.value.enabled
+                ) {
                     val headingDeg = _state.value.fusedHeadingDegrees
                     val timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
                     scope.launch(Dispatchers.IO) {
@@ -472,7 +481,21 @@ object LiveGeoRepository {
 
     private fun persistLastKnownLocation(latitude: Double, longitude: Double) {
         val store = synchronized(lock) { lastKnownLocationStore } ?: return
-        runCatching { store.save(latitude, longitude) }
+        val coarseLat = kotlin.math.round(latitude * 1_000.0) / 1_000.0
+        val coarseLon = kotlin.math.round(longitude * 1_000.0) / 1_000.0
+        runCatching { store.save(coarseLat, coarseLon) }
+    }
+
+    /** Clears any locally persisted last-known coordinates from disk and memory. */
+    fun clearLastKnownLocation() {
+        val store = synchronized(lock) {
+            lastPersistedLatLon = null
+            lastKnownLocationStore
+        }
+        runCatching { store?.clear() }
+        _state.update { current ->
+            if (current.hasGpsFix) current else current.copy(hasCachedLocation = false)
+        }
     }
 
     private fun markLocationStaleLocked() {
@@ -576,40 +599,54 @@ object LiveGeoRepository {
                 lastIdentifyCoverage = null
             )
         }
-        scope.launch {
-            val (result, attribution) = when (plan.strategy) {
-                EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE -> {
-                    val response = NwsPointTelemetryClient(
-                        httpClient = AppServicesContainer.httpClient
-                    ).queryPoint(lon = lon, lat = lat)
-                    response.result to response.attribution
+        val previousJob = synchronized(lock) {
+            identifyJob.also { identifyJob = null }
+        }
+        previousJob?.cancel()
+        val launched = scope.launch {
+            val (result, attribution) = try {
+                when (plan.strategy) {
+                    EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE -> {
+                        val response = NwsPointTelemetryClient(
+                            httpClient = AppServicesContainer.httpClient
+                        ).queryPoint(lon = lon, lat = lat)
+                        response.result to response.attribution
+                    }
+                    EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT -> {
+                        val client = OgcEdrClient(
+                            httpClient = AppServicesContainer.httpClient,
+                            baseUrl = "https://edr.geosweep.app",
+                            credentialProvider = com.geoauto.app.data.network.NoOgcCredentialProvider
+                        )
+                        val edrResult = client.queryPositionResult(
+                            collectionId = DEFAULT_EDR_COLLECTION_ID,
+                            lon = lon,
+                            lat = lat
+                        )
+                        edrResult to NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION
+                    }
+                    EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR -> {
+                        val client = OgcEdrClient(
+                            httpClient = AppServicesContainer.httpClient,
+                            baseUrl = current.edrBaseUrl,
+                            credentialProvider = AppServicesContainer.credentialProvider
+                        )
+                        val edrResult = client.queryPositionResult(
+                            collectionId = current.edrCollectionId,
+                            lon = lon,
+                            lat = lat
+                        )
+                        edrResult to initialAttribution
+                    }
                 }
-                EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT -> {
-                    val client = OgcEdrClient(
-                        httpClient = AppServicesContainer.httpClient,
-                        baseUrl = "https://edr.geosweep.app",
-                        credentialProvider = com.geoauto.app.data.network.NoOgcCredentialProvider
-                    )
-                    val edrResult = client.queryPositionResult(
-                        collectionId = DEFAULT_EDR_COLLECTION_ID,
-                        lon = lon,
-                        lat = lat
-                    )
-                    edrResult to NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION
-                }
-                EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR -> {
-                    val client = OgcEdrClient(
-                        httpClient = AppServicesContainer.httpClient,
-                        baseUrl = current.edrBaseUrl,
-                        credentialProvider = AppServicesContainer.credentialProvider
-                    )
-                    val edrResult = client.queryPositionResult(
-                        collectionId = current.edrCollectionId,
-                        lon = lon,
-                        lat = lat
-                    )
-                    edrResult to initialAttribution
-                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                EdrResult.UpstreamError(
+                    httpCode = 0,
+                    message = error.message ?: "Identify request failed",
+                    retryable = true
+                ) to initialAttribution
             }
             if (identifyRequestId.get() == requestId) {
                 _state.update { state ->
@@ -657,6 +694,13 @@ object LiveGeoRepository {
                 }
             }
         }
+        synchronized(lock) {
+            if (identifyRequestId.get() == requestId) {
+                identifyJob = launched
+            } else {
+                launched.cancel()
+            }
+        }
     }
 
     fun identifyCurrentPosition() {
@@ -692,6 +736,7 @@ object LiveGeoRepository {
 internal interface LastKnownLocationStore {
     fun load(): Pair<Double, Double>?
     fun save(latitude: Double, longitude: Double)
+    fun clear()
 }
 
 internal class SharedPreferencesLastKnownLocationStore(
@@ -710,6 +755,13 @@ internal class SharedPreferencesLastKnownLocationStore(
         prefs.edit()
             .putLong(KEY_LAT_BITS, java.lang.Double.doubleToRawLongBits(latitude))
             .putLong(KEY_LON_BITS, java.lang.Double.doubleToRawLongBits(longitude))
+            .apply()
+    }
+
+    override fun clear() {
+        prefs.edit()
+            .remove(KEY_LAT_BITS)
+            .remove(KEY_LON_BITS)
             .apply()
     }
 

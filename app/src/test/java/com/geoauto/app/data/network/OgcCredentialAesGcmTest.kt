@@ -1,9 +1,13 @@
 package com.geoauto.app.data.network
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.InvalidKeyException
+import java.security.UnrecoverableKeyException
 import javax.crypto.AEADBadTagException
 import javax.crypto.KeyGenerator
 
@@ -51,6 +55,19 @@ class OgcCredentialAesGcmTest {
                 ciphertext
             )
         }
+    }
+
+    @Test
+    fun unrecoverableKeystoreErrorsAreRecognizedForCleanEntryPurge() {
+        assertTrue(isUnrecoverableKeystoreError(AEADBadTagException("tag mismatch")))
+        assertTrue(isUnrecoverableKeystoreError(InvalidKeyException("invalid key")))
+        assertTrue(isUnrecoverableKeystoreError(UnrecoverableKeyException("missing key")))
+        assertTrue(
+            isUnrecoverableKeystoreError(
+                RuntimeException("wrapped", AEADBadTagException("restored backup"))
+            )
+        )
+        assertFalse(isUnrecoverableKeystoreError(IllegalArgumentException("other failure")))
     }
 
     private fun ByteArray.toHex(): String =

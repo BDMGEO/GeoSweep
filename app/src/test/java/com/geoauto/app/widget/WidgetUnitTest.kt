@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -225,5 +226,50 @@ class WidgetUnitTest {
             formatWidgetStatusPill(offlineCached = true, lastUpdatedMs = 1_700_000_000_000L)
                 .startsWith("Offline • Cached ")
         )
+    }
+
+    @Test
+    fun basemapConfigRejectsQueryParametersAndFragments(): Unit = runBlocking {
+        val dsDir = tempFolder.newFolder("ds_basemap")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = scope,
+            produceFile = { File(dsDir, "widget_basemap_test.preferences_pb") }
+        )
+        try {
+            WidgetViewportStore.setBasemapConfigInDataStore(
+                dataStore = dataStore,
+                appWidgetId = 55,
+                tileTemplateUrl = "https://tiles.example.org/{z}/{x}/{y}.png",
+                userAgent = "GeoSweep/1.0.0"
+            )
+            assertEquals(
+                "https://tiles.example.org/{z}/{x}/{y}.png",
+                WidgetViewportStore.getFromDataStore(dataStore, 55).basemapTileTemplateUrl
+            )
+
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    WidgetViewportStore.setBasemapConfigInDataStore(
+                        dataStore = dataStore,
+                        appWidgetId = 55,
+                        tileTemplateUrl = "https://tiles.example.org/{z}/{x}/{y}.png?key=secret",
+                        userAgent = "GeoSweep/1.0.0"
+                    )
+                }
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    WidgetViewportStore.setBasemapConfigInDataStore(
+                        dataStore = dataStore,
+                        appWidgetId = 55,
+                        tileTemplateUrl = "https://tiles.example.org/{z}/{x}/{y}.png#frag",
+                        userAgent = "GeoSweep/1.0.0"
+                    )
+                }
+            }
+        } finally {
+            scope.cancel()
+        }
     }
 }

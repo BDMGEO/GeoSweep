@@ -3,6 +3,7 @@ package com.geoauto.app.temporal
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 
@@ -33,7 +34,7 @@ interface TemporalFrameCacheIndex {
 
 /**
  * File-backed [TemporalFrameCacheIndex] storing sorted unique epoch-second lists per
- * `"$layerId|$tileUrlTemplate"` key with atomic sibling-tmp persistence and 6-hour pruning.
+ * `"$layerId|<sha256(tileUrlTemplate)>"` key with atomic sibling-tmp persistence and 6-hour pruning.
  */
 class FileTemporalFrameCacheIndex(
     private val indexFile: File,
@@ -120,6 +121,10 @@ class FileTemporalFrameCacheIndex(
         if (!indexFile.isFile) {
             return LinkedHashMap<String, List<Long>>() to 0
         }
+        if (indexFile.length() > MAX_INDEX_FILE_BYTES) {
+            clearLocked()
+            return LinkedHashMap<String, List<Long>>() to 0
+        }
         val raw = runCatching { indexFile.readText(Charsets.UTF_8) }.getOrNull()
         if (raw.isNullOrBlank()) {
             return LinkedHashMap<String, List<Long>>() to 0
@@ -133,11 +138,14 @@ class FileTemporalFrameCacheIndex(
             return LinkedHashMap<String, List<Long>>() to 0
         }
         val keys = parsed.keys()
-        while (keys.hasNext()) {
+        var parsedKeyCount = 0
+        while (keys.hasNext() && parsedKeyCount < MAX_PARSED_KEYS) {
+            parsedKeyCount++
             val key = keys.next()
             val array = parsed.optJSONArray(key) ?: continue
-            val valid = ArrayList<Long>(array.length())
-            for (i in 0 until array.length()) {
+            val entryLimit = minOf(array.length(), MAX_TIMESTAMPS_PER_KEY)
+            val valid = ArrayList<Long>(entryLimit)
+            for (i in 0 until entryLimit) {
                 val epochSec = array.optLong(i, Long.MIN_VALUE)
                 if (epochSec == Long.MIN_VALUE) continue
                 if (Instant.ofEpochSecond(epochSec).isBefore(cutoff)) {
@@ -189,26 +197,36 @@ class FileTemporalFrameCacheIndex(
             parent.mkdirs()
         }
         val tmpFile = siblingTempFile()
-        tmpFile.writeText(json, Charsets.UTF_8)
-        if (!tmpFile.renameTo(indexFile)) {
-            if (indexFile.exists()) {
-                indexFile.delete()
-            }
+        runCatching {
+            tmpFile.writeText(json, Charsets.UTF_8)
             if (!tmpFile.renameTo(indexFile)) {
-                indexFile.writeText(json, Charsets.UTF_8)
-                tmpFile.delete()
+                if (indexFile.exists()) {
+                    indexFile.delete()
+                }
+                if (!tmpFile.renameTo(indexFile)) {
+                    // Do not fall back to non-atomic direct writes; discard temp file gracefully.
+                    tmpFile.delete()
+                }
             }
+        }.onFailure {
+            runCatching { tmpFile.delete() }
         }
     }
 
     private fun siblingTempFile(): File = File(indexFile.parentFile, "${indexFile.name}.tmp")
 
-    private fun entryKey(layerId: String, tileUrlTemplate: String): String =
-        "$layerId|$tileUrlTemplate"
+    private fun entryKey(layerId: String, tileUrlTemplate: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(tileUrlTemplate.toByteArray(Charsets.UTF_8))
+        val templateHash = digest.joinToString("") { "%02x".format(it) }
+        return "$layerId|$templateHash"
+    }
 
     private companion object {
+        const val MAX_INDEX_FILE_BYTES = 256L * 1024L
         const val MAX_TIMESTAMPS_PER_KEY = 256
         const val MAX_KEYS = 16
+        const val MAX_PARSED_KEYS = 64
         private val FILE_LOCKS = java.util.concurrent.ConcurrentHashMap<String, Any>()
 
         fun lockFor(file: File): Any {

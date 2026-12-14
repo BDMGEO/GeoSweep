@@ -3,6 +3,7 @@ package com.geoauto.app.config
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
+import java.util.Locale
 
 enum class UnitPreference {
     METRIC,
@@ -33,6 +34,11 @@ data class PortableConfig(
  */
 object PortableConfigCodec {
     private const val SCHEMA_VERSION = 1
+    const val MAX_JSON_LENGTH = 64 * 1024
+    const val MAX_ENDPOINTS = 16
+    const val MAX_LAYER_PRESETS = 100
+    const val MAX_NAME_LENGTH = 128
+    private const val MAX_URL_LENGTH = 2_048
 
     fun encode(config: PortableConfig): String {
         validate(config)
@@ -61,6 +67,9 @@ object PortableConfigCodec {
     }
 
     fun decode(json: String): PortableConfig {
+        require(json.length <= MAX_JSON_LENGTH) {
+            "Portable configuration exceeds maximum allowed size"
+        }
         val root = JSONObject(json)
         require(root.keys().asSequence().toSet() == setOf(
             "schemaVersion", "endpoints", "layerPresets", "unitPreference"
@@ -69,6 +78,9 @@ object PortableConfigCodec {
             "Unsupported portable configuration version"
         }
         val endpoints = root.getJSONArray("endpoints").let { array ->
+            require(array.length() <= MAX_ENDPOINTS) {
+                "Portable configuration exceeds maximum endpoint count"
+            }
             (0 until array.length()).map { index ->
                 val endpoint = array.getJSONObject(index)
                 require(endpoint.keys().asSequence().all {
@@ -82,6 +94,9 @@ object PortableConfigCodec {
             }
         }
         val presets = root.getJSONArray("layerPresets").let { array ->
+            require(array.length() <= MAX_LAYER_PRESETS) {
+                "Portable configuration exceeds maximum layer preset count"
+            }
             (0 until array.length()).map { index ->
                 val preset = array.getJSONObject(index)
                 require(preset.keys().asSequence().toSet() == setOf("name", "enabled", "opacity")) {
@@ -108,27 +123,55 @@ object PortableConfigCodec {
     }
 
     private fun validate(config: PortableConfig) {
+        require(config.endpoints.size <= MAX_ENDPOINTS) {
+            "Portable configuration exceeds maximum endpoint count"
+        }
+        require(config.layerPresets.size <= MAX_LAYER_PRESETS) {
+            "Portable configuration exceeds maximum layer preset count"
+        }
         config.endpoints.forEach { endpoint ->
-            require(endpoint.name.isNotBlank()) { "Endpoint name cannot be blank" }
+            require(endpoint.name.isNotBlank() && endpoint.name.length <= MAX_NAME_LENGTH) {
+                "Endpoint name must be non-blank and at most $MAX_NAME_LENGTH characters"
+            }
+            require(endpoint.url.length <= MAX_URL_LENGTH) {
+                "Endpoint URL exceeds maximum allowed length"
+            }
             val uri = runCatching { URI(endpoint.url) }.getOrNull()
+            val isHttps = uri != null && uri.scheme.equals("https", ignoreCase = true)
+            val isLoopbackHttp = uri != null &&
+                uri.scheme.equals("http", ignoreCase = true) &&
+                isLoopbackHost(uri.host)
             require(
                 uri != null &&
-                    (uri.scheme.equals("https", ignoreCase = true) ||
-                        uri.scheme.equals("http", ignoreCase = true)) &&
+                    (isHttps || isLoopbackHttp) &&
                     !uri.host.isNullOrBlank() &&
                     uri.rawUserInfo == null &&
                     uri.rawQuery == null &&
                     uri.rawFragment == null
-            ) { "Endpoint URL must be an HTTP(S) URL without credentials or query parameters" }
-            require(endpoint.collectionId == null || endpoint.collectionId.isNotBlank()) {
-                "Collection ID cannot be blank"
+            ) { "Endpoint URL must use HTTPS (or loopback HTTP) without credentials or query parameters" }
+            require(
+                endpoint.collectionId == null ||
+                    (endpoint.collectionId.isNotBlank() && endpoint.collectionId.length <= MAX_NAME_LENGTH)
+            ) {
+                "Collection ID must be non-blank and at most $MAX_NAME_LENGTH characters"
             }
         }
         config.layerPresets.forEach { preset ->
-            require(preset.name.isNotBlank()) { "Layer preset name cannot be blank" }
+            require(preset.name.isNotBlank() && preset.name.length <= MAX_NAME_LENGTH) {
+                "Layer preset name must be non-blank and at most $MAX_NAME_LENGTH characters"
+            }
             require(preset.opacity.isFinite() && preset.opacity in 0f..1f) {
                 "Layer opacity must be between 0 and 1"
             }
         }
+    }
+
+    private fun isLoopbackHost(host: String?): Boolean {
+        if (host.isNullOrBlank()) return false
+        val normalized = host.lowercase(Locale.US)
+        return normalized == "127.0.0.1" ||
+            normalized == "localhost" ||
+            normalized == "::1" ||
+            normalized == "[::1]"
     }
 }

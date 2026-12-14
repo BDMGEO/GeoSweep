@@ -405,7 +405,7 @@ private fun openAppPermissionSettings(context: Context) {
         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
         Uri.fromParts("package", context.packageName, null),
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    context.startActivity(intent)
+    runCatching { context.startActivity(intent) }
 }
 
 @Preview(name = "Safety Notice Night", showBackground = true)

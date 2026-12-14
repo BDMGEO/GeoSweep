@@ -6,17 +6,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.geoauto.app.temporal.TemporalTileUrlBuilder
 import com.geoauto.app.data.network.NoOgcCredentialProvider
+import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.BufferedSource
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class OgcAndTimelineRegressionTest {
     @Test
@@ -307,5 +317,113 @@ class OgcAndTimelineRegressionTest {
         assertTrue(result.summary.contains("TMP: 2026-12-13T18:00:00Z: -- C"))
         assertTrue(result.summary.contains("DEW: 2026-12-13T18:00:00Z: -- C"))
         assertTrue(result.summary.contains("RH: 2026-12-13T18:00:00Z: -- %"))
+    }
+
+    @Test
+    fun nwsPointTelemetryClientRejectsOversizedStreamingBody() = runBlocking {
+        val oversized = ByteArray((OgcEdrClient.MAX_EDR_BYTES + 1024L).toInt()) { 'a'.code.toByte() }
+        val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val streamingBody = object : ResponseBody() {
+                override fun contentType() = "application/json".toMediaType()
+                override fun contentLength() = -1L
+                override fun source(): BufferedSource = Buffer().write(oversized)
+            }
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(streamingBody)
+                .build()
+        }).build()
+
+        val response = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = -75.5602, lat = 39.0707)
+        assertTrue(response.result is EdrResult.UpstreamError)
+    }
+
+    @Test
+    fun edrAndNwsClientsPropagateCancellationAndCancelCall() = runBlocking {
+        val started = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        val callCanceled = AtomicBoolean(false)
+        val release = CountDownLatch(1)
+        val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val call = chain.call()
+            started.countDown()
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (!call.isCanceled() && System.nanoTime() < deadline && release.count > 0) {
+                Thread.sleep(10)
+            }
+            callCanceled.set(call.isCanceled())
+            finished.countDown()
+            throw IOException("Canceled")
+        }).build()
+
+        var caughtCancellation = false
+        val job = launch(Dispatchers.Default) {
+            try {
+                OgcEdrClient(httpClient = http, baseUrl = "https://edr.geosweep.app")
+                    .queryPositionResult("surface-weather", -75.5, 39.0)
+            } catch (_: CancellationException) {
+                caughtCancellation = true
+                throw CancellationException("propagated")
+            }
+        }
+        assertTrue(started.await(3, TimeUnit.SECONDS))
+        job.cancel()
+        job.join()
+        assertTrue(finished.await(3, TimeUnit.SECONDS))
+        release.countDown()
+        assertTrue(caughtCancellation)
+        assertTrue(callCanceled.get())
+    }
+
+    @Test
+    fun coverageJsonParserCapsParametersRangesValuesAndSummaryLength() {
+        val paramsJson = (1..80).joinToString(",") { i ->
+            "\"p$i\": {\"unit\": {\"symbol\": \"u\"}}"
+        }
+        val valuesJson = (1..400).joinToString(",") { it.toString() }
+        val rangesJson = (1..80).joinToString(",") { i ->
+            "\"p$i\": {\"axisNames\": [\"t\"], \"shape\": [400], \"values\": [$valuesJson]}"
+        }
+        val payload = """
+            {
+              "domain": {"type": "Domain", "axes": {"t": {"values": ["2026-12-13T18:00:00Z"]}}},
+              "parameters": {$paramsJson},
+              "ranges": {$rangesJson}
+            }
+        """.trimIndent()
+
+        val coverage = CoverageJsonParser.parse(payload)
+        assertEquals(CoverageJsonParser.MAX_PARAMETERS, coverage.parameters.size)
+        assertEquals(CoverageJsonParser.MAX_RANGES, coverage.ranges.size)
+        assertEquals(CoverageJsonParser.MAX_VALUES_PER_RANGE, coverage.ranges.values.first().values.size)
+        val summary = coverage.toSummary()
+        assertTrue(summary.length <= CoverageJsonParser.MAX_SUMMARY_CHARS)
+        assertTrue(summary.endsWith("..."))
+    }
+
+    @Test
+    fun ogcEndpointDiscoveryClientRejectsOversizedStreamingResponse() = runBlocking {
+        val oversized = ByteArray((OgcEndpointDiscoveryClient.MAX_DISCOVERY_BYTES + 1024L).toInt()) { 'a'.code.toByte() }
+        val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val streamingBody = object : ResponseBody() {
+                override fun contentType() = "application/json".toMediaType()
+                override fun contentLength() = -1L
+                override fun source(): BufferedSource = Buffer().write(oversized)
+            }
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(streamingBody)
+                .build()
+        }).build()
+
+        val result = OgcEndpointDiscoveryClient(httpClient = http, baseUrl = "https://edr.geosweep.app")
+            .discoverCollections()
+        assertTrue(result.isFailure)
     }
 }

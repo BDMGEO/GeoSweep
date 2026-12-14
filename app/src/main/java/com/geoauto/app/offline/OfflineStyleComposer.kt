@@ -5,6 +5,8 @@ import org.json.JSONObject
 import java.net.URI
 
 object OfflineStyleComposer {
+    const val MAX_BASE_STYLE_JSON_CHARS = 2 * 1024 * 1024
+
     /**
      * Keeps the supplied baseline style and adds only enabled cacheable layers. Relative
      * glyph, sprite, and source URLs are resolved against the original style URL; their
@@ -17,6 +19,9 @@ object OfflineStyleComposer {
         cacheableLayers: List<MapLayerConfig>
     ): String {
         require(baseStyleUrl.isNotBlank()) { "Base style URL is required to resolve relative resources." }
+        require(baseStyleJson.length <= MAX_BASE_STYLE_JSON_CHARS) {
+            "Base style JSON exceeds maximum allowed size."
+        }
 
         val style = JSONObject(baseStyleJson)
         require(style.optInt("version", -1) == 8) { "Only MapLibre style specification v8 is supported." }

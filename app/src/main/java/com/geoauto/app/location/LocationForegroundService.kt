@@ -1,6 +1,7 @@
 package com.geoauto.app.location
 
 import android.Manifest
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -11,6 +12,8 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
+import androidx.core.content.ContextCompat
 import com.geoauto.app.R
 import com.geoauto.app.data.LiveGeoRepository
 
@@ -39,21 +42,31 @@ class LocationForegroundService : Service() {
     }
 
     private fun startTracking(startId: Int): Int {
-        if (!hasForegroundLocationPermission()) {
+        if (!hasForegroundLocationPermission(this)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
 
         createNotificationChannel()
         val notification = createNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        val promoted = promoteToForeground(
+            startForegroundAction = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                    )
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+            },
+            onFailure = {
+                stopSelf(startId)
+            },
+        )
+        if (!promoted) {
+            return START_NOT_STICKY
         }
 
         if (!LiveGeoRepository.acquireLocationUpdates(this, LOCATION_CONSUMER)) {
@@ -70,14 +83,8 @@ class LocationForegroundService : Service() {
             LiveGeoRepository.releaseLocationUpdates(LOCATION_CONSUMER)
             hasLocationLease = false
         }
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
     }
-
-    private fun hasForegroundLocationPermission(): Boolean =
-        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED ||
-            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -123,10 +130,72 @@ class LocationForegroundService : Service() {
         const val ACTION_START = "com.geoauto.app.location.action.START"
         const val ACTION_STOP = "com.geoauto.app.location.action.STOP"
 
+        private const val TAG = "LocationFgService"
         private const val NOTIFICATION_CHANNEL_ID = "live_location"
         private const val NOTIFICATION_ID = 1001
         private const val STOP_REQUEST_CODE = 1002
         private val LOCATION_CONSUMER = Any()
+
+        internal fun hasForegroundLocationPermission(context: Context): Boolean =
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ) == PackageManager.PERMISSION_GRANTED
+
+        internal fun startIfPermitted(
+            hasPermission: () -> Boolean,
+            startForegroundServiceAction: () -> Unit,
+            sdkInt: Int = Build.VERSION.SDK_INT,
+            onError: (String, Throwable) -> Unit = { msg, err -> Log.w(TAG, msg, err) },
+        ): Boolean {
+            if (!hasPermission()) {
+                return false
+            }
+            return try {
+                startForegroundServiceAction()
+                true
+            } catch (e: SecurityException) {
+                onError("Foreground location service start rejected by SecurityException", e)
+                false
+            } catch (e: IllegalStateException) {
+                if (sdkInt >= Build.VERSION_CODES.S &&
+                    e is ForegroundServiceStartNotAllowedException
+                ) {
+                    onError("Foreground location service start not allowed in current app state", e)
+                } else {
+                    onError("Foreground location service start failed", e)
+                }
+                false
+            }
+        }
+
+        internal fun promoteToForeground(
+            startForegroundAction: () -> Unit,
+            onFailure: () -> Unit,
+            sdkInt: Int = Build.VERSION.SDK_INT,
+            onError: (String, Throwable) -> Unit = { msg, err -> Log.w(TAG, msg, err) },
+        ): Boolean = try {
+            startForegroundAction()
+            true
+        } catch (e: SecurityException) {
+            onError("startForeground rejected after permission revocation", e)
+            onFailure()
+            false
+        } catch (e: IllegalStateException) {
+            if (sdkInt >= Build.VERSION_CODES.S &&
+                e is ForegroundServiceStartNotAllowedException
+            ) {
+                onError("startForeground not allowed in current app state", e)
+            } else {
+                onError("startForeground failed", e)
+            }
+            onFailure()
+            false
+        }
 
         /**
          * Call from a visible activity after foreground location permission is granted.
@@ -136,7 +205,12 @@ class LocationForegroundService : Service() {
         fun start(context: Context) {
             val intent = Intent(context, LocationForegroundService::class.java)
                 .setAction(ACTION_START)
-            context.startForegroundService(intent)
+            startIfPermitted(
+                hasPermission = { hasForegroundLocationPermission(context) },
+                startForegroundServiceAction = {
+                    ContextCompat.startForegroundService(context, intent)
+                },
+            )
         }
 
         fun stop(context: Context) {

@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.PersistableBundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -134,6 +135,7 @@ fun CustomOgcServerScreen(
     var importInput by remember { mutableStateOf("") }
     var importDialogHint by remember { mutableStateOf<String?>(null) }
     var importError by remember { mutableStateOf<String?>(null) }
+    var pendingDeepLinkConfirmation by remember { mutableStateOf<DeepLinkTarget?>(null) }
     var portableStatusMessage by remember { mutableStateOf<String?>(null) }
     var portableStatusIsError by remember { mutableStateOf(false) }
 
@@ -161,12 +163,20 @@ fun CustomOgcServerScreen(
         }
     }
 
-    fun applyImportedPayload(rawPayload: String): String? {
+    fun applyImportedPayload(rawPayload: String, fromExternalScanner: Boolean = false): String? {
+        validateImportPayloadLength(rawPayload)?.let { return it }
         val trimmed = rawPayload.trim()
         if (trimmed.isEmpty()) return "Enter a Portable Config JSON or GeoSweep QR deep link."
 
         val deepLink = DeepLinkParser.parse(trimmed)
         if (deepLink != null) {
+            if (fromExternalScanner && deepLink.ogcEndpoint != null) {
+                endpointUrl = deepLink.ogcEndpoint
+                pendingDeepLinkConfirmation = deepLink
+                portableStatusIsError = false
+                portableStatusMessage = "Loaded scanned OGC endpoint for review. Confirm to apply."
+                return null
+            }
             deepLink.ogcEndpoint?.let { endpoint ->
                 endpointUrl = endpoint
             }
@@ -208,11 +218,18 @@ fun CustomOgcServerScreen(
             val scannedText = result.data?.getStringExtra("SCAN_RESULT")
                 ?: result.data?.dataString
             if (!scannedText.isNullOrBlank()) {
-                val error = applyImportedPayload(scannedText)
-                if (error != null) {
-                    importInput = scannedText
-                    importError = error
+                val sizeError = validateImportPayloadLength(scannedText)
+                if (sizeError != null) {
+                    importInput = ""
+                    importError = sizeError
                     showImportDialog = true
+                } else {
+                    val error = applyImportedPayload(scannedText, fromExternalScanner = true)
+                    if (error != null) {
+                        importInput = scannedText
+                        importError = error
+                        showImportDialog = true
+                    }
                 }
             }
         }
@@ -721,9 +738,13 @@ fun CustomOgcServerScreen(
                                     )
                                     val encoded = PortableConfigCodec.encode(config)
                                     val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                    clipboard?.setPrimaryClip(
-                                        ClipData.newPlainText("GeoSweep Portable Config", encoded),
-                                    )
+                                        ?: error("Unable to access clipboard.")
+                                    val clip = ClipData.newPlainText("GeoSweep Portable Config", encoded).apply {
+                                        description.extras = PersistableBundle().apply {
+                                            putBoolean("android.content.extra.IS_SENSITIVE", true)
+                                        }
+                                    }
+                                    clipboard.setPrimaryClip(clip)
                                 }.onSuccess {
                                     portableStatusIsError = false
                                     portableStatusMessage = "Sanitized config copied to clipboard."
@@ -788,8 +809,13 @@ fun CustomOgcServerScreen(
                     OutlinedTextField(
                         value = importInput,
                         onValueChange = {
-                            importInput = it
-                            importError = null
+                            if (it.length <= MAX_IMPORT_PAYLOAD_CHARS) {
+                                importInput = it
+                                importError = null
+                            } else {
+                                importInput = it.take(MAX_IMPORT_PAYLOAD_CHARS)
+                                importError = "Import payload exceeds the 64 KB size limit."
+                            }
                         },
                         label = { Text("Portable Config JSON or geosweep:// URI") },
                         minLines = 3,
@@ -827,7 +853,59 @@ fun CustomOgcServerScreen(
             },
         )
     }
+
+    pendingDeepLinkConfirmation?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { pendingDeepLinkConfirmation = null },
+            title = { Text("Confirm Scanned OGC Endpoint") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "An external QR scanner returned this OGC endpoint:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                    Text(
+                        text = pending.ogcEndpoint.orEmpty(),
+                        style = GeoSweepMonoStyles.urlInput,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = "Apply this configuration now, or review it in the form first.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingDeepLinkConfirmation = null
+                        onApplyDeepLinkTarget?.invoke(pending)
+                        portableStatusIsError = false
+                        portableStatusMessage = "Applied confirmed QR deep link configuration."
+                    },
+                ) {
+                    Text("Apply")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeepLinkConfirmation = null }) {
+                    Text("Review in Form")
+                }
+            },
+        )
+    }
 }
+
+internal const val MAX_IMPORT_PAYLOAD_CHARS = 64 * 1024
+
+internal fun validateImportPayloadLength(rawPayload: String): String? =
+    if (rawPayload.length > MAX_IMPORT_PAYLOAD_CHARS) {
+        "Import payload exceeds the 64 KB size limit."
+    } else {
+        null
+    }
 
 internal fun extractDiscoveryBaseUrl(rawUrl: String): String? {
     val clean = rawUrl.trim().substringBefore('?').substringBefore('#')

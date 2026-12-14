@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import kotlinx.coroutines.flow.StateFlow
 import okhttp3.OkHttpClient
 
@@ -20,8 +19,7 @@ class NetworkMonitor(
     val state: StateFlow<NetworkStats> = telemetry.state
 
     private var started = false
-    private var lastTransport: NetworkTransport? = null
-    private var lastNetworkKey: String? = null
+    private val transitionTracker = NetworkTransitionTracker()
 
     fun registerHttpClient(client: OkHttpClient?) {
         httpClient = client
@@ -30,8 +28,15 @@ class NetworkMonitor(
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = publishNetwork(network)
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) =
-            publishNetwork(network)
-        override fun onLost(network: Network) = publishNetwork(connectivityManager.activeNetwork)
+            publishNetwork(network, capabilities)
+        override fun onLost(network: Network) {
+            val active = connectivityManager.activeNetwork
+            if (active == null || active == network) {
+                publishOffline()
+            } else {
+                publishNetwork(active)
+            }
+        }
         override fun onUnavailable() = publishOffline()
     }
 
@@ -39,10 +44,7 @@ class NetworkMonitor(
     fun start() {
         if (started) return
         started = true
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        connectivityManager.registerNetworkCallback(request, callback)
+        connectivityManager.registerDefaultNetworkCallback(callback)
         publishNetwork(connectivityManager.activeNetwork)
     }
 
@@ -50,6 +52,7 @@ class NetworkMonitor(
     fun stop() {
         if (!started) return
         started = false
+        transitionTracker.reset()
         runCatching { connectivityManager.unregisterNetworkCallback(callback) }
     }
 
@@ -65,12 +68,12 @@ class NetworkMonitor(
         )
     }
 
-    private fun publishNetwork(network: Network?) {
+    private fun publishNetwork(network: Network?, capabilitiesOverride: NetworkCapabilities? = null) {
         if (network == null) {
             publishOffline()
             return
         }
-        val capabilities = connectivityManager.getNetworkCapabilities(network)
+        val capabilities = capabilitiesOverride ?: connectivityManager.getNetworkCapabilities(network)
         if (capabilities == null ||
             !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         ) {
@@ -94,14 +97,32 @@ class NetworkMonitor(
         )
     }
 
-    @Synchronized
     private fun evictIfNetworkChanged(transport: NetworkTransport, networkKey: String) {
-        val previousTransport = lastTransport
-        val previousKey = lastNetworkKey
-        lastTransport = transport
-        lastNetworkKey = networkKey
-        if (previousTransport != null && (previousTransport != transport || previousKey != networkKey)) {
+        if (transitionTracker.recordAndShouldEvict(transport, networkKey)) {
             evictConnectionPool(httpClient)
+        }
+    }
+
+    internal class NetworkTransitionTracker {
+        private var lastTransport: NetworkTransport? = null
+        private var lastNetworkKey: String? = null
+
+        @Synchronized
+        fun recordAndShouldEvict(transport: NetworkTransport, networkKey: String): Boolean {
+            val previousTransport = lastTransport
+            val previousKey = lastNetworkKey
+            if (previousTransport == transport && previousKey == networkKey) {
+                return false
+            }
+            lastTransport = transport
+            lastNetworkKey = networkKey
+            return previousTransport != null
+        }
+
+        @Synchronized
+        fun reset() {
+            lastTransport = null
+            lastNetworkKey = null
         }
     }
 

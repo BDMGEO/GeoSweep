@@ -1,5 +1,7 @@
 package com.geoauto.app.data.network
 
+import com.geoauto.app.data.OgcEdrClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
@@ -28,7 +30,7 @@ class OgcEndpointDiscoveryClient(
     private val credentialProvider: OgcCredentialProvider = NoOgcCredentialProvider
 ) {
     suspend fun discoverCollections(): Result<List<OgcCollection>> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             val url = baseUrl.trimEnd('/').toHttpUrl().newBuilder()
                 .addPathSegment("collections")
                 .addQueryParameter("f", "json")
@@ -38,13 +40,25 @@ class OgcEndpointDiscoveryClient(
                 .header("Accept", "application/json")
             applyCredentials(requestBuilder, url)
 
-            httpClient.newCall(requestBuilder.build()).execute().use { response ->
+            OgcEdrClient.executeCancellable(httpClient.newCall(requestBuilder.build())).use { response ->
                 if (!response.isSuccessful) {
                     error("OGC collections HTTP ${response.code}: ${response.message}")
                 }
-                val body = response.body?.string() ?: error("Empty OGC collections response")
-                parseCollections(body)
+                val responseBody = response.body ?: error("Empty OGC collections response")
+                if (responseBody.contentLength() > MAX_DISCOVERY_BYTES) {
+                    error("OGC collections response exceeded ${MAX_DISCOVERY_BYTES / 1024L} KiB limit")
+                }
+                val body = OgcEdrClient.readBoundedUtf8(responseBody, MAX_DISCOVERY_BYTES)
+                    ?: error("OGC collections response exceeded ${MAX_DISCOVERY_BYTES / 1024L} KiB limit")
+                if (body.isBlank()) {
+                    error("Empty OGC collections response")
+                }
+                Result.success(parseCollections(body))
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Result.failure(error)
         }
     }
 
@@ -54,6 +68,10 @@ class OgcEndpointDiscoveryClient(
         } catch (_: Exception) {
             throw IllegalStateException("Could not provide OGC credentials")
         }
+    }
+
+    companion object {
+        const val MAX_DISCOVERY_BYTES = 512L * 1024L
     }
 }
 

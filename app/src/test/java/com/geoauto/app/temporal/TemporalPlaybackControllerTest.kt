@@ -355,6 +355,68 @@ class TemporalPlaybackControllerTest {
         }
     }
 
+    @Test
+    fun atomicStateUpdatesPreserveSpeedLoopPauseAndPlaybackAcrossConcurrentChanges() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = (0L until 6L).map { start.plusSeconds(it * 300L) }
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = Dispatchers.Unconfined,
+            frameDurationMs = 20L
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == timestamps.size }
+
+            controller.play()
+            controller.setPlaybackSpeed(PlaybackSpeed.FOUR)
+            controller.setLoopPause(250L)
+            controller.seekTo(2)
+
+            val snapshot = controller.state.value
+            assertTrue(snapshot.isPlaying)
+            assertEquals(PlaybackSpeed.FOUR, snapshot.playbackSpeed)
+            assertEquals(250L, snapshot.loopPauseMs)
+        } finally {
+            controller.pause()
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun closeCancelsActivePreloadAndLeavesCleanEmptyState() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = (0L until 4L).map { start.plusSeconds(it * 300L) }
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ ->
+                delay(500L)
+                FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            controller.close()
+            delay(50L)
+            assertEquals(0, controller.state.value.totalFrames)
+            assertEquals(0, controller.state.value.framesLoaded)
+            assertFalse(controller.state.value.isPlaying)
+        } finally {
+            scope.cancel()
+        }
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)

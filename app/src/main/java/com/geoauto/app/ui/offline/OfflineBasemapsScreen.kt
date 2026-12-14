@@ -320,7 +320,9 @@ fun OfflineBasemapsScreen(
                 actionError = "Wi-Fi / Unmetered only is enabled. Connect to an unmetered network or disable the toggle via Tune."
                 return@OfflineBasemapsScreenContent
             }
-            regionNameInput = suggestRegionName(activeCaptureBounds, regions.size + 1)
+            regionNameInput = sanitizeRegionNameInput(
+                suggestRegionName(activeCaptureBounds, regions.size + 1),
+            )
             showCreateDialog = true
         },
     )
@@ -340,10 +342,10 @@ fun OfflineBasemapsScreen(
             regionName = regionNameInput,
             zoomPreset = selectedZoomPreset,
             wifiUnmeteredOnly = wifiUnmeteredOnly,
-            onNameChange = { regionNameInput = it },
+            onNameChange = { regionNameInput = sanitizeRegionNameInput(it) },
             onDismiss = { showCreateDialog = false },
             onConfirm = {
-                val trimmed = regionNameInput.trim()
+                val trimmed = normalizeRegionNameForSave(regionNameInput)
                 if (trimmed.isEmpty()) return@CreateRegionDialog
                 showCreateDialog = false
                 performAction {
@@ -1259,6 +1261,14 @@ private fun formatViewportBoundsLabel(bounds: OfflineBounds): String {
         lonHem,
     )
 }
+
+internal const val MAX_OFFLINE_REGION_NAME_LENGTH = 64
+
+internal fun sanitizeRegionNameInput(raw: String): String =
+    raw.take(MAX_OFFLINE_REGION_NAME_LENGTH)
+
+internal fun normalizeRegionNameForSave(raw: String): String =
+    raw.trim().take(MAX_OFFLINE_REGION_NAME_LENGTH)
 
 private fun suggestRegionName(bounds: OfflineBounds?, index: Int): String =
     if (bounds != null) {

@@ -51,5 +51,43 @@ class CrashLoopSafeModeGuardTest {
         val store = FakeStore().apply { data = listOf(1_000_000L, 1_000_001L) }
         val guard = CrashLoopSafeModeGuard(store, { 5L })
         assertFalse(guard.onAppStart())
+        assertEquals(listOf(5L), store.data)
+    }
+
+    @Test
+    fun clockRollbackWithMixedPastAndFutureEntriesResetsAndStillDetectsSubsequentCrashLoop() {
+        var now = 10_000L
+        val store = FakeStore().apply { data = listOf(9_000L, 9_500L, 50_000L) }
+        val guard = CrashLoopSafeModeGuard(store, { now })
+
+        // Future timestamp indicates clock rollback -> resets cleanly to current start only.
+        assertFalse(guard.onAppStart())
+        assertEquals(listOf(10_000L), store.data)
+
+        // Subsequent real crash loop within window still triggers safe mode.
+        now += 1_000L
+        assertFalse(guard.onAppStart())
+        now += 1_000L
+        assertTrue(guard.onAppStart())
+    }
+
+    @Test
+    fun corruptedPreferenceStringsAreParsedSafely() {
+        assertEquals(
+            emptyList<Long>(),
+            SharedPreferencesBootHealthStore.parseTimestamps(null),
+        )
+        assertEquals(
+            emptyList<Long>(),
+            SharedPreferencesBootHealthStore.parseTimestamps(""),
+        )
+        assertEquals(
+            emptyList<Long>(),
+            SharedPreferencesBootHealthStore.parseTimestamps("corrupt,NaN,999999999999999999999999,-42"),
+        )
+        assertEquals(
+            listOf(0L, 1_000L, 2_500L),
+            SharedPreferencesBootHealthStore.parseTimestamps(" 0 , bad , -1 , 1000 ,, 2500 , "),
+        )
     }
 }

@@ -1,5 +1,6 @@
 package com.geoauto.app.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -81,6 +82,8 @@ internal class NwsPointTelemetryClient(
                     return@withContext queryEdrBridgeFallback(lon = lon, lat = lat)
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (io: IOException) {
             PointTelemetryResponse(
                 result = EdrResult.Offline(io.message ?: "Network unavailable"),
@@ -94,7 +97,7 @@ internal class NwsPointTelemetryClient(
         }
     }
 
-    private fun tryStationObservation(stationsUrl: String): PointTelemetryResponse? {
+    private suspend fun tryStationObservation(stationsUrl: String): PointTelemetryResponse? {
         if (!isTrustedNwsUrl(stationsUrl)) return null
         val stationsFetch = executeJsonGet(stationsUrl) as? JsonFetch.Ok ?: return null
         val features = stationsFetch.json.optJSONArray("features") ?: return null
@@ -148,7 +151,7 @@ internal class NwsPointTelemetryClient(
         return null
     }
 
-    private fun tryHourlyForecast(forecastHourlyUrl: String): PointTelemetryResponse? {
+    private suspend fun tryHourlyForecast(forecastHourlyUrl: String): PointTelemetryResponse? {
         if (!isTrustedNwsUrl(forecastHourlyUrl)) return null
         val forecastFetch = executeJsonGet(forecastHourlyUrl) as? JsonFetch.Ok ?: return null
         val periods = forecastFetch.json.optJSONObject("properties")?.optJSONArray("periods") ?: return null
@@ -316,13 +319,13 @@ internal class NwsPointTelemetryClient(
         data class HttpError(val code: Int, val message: String) : JsonFetch
     }
 
-    private fun executeJsonGet(url: String): JsonFetch {
+    private suspend fun executeJsonGet(url: String): JsonFetch {
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/geo+json, application/json")
             .header("X-GeoAuto-Layer-Id", "edr-identify")
             .build()
-        httpClient.newCall(request).execute().use { response ->
+        OgcEdrClient.executeCancellable(httpClient.newCall(request)).use { response ->
             if (response.code == 429 || response.code == 503) {
                 val retry = response.header("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(1L, 300L) ?: 10L
                 return JsonFetch.RateLimited(retry, "HTTP ${response.code}: ${response.message}")
@@ -330,8 +333,14 @@ internal class NwsPointTelemetryClient(
             if (!response.isSuccessful) {
                 return JsonFetch.HttpError(response.code, "HTTP ${response.code}: ${response.message}")
             }
-            val body = response.body?.string().orEmpty()
-            if (body.isBlank() || body.length > OgcEdrClient.MAX_EDR_BYTES) {
+            val responseBody = response.body
+                ?: return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
+            if (responseBody.contentLength() > OgcEdrClient.MAX_EDR_BYTES) {
+                return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
+            }
+            val body = OgcEdrClient.readBoundedUtf8(responseBody, OgcEdrClient.MAX_EDR_BYTES)
+                ?: return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
+            if (body.isBlank()) {
                 return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
             }
             return JsonFetch.Ok(JSONObject(body), body)

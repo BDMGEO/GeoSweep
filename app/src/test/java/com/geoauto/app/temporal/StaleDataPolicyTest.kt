@@ -60,7 +60,7 @@ class StaleDataPolicyTest {
             })
             .build()
 
-        client.newCall(Request.Builder().url("https://example.test/time").build()).execute().close()
+        client.newCall(Request.Builder().url("https://api.weather.gov/time").build()).execute().close()
 
         // Data is 5 minutes old relative to server time (25 min relative to skewed device clock) -> NOT stale
         val freshFrame = serverNow.minus(Duration.ofMinutes(5))
