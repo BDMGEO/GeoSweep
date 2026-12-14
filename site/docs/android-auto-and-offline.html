@@ -134,10 +134,11 @@
           <div class="doc-nav-group">
             <h2>Release &amp; Policy</h2>
             <ul>
-              <li><a href="../beta.html">Closed Beta &amp; Install</a></li>
+              <li><a href="../beta.html">Install &amp; Releases</a></li>
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
-              <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
+            <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
@@ -168,26 +169,26 @@
               <li><strong>Compact map actions:</strong> Exposes glanceable <em>Recenter</em>, <em>Range Rings</em>, <em>Identify</em> (<code class="tnum">CarToast</code>), and <em>Play/Pause</em> actions plus <code class="tnum">+ / &minus;</code> zoom controls without cluttering the center radar viewport.</li>
               <li><strong>Thermal &amp; frame-rate discipline:</strong> Caps car projection rendering to <code class="tnum">30 fps</code> (stepping down to <code class="tnum">10 fps</code> under severe thermal throttling) and decouples template invalidation from continuous GPS updates so head-unit performance stays smooth on long drives.</li>
             </ul>
-            <h3>Distribution Flavors: <code class="tnum">play</code> vs. <code class="tnum">sideload</code></h3>
+            <h3>Distribution Flavors: <code class="tnum">sideload</code> (Distributed) vs. <code class="tnum">play</code> (Source-Only)</h3>
             <div class="table-wrap" role="region" aria-label="Distribution Flavor Comparison" tabindex="0">
               <table>
                 <thead>
                   <tr>
                     <th scope="col">Capability</th>
-                    <th scope="col">Google Play (<code class="tnum">play</code>)</th>
                     <th scope="col">GitHub Releases (<code class="tnum">sideload</code>)</th>
+                    <th scope="col">Source Build Flavor (<code class="tnum">play</code>, not on Google Play)</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><strong>Park Gate</strong></td>
-                    <td><code class="tnum">ENFORCE_CAR_PARK_GATE = true</code> (pauses &ge; 0.5 m/s)</td>
                     <td><code class="tnum">ENFORCE_CAR_PARK_GATE = false</code> (continuous 6h loop)</td>
+                    <td><code class="tnum">ENFORCE_CAR_PARK_GATE = true</code> (pauses &ge; 0.5 m/s)</td>
                   </tr>
                   <tr>
                     <td><strong>Head-Unit Setup</strong></td>
-                    <td>Automatic via Play Store + host allowlist</td>
                     <td>Enable <strong>Android Auto Developer Settings &rarr; Unknown sources</strong>; verify APK SHA-256 &amp; Android Developer Verification</td>
+                    <td>Source build only (not published on Google Play)</td>
                   </tr>
                 </tbody>
               </table>

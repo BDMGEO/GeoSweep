@@ -1042,6 +1042,45 @@ details.faq-item p {
 }
 .legal-shell th { background: var(--bg-elevated); color: var(--text-primary); }
 
+.gs-legal-section h2 {
+  font-size: 1.25rem;
+  margin: 28px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+}
+.gs-legal-section h3 {
+  font-size: 1.05rem;
+  margin: 22px 0 8px;
+  color: var(--text-primary);
+}
+.gs-fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+  padding: 0;
+}
+.gs-fact-item {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+.gs-fact-item dt {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.gs-fact-item dd {
+  margin: 0;
+  color: var(--text-body);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+
 .doc-shell {
   max-width: var(--max-w);
   margin: 36px auto 72px;

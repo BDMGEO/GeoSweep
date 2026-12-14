@@ -1,12 +1,44 @@
-GeoSweep
-Copyright 2026 Bradley D. Macpherson
+GeoSweep (app.geosweep)
+https://geosweep.app/
+https://github.com/BDMGEO/GeoSweep
 
 Required Notice: Copyright 2026 Bradley D. Macpherson (https://geosweep.app/)
 
-GeoSweep's source code is open-standards, source-available under the PolyForm
-Noncommercial License 1.0.0 (see LICENSE). Commercial licensing inquiries:
-support@geosweep.app.
+LICENSE
+-------
+GeoSweep source code is open-standards, source-available under the PolyForm
+Noncommercial License 1.0.0 (see LICENSE):
+https://polyformproject.org/licenses/noncommercial/1.0.0/
 
-The GeoSweep name, Supercell v2 emblem, and brand collateral remain All Rights
-Reserved. Third-party open-source library licenses and geospatial data
-attributions are listed in THIRD_PARTY_NOTICES.md.
+Permitted uses include personal, educational, research, charitable, and other
+noncommercial purposes as defined by the license. Commercial use requires prior
+written permission (contact: support@geosweep.app).
+
+DISTRIBUTION & PLATFORM SCOPE
+-----------------------------
+Official builds of GeoSweep target Android 8.0+ (API 26+) and Android Auto
+(Android 11+ / API 30+) only, and are distributed exclusively as signed APK
+artifacts via GitHub Releases:
+https://github.com/BDMGEO/GeoSweep/releases
+
+GeoSweep is not distributed on Google Play or the Apple App Store, and there is
+no official iOS or Apple CarPlay release.
+
+BRAND ASSETS, NAMING & NON-AFFILIATION
+--------------------------------------
+The GeoSweep name, Supercell v2 emblem, and visual brand assets are All Rights
+Reserved for official BDMGEO/GeoSweep releases and may not be used to endorse or
+rebrand derivative builds without permission. No federal trademark registration
+(R) is currently claimed by this project.
+
+Prior to public release (December 2026), the project name was reviewed against
+active mobile software storefronts and public U.S. software trademark records
+(Classes 9 and 42) for meteorological and geospatial overlap. GeoSweep is an
+independent non-commercial weather visualization project and is unaffiliated
+with similarly named third-party iOS utilities, gaming platforms, or industrial
+products.
+
+For third-party open-source library licenses and geospatial data attributions,
+see THIRD_PARTY_NOTICES.md.
+
+Intellectual property, support, and commercial licensing inquiries: support@geosweep.app

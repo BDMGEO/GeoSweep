@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Install GeoSweep — GitHub Releases APK &amp; Track Guide</title>
-  <meta name="description" content="Install GeoSweep for Android 8.0+ and Android Auto via GitHub Releases APK sideloading with SHA-256 verification, plus optional Play Closed Beta details." />
+  <meta name="description" content="Install GeoSweep for Android 8.0+ and Android Auto directly via signed GitHub Releases APK sideloading with SHA-256 and apksigner verification." />
   <link rel="canonical" href="https://geosweep.app/beta.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/beta.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -82,9 +82,9 @@
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>GitHub Releases Sideload &bull; v1.0.0</div>
         <h1>Install GeoSweep for Android &amp; Android Auto</h1>
         <p class="hero-lead">
-          Primary v1.0 distribution is direct APK sideloading via GitHub Releases (<code class="tnum">sideload</code> flavor,
+          GeoSweep v1.0 is distributed exclusively as signed APK releases via GitHub Releases (<code class="tnum">sideload</code> flavor,
           continuous 6-hour radar playback) with SHA-256 checksum verification, zero ad SDKs, and zero account sign-up walls.
-          An optional Google Play Closed Beta (<code class="tnum">play</code> flavor, park-gated radar) track is also documented below.
+          GeoSweep is not listed on Google Play or the Apple App Store, and there is no iOS build.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/BDMGEO/GeoSweep/releases">Get Signed APK on GitHub Releases</a>
@@ -109,7 +109,7 @@
       <div class="container">
         <div class="section-head">
           <h2>How to Install via GitHub Releases in 4 Steps</h2>
-          <p>GeoSweep v1.0 launches first as a signed GitHub Releases APK (<code class="tnum">app-sideload-release.apk</code>). If you prefer automatic Play Store updates once Closed Beta opens, email <a href="mailto:support@geosweep.app?subject=GeoSweep%20Closed%20Beta%20Allowlist">support@geosweep.app</a> with your Play email.</p>
+          <p>Download the signed <code class="tnum">app-sideload-release.apk</code> artifact and <code class="tnum">SHA256SUMS.txt</code> manifest directly from GitHub Releases, verify the signature, and enable Android Auto <em>Unknown sources</em>.</p>
         </div>
         <ol class="step-list">
           <li>
@@ -153,7 +153,7 @@
               <li>Android 11+ recommended for wireless and wired Android Auto projection.</li>
               <li>Enable GeoSweep under <strong>Android Auto &rarr; Customize launcher</strong>.</li>
               <li>For sideloaded local builds only: enable <strong>Android Auto Developer Settings &rarr; Unknown sources</strong>.</li>
-              <li><strong>Distribution flavors:</strong> Google Play builds (<code class="tnum">play</code>) park-gate animated radar playback while in motion; personal <code class="tnum">sideload</code> builds allow continuous 6-hour radar playback.</li>
+              <li><strong>Build flavors:</strong> The official GitHub Releases <code class="tnum">sideload</code> APK allows continuous 6-hour radar playback; the source tree also contains a non-distributed <code class="tnum">play</code> flavor with a motion park gate.</li>
             </ul>
           </article>
           <article class="card">
@@ -170,16 +170,16 @@
     <section id="distribution-flavors" aria-labelledby="flavors-heading">
       <div class="container">
         <div class="section-head">
-          <h2 id="flavors-heading">Distribution Tracks: Google Play (<code>play</code>) vs. Sideload (<code>sideload</code>)</h2>
-          <p>Both flavors share the same MapLibre Native 11.8.0 engine and passive Android Auto <code>WEATHER</code> coexistence, differing only in motion-gated radar animation.</p>
+          <h2 id="flavors-heading">Source Build Flavors: <code class="tnum">sideload</code> (Distributed) vs. <code class="tnum">play</code> (Source-Only)</h2>
+          <p>Both Gradle flavors share the same MapLibre Native 11.8.0 engine and passive Android Auto <code>WEATHER</code> coexistence, differing only in motion-gated radar animation. Only the <code class="tnum">sideload</code> APK is distributed via GitHub Releases.</p>
         </div>
         <div class="table-wrap" role="region" aria-label="Distribution Flavor Comparison" tabindex="0">
           <table>
             <thead>
               <tr>
                 <th scope="col">Capability</th>
-                <th scope="col">Google Play Track (<code>play</code>)</th>
-                <th scope="col">GitHub Releases APK (<code>sideload</code>)</th>
+                <th scope="col">Official GitHub Releases APK (<code>sideload</code>)</th>
+                <th scope="col">Source Build Flavor (<code>play</code> &mdash; not on Google Play)</th>
               </tr>
             </thead>
             <tbody>
@@ -190,13 +190,13 @@
               </tr>
               <tr>
                 <td><strong>6-Hour Radar Playback in Motion</strong></td>
-                <td><code>ENFORCE_CAR_PARK_GATE = true</code> &mdash; pauses at &ge; 0.5 m/s and snaps to live static frame</td>
                 <td><code>ENFORCE_CAR_PARK_GATE = false</code> &mdash; continuous 6-hour playback (requires AA <em>Unknown sources</em>)</td>
+                <td><code>ENFORCE_CAR_PARK_GATE = true</code> &mdash; pauses at &ge; 0.5 m/s and snaps to live static frame</td>
               </tr>
               <tr>
-                <td><strong>Updates &amp; Verification</strong></td>
-                <td>Automatic via Google Play App Signing</td>
-                <td>Manual APK + SHA-256 checksum &amp; <code>apksigner</code> verification (Android Developer Verification applies to certified Android 16+ devices)</td>
+                <td><strong>Distribution &amp; Verification</strong></td>
+                <td>Signed APK via GitHub Releases + SHA-256 checksum &amp; <code>apksigner</code> verification</td>
+                <td>Build from source only; not published on Google Play</td>
               </tr>
             </tbody>
           </table>
@@ -207,16 +207,14 @@
     <section id="verification">
       <div class="container">
         <div class="section-head">
-          <h2>Release APK / App Bundle Verification</h2>
-          <p>For off-Play or GitHub Release verification, compare the SHA-256 checksum of any downloaded package against the published release digest before installing.</p>
+          <h2>Release APK Verification</h2>
+          <p>Before installing a GitHub Release APK, compare its SHA-256 checksum against the published <code class="tnum">SHA256SUMS.txt</code> digest and inspect the signing certificate.</p>
         </div>
         <pre class="code-panel tnum"># Verify a downloaded GeoSweep release APK on macOS / Linux
-sha256sum geosweep-v1.0.0-play-release.apk
-sha256sum geosweep-v1.0.0-sideload-release.apk
+sha256sum app-sideload-release.apk
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
-apksigner verify --print-certs geosweep-v1.0.0-play-release.apk
-apksigner verify --print-certs geosweep-v1.0.0-sideload-release.apk</pre>
+apksigner verify --print-certs app-sideload-release.apk</pre>
         <div class="notice-box">
           <strong>Driving Safety Reminder:</strong> Always install, configure OGC servers, and download offline basemaps while parked. Never interact with your smartphone while driving.
         </div>
@@ -258,6 +256,7 @@ apksigner verify --print-certs geosweep-v1.0.0-sideload-release.apk</pre>
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="./legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="./privacy.html">Privacy Policy</a></li>
             <li><a href="./terms.html">Terms &amp; Safety</a></li>
             <li><a href="./security.html">Security</a></li>

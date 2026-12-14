@@ -40,15 +40,15 @@ In-Vehicle & Offline Architecture
 
             
 
-### Distribution Flavors: `play` vs. `sideload`
+### Distribution Flavors: `sideload` (Distributed) vs. `play` (Source-Only)
 
             
               
 
-| Capability | Google Play (play) | GitHub Releases (sideload) |
+| Capability | GitHub Releases (sideload) | Source Build Flavor (play, not on Google Play) |
 | --- | --- | --- |
-| Park Gate | ENFORCE_CAR_PARK_GATE = true (pauses ≥ 0.5 m/s) | ENFORCE_CAR_PARK_GATE = false (continuous 6h loop) |
-| Head-Unit Setup | Automatic via Play Store + host allowlist | Enable Android Auto Developer Settings → Unknown sources; verify APK SHA-256 & Android Developer Verification |
+| Park Gate | ENFORCE_CAR_PARK_GATE = false (continuous 6h loop) | ENFORCE_CAR_PARK_GATE = true (pauses ≥ 0.5 m/s) |
+| Head-Unit Setup | Enable Android Auto Developer Settings → Unknown sources; verify APK SHA-256 & Android Developer Verification | Source build only (not published on Google Play) |
 
             
           
