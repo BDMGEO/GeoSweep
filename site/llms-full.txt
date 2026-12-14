@@ -1062,6 +1062,8 @@ Strips inline buttons to prevent clipping on tight launcher grids—tapping the 
 - ±180° Antimeridian splitting: Rings crossing the International Date Line split cleanly into `MultiLineString` segments so lines never stretch horizontally across the world map.
               
 - Stationary-to-driving heading fusion: Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground above `2.0 m/s` (`α = 0.25` angular smoothing).
+              
+- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from `FusedLocationProviderClient.lastLocation` before the first live GNSS callback—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic EDR queries or drive-track writes.
             
 
           

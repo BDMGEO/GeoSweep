@@ -104,4 +104,70 @@ class LiveGeoRepositoryTest {
         assertEquals(38.9000, LiveGeoRepository.state.value.latitude, 0.0)
         assertEquals(-77.0400, LiveGeoRepository.state.value.longitude, 0.0)
     }
+
+    @Test
+    fun persistenceHydratesColdStartAndThrottlesWritesByDistance() {
+        val store = InMemoryLastKnownLocationStore(initial = 40.7128 to -74.0060)
+        LiveGeoRepository.initializePersistence(store)
+
+        val hydrated = LiveGeoRepository.state.value
+        assertEquals(40.7128, hydrated.latitude, 0.0)
+        assertEquals(-74.0060, hydrated.longitude, 0.0)
+        assertTrue(hydrated.hasCachedLocation)
+        assertFalse(hydrated.hasGpsFix)
+        assertEquals(0, store.saveCount)
+
+        // Small live fix (< 250m from hydrated location) should not trigger a disk write
+        LiveGeoRepository.processFixForState(40.7135, -74.0060, speedMps = 5f, elapsedRealtimeMs = 1_000L)
+        assertTrue(LiveGeoRepository.state.value.hasGpsFix)
+        assertEquals(0, store.saveCount)
+
+        // Larger move (>= 250m) should persist the new coordinates
+        LiveGeoRepository.processFixForState(40.7180, -74.0060, speedMps = 10f, elapsedRealtimeMs = 4_000L)
+        assertEquals(1, store.saveCount)
+        assertEquals(40.7180 to -74.0060, store.saved)
+    }
+
+    @Test
+    fun seededLocationAppliesBeforeLiveFixAndDoesNotOverwriteLiveFix() {
+        val store = InMemoryLastKnownLocationStore(initial = null)
+        LiveGeoRepository.initializePersistence(store)
+        assertFalse(LiveGeoRepository.state.value.hasCachedLocation)
+
+        // Invalid seed coordinates must be ignored
+        assertFalse(LiveGeoRepository.seedLocationForTests(0.0, 0.0))
+        assertFalse(LiveGeoRepository.seedLocationForTests(Double.NaN, -105.0))
+        assertFalse(LiveGeoRepository.state.value.hasCachedLocation)
+        assertEquals(0, store.saveCount)
+
+        // Valid seed (e.g. fusedClient.lastLocation) updates state and persists without marking hasGpsFix
+        assertTrue(LiveGeoRepository.seedLocationForTests(34.0522, -118.2437))
+        assertEquals(34.0522, LiveGeoRepository.state.value.latitude, 0.0)
+        assertEquals(-118.2437, LiveGeoRepository.state.value.longitude, 0.0)
+        assertTrue(LiveGeoRepository.state.value.hasCachedLocation)
+        assertFalse(LiveGeoRepository.state.value.hasGpsFix)
+        assertEquals(1, store.saveCount)
+        assertEquals(34.0522 to -118.2437, store.saved)
+
+        // Once a live fix arrives, a late seed must not overwrite it
+        LiveGeoRepository.processFixForState(34.0600, -118.2500, speedMps = 12f, elapsedRealtimeMs = 2_000L)
+        assertTrue(LiveGeoRepository.state.value.hasGpsFix)
+        assertFalse(LiveGeoRepository.seedLocationForTests(37.4220, -122.0841))
+        assertEquals(34.0600, LiveGeoRepository.state.value.latitude, 0.0)
+        assertEquals(-118.2500, LiveGeoRepository.state.value.longitude, 0.0)
+    }
+
+    private class InMemoryLastKnownLocationStore(
+        initial: Pair<Double, Double>?
+    ) : LastKnownLocationStore {
+        var saved: Pair<Double, Double>? = initial
+        var saveCount: Int = 0
+
+        override fun load(): Pair<Double, Double>? = saved
+
+        override fun save(latitude: Double, longitude: Double) {
+            saved = latitude to longitude
+            saveCount++
+        }
+    }
 }

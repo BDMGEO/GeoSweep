@@ -5,6 +5,7 @@ import com.geoauto.app.car.RenderSurfaceArbiter
 import com.geoauto.app.catalog.CatalogRepository
 import com.geoauto.app.catalog.Ed25519CatalogSignatureVerifier
 import com.geoauto.app.config.GeoSweepPreferencesStore
+import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.diagnostics.DriveTrackLoggingController
@@ -95,6 +96,7 @@ object AppServicesContainer {
             preferenceStore = SharedPreferencesDriveTrackPreferenceStore(appContext)
         )
         preferencesStore = GeoSweepPreferencesStore(appContext)
+        LiveGeoRepository.initializePersistence(appContext)
         initialized = true
     }
 }

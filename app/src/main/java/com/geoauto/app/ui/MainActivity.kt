@@ -909,10 +909,13 @@ private fun GeoSweepPhoneRoot(
         state.latitude,
         state.longitude,
         state.hasGpsFix,
+        state.hasCachedLocation,
         state.fusedHeadingDegrees.takeIf { state.speedMps >= HEADING_COURSE_SPEED_MPS },
     ) {
         val map = mapLibreMap ?: return@LaunchedEffect
-        if (!state.hasGpsFix || cameraFollowMode == CameraFollowMode.FREE_PAN) return@LaunchedEffect
+        if ((!state.hasGpsFix && !state.hasCachedLocation) || cameraFollowMode == CameraFollowMode.FREE_PAN) {
+            return@LaunchedEffect
+        }
 
         val bearing = when (cameraFollowMode) {
             CameraFollowMode.NORTH_UP -> 0f.also { lockedCameraBearing = it }

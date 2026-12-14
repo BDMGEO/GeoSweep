@@ -95,6 +95,7 @@ data class LiveGeoState(
     val bearing: Float = 0f,
     val speedMps: Float = 0f,
     val hasGpsFix: Boolean = false,
+    val hasCachedLocation: Boolean = false,
     val locationStale: Boolean = false,
     val gnssProfile: GnssProfile = GnssProfile.DRIVING,
     val autoIdentifyWhileDrivingEnabled: Boolean = false,
@@ -131,6 +132,28 @@ object LiveGeoRepository {
     private var callbackGeneration = 0L
     private var lastAutoEdrLatLon: Pair<Double, Double>? = null
     private var lastFinePermission = false
+    private var lastKnownLocationStore: LastKnownLocationStore? = null
+    private var lastPersistedLatLon: Pair<Double, Double>? = null
+
+    /**
+     * Hydrates the initial map coordinates from the locally persisted last valid fix (if any)
+     * so cold starts open near the user's real area instead of the hardcoded fallback.
+     * Does not overwrite an active live GPS fix and does not mark [LiveGeoState.hasGpsFix] true.
+     */
+    fun initializePersistence(context: Context) {
+        initializePersistence(SharedPreferencesLastKnownLocationStore(context))
+    }
+
+    internal fun initializePersistence(store: LastKnownLocationStore) {
+        val saved = runCatching { store.load() }.getOrNull()
+        synchronized(lock) {
+            lastKnownLocationStore = store
+            if (saved != null && isValidCoordinate(saved.first, saved.second)) {
+                lastPersistedLatLon = saved
+                applySeedLocationLocked(saved.first, saved.second)
+            }
+        }
+    }
 
     /**
      * Acquires one location/sensor lease for [consumer]. Identity-based leases make repeated
@@ -207,6 +230,7 @@ object LiveGeoRepository {
                 val elapsedMs = SystemClock.elapsedRealtime()
                 var profileChangedTo: GnssProfile? = null
                 var isValidFix = false
+                var latLonToPersist: Pair<Double, Double>? = null
                 val shouldIdentify = synchronized(lock) {
                     if (generation != callbackGeneration || activeConsumers.isEmpty()) {
                         return
@@ -227,11 +251,15 @@ object LiveGeoRepository {
                         fusedHeadingDegrees = reading.trueHeadingDegrees,
                         headingSource = reading.source
                     )
+                    if (valid) {
+                        latLonToPersist = selectLocationToPersistLocked(location.latitude, location.longitude)
+                    }
                     if (gnssProfileTracker.currentProfile != prevProfile) {
                         profileChangedTo = gnssProfileTracker.currentProfile
                     }
                     triggered
                 }
+                latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
                 profileChangedTo?.let { newProfile ->
                     reconfigureLocationRequest(newProfile)
                 }
@@ -268,6 +296,21 @@ object LiveGeoRepository {
                         }
                     }
                 }
+            }
+            client.lastLocation.addOnSuccessListener { lastLoc ->
+                if (lastLoc == null || !isValidCoordinate(lastLoc.latitude, lastLoc.longitude)) {
+                    return@addOnSuccessListener
+                }
+                val latLonToPersist = synchronized(lock) {
+                    if (generation != callbackGeneration || activeConsumers.isEmpty()) {
+                        return@addOnSuccessListener
+                    }
+                    if (!applySeedLocationLocked(lastLoc.latitude, lastLoc.longitude)) {
+                        return@addOnSuccessListener
+                    }
+                    selectLocationToPersistLocked(lastLoc.latitude, lastLoc.longitude)
+                }
+                latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
             }
             client.requestLocationUpdates(request, callback, Looper.getMainLooper())
                 .addOnFailureListener {
@@ -349,8 +392,9 @@ object LiveGeoRepository {
         elapsedRealtimeMs: Long = 0L,
         triggerEdr: (Double, Double) -> Unit = { lon, lat -> identifyAt(lon, lat) }
     ): Boolean {
+        var latLonToPersist: Pair<Double, Double>? = null
         val shouldIdentify = synchronized(lock) {
-            applyFixLocked(
+            val triggered = applyFixLocked(
                 latitude = latitude,
                 longitude = longitude,
                 bearingDegrees = bearingDegrees,
@@ -359,11 +403,25 @@ object LiveGeoRepository {
                 fusedHeadingDegrees = _state.value.fusedHeadingDegrees,
                 headingSource = _state.value.headingSource
             )
+            if (isValidCoordinate(latitude, longitude)) {
+                latLonToPersist = selectLocationToPersistLocked(latitude, longitude)
+            }
+            triggered
         }
+        latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
         if (shouldIdentify) {
             triggerEdr(longitude, latitude)
         }
         return shouldIdentify
+    }
+
+    internal fun seedLocationForTests(latitude: Double, longitude: Double): Boolean {
+        val latLonToPersist = synchronized(lock) {
+            if (!applySeedLocationLocked(latitude, longitude)) return false
+            selectLocationToPersistLocked(latitude, longitude)
+        }
+        latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
+        return true
     }
 
     internal fun markLocationStale() {
@@ -376,9 +434,45 @@ object LiveGeoRepository {
         synchronized(lock) {
             stopLocationUpdatesLocked()
             lastAutoEdrLatLon = null
+            lastKnownLocationStore = null
+            lastPersistedLatLon = null
             gnssProfileTracker.reset()
             _state.value = LiveGeoState()
         }
+    }
+
+    private fun applySeedLocationLocked(latitude: Double, longitude: Double): Boolean {
+        if (!isValidCoordinate(latitude, longitude) || _state.value.hasGpsFix) {
+            return false
+        }
+        _state.update { current ->
+            current.copy(
+                latitude = latitude,
+                longitude = longitude,
+                hasCachedLocation = true
+            )
+        }
+        return true
+    }
+
+    private fun selectLocationToPersistLocked(latitude: Double, longitude: Double): Pair<Double, Double>? {
+        if (lastKnownLocationStore == null || !isValidCoordinate(latitude, longitude)) {
+            return null
+        }
+        val previous = lastPersistedLatLon
+        if (previous != null &&
+            haversineMeters(previous.first, previous.second, latitude, longitude) < PERSIST_MIN_DISTANCE_METERS
+        ) {
+            return null
+        }
+        val next = latitude to longitude
+        lastPersistedLatLon = next
+        return next
+    }
+
+    private fun persistLastKnownLocation(latitude: Double, longitude: Double) {
+        val store = synchronized(lock) { lastKnownLocationStore } ?: return
+        runCatching { store.save(latitude, longitude) }
     }
 
     private fun markLocationStaleLocked() {
@@ -409,6 +503,7 @@ object LiveGeoRepository {
                 bearing = bearingDegrees?.takeIf { it.isFinite() } ?: current.bearing,
                 speedMps = safeSpeed,
                 hasGpsFix = true,
+                hasCachedLocation = true,
                 locationStale = false,
                 gnssProfile = nextProfile,
                 fusedHeadingDegrees = fusedHeadingDegrees,
@@ -591,4 +686,36 @@ object LiveGeoRepository {
     }
 
     private const val AUTO_EDR_DISTANCE_METERS = 500f
+    private const val PERSIST_MIN_DISTANCE_METERS = 250.0
+}
+
+internal interface LastKnownLocationStore {
+    fun load(): Pair<Double, Double>?
+    fun save(latitude: Double, longitude: Double)
+}
+
+internal class SharedPreferencesLastKnownLocationStore(
+    context: Context
+) : LastKnownLocationStore {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    override fun load(): Pair<Double, Double>? {
+        if (!prefs.contains(KEY_LAT_BITS) || !prefs.contains(KEY_LON_BITS)) return null
+        val lat = java.lang.Double.longBitsToDouble(prefs.getLong(KEY_LAT_BITS, 0L))
+        val lon = java.lang.Double.longBitsToDouble(prefs.getLong(KEY_LON_BITS, 0L))
+        return lat to lon
+    }
+
+    override fun save(latitude: Double, longitude: Double) {
+        prefs.edit()
+            .putLong(KEY_LAT_BITS, java.lang.Double.doubleToRawLongBits(latitude))
+            .putLong(KEY_LON_BITS, java.lang.Double.doubleToRawLongBits(longitude))
+            .apply()
+    }
+
+    companion object {
+        const val PREFS_NAME = "geosweep_last_location"
+        private const val KEY_LAT_BITS = "last_lat_bits"
+        private const val KEY_LON_BITS = "last_lon_bits"
+    }
 }

@@ -183,6 +183,7 @@
               <li><strong>True geodesic distance:</strong> <code class="tnum">RangeRingGeometryBuilder</code> computes 72-vertex spherical-Earth rings at <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> (or <code class="tnum">2 / 5 / 10 km</code> when Metric units are selected in <strong>Settings &amp; About</strong>).</li>
               <li><strong>&plusmn;180&deg; Antimeridian splitting:</strong> Rings crossing the International Date Line split cleanly into <code class="tnum">MultiLineString</code> segments so lines never stretch horizontally across the world map.</li>
               <li><strong>Stationary-to-driving heading fusion:</strong> Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground above <code class="tnum">2.0 m/s</code> (<code class="tnum">&alpha; = 0.25</code> angular smoothing).</li>
+              <li><strong>Cold-start location seeding:</strong> Hydrates your last valid fix from backup-excluded app-private storage (<code class="tnum">geosweep_last_location.xml</code>, persisted on moves <code class="tnum">&ge; 250 m</code>) and seeds from <code class="tnum">FusedLocationProviderClient.lastLocation</code> before the first live GNSS callback—keeping <code class="tnum">hasGpsFix</code> false so seeded coordinates never overwrite a live fix or trigger automatic EDR queries or drive-track writes.</li>
             </ul>
           </section>
 

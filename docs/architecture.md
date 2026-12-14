@@ -50,8 +50,10 @@ at `cacheDir/ogc_tiles/temporal_frame_cache_v1.json`, pruned on startup), `prefe
 persisting `nexradEnabled`, `nexradOpacity`, `basemapEnabled`, `basemapOpacity`, and
 `activePlaybackLayerName` across restarts while keeping `RADAR_HISTORICAL` session-only),
 `catalogRepository` (with API 33+ Ed25519 verification and bundled asset fallback),
-`renderSurfaceArbiter`, and opt-in `driveTrackLogging` (off by default, excluded from backups alongside
-`ogc_credentials.xml`, `mbgl-offline.db`, `basemaps/`, and `cache/` in
+`renderSurfaceArbiter`, `LiveGeoRepository.initializePersistence(appContext)` (hydrating the locally
+persisted last valid fix from `geosweep_last_location.xml`), and opt-in `driveTrackLogging` (off by
+default, excluded from backups alongside `geosweep_last_location.xml`, `ogc_credentials.xml`,
+`mbgl-offline.db`, `basemaps/`, and `cache/` in
 [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
 [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml)).
 MapLibre receives that same OkHttp client through `HttpRequestUtil`, and `temporalFrameCache`
@@ -59,7 +61,13 @@ is shared across both phone (`MainActivity`) and Android Auto (`CarMapRenderer`)
 
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
 owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2s/5m vs `STATIONARY` 10s/15m),
-and identify state. Automatic first-fix / 500 m EDR polling is disabled by default (`autoIdentifyWhileDrivingEnabled = false`)
+and identify state. To avoid flashing the hardcoded fallback (`39.0707, -75.5602`) on cold starts,
+`LiveGeoRepository` hydrates the last valid fix synchronously at startup from backup-excluded
+`geosweep_last_location.xml` (persisted on moves `>= 250 m`) and seeds from
+`FusedLocationProviderClient.lastLocation` when location updates start (`hasCachedLocation = true`,
+`hasGpsFix = false`, never overwriting a live fix or triggering EDR/drive-track writes);
+`MainActivity` centers the camera on cached/seeded coordinates while respecting `FREE_PAN` for
+widgets and deep links. Automatic first-fix / 500 m EDR polling is disabled by default (`autoIdentifyWhileDrivingEnabled = false`)
 so EDR queries run only on explicit user action or opt-in. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast for US coordinates with `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
 acquire/release location updates; the widget consumes per-`appWidgetId` persisted viewport state
 and refreshes snapshots through WorkManager (`NetworkType.CONNECTED`). Avoid adding parallel polling or
