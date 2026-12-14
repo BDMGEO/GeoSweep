@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Changelog &amp; Public Roadmap — GeoSweep</title>
-  <meta name="description" content="GeoSweep release history, v1.0.0 Closed Beta highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta name="description" content="GeoSweep release history, v1.0.0-rc1 pre-release hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
   <link rel="canonical" href="https://geosweep.app/changelog.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/changelog.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta property="og:description" content="GeoSweep release history, v1.0.0 Closed Beta highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta property="og:description" content="GeoSweep release history, v1.0.0-rc1 pre-release hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
   <meta property="og:url" content="https://geosweep.app/changelog.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,7 +24,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta name="twitter:description" content="GeoSweep release history, v1.0.0 Closed Beta highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta name="twitter:description" content="GeoSweep release history, v1.0.0-rc1 pre-release hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
@@ -50,7 +50,7 @@
         <a href="./docs/index.html">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
-        <a href="./beta.html">Closed Beta</a>
+        <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -74,7 +74,7 @@
           separate so you always know what works today versus what is coming next.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="./beta.html">Join v1.0.0 Closed Beta</a>
+          <a class="btn btn-primary" href="./beta.html">Install v1.0.0 (GitHub Releases)</a>
           <a class="btn btn-secondary" href="./features.html#capability-matrix">Capability Matrix</a>
         </div>
       </div>
@@ -86,16 +86,30 @@
           <h2>Release History</h2>
         </div>
 
+        <article id="v1.0.0-rc1" class="changelog-entry">
+          <div class="changelog-header">
+            <h3>v1.0.0-rc1 &mdash; Pre-Release Hardening &amp; OGC Remediation</h3>
+            <span class="status-pill badge-verified">Current Track &bull; Dec 13, 2026</span>
+          </div>
+          <p>Cross-surface pre-release stabilization across <code class="tnum">app.geosweep</code> (<code class="tnum">API 36</code>), the GeoSweep OGC API - EDR bridge, 16 KB binary verification, and <code class="tnum">geosweep.app</code> compliance.</p>
+          <ul>
+            <li><strong>OGC API - EDR &amp; Catalog Resilience:</strong> Replaced failing default <code class="tnum">msc-geomet-rdpa</code> and <code class="tnum">icoads-sst</code> fallback paths with <code class="tnum">EdrEndpointResolverAndFallback</code> routing US coordinates to NOAA/NWS (<code class="tnum">api.weather.gov</code>) with GeoSweep OGC API - EDR Bridge (<code class="tnum">edr.geosweep.app</code>) fallback and non-US points directly to the CoverageJSON bridge; staged the Cloudflare Worker with <code class="tnum">0.02&deg;</code> Cache API quantization (<code class="tnum">180s</code> TTL); switched NASA SatCORPS <code class="tnum">cloud_eff_particle_size</code> to transparent clear-sky (<code class="tnum">%2300000000</code>), a Viridis/CUD ramp, and <code class="tnum">REALTIME_NETWORK_ONLY</code>; added VersaTiles Eclipse and Colorful failover basemaps; updated GOES-East Band 13 to <code class="tnum">goes_east_conus_ch13</code>; and normalized <code class="tnum">-999</code>, <code class="tnum">-9999</code>, and <code class="tnum">NaN</code> CoverageJSON sentinels to <code class="tnum">--</code> alongside documented <code class="tnum">512 KiB</code> parser / <code class="tnum">2 MiB</code> transport payload caps.</li>
+            <li><strong>Android 16 (API 36), Sensors, HUD, &amp; Glance Widget:</strong> Eliminated cold-start white flash via Night HUD <code class="tnum">windowBackground</code> (<code class="tnum">@color/sweep_navy_950</code>); enabled <code class="tnum">android:enableOnBackInvokedCallback="true"</code>; hardened <code class="tnum">DeepLinkParser</code> (<code class="tnum">https://geosweep.app/open</code>, <code class="tnum">geosweep://preset</code>, <code class="tnum">geosweep://open</code>, userinfo rejection, and <code class="tnum">1.0&ndash;20.0</code> zoom bounds) and <code class="tnum">LocalNetworkGuard</code> (<code class="tnum">ECONNABORTED</code> + Tailscale MagicDNS guidance); added dual-threshold driving-speed hysteresis (<code class="tnum">2.2 / 1.2 m/s</code>) and declination test coverage in <code class="tnum">HeadingFusionState</code>; forced LTR progression on horizontal <code class="tnum">-6h &rarr; Now</code> scrubbers under RTL locales; added kernel <code class="tnum">PAGE_SIZE</code>, build flavor, <code class="tnum">catalogVersion</code>, and Bearer/query-token redaction to sanitized diagnostics; aligned notification, Imperial/Metric range-ring, <code class="tnum">OGC API - EDR</code>, and Android Auto park-gate strings; and set <code class="tnum">updatePeriodMillis="0"</code> plus <code class="tnum">110 dp</code> <code class="tnum">2&times;2</code> responsive Glance widget sizing.</li>
+            <li><strong>16 KB Alignment, Testing, &amp; Release Tooling:</strong> Upgraded the 16 KB ELF verifier for strict <code class="tnum">PT_LOAD</code> <code class="tnum">0x4000</code> alignment, <code class="tnum">vaddr - offset</code> page congruence, <code class="tnum">PT_GNU_RELRO</code> compliance, and APK <code class="tnum">ZIP_STORED</code> offsets (passing all 6 64-bit native libraries on both <code class="tnum">play</code> and <code class="tnum">sideload</code> debug APKs); added a <code class="tnum">PortableConfigCodec</code> JSON Schema parity test; split <code class="tnum">QA-19</code> in <code class="tnum">QA_TEST_MATRIX.csv</code> into <code class="tnum">play</code> (<code class="tnum">QA-19a</code>) and <code class="tnum">sideload</code> (<code class="tnum">QA-19b</code>) with separate Emulator and Physical Hardware status columns; updated emulator quickstart scripts for dual-flavor APKs; and staged hardware/DHU and GitHub Release scripts.</li>
+            <li><strong>Website, GEO/SEO, Legal, &amp; Documentation Parity:</strong> Published <a href="./legal.html#naming-disambiguation">legal.html</a> and registered it in <code class="tnum">sitemap.xml</code> and <code class="tnum">llms.txt</code>; aligned primary navigation and install copy with GitHub Releases APK sideloading; unified strict CSP across <code class="tnum">_headers</code> and all HTML pages (adding <code class="tnum">https://edr.geosweep.app</code>); upgraded <code class="tnum">index.html</code> to linked <code class="tnum">@graph</code> JSON-LD (<code class="tnum">SoftwareApplication</code>, <code class="tnum">SoftwareSourceCode</code>, and ORCID <code class="tnum">Person</code>); fixed <code class="tnum">status.html</code> nav/Twitter tags, <code class="tnum">print-media.html</code> duplicate token CSS, <code class="tnum">open-intent-deeplink.js</code> coordinate bounds, and <code class="tnum">app.js</code> DOM text safety; added a GFM table-aware <code class="tnum">build_llms_corpus.py</code> generator and moved doc edit bars to article footers; reconciled <code class="tnum">portable-config.v1.schema.json</code> and docs with <code class="tnum">PortableConfigCodec</code>; committed root <code class="tnum">NOTICE</code> and synced <code class="tnum">THIRD_PARTY_NOTICES.md</code>, <code class="tnum">PRIVACY.md</code> (<code class="tnum">CAMERA</code> disclosure and <code class="tnum">Settings &amp; About &rarr; Delete All Tracks</code>), <code class="tnum">SECURITY.md</code>, and <code class="tnum">README.md</code>; and purged stale duplicate configs under <code class="tnum">library/</code>.</li>
+          </ul>
+        </article>
+
         <article class="changelog-entry">
           <div class="changelog-header">
-            <h3>v1.0.0 &mdash; Closed Beta Baseline</h3>
-            <span class="status-pill badge-verified">Current Track &bull; Dec 2026</span>
+            <h3>v1.0.0 &mdash; Core Multi-Surface Baseline</h3>
+            <span class="status-pill badge-verified">Baseline &bull; Dec 2026</span>
           </div>
-          <p>First unified release candidate targeting Android 16 (<code class="tnum">API 36</code>) under permanent application ID <code class="tnum">app.geosweep</code>.</p>
+          <p>First unified release architecture targeting Android 16 (<code class="tnum">API 36</code>) under permanent application ID <code class="tnum">app.geosweep</code>.</p>
           <ul>
-            <li><strong>Core Map &amp; Playback Engine:</strong> Upgraded to MapLibre Native <code class="tnum">11.8.0</code> (16 KB ELF page-aligned), <code class="tnum">SlidingRasterFramePool</code> 6-hour IEM N0Q radar playback (5-minute UTC cadence, 3-minute safety offset, 2012+ archive picker), and server-anchored <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> freshness detection.</li>
+            <li><strong>Core Map &amp; Playback Engine:</strong> Upgraded to MapLibre Native <code class="tnum">11.8.0</code> (16 KB ELF page-aligned), <code class="tnum">SlidingRasterFramePool</code> 6-hour IEM N0Q radar playback (5-minute UTC cadence, 3-minute safety offset, 2012+ archive picker), and server-anchored <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> (<code class="tnum">&ge; 10 min</code>) freshness detection.</li>
             <li><strong>HUD &amp; Accessibility:</strong> Refined Night HUD and Daylight themes with tabular numerals (<code class="tnum">tnum</code>), Colorblind-Safe (CUD) radar palette with solid/dashed/dotted range rings, portrait and 16:9 landscape layouts, and gesture-excluded bottom timeline scrubber.</li>
-            <li><strong>OGC API - Tiles &amp; EDR:</strong> Strict <code class="tnum">WebMercatorQuad</code> (<code class="tnum">{z}/{y}/{x}</code>) tile ordering, NASA SatCORPS dynamic freshness lookup with white-to-magenta palette, default NOAA/NWS (<code class="tnum">api.weather.gov</code>) point telemetry with marine fallback, custom <code class="tnum">CRS84 POINT(lon lat)</code> EDR queries (<code class="tnum">f=json</code> / <code class="tnum">CoverageJSON</code>), and Imperial/Metric conversion.</li>
+            <li><strong>OGC API - Tiles &amp; EDR:</strong> Strict <code class="tnum">WebMercatorQuad</code> (<code class="tnum">{z}/{y}/{x}</code>) tile ordering, NASA SatCORPS dynamic freshness lookup, NOAA/NWS (<code class="tnum">api.weather.gov</code>) point telemetry with GeoSweep OGC API - EDR bridge fallback, custom <code class="tnum">CRS84 POINT(lon lat)</code> EDR queries (<code class="tnum">f=json</code> / <code class="tnum">CoverageJSON</code>), and Imperial/Metric conversion.</li>
             <li><strong>Offline Basemaps:</strong> Numeric loopback (<code class="tnum">127.0.0.1</code>) offline style composition for viewport-framed <code class="tnum">Z4&ndash;Z12</code> basemap downloads with Wi-Fi / unmetered guards and persistent/ephemeral storage isolation.</li>
             <li><strong>Android Auto &amp; Glance Widgets:</strong> Upgraded to Android for Cars App Library <code class="tnum">1.7.0</code> (<code class="tnum">androidx.car.app.category.WEATHER</code> / <code class="tnum">MapWithContentTemplate</code>) with passive coexistence, Coolwalk <code class="tnum">stableArea</code> insets, dual <code class="tnum">play</code>/<code class="tnum">sideload</code> radar playback gating, and per-widget <code class="tnum">appWidgetId</code> state isolation across <code class="tnum">4&times;2</code> and <code class="tnum">2&times;2</code> Glance layouts.</li>
             <li><strong>Security &amp; Licensing:</strong> Zero ad/analytics SDKs, Android Keystore (AES-GCM) encrypted OGC credentials and configs, opt-in <code class="tnum">.geojsonl</code> drive-track logging in Settings &amp; About (off by default, excluded from backups), 3-strike Safe Mode recovery, HTTP 429/503 per-host backoff, and <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">PolyForm Noncommercial 1.0.0</a> source-available licensing.</li>
@@ -108,7 +122,7 @@
             <span class="status-pill badge-implemented">Archived Baseline</span>
           </div>
           <ul>
-            <li>Initial Jetpack Compose + MapLibre Native <code class="tnum">11.5.2</code> prototype under <code class="tnum">com.geoauto.app</code> targeting API 35.</li>
+            <li>Initial Jetpack Compose + MapLibre Native architecture prototype targeting Android phones, home-screen widgets, and Android Auto.</li>
             <li>Established WGS84 geodesic ring geometry (<code class="tnum">1 / 2.5 / 5 mi</code>) with &plusmn;180&deg; antimeridian splitting, compass/GPS heading fusion, Ed25519 catalog verification, and <code class="tnum">PortableConfig</code> v1 JSON export/import.</li>
           </ul>
         </article>
@@ -164,7 +178,7 @@
             <li><a href="./features.html">Features</a></li>
             <li><a href="./catalog.html">Public Feeds</a></li>
             <li><a href="./compare.html">Compare</a></li>
-            <li><a href="./beta.html">Closed Beta</a></li>
+            <li><a href="./beta.html">Install</a></li>
             <li><a href="./changelog.html" aria-current="page">Changelog</a></li>
           </ul>
         </div>

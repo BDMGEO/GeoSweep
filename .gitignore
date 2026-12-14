@@ -34,3 +34,5 @@ build-output/
 
 $ Other
 .kotlin/sessions/*.salive
+
+all/*

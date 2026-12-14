@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>OGC API - EDR Telemetry &amp; CoverageJSON — GeoSweep Docs</title>
   <meta name="description" content="Guide to OGC API - EDR point queries in GeoSweep: CRS84 POINT(lon lat), f=json, CoverageJSON parsing, unit conversion, and bounded HUD cards." />
   <link rel="canonical" href="https://geosweep.app/docs/edr-telemetry.html" />
@@ -86,7 +86,7 @@
         <a href="../docs/index.html" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
-        <a href="../beta.html">Closed Beta</a>
+        <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -163,11 +163,12 @@
               or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
             </p>
             <p>
-              With the default endpoint active, <code class="tnum">NwsPointTelemetryClient</code> queries NOAA/NWS
+              With the default endpoint active, GeoSweep routes US coordinates through NOAA/NWS
               (<code class="tnum">https://api.weather.gov/points/{lat},{lon}</code>) for station observations and
-              hourly forecasts and falls back to <code class="tnum">https://demo.pygeoapi.io/master</code>
-              (<code class="tnum">icoads-sst</code>) on HTTP 404 for marine or international points. When you
-              configure a custom OGC API - EDR server, <code class="tnum">OgcEdrClient</code> queries it directly.
+              hourly forecasts and falls back to the GeoSweep OGC API - EDR 1.0 CoverageJSON bridge
+              (<code class="tnum">https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&amp;f=json</code>)
+              for global, non-US, or marine points. When you configure a custom OGC API - EDR server,
+              <code class="tnum">OgcEdrClient</code> queries it directly.
             </p>
             <p>
               <code class="tnum">OgcCoordinateFormatter.formatCrs84Point(lon, lat)</code> validates finite bounds
@@ -248,12 +249,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
                   <strong>Temperature:</strong> converts between Kelvin, Celsius, and Fahrenheit.<br />
                   <strong>Speed:</strong> converts between <code class="tnum">m/s</code>, <code class="tnum">km/h</code>, and <code class="tnum">mph</code> with strict dimensional validation.
                 </p>
-                <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/edr-telemetry.html">Edit this page on GitHub</a>
-            <span aria-hidden="true">&bull;</span>
-            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
-          </div>
-        </article>
+              </article>
               <article class="card">
                 <h3>Bounded Multi-Surface Readouts</h3>
                 <p>
@@ -272,6 +268,12 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
               roadmap items tracked on the <a href="../changelog.html#roadmap">Public Roadmap</a>.
             </div>
           </section>
+
+          <div class="doc-edit-bar">
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/edr-telemetry.html">Edit this page on GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
+          </div>
         </article>
       </div>
     </div>
@@ -294,7 +296,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
             <li><a href="../features.html">Features</a></li>
             <li><a href="../catalog.html">Public Feeds</a></li>
             <li><a href="../compare.html">Compare</a></li>
-            <li><a href="../beta.html">Closed Beta</a></li>
+            <li><a href="../beta.html">Install</a></li>
             <li><a href="../changelog.html">Changelog</a></li>
           </ul>
         </div>

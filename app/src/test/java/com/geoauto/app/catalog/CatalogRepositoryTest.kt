@@ -272,18 +272,31 @@ class CatalogRepositoryTest {
         val doc = OgcCatalogParser.parseAndValidate(assetFile.readText())
         assertEquals(2, doc.schemaVersion)
         assertEquals("1.0.0", doc.minSupportedAppVersion)
-        assertEquals("json", doc.edrEndpoints.single().format)
-        assertFalse(doc.edrEndpoints.single().baseCollectionUrl.contains("demo.pygeoapi.io"))
+        assertEquals(4, doc.basemaps.size)
+        assertTrue(doc.basemaps.any { it.id == "versatiles-eclipse" && it.theme == "DARK" })
+        assertTrue(doc.basemaps.any { it.id == "versatiles-colorful" && it.theme == "LIGHT" })
+        assertEquals(2, doc.edrEndpoints.size)
+        assertTrue(doc.edrEndpoints.all { it.format == "json" })
+        assertEquals(
+            "https://edr.geosweep.app/collections/surface-weather",
+            doc.edrEndpoints.first().baseCollectionUrl
+        )
+        assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("demo.pygeoapi.io") })
+        assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("api.weather.gc.ca") })
 
         val ogcLayer = doc.layers.first { it.id == "satcorps-cloud-eff-particle-size" }
         val mapped = CatalogLayerMapper.toMapLayerConfig(ogcLayer, emptyList())!!
         assertTrue(mapped.urlTemplate.contains("satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}"))
+        assertTrue(mapped.urlTemplate.contains("belowmincolor=%2300000000"))
         assertEquals(MapLayerType.RASTER, mapped.type)
-        assertEquals(CachePolicy.OFFLINE_CACHEABLE, mapped.cachePolicy)
+        assertEquals(CachePolicy.REALTIME_NETWORK_ONLY, mapped.cachePolicy)
         assertEquals("NASA LaRC SatCORPS", mapped.attributionText)
 
         val duplicate = CatalogLayerMapper.toMapLayerConfig(ogcLayer, listOf(mapped))!!
         assertEquals("${mapped.id}-2", duplicate.id)
+
+        val goesLayer = doc.layers.first { it.id == "iem-goes-east-ir" }
+        assertTrue(goesLayer.tileUrlTemplate.orEmpty().contains("goes_east_conus_ch13"))
 
         val zxyLayer = doc.layers.first { it.id == "iem-nexrad-n0q" }
         assertNull(CatalogLayerMapper.toMapLayerConfig(zxyLayer, emptyList()))

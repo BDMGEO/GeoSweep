@@ -55,10 +55,15 @@ REQUIRED_SITE_FILES = (
     "docs/edr-telemetry.html",
     "docs/radar-playback.html",
     "docs/android-auto-and-offline.html",
+    "legal.html",
+    "llms.txt",
+    "llms-full.txt",
+    "open/index.html",
+    "press-kit.json",
+    "schemas/portable-config.v1.schema.json",
 )
 
 SITEMAP_BASE_URLS = (
-    "https://bdmgeo.github.io/GeoSweep/",
     "https://geosweep.app/",
 )
 
@@ -76,6 +81,21 @@ BANNED_HTML_TERMS = (
     "AI-Powered",
     "Revolutionary",
     "Download Now",
+    "bdmgeo.github.io",
+    "com.geoauto.app",
+    "MapLibre 11.5.2",
+    "Car App 1.4.0",
+    "v0.1.0-draft",
+    "license undecided",
+    "REPLACE_WITH_PLAY_APP_SIGNING",
+    "REPLACE_WITH_LOCAL_RELEASE_JKS",
+)
+
+CANONICAL_ONLY_CONFIGS = (
+    "network_security_config.xml",
+    "default_ogc_catalog.json",
+    "assetlinks.json",
+    "AndroidManifest.xml",
 )
 
 CLOUDFLARE_BEACON_SNIPPET = (
@@ -559,6 +579,15 @@ def check_markdown_links(repo_root: Path, errors: list[str]) -> tuple[int, int]:
     return len(md_files), link_count
 
 
+def check_no_duplicate_library_configs(repo_root: Path, errors: list[str]) -> None:
+    lib_dir = repo_root / "library"
+    if not lib_dir.is_dir():
+        return
+    for fname in CANONICAL_ONLY_CONFIGS:
+        for dup in lib_dir.rglob(fname):
+            errors.append(f"Stale duplicate config in library/: {dup.relative_to(repo_root).as_posix()}")
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     site_dir = repo_root / "site"
@@ -575,6 +604,7 @@ def main() -> int:
     check_json_configs(site_dir, errors)
     sitemap_count = check_sitemap(site_dir, errors)
     md_count, md_link_count = check_markdown_links(repo_root, errors)
+    check_no_duplicate_library_configs(repo_root, errors)
 
     print(
         "Validation summary: "

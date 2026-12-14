@@ -84,14 +84,14 @@ internal class GnssProfileTracker(
     }
 }
 
-private const val DEFAULT_OGC_BASE_URL = "https://api.weather.gc.ca"
-private const val DEFAULT_EDR_BASE_URL = "https://api.weather.gc.ca"
-private const val DEFAULT_EDR_COLLECTION_ID = "weather:rdpa:10km:24f"
+private const val DEFAULT_OGC_BASE_URL = "https://edr.geosweep.app"
+private const val DEFAULT_EDR_BASE_URL = "https://edr.geosweep.app"
+private const val DEFAULT_EDR_COLLECTION_ID = "surface-weather"
 private const val DEFAULT_OGC_TILE_TEMPLATE_URL =
     "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
-        "?variables=cloud_eff_particle_size&width=256&height=256&colorscalerange=0%2C100" +
-        "&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff&style=raster%2Fcustom" +
-        "&colormap=%7B%220%22%3A%22%23ffffff%22%2C%22255%22%3A%22%23ff00ff%22%7D"
+        "?variables=cloud_eff_particle_size&width=256&height=256&colorscalerange=2%2C60" +
+        "&belowmincolor=%2300000000&abovemaxcolor=%23fde725&style=raster%2Fcustom" +
+        "&colormap=%7B%220%22%3A%22%2300000000%22%2C%2240%22%3A%22%23440154%22%2C%22110%22%3A%22%2331688e%22%2C%22185%22%3A%22%2335b779%22%2C%22255%22%3A%22%23fde725%22%7D"
 
 data class LiveGeoState(
     val latitude: Double = 39.0707,
@@ -454,11 +454,26 @@ object LiveGeoRepository {
     fun identifyAt(lon: Double, lat: Double) {
         val current = _state.value
         val requestId = identifyRequestId.incrementAndGet()
-        val useNwsDefault = current.edrBaseUrl == DEFAULT_EDR_BASE_URL
-        val initialAttribution = if (useNwsDefault) {
-            null
+        val configuredCollectionUrl = if (current.edrBaseUrl.trimEnd('/').equals(
+                EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
+                ignoreCase = true
+            )
+        ) {
+            EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL
         } else {
-            runCatching { URI(current.edrBaseUrl).host }.getOrNull() ?: current.edrBaseUrl
+            "${current.edrBaseUrl.trimEnd('/')}/collections/${current.edrCollectionId.trim()}"
+        }
+        val plan = EdrEndpointResolverAndFallback.resolvePlan(
+            configuredCollectionUrl = configuredCollectionUrl,
+            lon = lon,
+            lat = lat
+        )
+        val initialAttribution = when (plan.strategy) {
+            EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR ->
+                runCatching { URI(current.edrBaseUrl).host }.getOrNull() ?: current.edrBaseUrl
+            EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE -> null
+            EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT ->
+                NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION
         }
         // Publish the in-flight state synchronously so the UI never treats the previous
         // result as the answer for this new point while the request is being launched.
@@ -466,28 +481,44 @@ object LiveGeoRepository {
             it.copy(
                 isIdentifying = true,
                 identifyAttribution = initialAttribution,
-                lastIdentifySummary = String.format(Locale.US, "Querying EDR @ %.4f, %.4f...", lat, lon),
+                lastIdentifySummary = String.format(Locale.US, "Querying OGC API - EDR @ %.4f, %.4f...", lat, lon),
                 lastIdentifyCoverage = null
             )
         }
         scope.launch {
-            val (result, attribution) = if (useNwsDefault) {
-                val response = NwsPointTelemetryClient(
-                    httpClient = AppServicesContainer.httpClient
-                ).queryPoint(lon = lon, lat = lat)
-                response.result to response.attribution
-            } else {
-                val client = OgcEdrClient(
-                    httpClient = AppServicesContainer.httpClient,
-                    baseUrl = current.edrBaseUrl,
-                    credentialProvider = AppServicesContainer.credentialProvider
-                )
-                val edrResult = client.queryPositionResult(
-                    collectionId = current.edrCollectionId,
-                    lon = lon,
-                    lat = lat
-                )
-                edrResult to initialAttribution
+            val (result, attribution) = when (plan.strategy) {
+                EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE -> {
+                    val response = NwsPointTelemetryClient(
+                        httpClient = AppServicesContainer.httpClient
+                    ).queryPoint(lon = lon, lat = lat)
+                    response.result to response.attribution
+                }
+                EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT -> {
+                    val client = OgcEdrClient(
+                        httpClient = AppServicesContainer.httpClient,
+                        baseUrl = "https://edr.geosweep.app",
+                        credentialProvider = com.geoauto.app.data.network.NoOgcCredentialProvider
+                    )
+                    val edrResult = client.queryPositionResult(
+                        collectionId = DEFAULT_EDR_COLLECTION_ID,
+                        lon = lon,
+                        lat = lat
+                    )
+                    edrResult to NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION
+                }
+                EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR -> {
+                    val client = OgcEdrClient(
+                        httpClient = AppServicesContainer.httpClient,
+                        baseUrl = current.edrBaseUrl,
+                        credentialProvider = AppServicesContainer.credentialProvider
+                    )
+                    val edrResult = client.queryPositionResult(
+                        collectionId = current.edrCollectionId,
+                        lon = lon,
+                        lat = lat
+                    )
+                    edrResult to initialAttribution
+                }
             }
             if (identifyRequestId.get() == requestId) {
                 _state.update { state ->
@@ -506,13 +537,24 @@ object LiveGeoRepository {
                             lastIdentifyCoverage = null,
                             lastEdrResult = result
                         )
-                        is EdrResult.UpstreamError -> state.copy(
-                            isIdentifying = false,
-                            identifyAttribution = attribution,
-                            lastIdentifySummary = "EDR Error: ${result.message}",
-                            lastIdentifyCoverage = null,
-                            lastEdrResult = result
-                        )
+                        is EdrResult.UpstreamError -> {
+                            val mapped = EdrEndpointResolverAndFallback.mapHttpFailure(result.httpCode)
+                            val calmMessage = when (mapped) {
+                                is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.OutOfCoverage ->
+                                    "${mapped.message} ${mapped.suggestedAction}"
+                                is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.UpstreamError ->
+                                    mapped.userMessage
+                                is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.Success ->
+                                    result.message
+                            }
+                            state.copy(
+                                isIdentifying = false,
+                                identifyAttribution = attribution,
+                                lastIdentifySummary = if (result.httpCode > 0) calmMessage else "EDR Error: ${result.message}",
+                                lastIdentifyCoverage = null,
+                                lastEdrResult = result
+                            )
+                        }
                         is EdrResult.Offline -> state.copy(
                             isIdentifying = false,
                             identifyAttribution = attribution,

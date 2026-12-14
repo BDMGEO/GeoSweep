@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>GeoSweep — Live Radar &amp; OGC Maps for Android Auto</title>
-  <meta name="description" content="Stream live weather radar, satellite cloud layers, and OGC API - Tiles &amp; EDR telemetry across Android, home-screen widgets, and Android Auto." />
+  <meta name="description" content="Stream live weather radar, satellite cloud layers, and OGC API - Tiles and OGC API - EDR telemetry across Android, home-screen widgets, and Android Auto." />
   <link rel="canonical" href="https://geosweep.app/" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/" />
+  <link rel="alternate" type="text/plain" title="GeoSweep LLM Context" href="https://geosweep.app/llms.txt" />
   <meta name="theme-color" content="#090F1A" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
@@ -30,25 +31,51 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "MobileApplication",
-    "name": "GeoSweep",
-    "alternateName": "GeoSweep: Live Radar & OGC Map",
-    "applicationCategory": "WeatherApplication",
-    "operatingSystem": "Android 8.0+ (API 26+), Android Auto",
-    "url": "https://geosweep.app/",
-    "image": "https://geosweep.app/og-image-1200x630.png",
-    "softwareVersion": "1.0.0",
-    "license": "https://polyformproject.org/licenses/noncommercial/1.0.0/",
-    "downloadUrl": "https://geosweep.app/beta.html",
-    "description": "Native Android and Android Auto application for real-time Earth observation, weather radar, satellite cloud properties, 6-hour temporal playback, and OGC API - Tiles & OGC API - EDR telemetry.",
-    "featureList": [
-      "OGC API - Tiles (WebMercatorQuad) live raster and vector overlays",
-      "OGC API - EDR CoverageJSON point telemetry in CRS84",
-      "6-hour temporal radar and cloud playback with STALE lag detection",
-      "Android Auto passive coexistence with Google Maps and Waze",
-      "Geodesic 1 mi, 2.5 mi, and 5 mi concentric range rings with heading fusion",
-      "Offline MapLibre basemap and static layer caching",
-      "Resizable Jetpack Glance interactive home-screen widget"
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://geosweep.app/#app",
+        "name": "GeoSweep",
+        "alternateName": "GeoSweep: Live Radar & OGC Map",
+        "applicationCategory": "WeatherApplication",
+        "operatingSystem": "Android 8.0+ (API 26+); Android Auto requires Android 11+ (API 30+)",
+        "url": "https://geosweep.app/",
+        "image": "https://geosweep.app/og-image-1200x630.png",
+        "softwareVersion": "1.0.0",
+        "license": "https://polyformproject.org/licenses/noncommercial/1.0.0/",
+        "downloadUrl": "https://github.com/BDMGEO/GeoSweep/releases",
+        "author": { "@id": "https://geosweep.app/#author" },
+        "description": "Native Android and Android Auto application for real-time Earth observation, weather radar, satellite cloud properties, 6-hour temporal playback, and OGC API - Tiles and OGC API - EDR telemetry.",
+        "disambiguatingDescription": "Independent open-standards Android weather radar, satellite, and OGC geospatial situational-awareness application (package app.geosweep), unrelated to commercial or desktop software sharing the name.",
+        "featureList": [
+          "OGC API - Tiles (WebMercatorQuad) live raster and vector overlays",
+          "OGC API - EDR CoverageJSON point telemetry in CRS84",
+          "6-hour temporal radar and cloud playback with STALE lag detection",
+          "Android Auto passive coexistence with Google Maps and Waze",
+          "Geodesic 1 mi, 2.5 mi, and 5 mi concentric range rings with heading fusion",
+          "Offline MapLibre basemap and static layer caching",
+          "Resizable Jetpack Glance interactive home-screen widget"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://geosweep.app/#source",
+        "name": "GeoSweep Android Source Repository",
+        "codeRepository": "https://github.com/BDMGEO/GeoSweep",
+        "programmingLanguage": "Kotlin",
+        "license": "https://polyformproject.org/licenses/noncommercial/1.0.0/",
+        "author": { "@id": "https://geosweep.app/#author" },
+        "targetProduct": { "@id": "https://geosweep.app/#app" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://geosweep.app/#author",
+        "name": "Bradley D. Macpherson",
+        "sameAs": [
+          "https://orcid.org/0009-0007-5638-8269",
+          "https://github.com/BDMGEO"
+        ]
+      }
     ]
   }
   </script>
@@ -113,7 +140,7 @@
         <a href="./docs/index.html">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
-        <a href="./beta.html">Closed Beta</a>
+        <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -139,7 +166,7 @@
             <strong>OGC API - EDR</strong> so you can stream public NOAA/NASA feeds or your own self-hosted server.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./beta.html">Join Android Closed Beta</a>
+            <a class="btn btn-primary" href="./beta.html">Install APK / Releases</a>
             <a class="btn btn-secondary" href="./docs/ogc-setup.html">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
@@ -532,7 +559,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
             <li><a href="./features.html">Features</a></li>
             <li><a href="./catalog.html">Public Feeds</a></li>
             <li><a href="./compare.html">Compare</a></li>
-            <li><a href="./beta.html">Closed Beta</a></li>
+            <li><a href="./beta.html">Install</a></li>
             <li><a href="./changelog.html">Changelog</a></li>
           </ul>
         </div>

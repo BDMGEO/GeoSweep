@@ -6,8 +6,9 @@
   "type": "object",
   "required": [
     "schemaVersion",
-    "measurementSystem",
-    "layers"
+    "endpoints",
+    "layerPresets",
+    "unitPreference"
   ],
   "additionalProperties": false,
   "properties": {
@@ -15,75 +16,65 @@
       "type": "integer",
       "const": 1
     },
-    "measurementSystem": {
-      "type": "string",
-      "enum": [
-        "IMPERIAL",
-        "METRIC"
-      ]
-    },
-    "themeMode": {
-      "type": "string",
-      "enum": [
-        "AUTO",
-        "NIGHT_HUD",
-        "DAYLIGHT"
-      ]
-    },
-    "edrEndpoint": {
-      "type": "object",
-      "required": [
-        "baseUrl",
-        "collectionId"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "baseUrl": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^https://[^@?#]+$"
-        },
-        "collectionId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        }
-      }
-    },
-    "layers": {
+    "endpoints": {
       "type": "array",
       "items": {
         "type": "object",
         "required": [
-          "id",
-          "title",
-          "urlTemplate",
+          "name",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://[^@?#]+$"
+          },
+          "collectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "layerPresets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "enabled",
           "opacity"
         ],
         "additionalProperties": false,
         "properties": {
-          "id": {
+          "name": {
             "type": "string",
             "minLength": 1
           },
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "urlTemplate": {
-            "type": "string",
-            "pattern": "^https://[^@?#]+\\{z\\}/\\{y\\}/\\{x\\}.*$"
+          "enabled": {
+            "type": "boolean"
           },
           "opacity": {
             "type": "number",
             "minimum": 0.0,
             "maximum": 1.0
-          },
-          "enabled": {
-            "type": "boolean"
           }
         }
       }
+    },
+    "unitPreference": {
+      "type": "string",
+      "enum": [
+        "IMPERIAL",
+        "METRIC"
+      ]
     }
   }
 }

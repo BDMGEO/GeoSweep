@@ -26,7 +26,7 @@ Behavior:
 
 - **Tink pack not integrated.** The app keeps its Android Keystore AES-GCM credential storage; adding Tink would duplicate it.
 - **API 33+ gated platform Ed25519.** Chosen instead of adding Tink or BouncyCastle; devices below API 33 or builds without `GEOSWEEP_CATALOG_PUBKEY_HEX` safely use the bundled asset.
-- **Bundled asset BOM stripped.** `app/src/main/assets/default_ogc_catalog.json` was copied from [default_ogc_catalog.schema-v2.json](../../library/03-android-engineering/default_ogc_catalog.schema-v2.json) without its UTF-8 BOM so `sign_ogc_catalog.py` and strict JSON parsers accept it.
+- **Bundled asset BOM stripped.** `app/src/main/assets/default_ogc_catalog.json` is stored as UTF-8 without a BOM so `sign_ogc_catalog.py` and strict JSON parsers accept it cleanly.
 
 ## Verification
 

@@ -73,6 +73,9 @@ internal fun deriveCourseFromDisplacement(
     )
 }
 
+internal fun applyMagneticDeclination(magneticAzimuthDeg: Float, declinationDeg: Float): Float =
+    ((magneticAzimuthDeg + declinationDeg) % 360f + 360f) % 360f
+
 /**
  * Fuses Android's rotation-vector compass (remapped for screen rotation and upright handheld/dash
  * tilt) with GPS course-over-ground (including displacement-derived bearing fallback).
@@ -239,7 +242,7 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
 
         SensorManager.getOrientation(finalMatrix, orientationAngles)
         val magneticAzimuthDeg = (Math.toDegrees(orientationAngles[0].toDouble()).toFloat() + 360f) % 360f
-        val trueAzimuthDeg = (magneticAzimuthDeg + cachedDeclinationDeg + 360f) % 360f
+        val trueAzimuthDeg = applyMagneticDeclination(magneticAzimuthDeg, cachedDeclinationDeg)
 
         fusionState.onCompassHeading(trueAzimuthDeg)
     }

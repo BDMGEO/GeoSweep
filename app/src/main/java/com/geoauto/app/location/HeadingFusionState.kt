@@ -12,6 +12,7 @@ internal class HeadingFusionState {
 
     private var lastGpsCourseTimeMs: Long = 0L
     private var lastGpsCourseDegrees: Float? = null
+    private var inDrivingHeadingMode: Boolean = false
     private var smoothedHeading: Float = 0f
     private var hasInitialHeading: Boolean = false
     private var hasEmitted: Boolean = false
@@ -31,7 +32,22 @@ internal class HeadingFusionState {
         mode: HeadingMode,
         nowMs: Long
     ) {
-        if (hasBearing && hasSpeed && speedMetersPerSecond >= DRIVING_SPEED_THRESHOLD_MPS) {
+        val safeSpeed = if (hasSpeed && speedMetersPerSecond.isFinite() && speedMetersPerSecond >= 0f) {
+            speedMetersPerSecond
+        } else {
+            0f
+        }
+        val wasDriving = inDrivingHeadingMode
+        inDrivingHeadingMode = when {
+            !hasSpeed -> false
+            wasDriving -> safeSpeed > EXIT_DRIVING_SPEED_MPS
+            else -> safeSpeed >= ENTER_DRIVING_SPEED_MPS
+        }
+        if (wasDriving && !inDrivingHeadingMode && mode == HeadingMode.AUTO) {
+            lastGpsCourseTimeMs = 0L
+        }
+
+        if (hasBearing && inDrivingHeadingMode) {
             lastGpsCourseTimeMs = nowMs
             lastGpsCourseDegrees = bearingDegrees
             if (mode != HeadingMode.COMPASS_ONLY) {
@@ -97,7 +113,8 @@ internal class HeadingFusionState {
     }
 
     private companion object {
-        const val DRIVING_SPEED_THRESHOLD_MPS = 2.0f
+        const val ENTER_DRIVING_SPEED_MPS = 2.2f
+        const val EXIT_DRIVING_SPEED_MPS = 1.2f
         const val GPS_COURSE_FRESHNESS_MS = 3_000L
         const val SMOOTHING_ALPHA = 0.25f
         const val GPS_AUTO_SMOOTHING_ALPHA = 0.78f

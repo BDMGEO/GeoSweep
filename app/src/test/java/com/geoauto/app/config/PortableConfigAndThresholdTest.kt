@@ -1,8 +1,11 @@
 package com.geoauto.app.config
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
@@ -17,6 +20,51 @@ class PortableConfigAndThresholdTest {
             unitPreference = UnitPreference.IMPERIAL
         )
         assertEquals(config, PortableConfigCodec.decode(PortableConfigCodec.encode(config)))
+    }
+
+    @Test
+    fun portableConfigurationMatchesPublishedJsonSchema() {
+        val schemaFile = File("../site/schemas/portable-config.v1.schema.json").takeIf(File::exists)
+            ?: File("site/schemas/portable-config.v1.schema.json")
+        assertTrue("Expected schema file at ${schemaFile.path}", schemaFile.exists())
+
+        val schema = JSONObject(schemaFile.readText())
+        val requiredRoot = schema.getJSONArray("required").let { arr ->
+            (0 until arr.length()).map { arr.getString(it) }.toSet()
+        }
+        val schemaProps = schema.getJSONObject("properties").keys().asSequence().toSet()
+        val unitEnums = schema.getJSONObject("properties")
+            .getJSONObject("unitPreference")
+            .getJSONArray("enum")
+            .let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() }
+
+        val config = PortableConfig(
+            endpoints = listOf(PortableOgcEndpoint("Weather", "https://ogc.example.org", "surface_obs")),
+            layerPresets = listOf(PortableLayerPreset("Self-Hosted Radar", true, 0.75f)),
+            unitPreference = UnitPreference.IMPERIAL
+        )
+        val encoded = PortableConfigCodec.encode(config)
+        val payload = JSONObject(encoded)
+        val payloadKeys = payload.keys().asSequence().toSet()
+
+        assertEquals(requiredRoot, payloadKeys)
+        assertTrue(schemaProps.containsAll(payloadKeys))
+        assertEquals(1, payload.getInt("schemaVersion"))
+        assertTrue(payload.getString("unitPreference") in unitEnums)
+
+        val epSchema = schema.getJSONObject("properties").getJSONObject("endpoints").getJSONObject("items")
+        val epAllowed = epSchema.getJSONObject("properties").keys().asSequence().toSet()
+        val epObj = payload.getJSONArray("endpoints").getJSONObject(0)
+        assertTrue(epAllowed.containsAll(epObj.keys().asSequence().toSet()))
+        assertTrue(epObj.getString("url").startsWith("https://"))
+
+        val lpSchema = schema.getJSONObject("properties").getJSONObject("layerPresets").getJSONObject("items")
+        val lpRequired = lpSchema.getJSONArray("required").let { arr ->
+            (0 until arr.length()).map { arr.getString(it) }.toSet()
+        }
+        val lpObj = payload.getJSONArray("layerPresets").getJSONObject(0)
+        assertEquals(lpRequired, lpObj.keys().asSequence().toSet())
+        assertEquals(config, PortableConfigCodec.decode(encoded))
     }
 
     @Test

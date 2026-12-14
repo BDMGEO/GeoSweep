@@ -57,6 +57,7 @@ object LocalNetworkGuard {
             val msg = cause.message.orEmpty().lowercase()
             msg.contains("eperm") ||
                 msg.contains("eacces") ||
+                msg.contains("econnaborted") ||
                 msg.contains("operation not permitted") ||
                 msg.contains("permission denied") ||
                 msg.contains("local network") ||
@@ -64,7 +65,7 @@ object LocalNetworkGuard {
         }
         if (!blockedByLanPolicy) return null
         return "Local network access to $host was blocked by Android Local Network Protection" +
-            " (API $sdkInt). Grant Local Network permission to GeoSweep in System Settings > Apps > GeoSweep > Permissions, or use a public HTTPS endpoint."
+            " (API $sdkInt). Grant Local Network permission to GeoSweep in System Settings > Apps > GeoSweep > Permissions, or route your self-hosted OGC server over HTTPS via Tailscale MagicDNS."
     }
 
     class GuardInterceptor(

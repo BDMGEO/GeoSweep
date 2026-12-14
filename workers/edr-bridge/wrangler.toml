@@ -1,0 +1,8 @@
+name = "geosweep-edr-bridge"
+main = "edr-bridge-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[routes]]
+pattern = "edr.geosweep.app/*"
+zone_name = "geosweep.app"

@@ -22,6 +22,7 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -33,6 +34,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -256,97 +259,99 @@ private fun TimelineChart(
         Modifier
     }
 
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(28.dp)
-            .then(gestureExclusionModifier)
-            .semantics {
-                contentDescription = "Six-hour playback timeline, current position $relativeLabel"
-            }
-            .pointerInput(timestamps, latestTimestamp) {
-                detectTapGestures { point ->
-                    onFrameSelected(
-                        frameIndexAt(point.x / size.width, timestamps, latestTimestamp)
-                    )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .then(gestureExclusionModifier)
+                .semantics {
+                    contentDescription = "Six-hour playback timeline, current position $relativeLabel"
                 }
-            }
-            .pointerInput(timestamps, latestTimestamp) {
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    onFrameSelected(
-                        frameIndexAt(change.position.x / size.width, timestamps, latestTimestamp)
-                    )
+                .pointerInput(timestamps, latestTimestamp) {
+                    detectTapGestures { point ->
+                        onFrameSelected(
+                            frameIndexAt(point.x / size.width, timestamps, latestTimestamp)
+                        )
+                    }
                 }
-            }
-    ) {
-        val inset = 8.dp.toPx()
-        val lineY = size.height / 2f
-        val left = inset
-        val right = size.width - inset
-        val dotX = left + (right - left) * animatedProgress
+                .pointerInput(timestamps, latestTimestamp) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        onFrameSelected(
+                            frameIndexAt(change.position.x / size.width, timestamps, latestTimestamp)
+                        )
+                    }
+                }
+        ) {
+            val inset = 8.dp.toPx()
+            val lineY = size.height / 2f
+            val left = inset
+            val right = size.width - inset
+            val dotX = left + (right - left) * animatedProgress
 
-        drawLine(
-            color = trackColor,
-            start = Offset(left, lineY),
-            end = Offset(right, lineY),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-        listOf(0f, 0.5f, 1f).forEach { tick ->
-            val x = left + (right - left) * tick
             drawLine(
                 color = trackColor,
-                start = Offset(x, lineY - 5.dp.toPx()),
-                end = Offset(x, lineY + 5.dp.toPx()),
-                strokeWidth = 1.dp.toPx()
+                start = Offset(left, lineY),
+                end = Offset(right, lineY),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            listOf(0f, 0.5f, 1f).forEach { tick ->
+                val x = left + (right - left) * tick
+                drawLine(
+                    color = trackColor,
+                    start = Offset(x, lineY - 5.dp.toPx()),
+                    end = Offset(x, lineY + 5.dp.toPx()),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+            drawLine(
+                color = activeColor,
+                start = Offset(left, lineY),
+                end = Offset(dotX, lineY),
+                strokeWidth = 3.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawCircle(
+                color = activeColor.copy(alpha = 0.28f),
+                radius = 9.dp.toPx(),
+                center = Offset(dotX, lineY)
+            )
+            drawCircle(
+                color = activeColor,
+                radius = 5.dp.toPx(),
+                center = Offset(dotX, lineY)
+            )
+            drawCircle(
+                color = surfaceColor,
+                radius = 2.dp.toPx(),
+                center = Offset(dotX, lineY)
             )
         }
-        drawLine(
-            color = activeColor,
-            start = Offset(left, lineY),
-            end = Offset(dotX, lineY),
-            strokeWidth = 3.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-        drawCircle(
-            color = activeColor.copy(alpha = 0.28f),
-            radius = 9.dp.toPx(),
-            center = Offset(dotX, lineY)
-        )
-        drawCircle(
-            color = activeColor,
-            radius = 5.dp.toPx(),
-            center = Offset(dotX, lineY)
-        )
-        drawCircle(
-            color = surfaceColor,
-            radius = 2.dp.toPx(),
-            center = Offset(dotX, lineY)
-        )
-    }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 1.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = "-6h",
-            style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
-            color = labelColor
-        )
-        Text(
-            text = "-3h",
-            style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
-            color = labelColor
-        )
-        Text(
-            text = "Now",
-            style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
-            color = labelColor
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 1.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "-6h",
+                style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
+                color = labelColor
+            )
+            Text(
+                text = "-3h",
+                style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
+                color = labelColor
+            )
+            Text(
+                text = "Now",
+                style = MaterialTheme.typography.labelSmall.merge(TelemetryNumericStyle),
+                color = labelColor
+            )
+        }
     }
 }
 

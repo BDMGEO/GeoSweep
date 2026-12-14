@@ -222,4 +222,90 @@ class OgcAndTimelineRegressionTest {
         assertTrue(coverage.ranges.containsKey("dew"))
         assertTrue(coverage.ranges.containsKey("rh"))
     }
+
+    @Test
+    fun nwsClientFallsBackToGeoSweepEdrBridgeOutsideUsWithoutUncaught500() = runBlocking {
+        val bridgeCoverageJson = """
+            {
+              "type": "Coverage",
+              "domain": { "type": "Domain", "axes": { "t": { "values": ["2026-12-13T18:00:00Z"] } } },
+              "parameters": { "air_temperature": { "unit": { "symbol": "C" } } },
+              "ranges": { "air_temperature": { "axisNames": ["t"], "shape": [1], "values": [8.4] } }
+            }
+        """.trimIndent()
+        val seenUrls = mutableListOf<String>()
+        val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val url = chain.request().url.toString()
+            seenUrls += url
+            when {
+                url.startsWith("https://api.weather.gov/") -> Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(404)
+                    .message("Not Found")
+                    .body("{}".toResponseBody("application/json".toMediaType()))
+                    .build()
+                url.startsWith("https://edr.geosweep.app/collections/surface-weather/position") -> Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(bridgeCoverageJson.toResponseBody("application/prs.coverage+json".toMediaType()))
+                    .build()
+                else -> error("Unexpected fallback URL: $url")
+            }
+        }).build()
+
+        // Non-US inland (London) and offshore Atlantic
+        val london = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = -0.1276, lat = 51.5072)
+        val berlin = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = 13.4050, lat = 52.5200)
+        val offshore = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = -65.0, lat = 35.0)
+
+        assertTrue(london.result is EdrResult.Success)
+        assertTrue(berlin.result is EdrResult.Success)
+        assertTrue(offshore.result is EdrResult.Success)
+        assertEquals(NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION, london.attribution)
+        assertTrue(seenUrls.none { it.contains("icoads-sst") || it.contains("demo.pygeoapi.io") })
+    }
+
+    @Test
+    fun coverageJsonSentinelsMapToMissingAndRenderDash() = runBlocking {
+        val sentinelCoverage = """
+            {
+              "domain": {"type": "Domain", "axes": {"t": {"values": ["2026-12-13T18:00:00Z"]}}},
+              "parameters": {
+                "TMP": {"unit": {"symbol": "C"}},
+                "DEW": {"unit": {"symbol": "C"}},
+                "RH": {"unit": {"symbol": "%"}}
+              },
+              "ranges": {
+                "TMP": {"axisNames": ["t"], "shape": [1], "values": [-999]},
+                "DEW": {"axisNames": ["t"], "shape": [1], "values": ["NaN"]},
+                "RH": {"axisNames": ["t"], "shape": [1], "values": [-9999.0]}
+              }
+            }
+        """.trimIndent()
+
+        val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(sentinelCoverage.toResponseBody("application/prs.coverage+json".toMediaType()))
+                .build()
+        }).build()
+
+        val result = OgcEdrClient(httpClient = http, baseUrl = "https://edr.geosweep.app")
+            .queryPositionResult("surface-weather", -75.5602, 39.0707)
+        assertTrue(result is EdrResult.Success)
+        result as EdrResult.Success
+        val coverage = result.coverage!!
+        assertEquals(CoverageValue.Missing, coverage.ranges["TMP"]!!.values.single())
+        assertEquals(CoverageValue.Missing, coverage.ranges["DEW"]!!.values.single())
+        assertEquals(CoverageValue.Missing, coverage.ranges["RH"]!!.values.single())
+        assertTrue(result.summary.contains("TMP: 2026-12-13T18:00:00Z: -- C"))
+        assertTrue(result.summary.contains("DEW: 2026-12-13T18:00:00Z: -- C"))
+        assertTrue(result.summary.contains("RH: 2026-12-13T18:00:00Z: -- %"))
+    }
 }

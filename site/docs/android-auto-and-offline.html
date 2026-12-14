@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Android Auto &amp; Offline Maps — GeoSweep Docs</title>
   <meta name="description" content="How GeoSweep coexists on Android Auto via Car App Library 1.7.0, handles Coolwalk stableArea insets and park-gating, and caches offline maps." />
   <link rel="canonical" href="https://geosweep.app/docs/android-auto-and-offline.html" />
@@ -86,7 +86,7 @@
         <a href="../docs/index.html" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
-        <a href="../beta.html">Closed Beta</a>
+        <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -205,12 +205,7 @@
                   inside the unobstructed viewport across Coolwalk split-screen cards. Headlight Day/Night state switches
                   automatically between <code class="tnum">openfreemap-liberty</code> (Day) and <code class="tnum">openfreemap-dark</code> (Night).
                 </p>
-                <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/android-auto-and-offline.html">Edit this page on GitHub</a>
-            <span aria-hidden="true">&bull;</span>
-            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
-          </div>
-        </article>
+              </article>
               <article class="card">
                 <h3>Release Host Allowlist</h3>
                 <p>
@@ -263,6 +258,12 @@
               <li><strong>Bounded offline quotas:</strong> Caps downloads at <strong>8 regions</strong>, <strong>256 MiB</strong> stored bytes, and <strong>20,000 estimated tiles</strong> per region, with pre-flight free-space checks and a Wi-Fi / unmetered-network guard.</li>
             </ul>
           </section>
+
+          <div class="doc-edit-bar">
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/android-auto-and-offline.html">Edit this page on GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
+          </div>
         </article>
       </div>
     </div>
@@ -285,7 +286,7 @@
             <li><a href="../features.html">Features</a></li>
             <li><a href="../catalog.html">Public Feeds</a></li>
             <li><a href="../compare.html">Compare</a></li>
-            <li><a href="../beta.html">Closed Beta</a></li>
+            <li><a href="../beta.html">Install</a></li>
             <li><a href="../changelog.html">Changelog</a></li>
           </ul>
         </div>

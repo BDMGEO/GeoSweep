@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "catalogVersion": "2026.12.07-v1",
-  "generatedAtUtc": "2026-12-07T00:00:00Z",
+  "catalogVersion": "2026.12.13-v2",
+  "generatedAtUtc": "2026-12-13T18:00:00Z",
   "minSupportedAppVersion": "1.0.0",
   "defaultViewport": {
     "lat": 39.8283,
@@ -13,6 +13,7 @@
       "id": "openfreemap-dark",
       "title": "OpenFreeMap Dark (Night / Auto)",
       "theme": "DARK",
+      "role": "PRIMARY",
       "styleUrl": "https://tiles.openfreemap.org/styles/dark",
       "attribution": "\u00a9 OpenStreetMap contributors \u2022 OpenFreeMap",
       "offlineCacheable": true
@@ -21,8 +22,27 @@
       "id": "openfreemap-liberty",
       "title": "OpenFreeMap Liberty (Day)",
       "theme": "LIGHT",
+      "role": "PRIMARY",
       "styleUrl": "https://tiles.openfreemap.org/styles/liberty",
       "attribution": "\u00a9 OpenStreetMap contributors \u2022 OpenFreeMap",
+      "offlineCacheable": true
+    },
+    {
+      "id": "versatiles-eclipse",
+      "title": "VersaTiles Eclipse (Night Fallback)",
+      "theme": "DARK",
+      "role": "FALLBACK",
+      "styleUrl": "https://tiles.versatiles.org/assets/styles/eclipse/style.json",
+      "attribution": "\u00a9 OpenStreetMap contributors \u2022 VersaTiles",
+      "offlineCacheable": true
+    },
+    {
+      "id": "versatiles-colorful",
+      "title": "VersaTiles Colorful (Day Fallback)",
+      "theme": "LIGHT",
+      "role": "FALLBACK",
+      "styleUrl": "https://tiles.versatiles.org/assets/styles/colorful/style.json",
+      "attribution": "\u00a9 OpenStreetMap contributors \u2022 VersaTiles",
       "offlineCacheable": true
     }
   ],
@@ -76,9 +96,9 @@
     },
     {
       "id": "iem-goes-east-ir",
-      "title": "GOES-East Band 13 Cloud IR",
+      "title": "GOES-East Band 13 Clean IR Cloud Imagery",
       "protocol": "XYZ_TEMPORAL",
-      "tileUrlTemplate": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes-east-ir-13-900913/{z}/{x}/{y}.png",
+      "tileUrlTemplate": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/{z}/{x}/{y}.png",
       "tileMatrixSet": "WebMercatorQuad",
       "tileIndexOrder": "ZXY",
       "temporalCadenceMinutes": 10,
@@ -96,13 +116,34 @@
       "id": "satcorps-cloud-eff-particle-size",
       "title": "SatCORPS Cloud Effective Particle Size (WebMercatorQuad)",
       "protocol": "OGC_API_TILES",
-      "tileUrlTemplate": "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size&width=256&height=256&colorscalerange=0%2C100&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff&style=raster%2Fcustom&colormap=%7B%220%22%3A%22%23ffffff%22%2C%22255%22%3A%22%23ff00ff%22%7D",
+      "tileUrlTemplate": "https://satcorps.larc.nasa.gov/api/zarr/datasets/gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}?variables=cloud_eff_particle_size&width=256&height=256&colorscalerange=2%2C60&belowmincolor=%2300000000&abovemaxcolor=%23fde725&style=raster%2Fcustom&colormap=%7B%220%22%3A%22%2300000000%22%2C%2240%22%3A%22%23440154%22%2C%22110%22%3A%22%2331688e%22%2C%22185%22%3A%22%2335b779%22%2C%22255%22%3A%22%23fde725%22%7D",
       "tileMatrixSet": "WebMercatorQuad",
       "tileIndexOrder": "ZYX",
-      "defaultOpacity": 0.8,
+      "defaultOpacity": 0.72,
       "enabledByDefault": false,
-      "offlineCacheable": true,
+      "offlineCacheable": false,
       "attribution": "NASA LaRC SatCORPS",
+      "legend": {
+        "unit": "um",
+        "stops": [
+          {
+            "value": 2,
+            "color": "#440154"
+          },
+          {
+            "value": 20,
+            "color": "#31688E"
+          },
+          {
+            "value": 40,
+            "color": "#35B779"
+          },
+          {
+            "value": 60,
+            "color": "#FDE725"
+          }
+        ]
+      },
       "rateLimitPolicy": {
         "maxRequestsPerSecond": 4,
         "concurrencyCap": 2
@@ -111,12 +152,22 @@
   ],
   "edrEndpoints": [
     {
-      "id": "msc-geomet-rdpa",
-      "title": "MSC GeoMet RDPA 10km Precipitation (OGC API)",
-      "baseCollectionUrl": "https://api.weather.gc.ca/collections/weather:rdpa:10km:24f",
+      "id": "geosweep-edr-surface-weather",
+      "title": "GeoSweep Global Surface Weather (OGC API - EDR)",
+      "baseCollectionUrl": "https://edr.geosweep.app/collections/surface-weather",
       "crs": "CRS84",
       "format": "json",
-      "attribution": "Meteorological Service of Canada (ECCC) \u2022 GeoMet"
+      "enabledByDefault": true,
+      "attribution": "NOAA / NWS (US) \u2022 Open-Meteo (Global) via GeoSweep EDR Bridge"
+    },
+    {
+      "id": "noaa-nws-point-direct",
+      "title": "NOAA / NWS Surface Observations & Hourly Forecast (US)",
+      "baseCollectionUrl": "https://api.weather.gov",
+      "crs": "CRS84",
+      "format": "json",
+      "enabledByDefault": false,
+      "attribution": "NOAA / National Weather Service (NWS)"
     }
   ]
 }

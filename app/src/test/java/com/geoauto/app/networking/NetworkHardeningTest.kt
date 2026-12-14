@@ -213,6 +213,14 @@ class NetworkHardeningTest {
         assertNotNull(lanBlocked)
         assertTrue(lanBlocked!!.contains("Local Network"))
 
+        val econnaborted = LocalNetworkGuard.mapErrorIfLanBlocked(
+            host = "my-pygeoapi.local",
+            error = IOException("Software caused connection abort (ECONNABORTED)"),
+            sdkInt = 36
+        )
+        assertNotNull(econnaborted)
+        assertTrue(econnaborted!!.contains("Tailscale MagicDNS"))
+
         assertNull(
             LocalNetworkGuard.mapErrorIfLanBlocked(
                 host = "api.weather.gc.ca",

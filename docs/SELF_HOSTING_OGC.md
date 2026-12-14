@@ -39,7 +39,7 @@ Accept: application/prs.coverage+json, application/json
 - **Coordinate Order:** Parse `POINT(lon lat)` with longitude first (`-180.0..180.0`) and latitude second (`-90.0..90.0`) in `CRS84`.
 - **Format Parameter (`f=json`):** Ensure your server accepts `f=json` (and `Accept: application/prs.coverage+json, application/json`) and returns a valid `CoverageJSON` payload. Note that some `pygeoapi` deployments return HTTP 400 (`Invalid format requested`) if `f=CoverageJSON` is passed, which is why GeoSweep explicitly sends `f=json`.
 - **CoverageJSON Structure:** Return top-level `domain` (`axes` values), `parameters` (`description`, `unit.symbol` / `unit.label`), and `ranges` (`axisNames`, `shape`, `values`). GeoSweep's `UnitConverter` automatically converts supported temperature (`K`, `°C`, `°F`) and speed (`m/s`, `km/h`, `mph`) dimensions between Metric and Imperial display preferences.
-- **Payload Bounding:** Keep single-point `CoverageJSON` responses concise (under `512 KiB`). Multi-parameter responses are displayed inside a bounded, scrollable HUD summary card (`lastIdentifySummary`) so bottom controls remain accessible.
+- **Payload Bounding (Two-Tier Defense-in-Depth):** Keep single-point `CoverageJSON` responses concise (under `512 KiB`, enforced at the parser layer by `OgcEdrClient.MAX_EDR_BYTES`, with a `2 MiB` OkHttp EDR transport ceiling and `5 MiB` tile ceiling in `SafeRedirectAndSizeInterceptor`). Multi-parameter responses are displayed inside a bounded, scrollable HUD summary card (`lastIdentifySummary`) so bottom controls remain accessible.
 
 ---
 

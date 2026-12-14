@@ -42,8 +42,8 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 ## 5. Live `geosweep.app` HTTPS deployment, email & analytics (`U-25`)
 
 1. Enable **Settings → Pages → GitHub Actions** for [`site/`](../site/) with [`site/CNAME`](../site/CNAME) (`geosweep.app`) and **Enforce HTTPS**.
-2. Confirm HTTP 200 on `https://geosweep.app/privacy.html`, `https://geosweep.app/terms.html`, `https://geosweep.app/open/`, and `https://geosweep.app/.well-known/assetlinks.json` after replacing the `REPLACE_WITH_*` SHA-256 fingerprints in [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with your Play App Signing + upload certificate fingerprints.
-3. Verify `support@geosweep.app` delivery (SPF/DKIM/DMARC) and (optionally) insert your Cloudflare Web Analytics beacon token in `site/index.html`.
+2. Confirm HTTP 200 on `https://geosweep.app/privacy.html`, `https://geosweep.app/terms.html`, `https://geosweep.app/legal.html`, `https://geosweep.app/open/`, and `https://geosweep.app/.well-known/assetlinks.json` (which already contains committed SHA-256 fingerprints; update only if rotating or enrolling Play App Signing keys).
+3. Verify `support@geosweep.app` delivery (SPF/DKIM/DMARC); the cookie-free Cloudflare Web Analytics beacon is already wired across all content pages under `site/`.
 
 ## 6. Store screenshots, promo video, legal decisions & Play Console (`U-24`, `U-28`, `U-29`, `U-30`)
 

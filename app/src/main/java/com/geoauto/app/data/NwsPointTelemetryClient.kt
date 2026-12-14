@@ -19,13 +19,14 @@ internal data class PointTelemetryResponse(
 /**
  * Resolves live atmospheric point telemetry from NOAA / National Weather Service (`api.weather.gov`)
  * into a standard [CoverageJson] + [EdrResult] model for [com.geoauto.app.ui.identify.OgcPointIdentifySheet],
- * falling back to OGC API - EDR (`icoads-sst`) for marine/international points outside NWS grid coverage.
+ * falling back to the GeoSweep OGC API - EDR CoverageJSON bridge (`surface-weather`) for marine or
+ * international coordinates outside NWS grid coverage.
  */
 internal class NwsPointTelemetryClient(
     private val httpClient: OkHttpClient,
-    private val pointsBaseUrl: String = "https://api.weather.gov",
-    private val marineFallbackEdrBaseUrl: String = "https://demo.pygeoapi.io/master",
-    private val marineFallbackCollectionId: String = "icoads-sst"
+    private val pointsBaseUrl: String = EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
+    private val fallbackEdrBaseUrl: String = "https://edr.geosweep.app",
+    private val fallbackCollectionId: String = "surface-weather"
 ) {
 
     suspend fun queryPoint(lon: Double, lat: Double): PointTelemetryResponse = withContext(Dispatchers.IO) {
@@ -48,13 +49,16 @@ internal class NwsPointTelemetryClient(
                 )
                 is JsonFetch.HttpError -> {
                     if (pointsFetch.code == 404) {
-                        return@withContext queryMarineEdrFallback(lon = lon, lat = lat)
+                        return@withContext queryEdrBridgeFallback(lon = lon, lat = lat)
+                    }
+                    if (pointsFetch.code >= 500) {
+                        return@withContext queryEdrBridgeFallback(lon = lon, lat = lat)
                     }
                     return@withContext PointTelemetryResponse(
                         EdrResult.UpstreamError(
                             httpCode = pointsFetch.code,
                             message = pointsFetch.message,
-                            retryable = pointsFetch.code >= 500 || pointsFetch.code == 408
+                            retryable = pointsFetch.code == 408
                         ),
                         NWS_ATTRIBUTION
                     )
@@ -74,14 +78,7 @@ internal class NwsPointTelemetryClient(
                         return@withContext forecastResult
                     }
 
-                    return@withContext PointTelemetryResponse(
-                        EdrResult.UpstreamError(
-                            httpCode = 502,
-                            message = "No active NOAA/NWS observation or grid forecast at point",
-                            retryable = true
-                        ),
-                        NWS_ATTRIBUTION
-                    )
+                    return@withContext queryEdrBridgeFallback(lon = lon, lat = lat)
                 }
             }
         } catch (io: IOException) {
@@ -194,19 +191,44 @@ internal class NwsPointTelemetryClient(
         )
     }
 
-    private suspend fun queryMarineEdrFallback(lon: Double, lat: Double): PointTelemetryResponse {
+    private suspend fun queryEdrBridgeFallback(lon: Double, lat: Double): PointTelemetryResponse {
+        val safeBaseUrl = if (EdrEndpointResolverAndFallback.isLegacyBrokenDefault(fallbackEdrBaseUrl)) {
+            "https://edr.geosweep.app"
+        } else {
+            fallbackEdrBaseUrl
+        }
+        val safeCollectionId = if (EdrEndpointResolverAndFallback.isLegacyBrokenDefault(fallbackCollectionId) ||
+            fallbackCollectionId.equals("icoads-sst", ignoreCase = true)
+        ) {
+            "surface-weather"
+        } else {
+            fallbackCollectionId
+        }
         val edrClient = OgcEdrClient(
             httpClient = httpClient,
-            baseUrl = marineFallbackEdrBaseUrl
+            baseUrl = safeBaseUrl
         )
-        val result = edrClient.queryPositionResult(
-            collectionId = marineFallbackCollectionId,
+        val rawResult = edrClient.queryPositionResult(
+            collectionId = safeCollectionId,
             lon = lon,
             lat = lat
         )
+        val safeResult = when (rawResult) {
+            is EdrResult.UpstreamError -> {
+                val mapped = EdrEndpointResolverAndFallback.mapHttpFailure(rawResult.httpCode)
+                when (mapped) {
+                    is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.OutOfCoverage ->
+                        EdrResult.UpstreamError(rawResult.httpCode, mapped.message, retryable = false)
+                    is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.UpstreamError ->
+                        EdrResult.UpstreamError(rawResult.httpCode, mapped.userMessage, retryable = rawResult.retryable)
+                    is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.Success -> rawResult
+                }
+            }
+            else -> rawResult
+        }
         return PointTelemetryResponse(
-            result = result,
-            attribution = "OGC API - EDR ($marineFallbackCollectionId)"
+            result = safeResult,
+            attribution = GEO_EDR_BRIDGE_ATTRIBUTION
         )
     }
 
@@ -389,5 +411,6 @@ internal class NwsPointTelemetryClient(
 
     companion object {
         const val NWS_ATTRIBUTION = "NOAA / NWS Live Observation"
+        const val GEO_EDR_BRIDGE_ATTRIBUTION = "GeoSweep OGC API - EDR"
     }
 }

@@ -5,7 +5,7 @@
 ## Core Pages
 - [Home](https://geosweep.app/): Product overview, 3-surface HUD, interactive OGC snippets, and screenshots.
 - [Features & Capability Matrix](https://geosweep.app/features.html): Shipping v1.0 capabilities vs. v1.1+ roadmap boundaries.
-- [Closed Beta & Install](https://geosweep.app/beta.html): Google Play (`play`, park-gated radar) vs. GitHub Releases (`sideload`, continuous radar) tracks and APK SHA-256 verification.
+- [Install & Releases](https://geosweep.app/beta.html): Primary GitHub Releases APK sideload (`sideload`, continuous 6-hour radar) with SHA-256 / `apksigner` verification, Android Auto *Unknown sources* setup, and optional Play Closed Beta (`play`, park-gated radar) track details.
 - [Public OGC Feeds Directory](https://geosweep.app/catalog.html): Verified starter feeds (IEM N0Q, NASA SatCORPS, GOES-East, NOAA/NWS EDR, OpenFreeMap, VersaTiles).
 - [Live Feed Status](https://geosweep.app/status.html): Real-time client-side reachability check for upstream basemaps and meteorological endpoints.
 - [How GeoSweep Compares](https://geosweep.app/compare.html): Architectural comparison against RadarScope, MyRadar, Weather & Radar, and QField.
@@ -24,7 +24,7 @@
 - [Science & Geodesic Accuracy](https://geosweep.app/docs/science-and-accuracy.md): dBZ reflectivity scales, SatCORPS particle sizing, and ±180° antimeridian splitting.
 
 ## Trust, Legal & Machine-Readable Schemas
-- [Privacy Policy](https://geosweep.app/privacy.html) | [Terms & Safety](https://geosweep.app/terms.html) | [Security Architecture](https://geosweep.app/security.html) | [Notices & PolyForm Noncommercial 1.0.0](https://geosweep.app/notices.html)
+- [Legal & Naming Disambiguation](https://geosweep.app/legal.html) | [Privacy Policy](https://geosweep.app/privacy.html) | [Terms & Safety](https://geosweep.app/terms.html) | [Security Architecture](https://geosweep.app/security.html) | [Notices & PolyForm Noncommercial 1.0.0](https://geosweep.app/notices.html)
 - [Full Consolidated Corpus](https://geosweep.app/llms-full.txt)
 - [PortableConfig v1 JSON Schema](https://geosweep.app/schemas/portable-config.v1.schema.json)
 - [Release Atom Feed](https://geosweep.app/changelog.xml)

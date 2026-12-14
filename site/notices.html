@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Open-Source Notices &amp; Attributions — GeoSweep</title>
   <meta name="description" content="Open-source software libraries, Open Geospatial Consortium standards, and basemap and environmental data attributions used by GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/notices.html" />
@@ -40,7 +40,7 @@
         <a href="./docs/index.html">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
-        <a href="./beta.html">Closed Beta</a>
+        <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -119,6 +119,12 @@
               <td>Apache License 2.0</td>
               <td>Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback.</td>
             </tr>
+            <tr>
+              <td><strong>Kotlin Standard Library</strong></td>
+              <td><code>org.jetbrains.kotlin:kotlin-stdlib:2.0.21</code></td>
+              <td>Apache License 2.0</td>
+              <td>Kotlin standard runtime compiled into <code>sideloadReleaseRuntimeClasspath</code> (no third-party QR or analytics SDKs).</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -133,7 +139,7 @@
       <p>Specific attributions apply depending on the basemap style, preset, or user-configured server active in GeoSweep:</p>
       <ul>
         <li><strong>Basemap Tiles:</strong> <code>&copy; OpenFreeMap</code> &bull; <code>&copy; VersaTiles</code> &bull; <code>&copy; OpenStreetMap contributors</code> (ODbL), or your configured MapLibre style provider.</li>
-        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), NASA LaRC SatCORPS, Iowa Environmental Mesonet (IEM N0Q radar), Environment &amp; Climate Change Canada (MSC GeoMet), and user-hosted <code>pygeoapi</code> or agency OGC services.</li>
+        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), Open-Meteo Global Surface Model (via GeoSweep OGC API - EDR Bridge), NASA LaRC SatCORPS, Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), and user-hosted <code>pygeoapi</code> or agency OGC services.</li>
       </ul>
     </article>
   </main>
@@ -155,7 +161,7 @@
             <li><a href="./features.html">Features</a></li>
             <li><a href="./catalog.html">Public Feeds</a></li>
             <li><a href="./compare.html">Compare</a></li>
-            <li><a href="./beta.html">Closed Beta</a></li>
+            <li><a href="./beta.html">Install</a></li>
             <li><a href="./changelog.html">Changelog</a></li>
           </ul>
         </div>

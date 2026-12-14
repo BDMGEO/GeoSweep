@@ -61,5 +61,17 @@ class DiagnosticsLogger(private val capacity: Int = DEFAULT_CAPACITY) {
         const val DEFAULT_CAPACITY = 50
         private const val MAX_METHOD_LENGTH = 12
         private const val REDACTED_URL = "[REDACTED URL]"
+        private val AUTH_HEADER_REGEX = Regex("(?i)(Authorization\\s*:\\s*)?(Bearer|Basic)\\s+[A-Za-z0-9._~+/=-]+")
+        private val API_KEY_HEADER_REGEX = Regex("(?i)(X-API-Key\\s*:\\s*)\\S+")
+        private val QUERY_SECRET_REGEX = Regex("(?i)([?&](?:token|api_key|apikey|key|auth|secret)=)[^&\\s]+")
+
+        fun sanitizeSensitiveText(raw: String): String =
+            raw.replace(AUTH_HEADER_REGEX) { match ->
+                val prefix = match.groupValues[1]
+                val scheme = match.groupValues[2]
+                "$prefix$scheme [REDACTED]"
+            }
+                .replace(API_KEY_HEADER_REGEX, "$1[REDACTED]")
+                .replace(QUERY_SECRET_REGEX, "$1[REDACTED]")
     }
 }

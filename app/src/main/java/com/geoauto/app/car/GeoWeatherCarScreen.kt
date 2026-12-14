@@ -8,6 +8,7 @@ import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapController
 import androidx.car.app.navigation.model.MapWithContentTemplate
+import com.geoauto.app.R
 
 /**
  * Primary Android Auto weather radar screen using `MapWithContentTemplate` (Car API Level 7+).
@@ -55,7 +56,7 @@ class GeoWeatherCarScreen(
                 if (isMoving) {
                     CarToast.makeText(
                         carContext,
-                        "Radar animation pauses while driving. Live radar still refreshes.",
+                        carContext.getString(R.string.auto_playback_paused_driving),
                         CarToast.LENGTH_SHORT,
                     ).show()
                 } else {

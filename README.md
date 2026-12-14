@@ -27,7 +27,19 @@ GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 36`) as
 
 ### Verification boundaries
 
-See [docs/implementation-status.md](docs/implementation-status.md) for the exact boundary between **implemented**, **unit-test/build verified**, and **runtime verified** features. Notably, live OGC API - EDR `icoads-sst` identification is blocked by upstream HTTP 500 errors on the configured demo endpoint, offline region downloads, IEM N0Q radar playback, authenticated OGC endpoints, physical GNSS/compass sensors, and live Android Auto Desktop Head Unit (DHU) binding remain unverified at runtime.
+See [docs/implementation-status.md](docs/implementation-status.md) for the authoritative boundary between **implemented**, **build/test verified**, and **runtime verified** features:
+
+| Surface / Path | Build & Unit Tests | Emulator (API 35) | Physical Hardware / DHU |
+| :--- | :--- | :--- | :--- |
+| Dual-flavor build (`play` / `sideload`), `targetSdk = 36`, 16 KB ELF alignment | Verified (`lintVitalPlayRelease`, `verify_16kb_elf_alignment.py`) | Verified (`app.geosweep.debug`, `GeoSweepSmokeTest`) | Pending 16 KB API 36 device cold launch |
+| Phone HUD, FTUE, Night/Daylight theme, CUD palette, Diagnostics | Verified (JUnit + Compose smoke test) | Verified visually | Pending 1.5x–2.0x TalkBack pass |
+| OGC API - EDR Point Identify | Verified (`EdrEndpointResolverAndFallbackTest`, `OgcAndTimelineRegressionTest`) | Verified error/retry UI & zero auto-500m egress | Pending live `edr.geosweep.app` / `api.weather.gov` pass |
+| Offline region downloads (`127.0.0.1` loopback) | Verified (`OfflineRegionPolicyTest`, `OfflineStyleComposerTest`) | Verified download progression (`338 / 417 resources`) | Pending 100% download + Airplane Mode cutover |
+| 6-hour IEM N0Q radar playback & `STALE >= 10 min` | Verified (`TemporalPlaybackControllerTest`, `StaleDataPolicyTest`) | Verified initial live radar tiles (`48` cached, `100%` hit) | Pending 10-min continuous VRAM/thermal soak |
+| Authenticated OGC endpoints (Keystore AES-GCM) | Verified (`OgcCredentialAesGcmTest`, `OgcCredentialOriginTest`) | Verified persistence across force-stop | Pending live authenticated HTTPS server pass |
+| Physical GNSS / compass fusion & VPN handoff | Verified (`LiveGeoRepositoryTest`, `NetworkHardeningTest`) | Verified simulated GPS & HTTP 429 cooldown | Pending real drive, tunnel loss, & Wi-Fi/5G/VPN test |
+| Android Auto (`WEATHER` + `MapWithContentTemplate`) | Verified across both `play` and `sideload` unit test suites | Stub only (`AndroidAutoStubPrebuilt`) | Pending live DHU (`desktop-head-unit.exe`) & vehicle test |
+| Glance Home-Screen Widget (`SizeMode.Responsive`) | Verified (`WidgetUnitTest` per-`appWidgetId` isolation) | Zero crashes in `logcat` | Pending Pixel Launcher & Samsung One UI resize test |
 
 ## Driving safety and live data latency
 

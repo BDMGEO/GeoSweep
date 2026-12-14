@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Open in GeoSweep — Android App Deep Link</title>
   <meta name="description" content="Fallback landing page for GeoSweep Android App Links (https://geosweep.app/open) and OGC layer presets." />
   <link rel="canonical" href="https://geosweep.app/open/" />
@@ -40,7 +40,7 @@
         <a href="../docs/index.html">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
-        <a href="../beta.html">Closed Beta</a>
+        <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -66,7 +66,7 @@
 
       <div class="hero-actions">
         <a id="open-in-app-btn" class="btn btn-primary" href="../beta.html">Open in GeoSweep App</a>
-        <a class="btn btn-secondary" href="../beta.html">Join Android Closed Beta</a>
+        <a class="btn btn-secondary" href="../beta.html">Install APK / Releases</a>
         <a class="btn btn-secondary" href="../docs/ogc-setup.html">OGC Setup Guide</a>
         <a class="btn btn-secondary" href="../">Back to GeoSweep Home</a>
       </div>
@@ -102,7 +102,7 @@
             <li><a href="../features.html">Features</a></li>
             <li><a href="../catalog.html">Public Feeds</a></li>
             <li><a href="../compare.html">Compare</a></li>
-            <li><a href="../beta.html">Closed Beta</a></li>
+            <li><a href="../beta.html">Install</a></li>
             <li><a href="../changelog.html">Changelog</a></li>
           </ul>
         </div>
@@ -131,7 +131,6 @@
       </div>
     </div>
   </footer>
-  <script src="../app.js" defer></script>
   <script src="../app.js" defer></script>
   <script src="./open-intent-deeplink.js" defer></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script><!-- End Cloudflare Web Analytics -->

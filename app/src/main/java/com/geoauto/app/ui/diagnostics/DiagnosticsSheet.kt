@@ -80,6 +80,7 @@ data class DiagnosticsUiState(
     val upstreamKbps: Int = 0,
     val lastFailure: String? = null,
     val catalogVerified: Boolean = true,
+    val catalogVersion: String = "bundled",
     val activeBasemapLabel: String = "OpenFreeMap Dark",
     val backoffStatusLabel: String = "Clear",
     val isBackoffActive: Boolean = false,
@@ -98,6 +99,7 @@ fun DiagnosticsSheet(
     offlineCacheManager: OfflineCacheManager,
     diagnosticsLogger: DiagnosticsLogger,
     catalogSource: CatalogSource?,
+    catalogVersion: String = "bundled",
     activeBasemapLabel: String,
     backoffCooldownSeconds: Long? = null,
     isCheckingEndpoints: Boolean = false,
@@ -133,6 +135,7 @@ fun DiagnosticsSheet(
         networkStats,
         layerCacheStats,
         catalogSource,
+        catalogVersion,
         activeBasemapLabel,
         resolvedBackoffSeconds,
         ephemeralBytes,
@@ -144,6 +147,7 @@ fun DiagnosticsSheet(
         buildDiagnosticsUiState(
             networkStats = networkStats,
             catalogSource = catalogSource,
+            catalogVersion = catalogVersion,
             activeBasemapLabel = activeBasemapLabel,
             backoffCooldownSeconds = resolvedBackoffSeconds,
             ephemeralCacheBytes = ephemeralBytes,
@@ -721,6 +725,7 @@ private fun DiagKeyValueRow(
 fun buildDiagnosticsUiState(
     networkStats: NetworkStats,
     catalogSource: CatalogSource?,
+    catalogVersion: String = "bundled",
     activeBasemapLabel: String,
     backoffCooldownSeconds: Long = 0L,
     ephemeralCacheBytes: Long = 0L,
@@ -752,6 +757,7 @@ fun buildDiagnosticsUiState(
         upstreamKbps = networkStats.upstreamKbps,
         lastFailure = networkStats.lastFailure,
         catalogVerified = catalogSource == CatalogSource.REMOTE_VERIFIED,
+        catalogVersion = catalogVersion.ifBlank { "bundled" },
         activeBasemapLabel = activeBasemapLabel.ifBlank { "OpenFreeMap Dark" },
         backoffStatusLabel = backoffLabel,
         isBackoffActive = backoffActive,
@@ -778,25 +784,38 @@ private fun formatBandwidth(downstreamKbps: Int, upstreamKbps: Int): String =
 private fun formatKbps(kbps: Int): String =
     if (kbps >= 1000) "${"%.1f".format(kbps / 1000.0)} Mbps" else "$kbps kbps"
 
+internal fun kernelPageSizeLabel(): String =
+    runCatching {
+        val bytes = android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE)
+        if (bytes > 0L) "$bytes bytes (${bytes / 1024L} KB)" else "unknown"
+    }.getOrDefault("unknown")
+
 fun formatRedactedDiagnosticsLog(
     diagnosticsLogger: DiagnosticsLogger,
     state: DiagnosticsUiState,
-): String = buildString {
-    appendLine("GeoSweep Redacted Diagnostics (metadata only)")
-    appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-    appendLine("Transport: ${state.transportLabel} (${if (state.isUnmetered) "Unmetered" else "Metered"})")
-    appendLine("Latency: ${state.latencyMs?.let { "$it ms" } ?: "—"}")
-    appendLine("Catalog: ${if (state.catalogVerified) "Signed Catalog Verified (Ed25519)" else "Bundled Catalog Active"}")
-    appendLine("Basemap Active: ${state.activeBasemapLabel}")
-    appendLine("Fair-Use Backoff: ${state.backoffStatusLabel}")
-    appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
-    appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
-    val events = diagnosticsLogger.recentEvents()
-    appendLine("Recent HTTP Events (${events.size}):")
-    events.forEach { event ->
-        appendLine("${event.timestampMillis} ${event.method} ${event.url} status=${event.statusCode ?: "-"} ${event.durationMillis}ms")
+): String = DiagnosticsLogger.sanitizeSensitiveText(
+    buildString {
+        appendLine("GeoSweep Redacted Diagnostics (metadata only)")
+        appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        appendLine("Flavor: ${BuildConfig.FLAVOR} (parkGate=${BuildConfig.ENFORCE_CAR_PARK_GATE})")
+        appendLine("Kernel Page Size: ${kernelPageSizeLabel()}")
+        appendLine("Transport: ${state.transportLabel} (${if (state.isUnmetered) "Unmetered" else "Metered"})")
+        appendLine("Latency: ${state.latencyMs?.let { "$it ms" } ?: "—"}")
+        appendLine("Catalog: ${if (state.catalogVerified) "Signed Catalog Verified (Ed25519)" else "Bundled Catalog Active"} (version=${state.catalogVersion})")
+        appendLine("Basemap Active: ${state.activeBasemapLabel}")
+        appendLine("Fair-Use Backoff: ${state.backoffStatusLabel}")
+        appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
+        appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
+        state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
+            appendLine("Last Failure: $failure")
+        }
+        val events = diagnosticsLogger.recentEvents()
+        appendLine("Recent HTTP Events (${events.size}):")
+        events.forEach { event ->
+            appendLine("${event.timestampMillis} ${event.method} ${event.url} status=${event.statusCode ?: "-"} ${event.durationMillis}ms")
+        }
     }
-}
+)
 
 private fun exportRedactedDiagnosticsLog(
     context: Context,

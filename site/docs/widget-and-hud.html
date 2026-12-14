@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <title>Glance Widget, Range Rings &amp; HUD — GeoSweep Docs</title>
   <meta name="description" content="Guide to GeoSweep Glance widgets (4x2 and 2x2), WGS84 1 / 2.5 / 5 mi range rings, heading fusion, Colorblind-Safe radar, and Safe Mode." />
   <link rel="canonical" href="https://geosweep.app/docs/widget-and-hud.html" />
@@ -86,7 +86,7 @@
         <a href="../docs/index.html" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
-        <a href="../beta.html">Closed Beta</a>
+        <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -164,12 +164,7 @@
               <article class="card">
                 <h3><span class="tnum">4&times;2</span> Wide Layout (&ge; 230 dp)</h3>
                 <p>Displays the live offscreen-composited map with radar overlay, concentric range rings, <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> timestamp badge, and full-size (&ge; 48 dp) Zoom Out, Zoom In, Recenter, and Refresh controls.</p>
-                <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/widget-and-hud.html">Edit this page on GitHub</a>
-            <span aria-hidden="true">&bull;</span>
-            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
-          </div>
-        </article>
+              </article>
               <article class="card">
                 <h3><span class="tnum">2&times;2</span> Compact &amp; Offline Fallback</h3>
                 <p>Strips inline buttons to prevent clipping on tight launcher grids—tapping the map body deep-links directly into <code class="tnum">MainActivity</code> at the matching viewport. When offline, <code class="tnum">NetworkType.CONNECTED</code> constraints preserve battery and render the last cached frame with an amber <code class="tnum">Offline &ndash; Cached</code> badge.</p>
@@ -224,6 +219,12 @@
               <li><strong>Opt-in RFC 8142 <code class="tnum">.geojsonl</code> drive tracks:</strong> Local drive-track logging is <strong>off by default</strong>. When explicitly enabled in <strong>Settings &amp; About</strong>, tracks are written only to app-private storage, excluded from cloud/device backups, and erasable in one tap via <strong>Delete All Tracks</strong>.</li>
             </ul>
           </section>
+
+          <div class="doc-edit-bar">
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/widget-and-hud.html">Edit this page on GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
+          </div>
         </article>
       </div>
     </div>
@@ -246,7 +247,7 @@
             <li><a href="../features.html">Features</a></li>
             <li><a href="../catalog.html">Public Feeds</a></li>
             <li><a href="../compare.html">Compare</a></li>
-            <li><a href="../beta.html">Closed Beta</a></li>
+            <li><a href="../beta.html">Install</a></li>
             <li><a href="../changelog.html">Changelog</a></li>
           </ul>
         </div>

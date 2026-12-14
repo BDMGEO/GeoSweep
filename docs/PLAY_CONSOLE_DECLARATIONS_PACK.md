@@ -28,7 +28,7 @@ Aligned with [`site/privacy.html`](../site/privacy.html) and current repository 
 | :--- | :--- | :--- |
 | Does your app collect or share any of the required user data types? | **Yes** | User-triggered **OGC API - EDR** `Identify` queries (or explicit user opt-in) and direct tile/OGC requests transmit coordinates to configured geospatial endpoints. |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | [`network_security_config.xml`](../app/src/main/res/xml/network_security_config.xml) sets global `cleartextTrafficPermitted="false"`; only local loopback (`127.0.0.1` in production) is permitted locally. |
-| Do you provide a way for users to request that their data is deleted? | **No account / local deletion** | GeoSweep operates zero user accounts and stores zero location data on GeoSweep-operated servers. Users can tap **Delete all drive tracks**, delete offline regions in **Offline Maps**, or clear app storage / uninstall. |
+| Do you provide a way for users to request that their data is deleted? | **No account / local deletion** | GeoSweep operates zero user accounts and stores zero location data on GeoSweep-operated servers. Users can tap **Settings & About → Delete All Tracks**, delete offline regions in **Offline Basemaps**, or clear app storage / uninstall. |
 
 ### Data Type Breakdown
 
@@ -40,7 +40,7 @@ Aligned with [`site/privacy.html`](../site/privacy.html) and current repository 
 | **App activity / Web browsing / App info & performance / Device or other IDs** | **No** | **No** | N/A | N/A | Zero advertising SDKs, zero analytics SDKs, zero Crashlytics/Sentry trackers |
 
 **Local-only storage note (disclosed in Privacy Policy):**
-- Optional `.geojsonl` drive-track logging is **off by default**, writes only to app-private `files/drive_tracks/`, has an in-app **Delete all drive tracks** action, and is excluded from cloud backups and device transfers via [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml).
+- Optional `.geojsonl` drive-track logging is **off by default**, writes only to app-private `files/drive_tracks/`, has an in-app **Settings & About → Delete All Tracks** action, and is excluded from cloud backups and device transfers via [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml).
 - Optional OGC API keys and Bearer tokens are encrypted locally via **Android Keystore (AES-GCM)** (`ogc_credentials.xml` excluded from backups) and sent only to the matching HTTPS origin configured by the user.
 
 ---

@@ -1,6 +1,6 @@
 # GitHub Pages website (`site/`)
 
-**Status: static site structure, validator ([`tools/validate_site.py`](../../tools/validate_site.py)), and deployment workflow ([`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml)) merged to `main` and locally validated; live GitHub Pages deployment is pending repository Pages configuration.**
+**Status: Static site structure, strict CSP, `/llms.txt` corpus, validator ([`tools/validate_site.py`](../../tools/validate_site.py)), and deployment workflow ([`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml)) active for `https://geosweep.app/` and locally validated.**
 
 ## Directory layout and why `site/` is separate from `docs/`
 
@@ -8,40 +8,31 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 
 | Path | Purpose |
 | --- | --- |
-| `site/index.html`, `features.html`, `press-kit.html`, `support.html`, `privacy.html`, `terms.html`, `notices.html`, `404.html` | Landing, capability, press-kit, support/FAQ, privacy, terms, third-party notices, and fallback pages |
-| `site/docs/index.html`, `ogc-setup.html`, `edr-telemetry.html`, `radar-playback.html`, `android-auto-and-offline.html` | Public web documentation guides |
-| `site/styles.css` | Self-contained stylesheet with zero external CDN, font, or script requests |
+| `site/index.html`, `features.html`, `compare.html`, `catalog.html`, `status.html`, `changelog.html`, `beta.html`, `press-kit.html`, `print-media.html`, `support.html`, `about.html`, `security.html`, `legal.html`, `privacy.html`, `terms.html`, `notices.html`, `404.html` | Landing, capability, comparison, public feeds, feed status, changelog, install/releases guide, press kit, print media pack, support/FAQ, about, security, naming/licensing disambiguation, privacy, terms, third-party notices, and fallback pages |
+| `site/docs/index.html`, `ogc-setup.html`, `edr-telemetry.html`, `radar-playback.html`, `android-auto-and-offline.html`, `widget-and-hud.html`, `self-hosting.html`, `diagnostics-and-recovery.html`, `portable-config.html`, `science-and-accuracy.html` | Public web documentation hub (9 operator guides + docs index, each with `.md` mirrors) |
+| `site/open/index.html`, `open-intent-deeplink.js`, `privacy/index.html`, `terms/index.html` | Deep-link Android fallback handler and clean URL redirect stubs |
+| `site/llms.txt`, `llms-full.txt`, `schemas/portable-config.v1.schema.json`, `changelog.xml`, `press-kit.json` | Machine-readable GEO/LLM corpus, PortableConfig v1 JSON Schema, Atom release feed, and press-kit manifest |
+| `site/styles.css`, `app.js`, `hero-map.js`, `status.js`, `print-media.js`, `redirect.js` | Single-source stylesheet (Night HUD + Daylight tokens) and externalized CSP-compliant JS modules |
 | `site/assets/` | Approved `GeoSweep` SVG lockups, Supercell v2 static/animated marks, QR badge, clear-space guide, and social graphics |
 | `site/press-kit.zip` | Downloadable press kit bundle built deterministically by [`tools/build_press_kit.py`](../../tools/build_press_kit.py) |
 | `site/favicon.ico`, `favicon-32x32.png`, `apple-touch-icon-180x180.png`, `icon-192x192.png`, `icon-512x512.png`, `og-image-1200x630.png` | Browser, PWA, and Open Graph icon/social assets |
-| `site/site.webmanifest`, `robots.txt`, `sitemap.xml`, `CNAME.example` | PWA manifest, crawl directives, sitemap, and custom-domain template |
+| `site/site.webmanifest`, `robots.txt`, `sitemap.xml`, `CNAME`, `_headers` | PWA manifest, crawl directives, sitemap (`https://geosweep.app/`), custom domain `geosweep.app`, and security/cache headers |
 | `site/.nojekyll` | Disables Jekyll processing so dot-directories such as `.well-known/` are served |
-| `site/.well-known/assetlinks.json` | Android App Links association template |
+| `site/.well-known/assetlinks.json`, `.well-known/security.txt` | Android App Links association (`app.geosweep`, populated SHA-256 fingerprints) and RFC 9116 security contact |
 
-## Design tokens and path conventions
+## Design tokens, CSP, and path conventions
 
 - **Branding token source:** Web colors in `site/styles.css` match [`Color.kt`](../../app/src/main/java/com/geoauto/app/ui/theme/Color.kt): `SweepNavy950` (`#090F1A`), `SweepSlate900` (`#0F172A`), `SweepSlate800` (`#1E293B`), `SweepBorder` (`#334155`), `SweepCyan400` (`#38BDF8`), `Cyan300` (`#7DD3FC`), `SweepBlue600` (`#0284C7`), `SweepTextPrimary` (`#F8FAFC`), `SweepTextSecondary` (`#94A3B8`), `StatusLiveGreen` (`#10B981`), `StatusStaleAmber` (`#F59E0B`), and `StatusErrorRed` (`#EF4444`).
-- **Relative paths (`./` and `../`):** Pages at the `site/` root use `./` references, and pages under `site/docs/` use `../` references. Root-relative `/` paths are prohibited so the same bundle works both under the project subpath (`https://bdmgeo.github.io/GeoSweep/`) and at a custom domain root (`https://geosweep.app/`).
-- **App Links (`assetlinks.json`):** `site/.nojekyll` ensures GitHub Pages serves `site/.well-known/assetlinks.json` with HTTP 200. Both `assetlinks.json` and [`app/build.gradle.kts`](../../app/build.gradle.kts) target `app.geosweep` (with `PENDING_*` SHA-256 certificate fingerprints in `assetlinks.json` until Play App Signing enrollment). Replace the placeholder fingerprints with your Play App Signing + upload certificate SHA-256 fingerprints before enabling Android App Links verification.
+- **Strict CSP & zero-cookie policy:** All HTML pages and `site/_headers` enforce strict CSP with zero inline executable `<script>` blocks, `https://edr.geosweep.app` in `connect-src`, and exactly one cookie-free Cloudflare Web Analytics beacon per content page.
+- **Relative paths (`./` and `../`):** Pages at `site/` root use `./` references, and nested pages (`site/docs/`, `site/open/`) use `../` references (`404.html` uses root-relative `/` paths so broken nested routes style cleanly).
+- **App Links (`assetlinks.json`):** `site/.nojekyll` ensures `.well-known/assetlinks.json` is served with HTTP 200 and populated SHA-256 fingerprints for `app.geosweep`.
 
 ## Validation and deployment
 
-- **Validator & press-kit builder:** [`tools/build_press_kit.py`](../../tools/build_press_kit.py) populates `site/assets/` and deterministically packages `site/press-kit.zip` (`logos/`, `animated/`, `social-and-qr/`, `docs/`, `screenshots/README.txt`). [`tools/validate_site.py`](../../tools/validate_site.py) uses Python 3 standard library modules only to verify required files under `site/`, `site/press-kit.zip` integrity, `<title>`, `<meta name="description">`, `"GeoSweep"` text, non-empty relative `href`/`src` attributes without leading `/`, `<script type="application/ld+json">` blocks, `site.webmanifest` icons, `.well-known/assetlinks.json`, `sitemap.xml` `<loc>` targets, banned or inaccurate terms (`EncryptedSharedPreferences`, `f=covjson`, `AI-Powered`, `Revolutionary`, `Download Now`), and relative Markdown links across [`README.md`](../../README.md), [`PRIVACY.md`](../../PRIVACY.md), [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md), [`SECURITY.md`](../../SECURITY.md), and `docs/**/*.md`.
-- **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) triggers on pushes to `main` touching `site/**`, `tools/build_press_kit.py`, `tools/validate_site.py`, or `.github/workflows/deploy-pages.yml`, plus `workflow_dispatch`. Its `validate` job runs `python3 tools/validate_site.py`, and its `deploy` job uploads `site/` with `actions/upload-pages-artifact@v3` and publishes via `actions/deploy-pages@v4` to the `github-pages` environment.
-
-## Local preview and custom-domain cutover
-
-Run local validation and static preview from the repository root:
-
-```powershell
-python tools/validate_site.py
-python -m http.server --directory site 8080
-```
-
-When switching from `https://bdmgeo.github.io/GeoSweep/` to `https://geosweep.app/`, update canonical `<link>`, Open Graph/Twitter `og:url`/`og:image` metadata, `robots.txt` sitemap URL, `sitemap.xml` `<loc>` entries, and `CNAME`, then configure DNS and HTTPS in GitHub repository settings. See [remaining manual steps](../manual-steps.md#5-live-geosweepapp-https-deployment-email--analytics-u-25) for the full checklist.
+- **LLM corpus & validator:** [`tools/build_llms_corpus.py`](../../tools/build_llms_corpus.py) generates clean GFM-table `site/docs/*.md` mirrors and `site/llms-full.txt`. [`tools/validate_site.py`](../../tools/validate_site.py) verifies all 48 required site artifacts, CSP/beacon hygiene, zero inline executable `<script>` blocks, `https://geosweep.app/`-only `sitemap.xml` URLs, expanded banned-term checks, duplicate config hygiene under `library/`, and relative Markdown links across root docs and `docs/**/*.md`.
+- **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) validates via `python3 tools/validate_site.py` and deploys `site/` to `https://geosweep.app/`.
 
 ## Verification state
 
-- Implemented: `site/` asset/config structure, `tools/build_press_kit.py`, `site/press-kit.zip`, `tools/validate_site.py`, and `.github/workflows/deploy-pages.yml`.
-- Local verification: `python tools/validate_site.py` passed (`required_files=42`, `html_files=24`, `sitemap_urls=21`, `markdown_files=26`, `markdown_relative_links=259`, `errors=0`, including `site/press-kit.zip` CRC/contents check), and local `python -m http.server` smoke tests returned HTTP 200 across the HTML pages, `press-kit.zip`, `styles.css`, `site.webmanifest`, `.well-known/assetlinks.json`, `robots.txt`, `sitemap.xml`, `og-image-1200x630.png`, and `site/assets/*`.
-- Outstanding: enable GitHub Pages (**Settings → Pages → Source: GitHub Actions**), trigger `workflow_dispatch` if needed, and verify the live workflow run and published URL.
+- Implemented and locally validated: `site/` pages, `legal.html` disambiguation, `@graph` JSON-LD, `tools/build_llms_corpus.py`, and `tools/validate_site.py` (`required_files=48`, `html_files=30`, `sitemap_urls=27`, `errors=0`).
+- Live external verification (`https://geosweep.app/` TLS responses and Digital Asset Links API) remains gated on live DNS/hosting propagation.

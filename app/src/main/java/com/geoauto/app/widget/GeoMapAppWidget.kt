@@ -62,6 +62,7 @@ class GeoMapAppWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
         setOf(
+            DpSize(110.dp, 110.dp),
             DpSize(180.dp, 140.dp),
             DpSize(250.dp, 140.dp),
             DpSize(250.dp, 220.dp)

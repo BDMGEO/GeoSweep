@@ -99,9 +99,13 @@
     var docToggle = document.createElement("button");
     docToggle.type = "button";
     docToggle.className = "doc-nav-toggle";
-    docToggle.innerHTML =
-      '<span>' + (activeLabel ? "Docs: " + activeLabel : "Docs Navigation") + '</span>' +
-      '<span aria-hidden="true">&#9662;</span>';
+    var docToggleLabel = document.createElement("span");
+    docToggleLabel.textContent = activeLabel ? "Docs: " + activeLabel : "Docs Navigation";
+    var docToggleCaret = document.createElement("span");
+    docToggleCaret.setAttribute("aria-hidden", "true");
+    docToggleCaret.textContent = "\u25BE";
+    docToggle.appendChild(docToggleLabel);
+    docToggle.appendChild(docToggleCaret);
     docNav.insertBefore(docToggle, docNav.firstChild);
 
     function syncDocNavForViewport() {
@@ -241,12 +245,19 @@
       }
     }
     if (statusPill) {
+      statusPill.textContent = "";
+      var dotSpan = document.createElement("span");
+      dotSpan.setAttribute("aria-hidden", "true");
       if (minsAgo >= 10) {
         statusPill.className = "pill-live pill-stale";
-        statusPill.innerHTML = '<span class="stale-dot" aria-hidden="true"></span>STALE (-' + minsAgo + "m)";
+        dotSpan.className = "stale-dot";
+        statusPill.appendChild(dotSpan);
+        statusPill.appendChild(document.createTextNode("STALE (-" + minsAgo + "m)"));
       } else {
         statusPill.className = "pill-live";
-        statusPill.innerHTML = '<span class="live-dot" aria-hidden="true"></span>LIVE';
+        dotSpan.className = "live-dot";
+        statusPill.appendChild(dotSpan);
+        statusPill.appendChild(document.createTextNode("LIVE"));
       }
     }
     if (sweepGroup && !reducedMotion) {
@@ -590,7 +601,9 @@
       var coll = (ogcColl.value || "nexrad_n0q").trim() || "nexrad_n0q";
       var cfg = {
         schemaVersion: 1,
-        servers: [{ name: "Custom OGC", baseUrl: base, collectionId: coll, tileOrder: "ZXY" }]
+        endpoints: [{ name: "Custom OGC", url: base, collectionId: coll }],
+        layerPresets: [{ name: "Custom OGC Layer", enabled: true, opacity: 0.75 }],
+        unitPreference: "IMPERIAL"
       };
       ogcQrOut.hidden = false;
       ogcQrOut.textContent = JSON.stringify(cfg, null, 2);

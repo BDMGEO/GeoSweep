@@ -12,7 +12,9 @@
     <string name="status_buffering">Buffering frames…</string>
     <string name="gps_acquiring">Acquiring GPS fix…</string>
     <string name="gps_readout_format">%1$.5f, %2$.5f • %3$.0f°</string>
-    <string name="range_rings_label">Range Rings: 1 / 2.5 / 5 mi</string>
+    <string name="range_rings_label">Range Rings: 1 mi, 2.5 mi, and 5 mi</string>
+    <string name="range_rings_label_imperial">Range Rings: 1 mi, 2.5 mi, and 5 mi</string>
+    <string name="range_rings_label_metric">Range Rings: 2 km, 5 km, and 10 km</string>
 
     <!-- 6-Hour Temporal Playback -->
     <string name="playback_play">Play 6h</string>
@@ -22,11 +24,11 @@
     <string name="playback_speed_format">%1$dx</string>
 
     <!-- OGC API - EDR Identify -->
-    <string name="edr_identify_prompt">Tap map or press Identify for OGC EDR telemetry</string>
+    <string name="edr_identify_prompt">Tap map or press Identify for OGC API - EDR telemetry</string>
     <string name="edr_identify_button">Identify Here</string>
-    <string name="edr_querying_format">Querying OGC EDR @ %1$.4f, %2$.4f…</string>
+    <string name="edr_querying_format">Querying OGC API - EDR at %1$.4f, %2$.4f…</string>
     <string name="edr_error_timeout">EDR timeout — tap to retry</string>
-    <string name="edr_error_offline">Offline — live OGC EDR unavailable</string>
+    <string name="edr_error_offline">Offline — live OGC API - EDR unavailable</string>
 
     <!-- Offline Maps & Diagnostics -->
     <string name="offline_maps_title">Offline Maps</string>
@@ -44,6 +46,7 @@
     <string name="auto_action_zoom_in">Zoom In</string>
     <string name="auto_action_zoom_out">Zoom Out</string>
     <string name="auto_offline_toast">Offline Mode — Cached Map Active</string>
+    <string name="auto_playback_paused_driving">Radar loop paused while driving — live frame active</string>
 
     <!-- Foreground Location Service -->
     <string name="notif_channel_location_name">Live Map &amp; Android Auto GPS</string>
@@ -58,15 +61,15 @@
 
     <!-- FTUE & Permission Rationales -->
     <string name="location_rationale_title">Enable Live GPS &amp; Range Rings?</string>
-    <string name="location_rationale_body">GeoSweep uses your GPS location to center the map, draw 1 / 2.5 / 5 mile geodesic rings, and query nearby environmental telemetry.</string>
+    <string name="location_rationale_body">GeoSweep uses your GPS location to center the map, draw concentric geodesic range rings, and query nearby environmental telemetry when you tap Identify.</string>
     <string name="location_rationale_confirm">Continue</string>
     <string name="location_rationale_dismiss">Not Now</string>
-    <string name="gps_off_banner_text">GPS off — viewing map &amp; radar</string>
+    <string name="gps_off_banner_text">GPS off — viewing map and radar</string>
     <string name="gps_off_chip_enable">Enable GPS</string>
     <string name="gps_off_chip_settings">Settings</string>
     <string name="cd_enable_gps_range_rings">Enable GPS for Range Rings</string>
-    <string name="notification_rationale_title">Background Tracking Notification</string>
-    <string name="notification_rationale_body">Allow notifications so GeoSweep can display an ongoing status indicator while live GPS tracking runs in the background.</string>
+    <string name="notification_rationale_title">Active GPS &amp; Auto Indicator</string>
+    <string name="notification_rationale_body">Allow notifications so GeoSweep can display an active status indicator while live GPS or Android Auto projection is running.</string>
     <string name="notification_rationale_confirm">Allow</string>
     <string name="notification_rationale_dismiss">Skip</string>
 

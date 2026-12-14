@@ -33,6 +33,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -561,46 +564,48 @@ private fun RadarTimelineScrubber(
                 }
             }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Slider(
-                    value = clampedPosition,
-                    enabled = playbackEnabled,
-                    onValueChange = { next -> onScrub(next.coerceIn(clampedMin, 1f)) },
-                    onValueChangeFinished = onScrubFinished,
-                    valueRange = 0f..1f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = colors.accentRadar,
-                        activeTrackColor = colors.accentRadar,
-                        inactiveTrackColor = colors.borderSubtle,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(28.dp)
-                        .semantics {
-                            contentDescription = "Radar timeline scrubber"
-                            stateDescription = if (playbackEnabled) {
-                                "Frame $timestampLabel"
-                            } else {
-                                "Paused while moving"
-                            }
-                        },
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    timelineTicks.forEachIndexed { idx, tick ->
-                        Text(
-                            text = tick,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (idx == timelineTicks.lastIndex && !isHistorical) {
-                                colors.accentRadar
-                            } else {
-                                colors.textSecondary
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Slider(
+                        value = clampedPosition,
+                        enabled = playbackEnabled,
+                        onValueChange = { next -> onScrub(next.coerceIn(clampedMin, 1f)) },
+                        onValueChangeFinished = onScrubFinished,
+                        valueRange = 0f..1f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = colors.accentRadar,
+                            activeTrackColor = colors.accentRadar,
+                            inactiveTrackColor = colors.borderSubtle,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .semantics {
+                                contentDescription = "Radar timeline scrubber"
+                                stateDescription = if (playbackEnabled) {
+                                    "Frame $timestampLabel"
+                                } else {
+                                    "Paused while moving"
+                                }
                             },
-                        )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        timelineTicks.forEachIndexed { idx, tick ->
+                            Text(
+                                text = tick,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (idx == timelineTicks.lastIndex && !isHistorical) {
+                                    colors.accentRadar
+                                } else {
+                                    colors.textSecondary
+                                },
+                            )
+                        }
                     }
                 }
             }

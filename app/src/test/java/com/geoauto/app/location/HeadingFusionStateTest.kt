@@ -7,29 +7,64 @@ import org.junit.Test
 
 class HeadingFusionStateTest {
     @Test
-    fun autoModeUsesGpsOnlyAtDrivingSpeedThreshold() {
+    fun autoModeUsesDualThresholdSpeedHysteresisAroundTwoMetersPerSecond() {
         val state = HeadingFusionState()
 
+        // 1.5 m/s < 2.2 m/s entry threshold -> stays in COMPASS mode
         state.onLocationUpdate(
             hasBearing = true,
             hasSpeed = true,
-            speedMetersPerSecond = 1.99f,
+            speedMetersPerSecond = 1.5f,
             bearingDegrees = 90f,
             mode = HeadingMode.AUTO,
             nowMs = 1_000L
         )
         assertEquals("COMPASS", state.heading.value.source)
+        assertTrue(state.shouldProcessCompass(HeadingMode.AUTO, 1_000L))
 
+        // 2.3 m/s >= 2.2 m/s entry threshold -> switches to GPS_COURSE
         state.onLocationUpdate(
             hasBearing = true,
             hasSpeed = true,
-            speedMetersPerSecond = 2f,
+            speedMetersPerSecond = 2.3f,
             bearingDegrees = 90f,
             mode = HeadingMode.AUTO,
             nowMs = 2_000L
         )
         assertEquals("GPS_COURSE", state.heading.value.source)
         assertEquals(90f, state.heading.value.trueHeadingDegrees, 0f)
+        assertFalse(state.shouldProcessCompass(HeadingMode.AUTO, 2_500L))
+
+        // 1.4 m/s stays > 1.2 m/s exit threshold -> hysteresis retains GPS_COURSE
+        state.onLocationUpdate(
+            hasBearing = true,
+            hasSpeed = true,
+            speedMetersPerSecond = 1.4f,
+            bearingDegrees = 95f,
+            mode = HeadingMode.AUTO,
+            nowMs = 3_000L
+        )
+        assertEquals("GPS_COURSE", state.heading.value.source)
+        assertFalse(state.shouldProcessCompass(HeadingMode.AUTO, 3_500L))
+
+        // 1.1 m/s <= 1.2 m/s exit threshold -> yields back to COMPASS cleanly
+        state.onLocationUpdate(
+            hasBearing = true,
+            hasSpeed = true,
+            speedMetersPerSecond = 1.1f,
+            bearingDegrees = 95f,
+            mode = HeadingMode.AUTO,
+            nowMs = 4_000L
+        )
+        assertTrue(state.shouldProcessCompass(HeadingMode.AUTO, 4_000L))
+    }
+
+    @Test
+    fun magneticDeclinationAdjustmentHandlesSeattleEastAndHalifaxWestSigns() {
+        // Seattle (47.6, -122.3) has ~+15.0 deg East declination; Halifax (44.6, -63.6) has ~-16.5 deg West
+        assertEquals(15f, applyMagneticDeclination(0f, 15f), 0.001f)
+        assertEquals(343.5f, applyMagneticDeclination(0f, -16.5f), 0.001f)
+        assertEquals(2.0f, applyMagneticDeclination(350f, 12f), 0.001f)
     }
 
     @Test
@@ -84,7 +119,7 @@ class HeadingFusionStateTest {
         state.onLocationUpdate(
             hasBearing = true,
             hasSpeed = true,
-            speedMetersPerSecond = 2f,
+            speedMetersPerSecond = 2.3f,
             bearingDegrees = 350f,
             mode = HeadingMode.COMPASS_ONLY,
             nowMs = 1_000L

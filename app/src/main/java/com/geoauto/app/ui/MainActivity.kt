@@ -476,6 +476,7 @@ private fun GeoSweepPhoneRoot(
     var mapTileErrorBanner by remember { mutableStateOf<String?>(null) }
     var playbackRetryNonce by remember { mutableIntStateOf(0) }
     var catalogSource by remember { mutableStateOf<com.geoauto.app.catalog.CatalogSource?>(null) }
+    var catalogVersion by remember { mutableStateOf("bundled") }
     var isCheckingEndpoints by remember { mutableStateOf(false) }
     var endpointCheckMessage by remember { mutableStateOf<String?>(null) }
     var currentZoom by remember { mutableStateOf(initialCameraPosition.zoom) }
@@ -529,6 +530,7 @@ private fun GeoSweepPhoneRoot(
         }
         if (result != null) {
             catalogSource = result.source
+            catalogVersion = result.catalog.catalogVersion
             if (result.updateRequired) {
                 updateAvailableBanner = true
             }
@@ -1515,8 +1517,12 @@ private fun GeoSweepPhoneRoot(
                 val hostLabel = remember(state.identifyAttribution, state.edrBaseUrl) {
                     state.identifyAttribution
                         ?: runCatching { URI(state.edrBaseUrl).host }.getOrNull()
-                            ?.takeIf { it.isNotBlank() && !it.equals("api.weather.gc.ca", ignoreCase = true) }
-                        ?: "NOAA / NWS OGC API - EDR"
+                            ?.takeIf {
+                                it.isNotBlank() &&
+                                    !it.equals("api.weather.gc.ca", ignoreCase = true) &&
+                                    !it.equals("edr.geosweep.app", ignoreCase = true)
+                            }
+                        ?: "NOAA / NWS & GeoSweep OGC API - EDR"
                 }
                 val identifyUiState = remember(
                     targetLat,
@@ -1641,6 +1647,7 @@ private fun GeoSweepPhoneRoot(
                     offlineCacheManager = AppServicesContainer.offlineCacheManager,
                     diagnosticsLogger = AppServicesContainer.diagnosticsLogger,
                     catalogSource = catalogSource,
+                    catalogVersion = catalogVersion,
                     activeBasemapLabel = if (useDarkTheme) "OpenFreeMap Dark" else "OpenFreeMap Bright",
                     backoffCooldownSeconds = rateLimitRetrySeconds?.toLong(),
                     isCheckingEndpoints = isCheckingEndpoints,

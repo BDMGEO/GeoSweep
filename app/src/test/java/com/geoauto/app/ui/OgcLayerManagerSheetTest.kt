@@ -76,15 +76,15 @@ class OgcLayerManagerSheetTest {
         )
 
         assertEquals(MapLayerType.RASTER, layer.type)
-        assertEquals(CachePolicy.OFFLINE_CACHEABLE, layer.cachePolicy)
+        assertEquals(CachePolicy.REALTIME_NETWORK_ONLY, layer.cachePolicy)
         assertEquals(
             "https://satcorps.larc.nasa.gov/api/zarr/datasets/" +
                 "gcc_geo_leo_spatial/tiles/WebMercatorQuad/{z}/{y}/{x}" +
                 "?variables=cloud_eff_particle_size&width=256&height=256" +
-                "&time=2026-12-05T19%3A00&colorscalerange=0%2C100" +
-                "&belowmincolor=%23ffffff&abovemaxcolor=%23ff00ff" +
+                "&time=2026-12-05T19%3A00&colorscalerange=2%2C60" +
+                "&belowmincolor=%2300000000&abovemaxcolor=%23fde725" +
                 "&style=raster%2Fcustom" +
-                "&colormap=%7B%220%22%3A%22%23ffffff%22%2C%22255%22%3A%22%23ff00ff%22%7D",
+                "&colormap=%7B%220%22%3A%22%2300000000%22%2C%2240%22%3A%22%23440154%22%2C%22110%22%3A%22%2331688e%22%2C%22185%22%3A%22%2335b779%22%2C%22255%22%3A%22%23fde725%22%7D",
             layer.urlTemplate
         )
     }

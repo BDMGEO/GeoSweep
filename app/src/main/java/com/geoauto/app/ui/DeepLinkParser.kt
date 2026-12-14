@@ -18,7 +18,7 @@ data class DeepLinkTarget(
 )
 
 /**
- * Safely parses `geosweep://preset?...` and `https://geosweep.app/open?...` deep links.
+ * Safely parses `geosweep://preset?...`, `geosweep://open?...`, and `https://geosweep.app/open?...` deep links.
  * Rejects unsupported schemes, hosts, inline credentials, and out-of-range coordinates.
  */
 object DeepLinkParser {
@@ -35,7 +35,7 @@ object DeepLinkParser {
         val path = uri.rawPath.orEmpty()
 
         val supported = when (scheme) {
-            "geosweep" -> host == "preset"
+            "geosweep" -> host == "preset" || host == "open"
             "https" -> host == "geosweep.app" && (path == "/open" || path.startsWith("/open/"))
             else -> false
         }
@@ -48,7 +48,7 @@ object DeepLinkParser {
         val lon = params["lon"]?.toDoubleOrNull()?.takeIf { it.isFinite() && it in -180.0..180.0 }
         val validCoords = lat != null && lon != null
 
-        val zoom = params["zoom"]?.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..22.0 }
+        val zoom = params["zoom"]?.toDoubleOrNull()?.takeIf { it.isFinite() && it in 1.0..20.0 }
         val presetId = (params["preset"] ?: params["layer"])
             ?.trim()
             ?.takeIf { PRESET_ID_REGEX.matches(it) }

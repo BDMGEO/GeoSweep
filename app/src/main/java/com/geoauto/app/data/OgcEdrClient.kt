@@ -137,6 +137,9 @@ object CoverageJsonParser {
         )
     }
 
+    private fun Double.isMissingSentinel(): Boolean =
+        !isFinite() || this == -999.0 || this == -9999.0
+
     private fun JSONArray?.asCoverageValues(): List<CoverageValue> {
         if (this == null) return emptyList()
         return (0 until length()).map { index ->
@@ -144,7 +147,7 @@ object CoverageJsonParser {
                 null, JSONObject.NULL -> CoverageValue.Missing
                 is Number -> {
                     val number = value.toDouble()
-                    if (number.isFinite()) CoverageValue.NumberValue(number) else CoverageValue.Missing
+                    if (number.isMissingSentinel()) CoverageValue.Missing else CoverageValue.NumberValue(number)
                 }
                 is Boolean -> CoverageValue.BooleanValue(value)
                 is String -> if (value.equals("NaN", ignoreCase = true) ||
@@ -153,7 +156,7 @@ object CoverageJsonParser {
                     CoverageValue.Missing
                 } else {
                     value.toDoubleOrNull()?.let {
-                        if (it.isFinite()) CoverageValue.NumberValue(it) else CoverageValue.Missing
+                        if (it.isMissingSentinel()) CoverageValue.Missing else CoverageValue.NumberValue(it)
                     } ?: CoverageValue.TextValue(value)
                 }
                 else -> CoverageValue.TextValue(value.toString())

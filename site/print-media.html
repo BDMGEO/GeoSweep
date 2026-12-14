@@ -6,8 +6,9 @@
   <title>Print Media Pack &amp; Brand Collateral — GeoSweep</title>
   <meta name="description" content="Download GeoSweep press-ready 6x4 postcards, 2-page OGC slick sheets, Night HUD and Daylight contact cards, and calibrated HEX/CMYK brand guides as 300 DPI PDFs, vector SVGs, and PNGs." />
   <link rel="canonical" href="https://geosweep.app/print-media.html" />
+  <link rel="alternate" hreflang="en" href="https://geosweep.app/print-media.html" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; font-src 'self' data:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
@@ -26,6 +27,7 @@
   <meta name="twitter:description" content="Download 300 DPI PDFs, vector SVGs, and PNGs for GeoSweep postcards, slick sheets, contact cards, and brand guides." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -48,49 +50,7 @@
   }
   </script>
   <style>
-    /* Self-contained GeoSweep Night HUD + Daylight tokens & Print Media layout
-       (mirrors site/styles.css so page works identically inside site/ or standalone) */
-    :root {
-      --bg-canvas: #090F1A;
-      --bg-surface: #0F172A;
-      --bg-card: rgba(15, 23, 42, 0.78);
-      --bg-card-strong: #0F172A;
-      --bg-elevated: #1E293B;
-      --border: #334155;
-      --border-soft: rgba(51, 65, 85, 0.72);
-      --text-primary: #F8FAFC;
-      --text-secondary: #CBD5E1;
-      --text-muted: #94A3B8;
-      --accent-sweep: #38BDF8;
-      --accent-blue: #0284C7;
-      --accent-blue-hover: #0369A1;
-      --live-green: #10B981;
-      --live-text: #34D399;
-      --warn-amber: #F59E0B;
-      --radius-sm: 8px;
-      --radius-md: 14px;
-      --radius-lg: 18px;
-      --font-sans: 'Inter', 'Google Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-    }
-    [data-theme="day"] {
-      --bg-canvas: #F8FAFC;
-      --bg-surface: #FFFFFF;
-      --bg-card: #FFFFFF;
-      --bg-card-strong: #FFFFFF;
-      --bg-elevated: #F1F5F9;
-      --border: #CBD5E1;
-      --border-soft: #E2E8F0;
-      --text-primary: #0F172A;
-      --text-secondary: #334155;
-      --text-muted: #475569;
-      --accent-sweep: #0369A1;
-      --accent-blue: #0369A1;
-      --accent-blue-hover: #075985;
-      --live-green: #047857;
-      --live-text: #047857;
-      --warn-amber: #B45309;
-    }
+    /* Print Media Pack layout extensions (inherits :root & [data-theme="day"] tokens from site/styles.css) */
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
@@ -330,7 +290,7 @@
         <a href="./docs/index.html">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
-        <a href="./beta.html">Closed Beta</a>
+        <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -741,7 +701,7 @@
             <li><a href="./features.html">Features</a></li>
             <li><a href="./catalog.html">Public Feeds</a></li>
             <li><a href="./compare.html">Compare</a></li>
-            <li><a href="./beta.html">Closed Beta</a></li>
+            <li><a href="./beta.html">Install</a></li>
             <li><a href="./changelog.html">Changelog</a></li>
           </ul>
         </div>

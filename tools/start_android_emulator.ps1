@@ -31,8 +31,8 @@ if ($connectedSerials.Count -eq 0) {
     Write-Host "[1/4] Using already-connected device: $serial" -ForegroundColor Green
 }
 
-Write-Host "[2/4] Building GeoSweep debug APK..." -ForegroundColor Cyan
-& "$PSScriptRoot\..\gradlew.bat" :app:assembleDebug
+Write-Host "[2/4] Building GeoSweep sideload debug APK..." -ForegroundColor Cyan
+& "$PSScriptRoot\..\gradlew.bat" :app:assembleSideloadDebug
 if ($LASTEXITCODE -ne 0) { throw "Gradle build failed" }
 
 Write-Host "[3/4] Installing debug APK on $serial..." -ForegroundColor Cyan
@@ -41,7 +41,7 @@ if ($legacyPkg -eq "package:com.geoauto.app") {
     Write-Host "Removing legacy com.geoauto.app package..." -ForegroundColor Yellow
     & $adb -s $serial uninstall com.geoauto.app | Out-Null
 }
-& $adb -s $serial install -r -d "$PSScriptRoot\..\app\build\outputs\apk\debug\app-debug.apk"
+& $adb -s $serial install -r -d "$PSScriptRoot\..\app\build\outputs\apk\sideload\debug\app-sideload-debug.apk"
 if ($LASTEXITCODE -ne 0) { throw "adb install failed" }
 
 Write-Host "[4/4] Launching GeoSweep on $serial..." -ForegroundColor Cyan

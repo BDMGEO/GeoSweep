@@ -10,14 +10,17 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 
 | Library / Component | Artifact & Version | License / Terms | Purpose in GeoSweep |
 | --- | --- | --- | --- |
-| **MapLibre Native for Android** | `org.maplibre.gl:android-sdk:11.5.2` | BSD-2-Clause | Native OpenGL map rendering, vector and raster tile layers, geodesic GeoJSON overlays, and offline region caching. |
+| **MapLibre Native for Android** | `org.maplibre.gl:android-sdk:11.8.0` | BSD-2-Clause | Native OpenGL map rendering, vector and raster tile layers, geodesic GeoJSON overlays, 16 KB page alignment, and offline region caching. |
 | **AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle** | Compose BOM `2024.10.01` (`ui`, `material3`, `ui-tooling-preview`), `androidx.activity:activity-compose:1.9.3`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7` | Apache License 2.0 | Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets. |
-| **Android for Cars App Library** | `androidx.car.app:app:1.4.0`, `androidx.car.app:app-projected:1.4.0` | Apache License 2.0 | Projected Android Auto `NavigationTemplate`, `SurfaceCallback`, and `ActionStrip` integration. |
+| **Android for Cars App Library** | `androidx.car.app:app:1.7.0`, `androidx.car.app:app-projected:1.7.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category passive coexistence (`MapWithContentTemplate`, `MapController`, `SurfaceCallback`, and `ActionStrip`). |
 | **Jetpack Glance** | `androidx.glance:glance-appwidget:1.1.1`, `androidx.glance:glance-material3:1.1.1` | Apache License 2.0 | Resizable interactive Android home-screen `AppWidget`. |
 | **AndroidX WorkManager & DataStore Preferences** | `androidx.work:work-runtime-ktx:2.9.1`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
 | **Google Play Services Location** | `com.google.android.gms:play-services-location:21.3.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
 | **OkHttp** | `com.squareup.okhttp3:okhttp:4.12.0` | Apache License 2.0 | Shared HTTP/2 client, 250 MB tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
 | **Kotlin Coroutines** | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
+
+- **Kotlin Standard Library:** `org.jetbrains.kotlin:kotlin-stdlib:2.0.21` (Apache License 2.0) — Kotlin runtime compiled into the release APK.
+- **QR Configuration Import:** Uses Android system camera / `Intent` dispatch (`android.permission.CAMERA` with `android:required="false"`) and manual JSON paste fallback; no third-party camera or QR scanning SDK is bundled in `sideloadReleaseRuntimeClasspath`.
 
 ### Unit Test Dependencies (Not Packaged in Release APK)
 
@@ -31,7 +34,7 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 ## 2. Open Geospatial Standards
 
 - **OGC API - Tiles:** Supports `WebMercatorQuad` tile matrix sets with `{z}/{y}/{x}` URL template ordering.
-- **OGC API - Environmental Data Retrieval (OGC API - EDR):** Supports `CoverageJSON` position queries in `CRS84` using longitude-first `POINT(lon lat)` coordinates (with `f=json` on the configured `pygeoapi` demo endpoint).
+- **OGC API - Environmental Data Retrieval (OGC API - EDR):** Supports `CoverageJSON` position queries in `CRS84` using longitude-first `POINT(lon lat)` coordinates (`f=json`).
 
 ---
 
@@ -39,11 +42,12 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 
 Specific attributions apply depending on the basemap style, catalog preset, or user-configured server active in GeoSweep:
 
-- **Basemap Tiles:** `© OpenFreeMap` · `© OpenStreetMap contributors` (Open Database License, ODbL), or your configured MapLibre style provider.
+- **Basemap Tiles:** `© OpenFreeMap` · `© VersaTiles` · `© OpenStreetMap contributors` (Open Database License, ODbL), or your configured MapLibre style provider.
 - **Meteorological & Earth Observation Feeds:**
   - NOAA / National Weather Service (NWS)
-  - NASA SatCORPS (`cloud_eff_particle_size` raster preset and freshness API)
-  - Iowa Environmental Mesonet (IEM N0Q radar WMS-T archive and live feed)
+  - Open-Meteo Global Surface Model (via GeoSweep OGC API - EDR Bridge for global fallback)
+  - NASA LaRC SatCORPS (`cloud_eff_particle_size` raster preset and freshness API)
+  - Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13 feeds)
   - User-hosted `pygeoapi` instances or agency OGC services configured in the app.
 
 ---

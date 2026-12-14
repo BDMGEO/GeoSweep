@@ -3,14 +3,21 @@
   <title>GeoSweep Releases &amp; Catalog Updates</title>
   <link href="https://geosweep.app/changelog.xml" rel="self" />
   <link href="https://geosweep.app/changelog.html" />
-  <updated>2026-12-09T00:00:00Z</updated>
+  <updated>2026-12-13T19:00:00Z</updated>
   <id>https://geosweep.app/changelog.xml</id>
   <author>
     <name>GeoSweep</name>
     <email>support@geosweep.app</email>
   </author>
   <entry>
-    <title>GeoSweep v1.0.0 — Closed Beta Baseline (API 36, MapLibre 11.8.0, Car App 1.7.0)</title>
+    <title>GeoSweep v1.0.0-rc1 — Pre-Release Hardening &amp; OGC Remediation</title>
+    <link href="https://geosweep.app/changelog.html#v1.0.0-rc1" />
+    <id>https://geosweep.app/changelog#v1.0.0-rc1</id>
+    <updated>2026-12-13T19:00:00Z</updated>
+    <summary>Replaced failing default EDR fallbacks with NOAA/NWS and GeoSweep CoverageJSON bridge routing, added VersaTiles failover and transparent Viridis SatCORPS styling, hardened API 36 deep links, LAN diagnostics, heading hysteresis, RTL scrubbers, and strict 16 KB ELF verification, and aligned legal.html, strict CSP, @graph JSON-LD, PortableConfig schema, and root NOTICE.</summary>
+  </entry>
+  <entry>
+    <title>GeoSweep v1.0.0 — Core Multi-Surface Baseline (API 36, MapLibre 11.8.0, Car App 1.7.0)</title>
     <link href="https://geosweep.app/changelog.html#releases" />
     <id>https://geosweep.app/changelog#v1.0.0</id>
     <updated>2026-12-09T00:00:00Z</updated>

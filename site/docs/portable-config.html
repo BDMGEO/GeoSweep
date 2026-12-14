@@ -9,7 +9,7 @@
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/portable-config.html" />
   <link rel="alternate" type="text/markdown" href="./portable-config.md" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org https://satcorps.larc.nasa.gov; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://satcorps.larc.nasa.gov https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
   <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
@@ -67,7 +67,7 @@
         <a href="../docs/index.html" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
-        <a href="../beta.html">Closed Beta</a>
+        <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
@@ -140,21 +140,21 @@
             </p>
             <pre class="code-panel tnum">{
   "schemaVersion": 1,
-  "measurementSystem": "IMPERIAL",
-  "themeMode": "NIGHT_HUD",
-  "edrEndpoint": {
-    "baseUrl": "https://ogc.example.org",
-    "collectionId": "surface_obs"
-  },
-  "layers": [
+  "endpoints": [
     {
-      "id": "custom-radar",
-      "title": "Self-Hosted Radar",
-      "urlTemplate": "https://ogc.example.org/collections/radar/tiles/WebMercatorQuad/{z}/{y}/{x}",
-      "opacity": 0.75,
-      "enabled": true
+      "name": "Self-Hosted OGC",
+      "url": "https://ogc.example.org",
+      "collectionId": "surface_obs"
     }
-  ]
+  ],
+  "layerPresets": [
+    {
+      "name": "Self-Hosted Radar",
+      "enabled": true,
+      "opacity": 0.75
+    }
+  ],
+  "unitPreference": "IMPERIAL"
 }</pre>
           </section>
 
@@ -195,7 +195,7 @@
         <a href="../status.html">Feed Status</a>
         <a href="../compare.html">Compare</a>
         <a href="../changelog.html">Changelog</a>
-        <a href="../beta.html">Closed Beta</a>
+        <a href="../beta.html">Install</a>
         <a href="../press-kit.html">Press Kit</a>
         <a href="../support.html">Support</a>
         <a href="../security.html">Security</a>
