@@ -4,6 +4,7 @@ import android.content.Context
 import com.geoauto.app.car.RenderSurfaceArbiter
 import com.geoauto.app.catalog.CatalogRepository
 import com.geoauto.app.catalog.Ed25519CatalogSignatureVerifier
+import com.geoauto.app.config.GeoSweepPreferencesStore
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.diagnostics.DriveTrackLoggingController
@@ -38,6 +39,8 @@ object AppServicesContainer {
     lateinit var catalogRepository: CatalogRepository
         private set
     lateinit var driveTrackLogging: DriveTrackLoggingController
+        private set
+    lateinit var preferencesStore: GeoSweepPreferencesStore
         private set
     val renderSurfaceArbiter: RenderSurfaceArbiter
         get() = RenderSurfaceArbiter.Default
@@ -74,6 +77,7 @@ object AppServicesContainer {
             logDir = File(appContext.filesDir, "drive_tracks"),
             preferenceStore = SharedPreferencesDriveTrackPreferenceStore(appContext)
         )
+        preferencesStore = GeoSweepPreferencesStore(appContext)
         initialized = true
     }
 }

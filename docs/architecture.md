@@ -14,18 +14,18 @@ The main packages are:
 
 | Package | Responsibility |
 | --- | --- |
-| `config/` | Persisted UI theme (`ThemeMode`) and unit (`MeasurementSystem`) preferences via `GeoSweepPreferencesStore` |
+| `config/` | Persisted UI theme (`ThemeMode`), unit (`MeasurementSystem`), and default NEXRAD history window (`NexradHistoryWindow`) preferences via `GeoSweepPreferencesStore` |
 | `data/` | Shared location/identify state, adaptive GNSS profiles, `NwsPointTelemetryClient` (`api.weather.gov` US + `https://edr.geosweep.app/collections/surface-weather` global/404 fallback), OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
 | `catalog/` | Schema-v2 catalog parsing (`minSupportedAppVersion`), API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
 | `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
 | `networking/` | Shared OkHttp setup (`SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, `LocalNetworkGuard`), connectivity telemetry + pool eviction, cache stats, Keystore credentials |
 | `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff (`BackoffCooldownState`), rotating `.geojsonl` writer |
 | `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService`), style composition |
-| `temporal/` | Six-hour frame timeline, bounded `SlidingRasterFramePool`, `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
+| `temporal/` | Configurable rolling NEXRAD timeline (up to 6 hours), bounded `SlidingRasterFramePool`, `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
 | `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion |
 | `car/` | Android Auto `WEATHER` service (`GeoCarAppService`, `GeoCarSession`, `GeoWeatherCarScreen` using `MapWithContentTemplate`, `GeoCarMapRendererBridge`, `ParkedPhoneSetupScreen`, `CarMotionPlaybackGate` + `CarPlaybackPolicy` dual-flavor `play`/`sideload` gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled `CarMapRenderer`, glanceable `>= 24sp` `CarTimelineStampView` |
 | `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive` compact & 4-pill layouts), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
-| `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`), `MainMapHudScreen`, `MapHudEdgeStateOverlays`, `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen` (with optional `CAMERA` QR-scan import + paste fallback), `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
+| `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`, `HudQuickSettingsPopup`, `NexradHistorySelector`), `MainMapHudScreen`, `MapHudEdgeStateOverlays`, `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen` (with optional `CAMERA` QR-scan import + paste fallback), `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
 
 The widget and location/heading/range-ring features are integrated in this
 single app source tree. Their maintained component guides link to the canonical
@@ -76,8 +76,11 @@ It can display the OGC observations timeline or Iowa Environmental Mesonet N0Q r
 through the same play, pause, speed, and scrub controls, while capping mounted MapLibre
 `RasterSource`/`RasterLayer` slots at `<= 6` on phone (`<= 3` in car mode or under memory/thermal
 pressure) and evicting out-of-window frames cleanly. Radar frames use the five-minute WMS-T
-endpoint with `maxZoom = 10f` and `rasterFadeDuration = 0`. Live radar slides its
-two-hour frame window while retaining overlapping frames. Historical
+endpoint with `maxZoom = 10f` and `rasterFadeDuration = 0`. Live radar slides a
+configurable lookback window (`NexradHistoryWindow`: `-6hr`, `-5hr`, `-4hr`, `-3hr`,
+`-2hr`, `-1hr`, or default `-30 min`) while retaining overlapping frames, synced from
+`GeoSweepPreferencesStore` across `MainActivity` (via `MainViewModel`),
+`HudQuickSettingsPopup`, `SettingsAboutScreen`, and `CarMapRenderer`. Historical
 windows are selectable from one to six hours, with timestamps aligned to UTC
 five-minute boundaries. Frame preloads classify unavailable scans so the
 controller can skip them, and tile-load errors surface via a dismissible HUD chip.

@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
+import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.ui.components.HudGlassCard
 import com.geoauto.app.ui.components.HudQuickSettingsPopup
@@ -134,7 +135,7 @@ data class MainMapHudUiState(
     val isPlaying: Boolean = false,
     val timelinePosition: Float = 1f, // 0f = window start, 1f = Now
     val minPlayablePosition: Float = 0f, // Earliest loaded/available slice fraction
-    val timelineTicks: List<String> = listOf("-30m", "-20m", "-10m", "Now"),
+    val timelineTicks: List<String> = NexradHistoryWindow.DEFAULT.timelineTicks(),
     val canZoomIn: Boolean = true,
     val canZoomOut: Boolean = true,
     val rateLimitRetrySeconds: Int? = null,
@@ -168,6 +169,8 @@ fun MainMapHudScreen(
     onCyclePlaybackSpeed: (() -> Unit)? = null,
     themeMode: ThemeMode = ThemeMode.AUTO,
     onSelectTheme: (ThemeMode) -> Unit = {},
+    nexradHistoryWindow: NexradHistoryWindow = NexradHistoryWindow.DEFAULT,
+    onSelectNexradHistoryWindow: (NexradHistoryWindow) -> Unit = {},
     mapCanvasContent: @Composable () -> Unit = {
         Box(
             modifier = Modifier
@@ -344,6 +347,8 @@ fun MainMapHudScreen(
                         showQuickSettingsPopup = false
                         onOpenDiagnostics()
                     },
+                    nexradHistoryWindow = nexradHistoryWindow,
+                    onSelectNexradHistoryWindow = onSelectNexradHistoryWindow,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(bottom = 88.dp),

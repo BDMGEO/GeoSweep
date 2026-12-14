@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
+import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 
@@ -62,6 +63,8 @@ fun HudQuickSettingsPopup(
     onOpenSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
+    nexradHistoryWindow: NexradHistoryWindow = NexradHistoryWindow.DEFAULT,
+    onSelectNexradHistoryWindow: (NexradHistoryWindow) -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
 
@@ -83,6 +86,13 @@ fun HudQuickSettingsPopup(
                 iconRes = R.drawable.ic_hud_settings,
                 label = "Settings",
                 onClick = onOpenSettings,
+            )
+
+            NexradHistorySelector(
+                selectedWindow = nexradHistoryWindow,
+                onSelect = onSelectNexradHistoryWindow,
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Row(

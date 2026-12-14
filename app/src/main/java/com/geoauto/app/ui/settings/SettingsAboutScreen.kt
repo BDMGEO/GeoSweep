@@ -59,8 +59,10 @@ import androidx.compose.ui.unit.dp
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.R
 import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.diagnostics.DriveTrackLoggingController
 import com.geoauto.app.diagnostics.DriveTrackLoggingState
+import com.geoauto.app.ui.components.NexradHistorySelector
 import com.geoauto.app.ui.components.SegmentedOptionRow
 import com.geoauto.app.ui.theme.GeoSweepMonoStyles
 import com.geoauto.app.ui.theme.GeoSweepTheme
@@ -212,6 +214,8 @@ fun SettingsAboutScreen(
     versionName: String = BuildConfig.VERSION_NAME,
     onOpenOfflineBasemaps: (() -> Unit)? = null,
     onOpenDiagnostics: (() -> Unit)? = null,
+    nexradHistoryWindow: NexradHistoryWindow = NexradHistoryWindow.DEFAULT,
+    onSelectNexradHistoryWindow: (NexradHistoryWindow) -> Unit = {},
 ) {
     val context = LocalContext.current
     val trackState by driveTrackLoggingController.state.collectAsState()
@@ -246,6 +250,8 @@ fun SettingsAboutScreen(
         onOpenOssLicenses = onOpenOssLicenses,
         onOpenOfflineBasemaps = onOpenOfflineBasemaps,
         onOpenDiagnostics = onOpenDiagnostics,
+        nexradHistoryWindow = nexradHistoryWindow,
+        onSelectNexradHistoryWindow = onSelectNexradHistoryWindow,
         modifier = modifier,
     )
 }
@@ -270,6 +276,8 @@ fun SettingsAboutScreen(
     trackFeedbackMessage: String? = null,
     onOpenOfflineBasemaps: (() -> Unit)? = null,
     onOpenDiagnostics: (() -> Unit)? = null,
+    nexradHistoryWindow: NexradHistoryWindow = NexradHistoryWindow.DEFAULT,
+    onSelectNexradHistoryWindow: (NexradHistoryWindow) -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     var showDeleteConfirmation by remember { mutableStateOf(false) }
@@ -361,7 +369,31 @@ fun SettingsAboutScreen(
                 }
             }
 
-            // Card 2: LOCAL DRIVE-TRACK LOGGING
+            // Card 2: RADAR PLAYBACK
+            item {
+                Text(
+                    text = "RADAR PLAYBACK",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                )
+                Surface(
+                    modifier = Modifier.padding(top = 8.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surfaceElevated,
+                    border = BorderStroke(1.dp, colors.borderSubtle),
+                ) {
+                    NexradHistorySelector(
+                        selectedWindow = nexradHistoryWindow,
+                        onSelect = onSelectNexradHistoryWindow,
+                        compact = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    )
+                }
+            }
+
+            // Card 3: LOCAL DRIVE-TRACK LOGGING
             item {
                 Text(
                     text = "LOCAL DRIVE-TRACK LOGGING",
@@ -759,6 +791,8 @@ private fun SettingsAboutNightPreview() {
             onOpenPrivacyPolicy = {},
             onOpenSafetyDisclaimer = {},
             onOpenOssLicenses = {},
+            nexradHistoryWindow = NexradHistoryWindow.THIRTY_MINUTES,
+            onSelectNexradHistoryWindow = {},
         )
     }
 }
@@ -785,6 +819,8 @@ private fun SettingsAboutDaylightPreview() {
             onOpenPrivacyPolicy = {},
             onOpenSafetyDisclaimer = {},
             onOpenOssLicenses = {},
+            nexradHistoryWindow = NexradHistoryWindow.THREE_HOURS,
+            onSelectNexradHistoryWindow = {},
         )
     }
 }

@@ -25,6 +25,7 @@ import androidx.car.app.hardware.info.Speed
 import androidx.core.content.ContextCompat
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
+import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
@@ -48,6 +49,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -744,24 +746,43 @@ internal class CarMapRenderer(
         }
         temporalLoadJob = rendererScope.launch {
             try {
+                val initialWindow = if (AppServicesContainer.isInitialized) {
+                    AppServicesContainer.preferencesStore.nexradHistoryWindow.value
+                } else {
+                    NexradHistoryWindow.DEFAULT
+                }
+                val radarConfig = TemporalLayerConfig(
+                    layerId = "iem-nexrad-n0q",
+                    layerName = "IEM NEXRAD N0Q",
+                    tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+                    cadence = IemRadarTimeline.CADENCE,
+                    maxFrames = 73,
+                    opacity = 0.72f,
+                    wmsTimeParameter = true
+                )
                 val end = IemRadarTimeline.liveEnd()
-                val timestamps = IemRadarTimeline.range(end, IemRadarTimeline.LIVE_WINDOW)
+                val timestamps = IemRadarTimeline.range(end, initialWindow.duration)
                 controller.loadTimeline(
-                    config = TemporalLayerConfig(
-                        layerId = "iem-nexrad-n0q",
-                        layerName = "IEM NEXRAD N0Q",
-                        tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
-                        cadence = IemRadarTimeline.CADENCE,
-                        maxFrames = 73,
-                        opacity = 0.72f,
-                        wmsTimeParameter = true
-                    ),
+                    config = radarConfig,
                     now = end,
                     observedTimestamps = timestamps
                 )
                 controller.seekTo(controller.state.value.timestamps.lastIndex)
                 if (!_playbackDecision.value.allowAnimatedRadar) {
                     enforceStaticRadarFrame()
+                }
+                if (AppServicesContainer.isInitialized) {
+                    AppServicesContainer.preferencesStore.nexradHistoryWindow
+                        .drop(1)
+                        .collect { nextWindow ->
+                            controller.refreshTimeline(
+                                radarConfig,
+                                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), nextWindow.duration)
+                            )
+                            if (!_playbackDecision.value.allowAnimatedRadar) {
+                                enforceStaticRadarFrame()
+                            }
+                        }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

@@ -3,13 +3,14 @@ package com.geoauto.app.ui
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Preserves phone map viewport, camera follow mode, active playback frame timestamp,
- * keep-screen-on preference, theme/unit selection, and identify inspect state across
- * configuration changes and process death via [SavedStateHandle].
+ * keep-screen-on preference, theme/unit/NEXRAD history window selection, and identify
+ * inspect state across configuration changes and process death via [SavedStateHandle].
  */
 class MainViewModel(
     private val savedStateHandle: SavedStateHandle
@@ -26,6 +27,8 @@ class MainViewModel(
         savedStateHandle.getStateFlow(KEY_THEME_MODE, ThemeMode.AUTO.name)
     val unitSystemName: StateFlow<String> =
         savedStateHandle.getStateFlow(KEY_UNIT_SYSTEM, MeasurementSystem.IMPERIAL.name)
+    val nexradHistoryWindowName: StateFlow<String> =
+        savedStateHandle.getStateFlow(KEY_NEXRAD_HISTORY_WINDOW, NexradHistoryWindow.DEFAULT.name)
     val isIdentifyModeActive: StateFlow<Boolean> =
         savedStateHandle.getStateFlow(KEY_IDENTIFY_MODE_ACTIVE, false)
     val dismissedBackoffUntilMs: StateFlow<Long> =
@@ -59,6 +62,10 @@ class MainViewModel(
         savedStateHandle[KEY_UNIT_SYSTEM] = unitSystem.name
     }
 
+    fun setNexradHistoryWindow(window: NexradHistoryWindow) {
+        savedStateHandle[KEY_NEXRAD_HISTORY_WINDOW] = window.name
+    }
+
     fun setIdentifyModeActive(active: Boolean) {
         savedStateHandle[KEY_IDENTIFY_MODE_ACTIVE] = active
     }
@@ -76,6 +83,7 @@ class MainViewModel(
         const val KEY_KEEP_SCREEN_ON = "keepScreenOn"
         const val KEY_THEME_MODE = "themeMode"
         const val KEY_UNIT_SYSTEM = "unitSystem"
+        const val KEY_NEXRAD_HISTORY_WINDOW = "nexradHistoryWindow"
         const val KEY_IDENTIFY_MODE_ACTIVE = "identifyModeActive"
         const val KEY_DISMISSED_BACKOFF_UNTIL_MS = "dismissedBackoffUntilMs"
         const val DEFAULT_FOLLOW_MODE = "HEADING_UP"

@@ -394,7 +394,12 @@ class TemporalPlaybackController(
                     }
                     val nextIndices = nextFrames.withIndex().associate { it.value.timestamp to it.index }
                     added = nextFrames.mapIndexedNotNull { index, frame ->
-                        if (frame.timestamp in byTimestamp) null else index to frame
+                        val prior = oldAvailability[frame.timestamp]
+                        if (frame.timestamp in byTimestamp && prior == FrameAvailability.AVAILABLE) {
+                            null
+                        } else {
+                            index to frame
+                        }
                     }
                     removed = oldFrames.filter { it.timestamp !in nextIndices }
                     val currentTimestamp = _state.value.currentTimestamp

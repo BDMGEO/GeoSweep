@@ -1,5 +1,7 @@
 package com.geoauto.app.temporal
 
+import com.geoauto.app.config.NexradHistoryWindow
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +18,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 
 class IemRadarTimelineTest {
     @Test
@@ -273,6 +276,77 @@ class IemRadarTimelineTest {
             awaitCondition { controller.state.value.framesLoaded == 3 }
             assertEquals(3, controller.state.value.totalFrames)
             assertTrue(t1Attempts >= 2)
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun refreshTimelineExpandsAndContractsLiveRadarWindowWithoutRePreloadingLoadedFrames() = runBlocking {
+        val end = Instant.parse("2026-12-05T18:00:00Z")
+        val frames30m = IemRadarTimeline.range(end, NexradHistoryWindow.THIRTY_MINUTES.duration)
+        val frames6h = IemRadarTimeline.range(end, NexradHistoryWindow.SIX_HOURS.duration)
+        assertEquals(6, frames30m.size)
+        assertEquals(72, frames6h.size)
+
+        val inFlightTimestamp = frames30m.first()
+        val alreadyLoaded30m = frames30m.drop(1).toSet()
+        val older6hOnly = (frames6h - frames30m.toSet()).toSet()
+        val inFlightStarted = CompletableDeferred<Unit>()
+        val suspendInFlight = AtomicBoolean(true)
+        val preloaded = CopyOnWriteArrayList<Instant>()
+        val port = RecordingRadarPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                preloaded += frame.timestamp
+                if (frame.timestamp == inFlightTimestamp && suspendInFlight.get()) {
+                    inFlightStarted.complete(Unit)
+                    CompletableDeferred<Unit>().await()
+                }
+                FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+        val config = TemporalLayerConfig(
+            layerId = "iem-n0q",
+            layerName = "IEM N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = frames6h.size,
+            opacity = 0.75f,
+            wmsTimeParameter = true
+        )
+
+        try {
+            controller.loadTimeline(config, now = end, observedTimestamps = frames30m)
+            awaitCondition { controller.state.value.framesLoaded == 5 && inFlightStarted.isCompleted }
+            assertEquals(6, controller.state.value.totalFrames)
+            assertEquals(frames30m, controller.state.value.timestamps)
+
+            suspendInFlight.set(false)
+            preloaded.clear()
+            controller.refreshTimeline(config, frames6h)
+
+            awaitCondition {
+                controller.state.value.totalFrames == 72 &&
+                    controller.state.value.framesLoaded == 72
+            }
+            assertEquals(frames6h, controller.state.value.timestamps)
+            assertEquals(67, preloaded.size)
+            assertEquals(older6hOnly + inFlightTimestamp, preloaded.toSet())
+            assertTrue(alreadyLoaded30m.none { it in preloaded })
+
+            preloaded.clear()
+            controller.refreshTimeline(config, frames30m)
+
+            assertEquals(6, controller.state.value.totalFrames)
+            assertEquals(6, controller.state.value.framesLoaded)
+            assertEquals(frames30m, controller.state.value.timestamps)
+            assertTrue(preloaded.isEmpty())
         } finally {
             controller.close()
             scope.cancel()

@@ -1,12 +1,27 @@
 package com.geoauto.app.ui
 
 import androidx.lifecycle.SavedStateHandle
+import com.geoauto.app.config.NexradHistoryWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MainViewModelTest {
+
+    @Test
+    fun savedStateHandleDefaultsAndRestoresNexradHistoryWindow() {
+        val handle = SavedStateHandle()
+        val viewModel = MainViewModel(handle)
+
+        assertEquals(NexradHistoryWindow.DEFAULT.name, viewModel.nexradHistoryWindowName.value)
+        assertEquals("THIRTY_MINUTES", viewModel.nexradHistoryWindowName.value)
+
+        viewModel.setNexradHistoryWindow(NexradHistoryWindow.SIX_HOURS)
+
+        val restored = MainViewModel(handle)
+        assertEquals(NexradHistoryWindow.SIX_HOURS.name, restored.nexradHistoryWindowName.value)
+    }
 
     @Test
     fun savedStateHandleRestoresAndBoundsCameraFollowModeTimestampAndKeepScreenOn() {

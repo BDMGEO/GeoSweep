@@ -77,6 +77,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.config.GeoSweepPreferencesStore
 import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.config.OgcMapConfiguration
 import com.geoauto.app.config.OgcMapConfigurationStore
 import com.geoauto.app.config.PortableConfig
@@ -183,9 +184,16 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val context = LocalContext.current
-            val preferencesStore = remember(context) { GeoSweepPreferencesStore(context) }
+            val preferencesStore = remember(context) {
+                if (AppServicesContainer.isInitialized) {
+                    AppServicesContainer.preferencesStore
+                } else {
+                    GeoSweepPreferencesStore(context)
+                }
+            }
             val storedThemeMode by preferencesStore.themeMode.collectAsState()
             val storedUnitSystem by preferencesStore.unitSystem.collectAsState()
+            val storedNexradHistoryWindow by preferencesStore.nexradHistoryWindow.collectAsState()
             val mainViewModel: MainViewModel = viewModel()
 
             LaunchedEffect(storedThemeMode) {
@@ -193,6 +201,9 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(storedUnitSystem) {
                 mainViewModel.setUnitSystem(storedUnitSystem)
+            }
+            LaunchedEffect(storedNexradHistoryWindow) {
+                mainViewModel.setNexradHistoryWindow(storedNexradHistoryWindow)
             }
 
             val savedThemeName by mainViewModel.themeModeName.collectAsState()
@@ -343,6 +354,7 @@ private fun GeoSweepPhoneRoot(
     val savedFollowModeName by mainViewModel.followMode.collectAsState()
     val savedTimestampIso by mainViewModel.selectedTimestampIso.collectAsState()
     val savedUnitSystemName by mainViewModel.unitSystemName.collectAsState()
+    val savedNexradHistoryWindowName by mainViewModel.nexradHistoryWindowName.collectAsState()
     val isIdentifyModeActive by mainViewModel.isIdentifyModeActive.collectAsState()
     val dismissedBackoffUntilMs by mainViewModel.dismissedBackoffUntilMs.collectAsState()
     val keepScreenOn by mainViewModel.keepScreenOn.collectAsState()
@@ -350,6 +362,10 @@ private fun GeoSweepPhoneRoot(
     val unitSystem = remember(savedUnitSystemName) {
         MeasurementSystem.entries.firstOrNull { it.name == savedUnitSystemName } ?: MeasurementSystem.IMPERIAL
     }
+    val nexradHistoryWindow = remember(savedNexradHistoryWindowName) {
+        NexradHistoryWindow.fromName(savedNexradHistoryWindowName)
+    }
+    val latestNexradHistoryWindow = rememberUpdatedState(nexradHistoryWindow)
     val useDarkTheme = when (themeMode) {
         ThemeMode.AUTO -> isSystemInDarkTheme()
         ThemeMode.NIGHT_HUD -> true
@@ -704,7 +720,6 @@ private fun GeoSweepPhoneRoot(
             layerPort = StyleTemporalLayerPort(style, radarColorMode),
             preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient),
         )
-        temporalPlaybackController = controller
         try {
             if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
                 val obsTemplate = state.ogcLayers.firstOrNull { it.enabled }?.urlTemplate
@@ -734,7 +749,7 @@ private fun GeoSweepPhoneRoot(
                     radarHistoryEnd
                 }
                 val window = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                    IemRadarTimeline.LIVE_WINDOW
+                    latestNexradHistoryWindow.value.duration
                 } else {
                     Duration.ofHours(radarHistoryHours.toLong().coerceIn(1L, 6L))
                 }
@@ -745,7 +760,7 @@ private fun GeoSweepPhoneRoot(
                         layerName = "IEM NEXRAD N0Q",
                         tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
                         cadence = IemRadarTimeline.CADENCE,
-                        maxFrames = timestamps.size,
+                        maxFrames = 73,
                         opacity = nexradOpacity,
                         wmsTimeParameter = true,
                     ),
@@ -764,6 +779,7 @@ private fun GeoSweepPhoneRoot(
                 }
                 controller.seekTo(restoredIndex ?: loadedTimestamps.lastIndex)
             }
+            temporalPlaybackController = controller
             awaitCancellation()
         } finally {
             withContext(NonCancellable) {
@@ -839,7 +855,13 @@ private fun GeoSweepPhoneRoot(
         }
     }
 
-    LaunchedEffect(playbackLayer, temporalPlaybackController, nexradEnabled, nexradOpacity) {
+    LaunchedEffect(
+        playbackLayer,
+        temporalPlaybackController,
+        nexradEnabled,
+        nexradOpacity,
+        nexradHistoryWindow,
+    ) {
         if (playbackLayer != TemporalPlaybackLayer.RADAR_LIVE || !nexradEnabled) {
             return@LaunchedEffect
         }
@@ -853,11 +875,15 @@ private fun GeoSweepPhoneRoot(
             opacity = nexradOpacity,
             wmsTimeParameter = true,
         )
+        controller.refreshTimeline(
+            radarConfig,
+            IemRadarTimeline.range(IemRadarTimeline.liveEnd(), nexradHistoryWindow.duration),
+        )
         while (isActive) {
             delay(60 * 1_000L)
             controller.refreshTimeline(
                 radarConfig,
-                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), IemRadarTimeline.LIVE_WINDOW),
+                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), nexradHistoryWindow.duration),
             )
         }
     }
@@ -1044,7 +1070,7 @@ private fun GeoSweepPhoneRoot(
             val timestampLabel = freshnessDisplay.timestampLabel
 
             val timelineTicks = when {
-                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> listOf("-30m", "-20m", "-10m", "Now")
+                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> nexradHistoryWindow.timelineTicks()
                 playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> {
                     val totalMin = radarHistoryHours.coerceIn(1, 6) * 60L
                     listOf(
@@ -1196,6 +1222,11 @@ private fun GeoSweepPhoneRoot(
                     onSelectTheme = { nextTheme ->
                         preferencesStore.setThemeMode(nextTheme)
                         mainViewModel.setThemeMode(nextTheme)
+                    },
+                    nexradHistoryWindow = nexradHistoryWindow,
+                    onSelectNexradHistoryWindow = { nextWindow ->
+                        preferencesStore.setNexradHistoryWindow(nextWindow)
+                        mainViewModel.setNexradHistoryWindow(nextWindow)
                     },
                     onCyclePlaybackSpeed = {
                         val speeds = PlaybackSpeed.entries
@@ -1632,7 +1663,8 @@ private fun GeoSweepPhoneRoot(
 
             if (showAboutSheet) {
                 val playbackSourceLabel = when {
-                    playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> "IEM NEXRAD N0Q (Live 30m)"
+                    playbackLayer == TemporalPlaybackLayer.RADAR_LIVE ->
+                        "IEM NEXRAD N0Q (Live ${nexradHistoryWindow.summaryLabel})"
                     playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> "IEM NEXRAD N0Q (Archive ${radarHistoryHours}h)"
                     else -> "OGC Observations"
                 }
@@ -1768,6 +1800,11 @@ private fun GeoSweepPhoneRoot(
                 onSelectUnits = { nextUnits ->
                     preferencesStore.setUnitSystem(nextUnits)
                     mainViewModel.setUnitSystem(nextUnits)
+                },
+                nexradHistoryWindow = nexradHistoryWindow,
+                onSelectNexradHistoryWindow = { nextWindow ->
+                    preferencesStore.setNexradHistoryWindow(nextWindow)
+                    mainViewModel.setNexradHistoryWindow(nextWindow)
                 },
                 onOpenPrivacyPolicy = {
                     runCatching { uriHandler.openUri("https://geosweep.app/privacy.html") }

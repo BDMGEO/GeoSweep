@@ -62,14 +62,15 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&V
           
             
 
-## 2-Hour Live Rolling Window & 1 / 3 / 6-Hour Archive Picker
+## Configurable Live Rolling Window & 1 / 3 / 6-Hour Archive Picker
 
             
               
 
 | Mode | Window Span | Frame Count (5-Min Cadence) | Behavior |
 | --- | --- | --- | --- |
-| Live Rolling | 2 hours | 24 frames | Refreshes incrementally while retaining overlapping mounted layers. |
+| Live Rolling (Default) | 30 minutes (-30 min) | 6 frames | Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers. |
+| Live Rolling (Configurable) | -6hr, -5hr, -4hr, -3hr, -2hr, -1hr, or -30 min | 6–72 frames | 1-tap selectable in Quick Settings (before Theme) and Settings & About, synced across phone and Android Auto. |
 | Historical Archive | 1 hour | 12 frames | Selectable UTC date/time back to 2012-01-01T00:00:00Z. |
 | Historical Archive | 3 hours | 36 frames | Clamped safely at the January 2012 archive floor. |
 | Historical Archive | 6 hours | 72 frames | Full 6-hour archive sweep within the 73-frame radar ceiling. |
