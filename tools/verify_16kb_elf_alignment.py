@@ -138,15 +138,15 @@ def verify_archive(archive_path: pathlib.Path, strict_relro: bool = True) -> int
             for seg in relro_segs:
                 # Compliant if RELRO end is 16 KB aligned OR RELRO occupies its own dedicated 16 KB-aligned LOAD page
                 relro_end = seg["vaddr"] + seg["memsz"]
-                relro_page_ok = (relro_end % MIN_PAGE_ALIGN == 0) or (seg["align"] >= MIN_PAGE_ALIGN)
+                relro_page_ok = relro_end % MIN_PAGE_ALIGN == 0
                 dedicated_load_ok = any(
                     ls["align"] >= MIN_PAGE_ALIGN
                     and ls["vaddr"] <= seg["vaddr"]
-                    and (ls["vaddr"] + ls["memsz"]) <= relro_end <= page_up(ls["vaddr"] + ls["memsz"])
+                    and relro_end <= ls["vaddr"] + ls["memsz"]
                     and not any(
                         other is not ls
-                        and page_down(other["vaddr"]) < page_up(ls["vaddr"] + ls["memsz"])
-                        and page_up(other["vaddr"] + other["memsz"]) > page_down(ls["vaddr"])
+                        and page_down(other["vaddr"]) < page_up(relro_end)
+                        and page_up(other["vaddr"] + other["memsz"]) > page_down(seg["vaddr"])
                         for other in load_segs
                     )
                     for ls in load_segs
@@ -157,11 +157,15 @@ def verify_archive(archive_path: pathlib.Path, strict_relro: bool = True) -> int
                 if not ok and strict_relro:
                     failures.append(f"{entry}: PT_GNU_RELRO[{seg['idx']}] not 16 KB compliant")
 
-            if is_apk and info.compress_type == zipfile.ZIP_STORED:
-                aligned, data_offset = check_apk_so_zip_offset(archive_bytes, info)
-                print(f"    [{'PASS' if aligned else 'FAIL'}] APK ZIP_STORED offset=0x{data_offset:x} (mod 16KB={data_offset % MIN_PAGE_ALIGN})")
-                if not aligned:
-                    failures.append(f"{entry}: uncompressed APK .so offset 0x{data_offset:x} not 16 KB aligned (run zipalign -P 16)")
+            if is_apk:
+                if info.compress_type != zipfile.ZIP_STORED:
+                    print(f"    [FAIL] APK .so is compressed (compress_type={info.compress_type}); expected ZIP_STORED")
+                    failures.append(f"{entry}: APK .so is compressed instead of ZIP_STORED")
+                else:
+                    aligned, data_offset = check_apk_so_zip_offset(archive_bytes, info)
+                    print(f"    [{'PASS' if aligned else 'FAIL'}] APK ZIP_STORED offset=0x{data_offset:x} (mod 16KB={data_offset % MIN_PAGE_ALIGN})")
+                    if not aligned:
+                        failures.append(f"{entry}: uncompressed APK .so offset 0x{data_offset:x} not 16 KB aligned (run zipalign -P 16)")
 
     if failures:
         print(f"\nFAILED: {len(failures)} 16 KB alignment issue(s) across {checked} library(ies).", file=sys.stderr)

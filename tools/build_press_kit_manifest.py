@@ -11,8 +11,7 @@ OUT_PATH = Path("site/press-kit.json")
 
 def main():
     if not ZIP_PATH.exists():
-        print("site/press-kit.zip not found; skipping manifest update.")
-        return
+        raise SystemExit(f"ERROR: {ZIP_PATH} not found.")
     data = ZIP_PATH.read_bytes()
     size_bytes = len(data)
     existing = json.loads(OUT_PATH.read_text(encoding="utf-8")) if OUT_PATH.exists() else {}

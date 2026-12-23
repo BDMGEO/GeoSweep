@@ -65,11 +65,12 @@ function normalizeUtcIso(rawTime) {
 
 function toMetersPerSecond(value, unitCode) {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  const u = (unitCode || "").toLowerCase();
-  if (u.includes("km_h") || u.includes("km/h")) return value / 3.6;
-  if (u.includes("kt") || u.includes("kn")) return value * 0.514444;
-  if (u.includes("mi_h") || u.includes("mph")) return value * 0.44704;
-  return value;
+  const u = (unitCode || "").trim().toLowerCase();
+  if (u === "" || u.endsWith(":m_s-1") || u === "m/s" || u === "m s-1") return value;
+  if (u.endsWith(":km_h-1") || u === "km/h" || u === "km_h-1" || u === "kph") return value / 3.6;
+  if (u.endsWith(":kt") || u === "kt" || u === "kn" || u === "knots") return value * 0.514444;
+  if (u.endsWith(":mi_h-1") || u === "mph" || u === "mi_h-1") return value * 0.44704;
+  return null;
 }
 
 function toHectopascals(value, unitCode) {
@@ -115,6 +116,8 @@ async function fetchNwsTelemetry(lat, lon) {
   let pressureHpa = null;
   let observedAt = new Date().toISOString();
 
+  let usedStationObservation = false;
+
   if (isTrustedNwsUrl(stationsUrl)) {
     const stResp = await fetchWithTimeout(stationsUrl, hdrs);
     if (stResp.ok) {
@@ -127,15 +130,26 @@ async function fetchNwsTelemetry(lat, lon) {
         );
         if (obsResp.ok) {
           const obs = (await obsResp.json())?.properties;
-          if (obs?.timestamp) observedAt = normalizeUtcIso(obs.timestamp);
-          if (typeof obs?.temperature?.value === "number") tempC = obs.temperature.value;
-          if (typeof obs?.windSpeed?.value === "number") {
-            windMps = toMetersPerSecond(obs.windSpeed.value, obs.windSpeed.unitCode);
+          if (typeof obs?.temperature?.value === "number") {
+            tempC = obs.temperature.value;
+            usedStationObservation = true;
           }
-          if (typeof obs?.relativeHumidity?.value === "number") rhPct = obs.relativeHumidity.value;
+          if (typeof obs?.windSpeed?.value === "number") {
+            const convertedWind = toMetersPerSecond(obs.windSpeed.value, obs.windSpeed.unitCode);
+            if (convertedWind !== null) {
+              windMps = convertedWind;
+              usedStationObservation = true;
+            }
+          }
+          if (typeof obs?.relativeHumidity?.value === "number") {
+            rhPct = obs.relativeHumidity.value;
+            usedStationObservation = true;
+          }
           if (typeof obs?.barometricPressure?.value === "number") {
             pressureHpa = toHectopascals(obs.barometricPressure.value, obs.barometricPressure.unitCode);
+            usedStationObservation = true;
           }
+          if (usedStationObservation && obs?.timestamp) observedAt = normalizeUtcIso(obs.timestamp);
         }
       }
     }
@@ -147,7 +161,8 @@ async function fetchNwsTelemetry(lat, lon) {
       const period = (await hResp.json())?.properties?.periods?.[0];
       if (period) {
         if (tempC === null && typeof period.temperature === "number") {
-          tempC = period.temperatureUnit === "F" ? (period.temperature - 32) * (5 / 9) : period.temperature;
+          const isF = String(period.temperatureUnit || "").toUpperCase() === "F";
+          tempC = isF ? (period.temperature - 32) * (5 / 9) : period.temperature;
         }
         if (windMps === null && typeof period.windSpeed === "string") {
           const speedText = period.windSpeed.trim().toLowerCase();
@@ -173,7 +188,7 @@ async function fetchNwsTelemetry(lat, lon) {
         if (rhPct === null && typeof period.relativeHumidity?.value === "number") {
           rhPct = period.relativeHumidity.value;
         }
-        if (period.startTime) observedAt = normalizeUtcIso(period.startTime);
+        if (!usedStationObservation && period.startTime) observedAt = normalizeUtcIso(period.startTime);
       }
     }
   }

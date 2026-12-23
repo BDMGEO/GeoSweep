@@ -70,15 +70,15 @@ fun RateLimitBackoffChip(
             )
             Text(
                 text = "Rate limited (429) — retrying in ${retryAfterSeconds}s",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = colors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .semantics { contentDescription = "Dismiss rate limit notice" }
                     .clickable(role = Role.Button, onClick = onDismiss),
                 contentAlignment = Alignment.Center,

@@ -69,7 +69,7 @@ class CarAccessibilityTest {
             enforceParkGate = false
         )
         assertTrue(sideloadDriving.allowAnimatedRadar)
-        assertEquals(CarPlaybackPolicy.STATUS_PARKED, sideloadDriving.statusLabel)
+        assertEquals("CONTINUOUS", sideloadDriving.statusLabel)
 
         val weatherCandidates = listOf(
             File("src/main/java/com/geoauto/app/car/GeoWeatherCarScreen.kt"),

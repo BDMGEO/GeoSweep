@@ -267,6 +267,17 @@ object RangeRingGeometryBuilder {
         if (distanceMeters == 0.0) return latDeg to lonDeg
 
         val angularDist = distanceMeters / EARTH_RADIUS_METERS
+        if (kotlin.math.abs(latDeg) >= 90.0 - 1e-9) {
+            val isNorthPole = latDeg > 0.0
+            val ringLat = if (isNorthPole) {
+                (90.0 - Math.toDegrees(angularDist)).coerceIn(-90.0, 90.0)
+            } else {
+                (-90.0 + Math.toDegrees(angularDist)).coerceIn(-90.0, 90.0)
+            }
+            val rawLon = if (isNorthPole) lonDeg + 180.0 - bearingDeg else lonDeg + bearingDeg
+            val wrappedLon = ((rawLon + 540.0) % 360.0) - 180.0
+            return ringLat to wrappedLon
+        }
         val bearingRad = Math.toRadians(bearingDeg)
         val lat1 = Math.toRadians(latDeg)
         val lon1 = Math.toRadians(lonDeg)

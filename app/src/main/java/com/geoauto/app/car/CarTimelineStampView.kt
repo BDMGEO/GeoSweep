@@ -327,11 +327,12 @@ internal class CarTimelineStampView(context: Context) : View(context) {
         val latest = timestamp != null &&
             playbackState.timestamps.isNotEmpty() &&
             playbackState.currentFrameIndex >= playbackState.timestamps.lastIndex
-        val isLive = SixHourTimeline.isLive(
-            playbackState.timestamps.lastOrNull(),
-            Instant.now(),
-            Duration.ofMinutes(15)
-        )
+        val isLive = playbackState.timestamps.lastOrNull()?.let { newest ->
+            !com.geoauto.app.temporal.StaleDataPolicy.isStale(
+                dataTimestamp = newest,
+                serverClock = com.geoauto.app.networking.SharedOkHttpFactory.serverClockInterceptor
+            )
+        } ?: false
         val badge = when {
             timestamp == null -> "…"
             latest && isLive -> "LIVE"
@@ -463,11 +464,12 @@ internal class CarTimelineStampView(context: Context) : View(context) {
         val latest = playbackState.currentTimestamp != null &&
             playbackState.timestamps.isNotEmpty() &&
             playbackState.currentFrameIndex >= playbackState.timestamps.lastIndex
-        val isLive = SixHourTimeline.isLive(
-            playbackState.timestamps.lastOrNull(),
-            Instant.now(),
-            Duration.ofMinutes(15)
-        )
+        val isLive = playbackState.timestamps.lastOrNull()?.let { newest ->
+            !com.geoauto.app.temporal.StaleDataPolicy.isStale(
+                dataTimestamp = newest,
+                serverClock = com.geoauto.app.networking.SharedOkHttpFactory.serverClockInterceptor
+            )
+        } ?: false
         return buildString {
             append("Six-hour timeline, ")
             append(timestamp ?: "loading")

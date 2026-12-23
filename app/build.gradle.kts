@@ -41,6 +41,11 @@ android {
     namespace = "com.geoauto.app"
     compileSdk = 36
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     defaultConfig {
         applicationId = "app.geosweep"
         minSdk = 26

@@ -38,6 +38,7 @@ jobs:
           test -n "$STORE_PASSWORD" || { echo "keystore password secret missing"; exit 1; }
           test -n "$KEY_ALIAS" || { echo "key alias secret missing"; exit 1; }
           test -n "$KEY_PASSWORD" || { echo "key password secret missing"; exit 1; }
+          umask 077
           echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD >/dev/null
           # KEY_PASSWORD is validated during Gradle release signing and apksigner verification below.
@@ -53,8 +54,8 @@ jobs:
 
       - name: Verify APK signatures and 16 KB ELF page alignment
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 26 app/build/outputs/apk/play/release/app-play-release.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 26 app/build/outputs/apk/sideload/release/app-sideload-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 26 app/build/outputs/apk/play/release/app-play-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 26 app/build/outputs/apk/sideload/release/app-sideload-release.apk
           python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
           python3 tools/verify_16kb_elf_alignment.py app/build/outputs/apk/play/release/app-play-release.apk
           python3 tools/verify_16kb_elf_alignment.py app/build/outputs/apk/sideload/release/app-sideload-release.apk
@@ -80,6 +81,7 @@ jobs:
   publish-release:
     needs: signed-release
     if: startsWith(github.ref, 'refs/tags/v')
+    environment: production-release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -88,6 +90,9 @@ jobs:
         with:
           name: geosweep-release-${{ github.ref_name }}
           path: release-artifacts
+
+      - name: Verify release artifact checksums
+        run: (cd release-artifacts && sha256sum -c SHA256SUMS.txt)
 
       - name: Draft GitHub release
         uses: softprops/action-gh-release@v2

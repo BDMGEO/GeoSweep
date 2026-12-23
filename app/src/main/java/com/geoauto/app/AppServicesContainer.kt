@@ -77,7 +77,9 @@ object AppServicesContainer {
             cacheTracker = cacheStats,
             credentialProvider = credentialProvider
         )
-        temporalFrameCache.pruneExpired(Instant.now())
+        Thread({
+            runCatching { temporalFrameCache.pruneExpired(Instant.now()) }
+        }, "geosweep-frame-cache-prune").apply { isDaemon = true }.start()
         networkMonitor = NetworkMonitor(appContext, networkTelemetry).also {
             it.registerHttpClient(httpClient)
             it.start()

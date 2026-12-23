@@ -946,10 +946,6 @@ private fun GeoSweepPhoneRoot(
             opacity = nexradOpacity,
             wmsTimeParameter = true,
         )
-        controller.refreshTimeline(
-            radarConfig,
-            IemRadarTimeline.range(IemRadarTimeline.liveEnd(), nexradHistoryWindow.duration),
-        )
         while (isActive) {
             delay(60 * 1_000L)
             controller.refreshTimeline(

@@ -37,6 +37,7 @@ class CarMotionPlaybackGate(
             onMotionChanged(false)
             return
         }
+        if (listenerRegistered) return
         val apiLevel = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
         if (apiLevel < 3) {
             onMotionChanged(true)

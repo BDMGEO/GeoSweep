@@ -110,8 +110,20 @@ object EdrTelemetryMapper {
         val uId = coverage.ranges.keys.firstOrNull { isUWindId(it) }
         val vId = coverage.ranges.keys.firstOrNull { isVWindId(it) }
         if (uId != null && vId != null) {
-            val uVal = coverage.ranges[uId]?.latestNumber()
-            val vVal = coverage.ranges[vId]?.latestNumber()
+            val uValues = coverage.ranges[uId]?.values
+            val vValues = coverage.ranges[vId]?.values
+            val sharedSize = if (uValues != null && vValues != null) minOf(uValues.size, vValues.size) else 0
+            var uVal: Double? = null
+            var vVal: Double? = null
+            for (i in sharedSize - 1 downTo 0) {
+                val uItem = (uValues?.get(i) as? CoverageValue.NumberValue)?.value?.takeIf { it.isFinite() }
+                val vItem = (vValues?.get(i) as? CoverageValue.NumberValue)?.value?.takeIf { it.isFinite() }
+                if (uItem != null && vItem != null) {
+                    uVal = uItem
+                    vVal = vItem
+                    break
+                }
+            }
             if (uVal != null && vVal != null) {
                 val unitRaw = coverage.parameters[uId]?.unitText()
                     ?: coverage.parameters[vId]?.unitText()
@@ -207,14 +219,18 @@ object EdrTelemetryMapper {
     ): String {
         val normalizedUnit = unitRaw?.trim()?.lowercase(Locale.ROOT).orEmpty()
         val mps = when (normalizedUnit) {
-            "m/s", "m s-1", "m.s-1", "mps" ->
+            "m/s", "m s-1", "m.s-1", "m_s-1", "mps" ->
                 UnitConverter.convert(rawValue, PhysicalUnit.METERS_PER_SECOND, PhysicalUnit.METERS_PER_SECOND)
-            "km/h", "km h-1", "kmh", "kph" ->
+            "km/h", "km/hr", "km h-1", "km_h-1", "kmh", "kph" ->
                 UnitConverter.convert(rawValue, PhysicalUnit.KILOMETERS_PER_HOUR, PhysicalUnit.METERS_PER_SECOND)
-            "mph", "mi/h" ->
+            "mph", "mi/h", "mi h-1", "mi_h-1" ->
                 UnitConverter.convert(rawValue, PhysicalUnit.MILES_PER_HOUR, PhysicalUnit.METERS_PER_SECOND)
             "kt", "kts", "kn", "knot", "knots" -> rawValue / METERS_PER_SECOND_TO_KNOTS
-            else -> rawValue
+            else -> {
+                val formatted = String.format(Locale.US, "%.1f", rawValue)
+                val shortUnit = unitRaw?.trim()?.take(8).orEmpty()
+                return truncateValue(if (shortUnit.isEmpty()) formatted else "$formatted $shortUnit")
+            }
         }
 
         return when (unitSystem) {

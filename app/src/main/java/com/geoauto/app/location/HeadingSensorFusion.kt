@@ -164,7 +164,7 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
                     hasBearing = true
                 }
                 if (!hasSpeed || derived.speedMetersPerSecond > speedMps) {
-                    speedMps = maxOf(speedMps, derived.speedMetersPerSecond, MIN_DERIVED_COURSE_SPEED_MPS)
+                    speedMps = maxOf(speedMps, derived.speedMetersPerSecond)
                     hasSpeed = true
                 }
             }

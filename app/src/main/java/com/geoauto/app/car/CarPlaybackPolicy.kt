@@ -25,7 +25,7 @@ object CarPlaybackPolicy {
         if (!enforceParkGate) {
             return CarPlaybackDecision(
                 allowAnimatedRadar = true,
-                statusLabel = STATUS_PARKED
+                statusLabel = "CONTINUOUS"
             )
         }
         val isStationaryBySpeed =
@@ -33,8 +33,12 @@ object CarPlaybackPolicy {
                 speedMps.isFinite() &&
                 speedMps >= 0f &&
                 speedMps < STATIONARY_SPEED_THRESHOLD_MPS
+        val isKnownMoving =
+            speedMps != null &&
+                speedMps.isFinite() &&
+                speedMps >= STATIONARY_SPEED_THRESHOLD_MPS
 
-        return if (isParkGearEngaged == true || isStationaryBySpeed) {
+        return if ((isParkGearEngaged == true && !isKnownMoving) || isStationaryBySpeed) {
             CarPlaybackDecision(
                 allowAnimatedRadar = true,
                 statusLabel = STATUS_PARKED

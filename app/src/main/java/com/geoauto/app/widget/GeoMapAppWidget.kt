@@ -76,7 +76,23 @@ class GeoMapAppWidget : GlanceAppWidget() {
         val snapshotBitmap = withContext(Dispatchers.IO) {
             val file = WidgetViewportStore.frameFile(context, appWidgetId, createDir = false)
             if (file.isFile) {
-                runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+                runCatching {
+                    val maxWidth = viewport.widthPx.coerceIn(256, 1280)
+                    val maxHeight = viewport.heightPx.coerceIn(256, 1280)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(file.absolutePath, bounds)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= maxWidth ||
+                        bounds.outHeight / (sample * 2) >= maxHeight
+                    ) {
+                        sample *= 2
+                    }
+                    BitmapFactory.decodeFile(
+                        file.absolutePath,
+                        BitmapFactory.Options().apply { inSampleSize = sample }
+                    )
+                }.getOrNull()
             } else {
                 null
             }

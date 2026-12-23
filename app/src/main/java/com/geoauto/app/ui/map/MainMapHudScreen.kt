@@ -622,12 +622,12 @@ private fun RadarTimelineScrubber(
                 val speedText = playbackSpeedLabel?.takeIf { it.isNotBlank() } ?: "1x"
                 val speedModifier = if (onCyclePlaybackSpeed != null) {
                     Modifier
-                        .defaultMinSize(minWidth = 44.dp, minHeight = 32.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .semantics { contentDescription = "Playback speed $speedText" }
                         .clickable(role = Role.Button, onClick = onCyclePlaybackSpeed)
                 } else {
-                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 32.dp)
+                    Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 }
                 Box(
                     modifier = speedModifier,

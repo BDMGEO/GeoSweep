@@ -201,6 +201,7 @@ internal class CarMapRenderer(
     }
 
     fun onSurfaceChanged(container: SurfaceContainer) {
+        if (closed) return
         val newSurface = container.surface
         if (newSurface != null) {
             if (!newSurface.isValid) {
@@ -555,6 +556,7 @@ internal class CarMapRenderer(
             val margin = stamp.dp(12f)
             val params = stamp.layoutParams as? FrameLayout.LayoutParams ?: return@let
             params.leftMargin = insets.left + margin
+            params.rightMargin = insets.right + margin
             params.bottomMargin = insets.bottom + margin
             stamp.layoutParams = params
         }
@@ -730,10 +732,15 @@ internal class CarMapRenderer(
 
     private fun startTemporalPlayback(style: Style) {
         disposeTemporalPlayback()
+        val httpClient = if (AppServicesContainer.isInitialized) {
+            AppServicesContainer.httpClient
+        } else {
+            return
+        }
         val controller = TemporalPlaybackController(
             scope = rendererScope,
             layerPort = StyleTemporalLayerPort(style),
-            preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient),
+            preloader = OkHttpTemporalFramePreloader(httpClient),
             isCarMode = true,
             frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null
         )

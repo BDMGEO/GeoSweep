@@ -12,21 +12,23 @@ class CarPlaybackPolicyTest {
     }
 
     @Test
-    fun allowsAnimatedRadarWhenParkGearIsEngaged() {
+    fun allowsAnimatedRadarWhenParkGearIsEngagedAndNotMoving() {
         val unknownSpeed = CarPlaybackPolicy.evaluate(speedMps = null, isParkGearEngaged = true)
         val noisySpeed = CarPlaybackPolicy.evaluate(speedMps = 8.5f, isParkGearEngaged = true)
 
         assertTrue(unknownSpeed.allowAnimatedRadar)
-        assertTrue(noisySpeed.allowAnimatedRadar)
+        assertFalse(noisySpeed.allowAnimatedRadar)
     }
 
     @Test
-    fun allowsAnimatedRadarAtOrBelowStationarySpeedThreshold() {
+    fun allowsAnimatedRadarBelowStationarySpeedThresholdAndBlocksAtThreshold() {
         val zero = CarPlaybackPolicy.evaluate(speedMps = 0f, isParkGearEngaged = null)
+        val belowThreshold = CarPlaybackPolicy.evaluate(speedMps = 0.49f, isParkGearEngaged = null)
         val atThreshold = CarPlaybackPolicy.evaluate(speedMps = 0.5f, isParkGearEngaged = null)
 
         assertTrue(zero.allowAnimatedRadar)
-        assertTrue(atThreshold.allowAnimatedRadar)
+        assertTrue(belowThreshold.allowAnimatedRadar)
+        assertFalse(atThreshold.allowAnimatedRadar)
     }
 
     @Test

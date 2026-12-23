@@ -67,7 +67,11 @@ object EdrEndpointResolverAndFallback {
 
     fun isWithinUsNwsBounds(lat: Double, lon: Double): Boolean {
         if (!lat.isFinite() || !lon.isFinite()) return false
-        return lat in 17.5..72.0 && lon in -180.0..-64.0
+        val inConus = lat in 24.3..49.4 && lon in -125.0..-66.8
+        val inAlaska = lat in 51.2..71.5 && lon in -179.2..-129.9
+        val inHawaii = lat in 18.8..22.3 && lon in -160.3..-154.7
+        val inPrUsvi = lat in 17.6..18.6 && lon in -67.3..-64.5
+        return inConus || inAlaska || inHawaii || inPrUsvi
     }
 
     fun formatCrs84PointWkt(lon: Double, lat: Double): String {

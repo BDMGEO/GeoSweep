@@ -1272,8 +1272,8 @@ class OkHttpTemporalFramePreloader(
                     response.code == 404 || response.code == 204 -> FrameAvailability.MISSING
                     response.isSuccessful -> {
                         val contentType = response.header("Content-Type").orEmpty()
-                        val bytes = response.body?.bytes() ?: byteArrayOf()
-                        if (contentType.substringBefore(';').trim().startsWith("image/") && bytes.isNotEmpty()) {
+                        val hasBody = response.body?.source()?.use { it.request(1L) } == true
+                        if (contentType.substringBefore(';').trim().startsWith("image/") && hasBody) {
                             FrameAvailability.AVAILABLE
                         } else {
                             FrameAvailability.FAILED

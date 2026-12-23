@@ -9,7 +9,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 
-SITE_DIR = Path("site")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SITE_DIR = REPO_ROOT / "site"
 DOCS_DIR = SITE_DIR / "docs"
 
 
@@ -133,7 +134,10 @@ class CleanArticleMarkdownExtractor(HTMLParser):
 def main() -> None:
     full_sections = ["# GeoSweep Full Documentation Corpus\n"]
     count = 0
-    for html_file in sorted(DOCS_DIR.glob("*.html")):
+    html_files = sorted(DOCS_DIR.glob("*.html"))
+    if not html_files:
+        raise SystemExit(f"ERROR: No docs HTML files found under {DOCS_DIR}")
+    for html_file in html_files:
         parser = CleanArticleMarkdownExtractor()
         parser.feed(html_file.read_text(encoding="utf-8"))
         raw = "".join(parser.chunks)

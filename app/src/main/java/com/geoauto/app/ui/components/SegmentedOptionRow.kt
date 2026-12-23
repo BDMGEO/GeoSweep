@@ -43,7 +43,7 @@ fun <T> SegmentedOptionRow(
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = GeoSweepSpacing.minTouchTarget - 8.dp)
+                        .heightIn(min = GeoSweepSpacing.minTouchTarget)
                         .clip(RoundedCornerShape(999.dp))
                         .semantics { selected = isSelected }
                         .clickable(role = Role.RadioButton) { onSelect(value) },

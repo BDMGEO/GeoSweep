@@ -54,7 +54,7 @@ class OgcUtilitiesUnitTest {
             .addInterceptor(interceptor)
             .addInterceptor(fakeNetwork)
             .build()
-        val request = Request.Builder().url("https://example.org/tile").build()
+        val request = Request.Builder().url("https://api.weather.gov/tile").build()
 
         client.newCall(request).execute().close()
         assertFalse(interceptor.isFrameStale(serverUtcMs - 9L * 60L * 1000L))
@@ -164,7 +164,12 @@ class OgcUtilitiesUnitTest {
                     .build()
             })
             .build()
+        // Untrusted host Date headers must not poison server clock skew
         extremeClient.newCall(Request.Builder().url("https://skew.example.test/tile").build()).execute().close()
+        assertEquals(nowMs, interceptor.estimatedServerNowMs())
+
+        // Trusted host Date headers remain clamped to +/-24h
+        extremeClient.newCall(Request.Builder().url("https://api.weather.gov/tile").build()).execute().close()
         assertEquals(nowMs + ServerClockInterceptor.MAX_CLOCK_SKEW_MS, interceptor.estimatedServerNowMs())
 
         // 4. Expired cooldown entries are evicted opportunistically

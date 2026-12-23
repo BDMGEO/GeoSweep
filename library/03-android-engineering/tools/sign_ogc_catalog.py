@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 GeoSweep Offline Ed25519 Keypair Generator & OGC Catalog Signing CLI
 --------------------------------------------------------------------
@@ -67,6 +67,8 @@ def validate_catalog_bytes(raw_bytes: bytes) -> dict:
         raise ValueError(
             f"Catalog exceeds {MAX_CATALOG_BYTES} byte cap ({len(raw_bytes)} bytes)."
         )
+    if raw_bytes.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("Catalog JSON must be UTF-8 without a BOM.")
     doc = json.loads(raw_bytes.decode("utf-8"))
     if doc.get("schemaVersion") != SUPPORTED_SCHEMA_VERSION:
         raise ValueError(
@@ -75,6 +77,7 @@ def validate_catalog_bytes(raw_bytes: bytes) -> dict:
         )
     basemaps = doc.get("basemaps") or []
     layers = doc.get("layers") or []
+    edr_endpoints = doc.get("edrEndpoints") or []
     if not basemaps:
         raise ValueError("Catalog must declare at least one basemap.")
     if not layers:
@@ -85,6 +88,9 @@ def validate_catalog_bytes(raw_bytes: bytes) -> dict:
     for layer in layers:
         if not str(layer.get("attribution", "")).strip():
             raise ValueError(f"Layer '{layer.get('id')}' is missing attribution (S-27).")
+    for edr in edr_endpoints:
+        if not str(edr.get("attribution", "")).strip():
+            raise ValueError(f"EDR endpoint '{edr.get('id')}' is missing attribution (S-27).")
     return doc
 
 

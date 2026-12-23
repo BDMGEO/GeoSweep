@@ -47,7 +47,7 @@ class GeoWeatherCarScreen(
         val playbackAction = Action.Builder()
             .setTitle(
                 when {
-                    isMoving -> "Parked"
+                    isMoving -> "Static"
                     isPlaying -> "Pause"
                     else -> "Play"
                 }
