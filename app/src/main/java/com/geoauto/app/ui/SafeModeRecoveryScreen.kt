@@ -170,9 +170,9 @@ fun SafeModeRecoveryScreen(
                             imageVector = ResetCatalogIcon,
                             title = if (catalogResetDone) "Catalog Restored" else "Reset Catalog to Defaults",
                             subtitle = if (catalogResetDone) {
-                                "Bundled NOAA and NASA presets restored"
+                                "Bundled NOAA/NWS, IEM, and Open-Meteo presets restored"
                             } else {
-                                "Restores bundled NOAA and NASA presets"
+                                "Restores bundled NOAA/NWS, IEM, and Open-Meteo presets"
                             },
                             isDone = catalogResetDone,
                             onClick = {

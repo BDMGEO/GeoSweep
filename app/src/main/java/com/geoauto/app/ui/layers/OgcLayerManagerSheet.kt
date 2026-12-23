@@ -696,7 +696,7 @@ private fun CatalogPresetsCard(
 }
 
 private val ChevronRightIcon: ImageVector by lazy {
-    ImageVector.Builder("LayersChevronRight", 24.dp, 24.dp, 24f, 24f).apply {
+    ImageVector.Builder("LayersChevronRight", 24.dp, 24.dp, 24f, 24f, autoMirror = true).apply {
         path(
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 2f,

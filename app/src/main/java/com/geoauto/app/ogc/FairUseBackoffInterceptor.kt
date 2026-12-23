@@ -70,8 +70,9 @@ class FairUseBackoffInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val host = request.url.host
+        val hostKey = "${host}:${request.url.port}"
         val nowMs = clockEpochMs()
-        val cooldownUntil = cooldownUntilByHost[host] ?: 0L
+        val cooldownUntil = cooldownUntilByHost[hostKey] ?: 0L
 
         if (cooldownUntil > nowMs) {
             return Response.Builder()
@@ -82,21 +83,18 @@ class FairUseBackoffInterceptor(
                 .body("Rate limited".toResponseBody("text/plain".toMediaType()))
                 .build()
         } else if (cooldownUntil > 0L) {
-            cooldownUntilByHost.remove(host, cooldownUntil)
-            val current = _activeCooldown.value
-            if (current != null && current.host == host && current.retryUntilEpochMs <= nowMs) {
-                _activeCooldown.value = null
-            }
+            cooldownUntilByHost.remove(hostKey, cooldownUntil)
+            refreshActiveCooldown(nowMs)
         }
 
         val response = try {
             chain.proceed(request)
         } catch (io: IOException) {
-            recordConsecutiveIoFailure(host, clockEpochMs())
+            recordConsecutiveIoFailure(host, hostKey, clockEpochMs())
             throw io
         }
 
-        consecutiveIoFailuresByHost.remove(host)
+        consecutiveIoFailuresByHost.remove(hostKey)
 
         // S-15: Update clock skew from fresh network HTTP Date header on trusted hosts only (clamped to +/-24h).
         if ((response.cacheResponse == null || response.networkResponse != null) &&
@@ -119,28 +117,38 @@ class FairUseBackoffInterceptor(
 
         if (response.code == 429 || response.code == 502 || response.code == 503) {
             val retryAfterSeconds = parseRetryAfterSeconds(response.header("Retry-After"), nowMs) ?: 10L
-            tripCooldown(host, nowMs, retryAfterSeconds.coerceIn(1L, 300L))
+            tripCooldown(host, hostKey, nowMs, retryAfterSeconds.coerceIn(1L, 300L))
         }
 
         return response
     }
 
-    private fun recordConsecutiveIoFailure(host: String, nowMs: Long) {
-        if (consecutiveIoFailuresByHost.size >= MAX_TRACKED_HOSTS && !consecutiveIoFailuresByHost.containsKey(host)) {
-            consecutiveIoFailuresByHost.clear()
+    private fun recordConsecutiveIoFailure(host: String, hostKey: String, nowMs: Long) {
+        if (consecutiveIoFailuresByHost.size >= MAX_TRACKED_HOSTS && !consecutiveIoFailuresByHost.containsKey(hostKey)) {
+            val victim = consecutiveIoFailuresByHost.keys.firstOrNull()
+            if (victim != null) consecutiveIoFailuresByHost.remove(victim)
         }
-        val count = consecutiveIoFailuresByHost.computeIfAbsent(host) { AtomicInteger(0) }.incrementAndGet()
+        val count = consecutiveIoFailuresByHost.computeIfAbsent(hostKey) { AtomicInteger(0) }.incrementAndGet()
         if (count >= CONSECUTIVE_IO_FAILURE_THRESHOLD) {
-            consecutiveIoFailuresByHost.remove(host)
-            tripCooldown(host, nowMs, DEFAULT_IO_FAILURE_COOLDOWN_SECONDS)
+            consecutiveIoFailuresByHost.remove(hostKey)
+            tripCooldown(host, hostKey, nowMs, DEFAULT_IO_FAILURE_COOLDOWN_SECONDS)
         }
     }
 
-    private fun tripCooldown(host: String, nowMs: Long, cooldownSeconds: Long) {
+    private fun tripCooldown(host: String, hostKey: String, nowMs: Long, cooldownSeconds: Long) {
         evictExpiredAndBoundCooldowns(nowMs)
         val retryUntilEpochMs = nowMs + (cooldownSeconds * 1000L)
-        cooldownUntilByHost[host] = retryUntilEpochMs
-        _activeCooldown.value = BackoffCooldownState(host = host, retryUntilEpochMs = retryUntilEpochMs)
+        cooldownUntilByHost[hostKey] = retryUntilEpochMs
+        refreshActiveCooldown(nowMs, fallbackHost = host)
+    }
+
+    private fun refreshActiveCooldown(nowMs: Long, fallbackHost: String? = null) {
+        cooldownUntilByHost.entries.removeIf { it.value <= nowMs }
+        val longest = cooldownUntilByHost.entries.maxByOrNull { it.value }
+        _activeCooldown.value = longest?.let { (key, untilMs) ->
+            val displayHost = key.substringBeforeLast(':').ifBlank { fallbackHost ?: key }
+            BackoffCooldownState(host = displayHost, retryUntilEpochMs = untilMs)
+        }
     }
 
     private fun evictExpiredAndBoundCooldowns(nowMs: Long) {
@@ -158,9 +166,10 @@ class FairUseBackoffInterceptor(
 
     private fun parseRetryAfterSeconds(header: String?, nowMs: Long): Long? {
         if (header.isNullOrBlank()) return null
-        header.trim().toLongOrNull()?.let { return it }
+        val trimmed = header.trim()
+        trimmed.toLongOrNull()?.let { return it }
         return runCatching {
-            val targetMs = ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME)
+            val targetMs = ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME)
                 .toInstant()
                 .toEpochMilli()
             ((targetMs - nowMs) / 1000L).coerceAtLeast(1L)

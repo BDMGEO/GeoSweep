@@ -143,6 +143,7 @@ private val ArrowBackIcon: ImageVector by lazy {
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
     ).apply {
         path(
             stroke = SolidColor(Color.Black),
@@ -375,17 +376,7 @@ fun OfflineBasemapsScreen(
                     } else {
                         request.copy(name = trimmed)
                     }
-                    val regionId = manager.createRegion(finalRequest)
-                    OfflineDownloadScheduler.scheduleDownload(
-                        context = context,
-                        regionId = regionId,
-                        regionName = finalRequest.name,
-                        estimatedBytes = OfflineCacheManager.estimateTileCount(
-                            bounds = finalRequest.bounds,
-                            minZoom = finalRequest.minZoom.toInt(),
-                            maxZoom = finalRequest.maxZoom.toInt(),
-                        ) * 24L * 1024L,
-                    )
+                    manager.createRegion(finalRequest)
                 }
             },
         )
@@ -1085,7 +1076,7 @@ private fun OfflineViewportMapPreview(
             .textureMode(true)
             .compassEnabled(false)
             .logoEnabled(false)
-            .attributionEnabled(false)
+            .attributionEnabled(true)
             .rotateGesturesEnabled(false)
             .tiltGesturesEnabled(false)
             .camera(

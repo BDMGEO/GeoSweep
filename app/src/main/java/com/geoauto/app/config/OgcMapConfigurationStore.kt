@@ -10,6 +10,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.security.KeyStoreException
+import java.security.UnrecoverableKeyException
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -24,9 +27,29 @@ class OgcMapConfigurationStore(context: Context) {
 
     suspend fun load(): OgcMapConfiguration? {
         val encoded = appContext.ogcMapConfigDataStore.data.first()[key] ?: return null
-        return runCatching {
-            OgcMapConfigurationCodec.decode(String(decrypt(Base64.decode(encoded, Base64.NO_WRAP)), StandardCharsets.UTF_8))
-        }.getOrNull()
+        return try {
+            val plaintext = synchronized(STORAGE_LOCK) {
+                decrypt(Base64.decode(encoded, Base64.NO_WRAP))
+            }
+            try {
+                OgcMapConfigurationCodec.decode(String(plaintext, StandardCharsets.UTF_8))
+            } finally {
+                plaintext.fill(0)
+            }
+        } catch (error: Exception) {
+            if (isUnrecoverableError(error)) {
+                runCatching {
+                    synchronized(STORAGE_LOCK) {
+                        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                        if (store.containsAlias(KEY_ALIAS)) {
+                            store.deleteEntry(KEY_ALIAS)
+                        }
+                    }
+                }
+                clear()
+            }
+            null
+        }
     }
 
     /** Removes the applied configuration so the app falls back to its defaults. */
@@ -36,8 +59,42 @@ class OgcMapConfigurationStore(context: Context) {
 
     suspend fun save(configuration: OgcMapConfiguration) {
         val plaintext = OgcMapConfigurationCodec.encode(configuration).toByteArray(StandardCharsets.UTF_8)
-        val encrypted = Base64.encodeToString(encrypt(plaintext), Base64.NO_WRAP)
+        val encrypted = try {
+            synchronized(STORAGE_LOCK) {
+                try {
+                    Base64.encodeToString(encrypt(plaintext), Base64.NO_WRAP)
+                } catch (error: Exception) {
+                    if (!isUnrecoverableError(error)) throw error
+                    deleteKeyAlias()
+                    Base64.encodeToString(encrypt(plaintext), Base64.NO_WRAP)
+                }
+            }
+        } finally {
+            plaintext.fill(0)
+        }
         appContext.ogcMapConfigDataStore.edit { it[key] = encrypted }
+    }
+
+    private fun deleteKeyAlias() {
+        runCatching {
+            val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            if (store.containsAlias(KEY_ALIAS)) {
+                store.deleteEntry(KEY_ALIAS)
+            }
+        }
+    }
+
+    private fun isUnrecoverableError(error: Throwable): Boolean {
+        if (error is IllegalArgumentException ||
+            error is AEADBadTagException ||
+            error is KeyStoreException ||
+            error is UnrecoverableKeyException
+        ) {
+            return true
+        }
+        val name = error::class.java.name
+        return name == "android.security.keystore.KeyPermanentlyInvalidatedException" ||
+            error.cause?.let(::isUnrecoverableError) == true
     }
 
     private fun encrypt(plaintext: ByteArray): ByteArray {
@@ -80,6 +137,7 @@ class OgcMapConfigurationStore(context: Context) {
     }
 
     private companion object {
+        val STORAGE_LOCK = Any()
         const val KEY_ALIAS = "geoauto_ogc_map_config_aes_gcm"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val TRANSFORMATION = "AES/GCM/NoPadding"

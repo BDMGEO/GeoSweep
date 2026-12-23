@@ -25,13 +25,15 @@ class RotatingGeoJsonlLogger(
     fun appendFeatureLine(featureJson: String): File {
         logDir.mkdirs()
         val activeFile = File(logDir, ACTIVE_FILE_NAME)
-        if (activeFile.exists() && activeFile.length() >= maxBytesPerFile) {
-            rotateActiveFileLocked(activeFile)
-            pruneRotatedFilesLocked(activeFile)
-        }
         val singleLine = featureJson.replace("\r", " ").replace("\n", " ").trim()
         // RFC 8142 record separator (0x1E) + Feature JSON + LF
         val recordBytes = "\u001e$singleLine\n".toByteArray(Charsets.UTF_8)
+        if (activeFile.exists() && activeFile.length() > 0L &&
+            (activeFile.length() >= maxBytesPerFile || activeFile.length() + recordBytes.size > maxBytesPerFile)
+        ) {
+            rotateActiveFileLocked(activeFile)
+            pruneRotatedFilesLocked(activeFile)
+        }
         FileOutputStream(activeFile, true).use { stream ->
             stream.write(recordBytes)
             stream.flush()

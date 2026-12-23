@@ -45,7 +45,8 @@ object OfflineDownloadScheduler {
         regionId: Long,
         regionName: String,
         estimatedBytes: Long,
-        sdkInt: Int = Build.VERSION.SDK_INT
+        sdkInt: Int = Build.VERSION.SDK_INT,
+        wifiUnmeteredOnly: Boolean = false
     ): JobInfo {
         val extras = PersistableBundle().apply {
             putLong(EXTRA_REGION_ID, regionId)
@@ -56,7 +57,9 @@ object OfflineDownloadScheduler {
             jobIdForRegion(regionId),
             ComponentName(context.applicationContext, OfflineDownloadJobService::class.java)
         )
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setRequiredNetworkType(
+                if (wifiUnmeteredOnly) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
+            )
             .setExtras(extras)
 
         if (sdkInt >= Build.VERSION_CODES.P) {
@@ -72,13 +75,20 @@ object OfflineDownloadScheduler {
         context: Context,
         regionId: Long,
         regionName: String,
-        estimatedBytes: Long
+        estimatedBytes: Long,
+        wifiUnmeteredOnly: Boolean = false
     ): Boolean {
         cancelledJobIds.remove(jobIdForRegion(regionId))
         val appContext = context.applicationContext
         val scheduler = appContext.getSystemService(JobScheduler::class.java) ?: return false
         return try {
-            val jobInfo = buildJobInfo(appContext, regionId, regionName, estimatedBytes)
+            val jobInfo = buildJobInfo(
+                context = appContext,
+                regionId = regionId,
+                regionName = regionName,
+                estimatedBytes = estimatedBytes,
+                wifiUnmeteredOnly = wifiUnmeteredOnly
+            )
             scheduler.schedule(jobInfo) == JobScheduler.RESULT_SUCCESS
         } catch (error: Exception) {
             Log.w(TAG, "Unable to schedule offline download job for region $regionId", error)
@@ -94,8 +104,8 @@ object OfflineDownloadScheduler {
     }
 
     internal fun markCancelled(jobId: Int) {
-        if (cancelledJobIds.size > 256) {
-            cancelledJobIds.clear()
+        if (cancelledJobIds.size >= 256 && !cancelledJobIds.contains(jobId)) {
+            cancelledJobIds.firstOrNull()?.let { cancelledJobIds.remove(it) }
         }
         cancelledJobIds.add(jobId)
     }

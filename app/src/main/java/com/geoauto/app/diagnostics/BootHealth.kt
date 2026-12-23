@@ -40,6 +40,23 @@ object BootHealth {
         safeMode = g.onAppStart()
     }
 
+    /**
+     * Read-only check for whether a crash loop is already persisted, without incrementing the
+     * counter. Safe to call from `Application.onCreate` to avoid eager native initialization
+     * while Safe Mode is active.
+     */
+    @Synchronized
+    fun isSafeModePersisted(
+        context: Context,
+        nowMs: Long = System.currentTimeMillis(),
+        threshold: Int = CrashLoopSafeModeGuard.DEFAULT_THRESHOLD,
+        windowMs: Long = CrashLoopSafeModeGuard.DEFAULT_WINDOW_MS,
+    ): Boolean {
+        val stored = SharedPreferencesBootHealthStore(context).loadFailureTimestamps()
+        if (stored.any { it > nowMs }) return false
+        return stored.count { nowMs - it in 0..windowMs } >= threshold
+    }
+
     @Synchronized
     fun markHealthy() {
         guard?.markBootHealthy()

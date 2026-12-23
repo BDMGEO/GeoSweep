@@ -168,8 +168,8 @@ class OfflineCacheManager(
         require(estimatedBytes <= limits.maxStoredBytes) {
             "Region exceeds the configured offline storage budget."
         }
-        if (!diskSpaceChecker(estimatedBytes)) {
-            val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES) / (1024L * 1024L)
+        if (!withContext(Dispatchers.IO) { diskSpaceChecker(estimatedBytes) }) {
+            val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES + (1024L * 1024L) - 1L) / (1024L * 1024L)
             val message = "Insufficient disk space for offline download. At least $requiredMb MB free (including 150 MB headroom) is required."
             _lastError.value = message
             throw IllegalStateException(message)
@@ -288,11 +288,21 @@ class OfflineCacheManager(
         withContext(Dispatchers.Main.immediate) {
             val region = requireRegion(regionId)
             region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            runCatching { OfflineDownloadScheduler.cancelDownload(appContext, regionId) }
             refreshOnMain(manager())
         }
     }
 
     suspend fun resume(regionId: Long) = mutex.withLock {
+        val estimatedBytes = withContext(Dispatchers.Main.immediate) {
+            metadataLong(requireRegion(regionId), META_ESTIMATED_BYTES)
+        }
+        if (!withContext(Dispatchers.IO) { diskSpaceChecker(estimatedBytes) }) {
+            val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES + (1024L * 1024L) - 1L) / (1024L * 1024L)
+            val message = "Insufficient disk space to resume download. At least $requiredMb MB free (including 150 MB headroom) is required."
+            _lastError.value = message
+            throw IllegalStateException(message)
+        }
         withContext(Dispatchers.Main.immediate) {
             val region = requireRegion(regionId)
             regionErrors.remove(regionId)
@@ -303,10 +313,56 @@ class OfflineCacheManager(
                     context = appContext,
                     regionId = regionId,
                     regionName = metadataString(region, META_NAME).ifBlank { "Offline region $regionId" },
-                    estimatedBytes = metadataLong(region, META_ESTIMATED_BYTES)
+                    estimatedBytes = estimatedBytes
                 )
             }
             refreshOnMain(manager())
+        }
+    }
+
+    /**
+     * Recovery helper for a corrupted `mbgl-offline.db`. Deletes all saved offline regions
+     * and resets MapLibre's offline database without touching credentials or Keystore keys.
+     */
+    suspend fun resetOfflineDatabase() = mutex.withLock {
+        withContext(Dispatchers.Main.immediate) {
+            val mgr = manager()
+            suspendCancellableCoroutine<Unit> { continuation ->
+                mgr.resetDatabase(object : OfflineManager.FileSourceCallback {
+                    override fun onSuccess() {
+                        nativeRegions.clear()
+                        observers.clear()
+                        regionErrors.clear()
+                        _lastError.value = null
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+
+                    override fun onError(message: String) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(IllegalStateException(message))
+                        }
+                    }
+                })
+            }
+            sweepOrphanedStyleFiles(emptySet())
+            publish(emptyList())
+        }
+    }
+
+    internal fun sweepOrphanedStyleFiles(referencedStylePaths: Set<String>) {
+        val canonicalReferenced = referencedStylePaths.mapNotNull { path ->
+            runCatching { File(path).canonicalPath }.getOrNull()
+        }.toSet()
+        listOf(offlineStylesDir(appContext), legacyStylesDir(appContext)).forEach { dir ->
+            if (!dir.isDirectory) return@forEach
+            dir.listFiles { file ->
+                file.isFile && file.name.endsWith(".json")
+            }?.forEach { file ->
+                val canonical = runCatching { file.canonicalPath }.getOrNull() ?: return@forEach
+                if (canonical !in canonicalReferenced) {
+                    runCatching { file.delete() }
+                }
+            }
         }
     }
 
@@ -433,6 +489,7 @@ class OfflineCacheManager(
                     summary
                 } else {
                     nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    runCatching { OfflineDownloadScheduler.cancelDownload(appContext, summary.id) }
                     val message = "Paused at the configured offline storage limit."
                     regionErrors[summary.id] = message
                     summary.copy(isActive = false, error = message)
@@ -735,7 +792,9 @@ internal object OfflineStyleFileServer {
                                     .asSequence()
                                     .map { dir -> File(dir, name) to dir }
                                     .firstOrNull { (candidate, dir) ->
-                                        candidate.isFile && candidate.parentFile == dir
+                                        runCatching {
+                                            candidate.isFile && candidate.canonicalFile.parentFile == dir.canonicalFile
+                                        }.getOrDefault(false)
                                     }
                                     ?.first
                             }

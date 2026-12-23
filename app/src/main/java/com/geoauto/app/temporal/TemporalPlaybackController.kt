@@ -1187,9 +1187,15 @@ class TemporalCollectionExtentClient(
                 .header("Accept", "application/json")
                 .header("X-GeoAuto-Layer-Id", "temporal-metadata")
                 .build()
-            httpClient.newCall(request).execute().use { response ->
+            com.geoauto.app.data.OgcEdrClient.executeCancellable(httpClient.newCall(request)).use { response ->
                 if (!response.isSuccessful) return@use null
-                val body = response.body?.string() ?: return@use null
+                val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+                if (contentType.contains("text/html")) return@use null
+                val responseBody = response.body ?: return@use null
+                val body = com.geoauto.app.data.OgcEdrClient.readBoundedUtf8(
+                    responseBody,
+                    com.geoauto.app.data.OgcEdrClient.MAX_EDR_BYTES
+                ) ?: return@use null
                 parseTemporalExtent(body)
             }
         }.getOrNull()
@@ -1205,7 +1211,8 @@ fun parseTemporalExtent(collectionJson: String): TemporalExtent? {
 
     var earliest: Instant? = null
     var latest: Instant? = null
-    for (index in 0 until interval.length()) {
+    val maxIntervals = minOf(interval.length(), 128)
+    for (index in 0 until maxIntervals) {
         val pair = interval.optJSONArray(index) ?: continue
         val start = parseInstant(pair.optString(0))
         val end = parseInstant(pair.optString(1))
@@ -1267,7 +1274,7 @@ class OkHttpTemporalFramePreloader(
             .get()
             .build()
         try {
-            httpClient.newCall(request).execute().use { response ->
+            com.geoauto.app.data.OgcEdrClient.executeCancellable(httpClient.newCall(request)).use { response ->
                 when {
                     response.code == 404 || response.code == 204 -> FrameAvailability.MISSING
                     response.isSuccessful -> {

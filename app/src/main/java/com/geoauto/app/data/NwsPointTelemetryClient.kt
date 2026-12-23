@@ -333,6 +333,13 @@ internal class NwsPointTelemetryClient(
             if (!response.isSuccessful) {
                 return JsonFetch.HttpError(response.code, "HTTP ${response.code}: ${response.message}")
             }
+            val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+            if (contentType.contains("text/html")) {
+                return JsonFetch.HttpError(response.code, "Unexpected HTML response (possible captive portal)")
+            }
+            if (contentType.isNotBlank() && !contentType.contains("json")) {
+                return JsonFetch.HttpError(response.code, "Unexpected telemetry content type: $contentType")
+            }
             val responseBody = response.body
                 ?: return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
             if (responseBody.contentLength() > OgcEdrClient.MAX_EDR_BYTES) {

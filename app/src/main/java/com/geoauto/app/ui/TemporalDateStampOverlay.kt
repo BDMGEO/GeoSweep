@@ -106,8 +106,11 @@ fun TemporalDateStampOverlay(
 
     if (activeTimestamp == null || latestTimestamp == null) return
 
-    val localDateTime = remember(activeTimestamp) {
-        DateTimeFormatter.ofPattern("MMM d, yyyy • h:mm a", Locale.getDefault())
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val is24Hour = remember(context) { android.text.format.DateFormat.is24HourFormat(context) }
+    val localDateTime = remember(activeTimestamp, is24Hour) {
+        val pattern = if (is24Hour) "MMM d, yyyy • HH:mm" else "MMM d, yyyy • h:mm a"
+        DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
             .withZone(ZoneId.systemDefault())
             .format(activeTimestamp)
     }

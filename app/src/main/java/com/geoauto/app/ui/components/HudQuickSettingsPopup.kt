@@ -41,6 +41,7 @@ private val PopupChevronRightIcon: ImageVector by lazy {
         defaultHeight = 18.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
     ).apply {
         path(
             stroke = SolidColor(Color.Black),

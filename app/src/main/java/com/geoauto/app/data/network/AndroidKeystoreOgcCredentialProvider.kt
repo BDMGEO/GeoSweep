@@ -93,7 +93,7 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
             val credential = try {
                 decrypt(requestOrigin, encrypted)
             } catch (error: Exception) {
-                if (isUnrecoverableKeystoreError(error)) {
+                if (isUnrecoverableKeystoreError(error) || error is IllegalArgumentException) {
                     runCatching { preferences.edit().remove(key).commit() }
                     return
                 }
@@ -114,7 +114,13 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
         val canonicalOrigin = canonicalizeOrigin(origin)
         synchronized(STORAGE_LOCK) {
             val encrypted = try {
-                encrypt(canonicalOrigin, Credential(canonicalOrigin, headerName, headerValue))
+                try {
+                    encrypt(canonicalOrigin, Credential(canonicalOrigin, headerName, headerValue))
+                } catch (error: Exception) {
+                    if (!isUnrecoverableKeystoreError(error)) throw error
+                    deleteKeyAlias()
+                    encrypt(canonicalOrigin, Credential(canonicalOrigin, headerName, headerValue))
+                }
             } catch (_: Exception) {
                 throw IllegalStateException("Could not store OGC credentials")
             }
@@ -242,10 +248,20 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
         return originOf(parsed)
     }
 
+    private fun deleteKeyAlias() {
+        runCatching {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
+            keyStore.load(null)
+            if (keyStore.containsAlias(KEY_ALIAS)) {
+                keyStore.deleteEntry(KEY_ALIAS)
+            }
+        }
+    }
+
     private fun preferenceKey(origin: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(origin.toByteArray(StandardCharsets.UTF_8))
-        return PREFERENCE_KEY_PREFIX + digest.joinToString("") { "%02x".format(it) }
+        return PREFERENCE_KEY_PREFIX + digest.joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
     }
 
     private data class Credential(

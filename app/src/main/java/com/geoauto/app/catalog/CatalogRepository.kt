@@ -196,6 +196,8 @@ class CatalogRepository(
                 )
             }
             if (!response.isSuccessful) return null
+            val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+            if (contentType.contains("text/html")) return null
             val responseBody = response.body ?: return null
             val payload = readBoundedBytes(responseBody, MAX_CATALOG_BYTES) ?: return null
 

@@ -273,6 +273,8 @@ object WidgetSnapshotRenderer {
             withContext(Dispatchers.IO) {
                 AppServicesContainer.httpClient.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@withContext null
+                    val contentType = resp.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+                    if (contentType.isNotBlank() && !contentType.startsWith("image/")) return@withContext null
                     val body = resp.body ?: return@withContext null
                     if (body.contentLength() > MAX_TILE_RESPONSE_BYTES) return@withContext null
                     val bytes = body.byteStream().use { stream ->

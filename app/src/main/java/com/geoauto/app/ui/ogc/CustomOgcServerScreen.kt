@@ -192,6 +192,16 @@ fun CustomOgcServerScreen(
         val portable = runCatching { PortableConfigCodec.decode(trimmed) }
         if (portable.isSuccess) {
             val decoded = portable.getOrThrow()
+            if (fromExternalScanner) {
+                val primaryUrl = decoded.endpoints.firstOrNull()?.url
+                if (primaryUrl != null) {
+                    endpointUrl = primaryUrl
+                    pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = primaryUrl)
+                    portableStatusIsError = false
+                    portableStatusMessage = "Loaded scanned configuration for review. Confirm to apply."
+                    return null
+                }
+            }
             decoded.endpoints.firstOrNull()?.let { primary ->
                 endpointUrl = primary.url
             }
@@ -204,6 +214,12 @@ fun CustomOgcServerScreen(
 
         val validatedUrl = validateEndpoint(trimmed)
         if (validatedUrl != null || isValidHttpsWebMercatorTileTemplate(trimmed)) {
+            if (fromExternalScanner) {
+                pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = trimmed)
+                portableStatusIsError = false
+                portableStatusMessage = "Loaded scanned endpoint URL for review. Confirm to apply."
+                return null
+            }
             endpointUrl = trimmed
             portableStatusIsError = false
             portableStatusMessage = "Loaded endpoint URL from scanned input."
@@ -920,7 +936,7 @@ internal fun isValidHttpsWebMercatorTileTemplate(normalizedTemplate: String): Bo
 }
 
 private val ArrowBackIcon: ImageVector by lazy {
-    ImageVector.Builder("CustomOgcArrowBack", 24.dp, 24.dp, 24f, 24f).apply {
+    ImageVector.Builder("CustomOgcArrowBack", 24.dp, 24.dp, 24f, 24f, autoMirror = true).apply {
         path(
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 2f,

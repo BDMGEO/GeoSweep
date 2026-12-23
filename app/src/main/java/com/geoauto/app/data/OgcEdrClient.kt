@@ -263,6 +263,21 @@ class OgcEdrClient(
                         )
                     }
                     else -> {
+                        val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+                        if (contentType.contains("text/html")) {
+                            return@use EdrResult.UpstreamError(
+                                httpCode = response.code,
+                                message = "Unexpected HTML response (possible captive portal)",
+                                retryable = true
+                            )
+                        }
+                        if (contentType.isNotBlank() && !contentType.contains("json")) {
+                            return@use EdrResult.UpstreamError(
+                                httpCode = response.code,
+                                message = "Unexpected EDR content type: $contentType",
+                                retryable = false
+                            )
+                        }
                         val responseBody = response.body
                             ?: return@use EdrResult.UpstreamError(response.code, "Empty EDR response", retryable = false)
                         val declaredLength = responseBody.contentLength()

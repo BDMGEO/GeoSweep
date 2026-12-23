@@ -638,7 +638,7 @@ fun DiagnosticsSheetContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Disk: ${"%.2f".format(layer.diskSizeMb)} MB  •  Tiles: ${layer.cachedTileCount}  •  Hit: ${layer.hitRatePercent}%",
+                                    text = "Disk: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB  •  Tiles: ${layer.cachedTileCount}  •  Hit: ${layer.hitRatePercent}%",
                                     style = GeoSweepMonoStyles.coordinateBadge,
                                     color = colors.textSecondary,
                                     modifier = Modifier.weight(1f),
@@ -802,7 +802,7 @@ fun buildDiagnosticsUiState(
 
 private fun formatMegabytes(bytes: Long): String {
     val mb = bytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
-    return "${"%.2f".format(mb)} MB"
+    return "${"%.2f".format(java.util.Locale.US, mb)} MB"
 }
 
 private fun formatBandwidth(downstreamKbps: Int, upstreamKbps: Int): String =
@@ -813,7 +813,7 @@ private fun formatBandwidth(downstreamKbps: Int, upstreamKbps: Int): String =
     }
 
 private fun formatKbps(kbps: Int): String =
-    if (kbps >= 1000) "${"%.1f".format(kbps / 1000.0)} Mbps" else "$kbps kbps"
+    if (kbps >= 1000) "${"%.1f".format(java.util.Locale.US, kbps / 1000.0)} Mbps" else "$kbps kbps"
 
 internal fun kernelPageSizeLabel(): String =
     runCatching {
@@ -925,7 +925,7 @@ private fun DiagnosticsDaylightPreview() {
                     isUnmetered = false,
                     latencyMs = 88,
                     catalogVerified = false,
-                    activeBasemapLabel = "OpenFreeMap Positron",
+                    activeBasemapLabel = "OpenFreeMap Liberty",
                     backoffStatusLabel = "Cooldown 24s",
                     isBackoffActive = true,
                     ephemeralCacheMb = 14,

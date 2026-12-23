@@ -22,7 +22,7 @@ class SharedPreferencesDriveTrackPreferenceStore(context: Context) : DriveTrackP
     override fun isEnabled(): Boolean = prefs.getBoolean(KEY_OPT_IN_ENABLED, false)
 
     override fun setEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_OPT_IN_ENABLED, enabled).apply()
+        prefs.edit().putBoolean(KEY_OPT_IN_ENABLED, enabled).commit()
     }
 
     private companion object {
@@ -99,10 +99,10 @@ class DriveTrackLoggingController(
 
     @Synchronized
     fun deleteAllTracks(): Int {
-        val files = listTrackFiles()
+        val allFiles = logDir.listFiles()?.toList().orEmpty()
         var deleted = 0
-        for (file in files) {
-            if (file.delete()) deleted++
+        for (file in allFiles) {
+            if (file.isFile && file.delete()) deleted++
         }
         if (logDir.exists() && logDir.listFiles().isNullOrEmpty()) {
             logDir.delete()

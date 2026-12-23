@@ -14,7 +14,7 @@
     <string name="gps_readout_format">%1$.5f, %2$.5f • %3$.0f°</string>
     <string name="range_rings_label">Range Rings: 1 mi, 2.5 mi, and 5 mi</string>
     <string name="range_rings_label_imperial">Range Rings: 1 mi, 2.5 mi, and 5 mi</string>
-    <string name="range_rings_label_metric">Range Rings: 2 km, 5 km, and 10 km</string>
+    <string name="range_rings_label_metric">Range Rings: 1.6 km, 4.0 km, and 8.0 km</string>
 
     <!-- 6-Hour Temporal Playback -->
     <string name="playback_play">Play 6h</string>
@@ -40,6 +40,10 @@
 
     <!-- Android Auto Action Titles -->
     <string name="auto_action_identify">Identify</string>
+    <string name="auto_action_play">Play</string>
+    <string name="auto_action_pause">Pause</string>
+    <string name="auto_action_static">Static</string>
+    <string name="auto_action_rings">Rings</string>
     <string name="auto_action_play_6h">Play 6h</string>
     <string name="auto_action_pause_6h">Pause 6h</string>
     <string name="auto_action_recenter">Recenter</string>

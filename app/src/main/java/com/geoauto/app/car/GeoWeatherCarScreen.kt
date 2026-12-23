@@ -47,9 +47,9 @@ class GeoWeatherCarScreen(
         val playbackAction = Action.Builder()
             .setTitle(
                 when {
-                    isMoving -> "Static"
-                    isPlaying -> "Pause"
-                    else -> "Play"
+                    isMoving -> carContext.getString(R.string.auto_action_static)
+                    isPlaying -> carContext.getString(R.string.auto_action_pause)
+                    else -> carContext.getString(R.string.auto_action_play)
                 }
             )
             .setOnClickListener {
@@ -68,19 +68,19 @@ class GeoWeatherCarScreen(
         val actionStrip = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle("Recenter")
+                    .setTitle(carContext.getString(R.string.auto_action_recenter))
                     .setOnClickListener { onRecenter() }
                     .build()
             )
             .addAction(
                 Action.Builder()
-                    .setTitle("Rings")
+                    .setTitle(carContext.getString(R.string.auto_action_rings))
                     .setOnClickListener { onToggleRangeRings() }
                     .build()
             )
             .addAction(
                 Action.Builder()
-                    .setTitle("Identify")
+                    .setTitle(carContext.getString(R.string.auto_action_identify))
                     .setOnClickListener { onIdentify() }
                     .build()
             )

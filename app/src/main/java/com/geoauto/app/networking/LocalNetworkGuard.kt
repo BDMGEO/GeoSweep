@@ -12,12 +12,20 @@ import java.net.InetAddress
  * (API 36) Local Network Protection blocks into actionable user guidance.
  */
 object LocalNetworkGuard {
-    fun isLocalOrLanHost(host: String): Boolean {
+    /**
+     * Pure syntactic check (no DNS lookup). Safe to call on the main thread.
+     */
+    fun isLiteralLocalOrLanHost(host: String): Boolean {
         val normalized = host.trim().trimStart('[').trimEnd(']').lowercase()
         if (normalized.isEmpty()) return false
         if (normalized == "localhost" || normalized.endsWith(".local")) return true
         if (normalized == "::1" || normalized == "0:0:0:0:0:0:0:1") return true
-        if (normalized.startsWith("fe80:") || normalized.startsWith("fc") || normalized.startsWith("fd")) {
+        if (normalized.contains(':') && (
+                normalized.startsWith("fe80:") ||
+                    normalized.startsWith("fc") ||
+                    normalized.startsWith("fd")
+                )
+        ) {
             return true
         }
 
@@ -26,7 +34,9 @@ object LocalNetworkGuard {
             val a = ipv4Parts[0].toInt()
             val b = ipv4Parts[1].toInt()
             return when {
+                a == 0 -> true
                 a == 10 -> true
+                a == 100 && b in 64..127 -> true
                 a == 127 -> true
                 a == 169 && b == 254 -> true
                 a == 172 && b in 16..31 -> true
@@ -34,11 +44,22 @@ object LocalNetworkGuard {
                 else -> false
             }
         }
+        return false
+    }
+
+    fun isLocalOrLanHost(host: String): Boolean {
+        if (isLiteralLocalOrLanHost(host)) return true
+        val normalized = host.trim().trimStart('[').trimEnd(']').lowercase()
+        if (normalized.isEmpty()) return false
 
         return runCatching {
             val addr = InetAddress.getByName(normalized)
             addr.isLoopbackAddress || addr.isSiteLocalAddress || addr.isLinkLocalAddress ||
-                (addr is Inet4Address && addr.address[0].toInt() and 0xFF == 10)
+                (addr is Inet4Address && (
+                    (addr.address[0].toInt() and 0xFF == 10) ||
+                        (addr.address[0].toInt() and 0xFF == 100 &&
+                            (addr.address[1].toInt() and 0xFF) in 64..127)
+                    ))
         }.getOrDefault(false)
     }
 

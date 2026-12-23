@@ -34,7 +34,7 @@ object DeepLinkParser {
         val uri = runCatching { URI(trimmed) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return null
         val host = uri.host?.lowercase(Locale.ROOT) ?: return null
-        val path = uri.rawPath.orEmpty()
+        val path = uri.normalize().rawPath.orEmpty()
 
         val supported = when (scheme) {
             "geosweep" -> host == "preset" || host == "open"
@@ -95,7 +95,7 @@ object DeepLinkParser {
             return null
         }
         if (SafeRedirectAndSizeInterceptor.isLoopbackHost(host)) return null
-        if (LocalNetworkGuard.isLocalOrLanHost(host)) return null
+        if (LocalNetworkGuard.isLiteralLocalOrLanHost(host)) return null
         return httpUrl.toString().trimEnd('/')
     }
 

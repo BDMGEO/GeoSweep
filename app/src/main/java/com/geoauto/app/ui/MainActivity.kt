@@ -199,7 +199,9 @@ class MainActivity : ComponentActivity() {
             MapLibre.getInstance(this)
             HttpRequestUtil.setOkHttpClient(AppServicesContainer.httpClient)
         }
-        handleIncomingIntent(intent)
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)
+        }
 
         setContent {
             val context = LocalContext.current
@@ -253,10 +255,12 @@ class MainActivity : ComponentActivity() {
                     deepLinkTarget = deepLinkTarget,
                     autoSetupHandoffNonce = autoSetupHandoffNonce,
                     onClearVolatileCache = {
-                        runCatching { SharedOkHttpFactory.sharedCache(this@MainActivity).evictAll() }
-                        runCatching { OfflineCacheManager.clearEphemeralTileCache(this@MainActivity) }
-                        if (AppServicesContainer.isInitialized) {
-                            runCatching { AppServicesContainer.temporalFrameCache.clear() }
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            runCatching { SharedOkHttpFactory.sharedCache(this@MainActivity).evictAll() }
+                            runCatching { OfflineCacheManager.clearEphemeralTileCache(this@MainActivity) }
+                            if (AppServicesContainer.isInitialized) {
+                                runCatching { AppServicesContainer.temporalFrameCache.clear() }
+                            }
                         }
                     },
                     onResetToDefaultCatalog = {

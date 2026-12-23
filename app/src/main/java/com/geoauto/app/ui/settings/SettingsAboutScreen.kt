@@ -81,6 +81,7 @@ private val ArrowBackIcon: ImageVector by lazy {
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
     ).apply {
         path(
             stroke = SolidColor(Color.Black),
@@ -104,6 +105,7 @@ private val ChevronRightIcon: ImageVector by lazy {
         defaultHeight = 20.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
     ).apply {
         path(
             stroke = SolidColor(Color.Black),

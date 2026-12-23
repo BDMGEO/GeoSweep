@@ -524,6 +524,7 @@ internal fun formatBandwidth(downstreamKbps: Int, upstreamKbps: Int): String {
 
 internal fun buildRedactedDiagnosticsEmailBody(networkStats: NetworkStats): String {
     val sanitizedFailure = networkStats.lastFailure
+        ?.let { com.geoauto.app.diagnostics.DiagnosticsLogger.sanitizeSensitiveText(it) }
         ?.replace(Regex("https?://[^\\s?]+\\?[^\\s]+"), "[redacted-url]")
         ?.take(200)
         ?: "None"
