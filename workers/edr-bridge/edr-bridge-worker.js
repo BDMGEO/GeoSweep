@@ -161,7 +161,7 @@ async function fetchNwsTelemetry(lat, lon) {
     }
   }
 
-  if (tempC === null && windMps === null && rhPct === null) return null;
+  if (tempC === null && windMps === null && rhPct === null && pressureHpa === null) return null;
   return {
     upstreamKey: "noaa-nws",
     source: "NOAA / National Weather Service (api.weather.gov)",
@@ -307,15 +307,19 @@ export default {
           hitHeaders.set("X-GeoSweep-Cache", "HIT");
           return new Response(null, { status: cached.status, headers: hitHeaders });
         }
-        const hitBody = await cached.json();
-        if (hitBody?.domain?.axes?.x && hitBody?.domain?.axes?.y) {
-          hitBody.domain.axes.x.values = [Number(point.lon.toFixed(5))];
-          hitBody.domain.axes.y.values = [Number(point.lat.toFixed(5))];
+        try {
+          const hitBody = await cached.json();
+          if (hitBody?.domain?.axes?.x && hitBody?.domain?.axes?.y) {
+            hitBody.domain.axes.x.values = [Number(point.lon.toFixed(5))];
+            hitBody.domain.axes.y.values = [Number(point.lat.toFixed(5))];
+          }
+          const hitHeaders = new Headers(cached.headers);
+          hitHeaders.set("X-GeoSweep-Cache", "HIT");
+          hitHeaders.delete("Content-Length");
+          return new Response(JSON.stringify(hitBody), { status: cached.status, headers: hitHeaders });
+        } catch (_) {
+          // Malformed cached entry; fall through to refetch upstream.
         }
-        const hitHeaders = new Headers(cached.headers);
-        hitHeaders.set("X-GeoSweep-Cache", "HIT");
-        hitHeaders.delete("Content-Length");
-        return new Response(JSON.stringify(hitBody), { status: cached.status, headers: hitHeaders });
       }
 
       let sample = null;

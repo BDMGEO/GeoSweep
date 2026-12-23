@@ -10,9 +10,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
-    <!-- Optional: requested just-in-time only if user taps QR Scan on CustomOgcServerScreen -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Optional: allows discovering external QR scanner apps on Android 11+ (API 30+) -->
+    <queries>
+        <intent>
+            <action android:name="com.google.zxing.client.android.SCAN" />
+        </intent>
+    </queries>
 
     <!-- Required for Android Auto Weather / MapWithContentTemplate surface rendering & speed gate -->
     <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />

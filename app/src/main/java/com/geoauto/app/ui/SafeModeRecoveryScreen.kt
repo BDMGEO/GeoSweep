@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.ui
+package com.geoauto.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable

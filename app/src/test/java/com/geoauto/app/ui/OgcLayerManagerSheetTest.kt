@@ -15,6 +15,16 @@ class OgcLayerManagerSheetTest {
     }
 
     @Test
+    fun endpointRestrictsCleartextHttpToNetworkSecurityConfigHosts() {
+        assertNull(validateEndpoint("http://example.test/ogc"))
+        assertNull(validateEndpoint("http://localhost:8080/ogc"))
+        assertNull(validateEndpoint("http://[::1]:8080/ogc"))
+        assertEquals("http://127.0.0.1:8080/ogc", validateEndpoint("http://127.0.0.1:8080/ogc/", isDebugBuild = false))
+        assertNull(validateEndpoint("http://10.0.2.2:8080/ogc", isDebugBuild = false))
+        assertEquals("http://10.0.2.2:8080/ogc", validateEndpoint("http://10.0.2.2:8080/ogc/", isDebugBuild = true))
+    }
+
+    @Test
     fun secureCredentialOriginUsesHttpsOriginOnly() {
         assertEquals(
             "https://example.test",

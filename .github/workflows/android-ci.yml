@@ -15,6 +15,18 @@ permissions:
   contents: read
 
 jobs:
+  validate-docs-and-worker:
+    name: Validate site, Markdown links, and EDR worker syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate static site and Markdown links
+        run: python3 tools/validate_site.py
+
+      - name: Check EDR bridge worker JS syntax
+        run: node --check workers/edr-bridge/edr-bridge-worker.js
+
   build-and-test:
     name: Unit tests, lint, release bundle & 16 KB check (JDK 17, SDK 36)
     runs-on: ubuntu-latest

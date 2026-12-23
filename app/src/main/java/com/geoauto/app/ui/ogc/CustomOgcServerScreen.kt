@@ -1,11 +1,9 @@
 package com.geoauto.app.ui.ogc
 
-import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.PersistableBundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,7 +70,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.geoauto.app.R
 import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.config.PortableConfig
@@ -235,41 +232,21 @@ fun CustomOgcServerScreen(
         }
     }
 
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        importError = null
-        importDialogHint = if (granted) {
-            "Camera access granted. Launch an external QR scanner or paste a QR deep link / JSON config below."
-        } else {
-            "Camera permission declined — paste a QR deep link or JSON config below."
-        }
-        showImportDialog = true
-    }
-
     fun onTapQrScan() {
-        val hasCameraPermission = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.CAMERA,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (hasCameraPermission) {
-            val scanIntent = Intent("com.google.zxing.client.android.SCAN").apply {
-                putExtra("SCAN_MODE", "QR_CODE_MODE")
-            }
-            val resolved = scanIntent.resolveActivity(context.packageManager)
-            if (resolved != null) {
-                runCatching { scannerIntentLauncher.launch(scanIntent) }.onFailure {
-                    importDialogHint = "Paste a QR deep link or JSON config below."
-                    importError = null
-                    showImportDialog = true
-                }
-            } else {
-                importDialogHint = "No dedicated QR scanner app detected. Paste a QR deep link or JSON config below."
+        val scanIntent = Intent("com.google.zxing.client.android.SCAN").apply {
+            putExtra("SCAN_MODE", "QR_CODE_MODE")
+        }
+        val resolved = scanIntent.resolveActivity(context.packageManager)
+        if (resolved != null) {
+            runCatching { scannerIntentLauncher.launch(scanIntent) }.onFailure {
+                importDialogHint = "Paste a QR deep link or JSON config below."
                 importError = null
                 showImportDialog = true
             }
         } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            importDialogHint = "No dedicated QR scanner app detected. Paste a QR deep link or JSON config below."
+            importError = null
+            showImportDialog = true
         }
     }
 

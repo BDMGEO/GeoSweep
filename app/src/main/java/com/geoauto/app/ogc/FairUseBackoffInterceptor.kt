@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.ogc
+package com.geoauto.app.ogc
 
 import com.geoauto.app.networking.ServerClockInterceptor
 import com.geoauto.app.temporal.StaleDataPolicy

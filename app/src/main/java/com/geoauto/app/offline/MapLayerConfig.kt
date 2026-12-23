@@ -1,5 +1,7 @@
 package com.geoauto.app.offline
 
+import com.geoauto.app.BuildConfig
+
 enum class MapLayerType {
     RASTER,
     VECTOR
@@ -35,7 +37,7 @@ data class MapLayerConfig(
         require(id.matches(Regex("[A-Za-z0-9._-]+"))) { "Layer id contains unsupported characters." }
         require(name.isNotBlank()) { "Layer name cannot be blank." }
         require(isAllowedTileScheme(urlTemplate)) {
-            "Tile URL templates must use HTTPS (HTTP is permitted only for local loopback hosts)."
+            "Tile URL templates must use HTTPS (HTTP is permitted only for 127.0.0.1, or 10.0.2.2 in debug builds)."
         }
         require(minZoom >= 0.0 && maxZoom <= 22.0 && minZoom <= maxZoom) {
             "Layer zoom range must be within 0..22."
@@ -52,7 +54,7 @@ data class MapLayerConfig(
         if (!template.startsWith("http://", ignoreCase = true)) return false
         val encoded = template.replace("{", "%7B").replace("}", "%7D")
         val host = runCatching { java.net.URI(encoded).host?.lowercase() }.getOrNull() ?: return false
-        return host == "127.0.0.1" || host == "localhost" || host == "10.0.2.2" || host == "::1" || host == "[::1]"
+        return host == "127.0.0.1" || (BuildConfig.DEBUG && host == "10.0.2.2")
     }
 
     private fun requireOgcTileOrder(template: String) {

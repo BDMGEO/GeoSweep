@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.ogc
+package com.geoauto.app.ogc
 
 import java.io.File
 import java.io.FileOutputStream

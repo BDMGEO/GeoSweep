@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.diagnostics
+package com.geoauto.app.diagnostics
 
 import android.content.Context
 

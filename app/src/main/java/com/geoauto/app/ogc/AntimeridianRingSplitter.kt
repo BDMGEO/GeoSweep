@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.ogc
+package com.geoauto.app.ogc
 
 import kotlin.math.abs
 

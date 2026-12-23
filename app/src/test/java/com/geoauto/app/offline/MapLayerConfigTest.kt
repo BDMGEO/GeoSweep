@@ -41,6 +41,13 @@ class MapLayerConfigTest {
             MapLayerConfig("static", "Static", "ftp://tiles.example/{z}/{y}/{x}", MapLayerType.RASTER, cachePolicy = CachePolicy.OFFLINE_CACHEABLE)
         }
         assertThrows(IllegalArgumentException::class.java) {
+            layer(urlTemplate = "http://localhost:8080/{z}/{y}/{x}")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            layer(urlTemplate = "http://[::1]:8080/{z}/{y}/{x}")
+        }
+        assertEquals("static", layer(urlTemplate = "http://127.0.0.1:8080/{z}/{y}/{x}").id)
+        assertThrows(IllegalArgumentException::class.java) {
             layer(maxZoom = 23.0)
         }
         assertThrows(IllegalArgumentException::class.java) {
