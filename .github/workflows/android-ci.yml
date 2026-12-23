@@ -24,6 +24,11 @@ jobs:
       - name: Validate static site and Markdown links
         run: python3 tools/validate_site.py
 
+      - name: Check generated docs mirrors and llms-full.txt are up to date
+        run: |
+          python3 tools/build_llms_corpus.py
+          git diff --exit-code site/docs site/llms-full.txt
+
       - name: Check EDR bridge worker JS syntax
         run: node --check workers/edr-bridge/edr-bridge-worker.js
 

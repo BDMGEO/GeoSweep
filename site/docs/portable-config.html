@@ -34,7 +34,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "PortableConfig JSON, QR Import & Android Keystore AES-GCM Auth",
-    "description": "How to migrate GeoSweep OGC layers across devices without leaking credentials, plus optional CAMERA QR import.",
+    "description": "How to migrate GeoSweep OGC layers across devices without leaking credentials, plus external QR scanner import with no CAMERA permission.",
     "url": "https://geosweep.app/docs/portable-config.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
     "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
@@ -162,11 +162,11 @@
           </section>
 
           <section id="qr-import">
-            <h2>2. Optional QR-Code Import &amp; Camera Rationale</h2>
+            <h2>2. Optional QR-Code Import (No Camera Permission)</h2>
             <p>
               On <strong>Custom OGC Server</strong>, you can tap the QR icon to scan a <code translate="no" class="notranslate">PortableConfig</code> QR code from your workstation monitor.
-              <span translate="no" class="notranslate">GeoSweep</span> declares <code translate="no" class="notranslate">android.permission.CAMERA</code> with <code translate="no" class="notranslate">required="false"</code>, requests it only when you tap the QR button,
-              never saves or transmits photos, and always provides a manual clipboard paste fallback.
+              <span translate="no" class="notranslate">GeoSweep</span> does not declare or request <code translate="no" class="notranslate">android.permission.CAMERA</code>; instead, it attempts to launch an installed external QR scanner app,
+              never accesses, saves, or transmits photos, and always provides a manual clipboard paste fallback.
             </p>
           </section>
 

@@ -1,5 +1,6 @@
 package com.geoauto.app.config
 
+import com.geoauto.app.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -166,12 +167,9 @@ object PortableConfigCodec {
         }
     }
 
-    private fun isLoopbackHost(host: String?): Boolean {
+    internal fun isLoopbackHost(host: String?, isDebugBuild: Boolean = BuildConfig.DEBUG): Boolean {
         if (host.isNullOrBlank()) return false
         val normalized = host.lowercase(Locale.US)
-        return normalized == "127.0.0.1" ||
-            normalized == "localhost" ||
-            normalized == "::1" ||
-            normalized == "[::1]"
+        return normalized == "127.0.0.1" || (isDebugBuild && normalized == "10.0.2.2")
     }
 }

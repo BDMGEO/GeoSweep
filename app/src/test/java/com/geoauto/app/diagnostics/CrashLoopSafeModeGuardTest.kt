@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.diagnostics
+package com.geoauto.app.diagnostics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

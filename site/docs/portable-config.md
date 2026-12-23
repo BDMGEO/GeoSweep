@@ -48,13 +48,13 @@ Configuration Portability & Security
           
             
 
-## 2. Optional QR-Code Import & Camera Rationale
+## 2. Optional QR-Code Import (No Camera Permission)
 
             
 
               On Custom OGC Server, you can tap the QR icon to scan a `PortableConfig` QR code from your workstation monitor.
-              GeoSweep declares `android.permission.CAMERA` with `required="false"`, requests it only when you tap the QR button,
-              never saves or transmits photos, and always provides a manual clipboard paste fallback.
+              GeoSweep does not declare or request `android.permission.CAMERA`; instead, it attempts to launch an installed external QR scanner app,
+              never accesses, saves, or transmits photos, and always provides a manual clipboard paste fallback.
             
           
 

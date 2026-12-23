@@ -86,6 +86,7 @@ import com.geoauto.app.ui.DeepLinkParser
 import com.geoauto.app.ui.DeepLinkTarget
 import com.geoauto.app.ui.credentialOriginForEndpoint
 import com.geoauto.app.ui.inferTileTemplate
+import com.geoauto.app.ui.isAllowedCleartextHost
 import com.geoauto.app.ui.theme.GeoSweepIcons
 import com.geoauto.app.ui.theme.GeoSweepMonoStyles
 import com.geoauto.app.ui.theme.GeoSweepTheme
@@ -689,7 +690,9 @@ fun CustomOgcServerScreen(
                         OutlinedButton(
                             onClick = {
                                 runCatching {
-                                    val sanitizedUrl = validateEndpoint(endpointUrl.substringBefore('?'))
+                                    val sanitizedUrl = validateEndpoint(
+                                        endpointUrl.substringBefore('?').substringBefore('#'),
+                                    )
                                         ?: discoveryBaseUrl
                                         ?: error("Enter a valid HTTP(S) endpoint URL before exporting.")
                                     val config = PortableConfig(
@@ -906,7 +909,9 @@ internal fun isValidHttpsWebMercatorTileTemplate(normalizedTemplate: String): Bo
         .replace("{y}", "0")
         .replace("{x}", "0")
         .toHttpUrlOrNull() ?: return false
-    return probe.scheme == "https" && probe.username.isEmpty() && probe.password.isEmpty()
+    val allowedScheme = probe.scheme == "https" ||
+        (probe.scheme == "http" && isAllowedCleartextHost(probe.host))
+    return allowedScheme && probe.username.isEmpty() && probe.password.isEmpty()
 }
 
 private val ArrowBackIcon: ImageVector by lazy {

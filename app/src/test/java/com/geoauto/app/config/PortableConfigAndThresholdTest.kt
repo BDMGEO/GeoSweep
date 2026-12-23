@@ -129,11 +129,29 @@ class PortableConfigAndThresholdTest {
             )
         }
 
-        // Rejects non-loopback cleartext HTTP, permits loopback HTTP.
+        // Rejects non-loopback cleartext HTTP and non-numeric loopback hosts, permits 127.0.0.1.
         assertThrows(IllegalArgumentException::class.java) {
             PortableConfigCodec.encode(
                 PortableConfig(
                     endpoints = listOf(PortableOgcEndpoint("Plaintext", "http://example.test/ogc")),
+                    layerPresets = emptyList(),
+                    unitPreference = UnitPreference.METRIC
+                )
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.encode(
+                PortableConfig(
+                    endpoints = listOf(PortableOgcEndpoint("Localhost", "http://localhost:8080/ogc")),
+                    layerPresets = emptyList(),
+                    unitPreference = UnitPreference.METRIC
+                )
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            PortableConfigCodec.encode(
+                PortableConfig(
+                    endpoints = listOf(PortableOgcEndpoint("IPv6Loopback", "http://[::1]:8080/ogc")),
                     layerPresets = emptyList(),
                     unitPreference = UnitPreference.METRIC
                 )
