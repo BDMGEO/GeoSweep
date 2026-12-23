@@ -33,10 +33,11 @@ class ServerClockInterceptor(
         if (response.cacheResponse != null && response.networkResponse == null) {
             return response
         }
-        if (!isTrustedHost(request.url.host)) {
+        val source = response.networkResponse ?: response
+        if (!isTrustedHost(request.url.host) || !isTrustedHost(source.request.url.host)) {
             return response
         }
-        val dateHeader = response.networkResponse?.header("Date") ?: response.header("Date")
+        val dateHeader = source.header("Date")
         dateHeader?.let { header ->
             parseRfc1123EpochMs(header)?.let { serverMs ->
                 val bound = maxClockSkewMs.coerceAtLeast(0L)

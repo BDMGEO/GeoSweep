@@ -17,6 +17,10 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 | **AndroidX WorkManager & DataStore Preferences** | `androidx.work:work-runtime-ktx:2.9.1`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
 | **Google Play Services Location** | `com.google.android.gms:play-services-location:21.3.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
 | **OkHttp** | `com.squareup.okhttp3:okhttp:4.12.0` | Apache License 2.0 | Shared HTTP/2 client, 250 MB tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
+| **Okio** | `com.squareup.okio:okio-jvm:3.6.0` | Apache License 2.0 | Buffered I/O for networking and storage. |
+| **Gson** | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |
+| **MapLibre Turf and GeoJSON** | `org.maplibre.gl:android-sdk-turf:6.0.1`, `org.maplibre.gl:android-sdk-geojson:6.0.1` | Apache License 2.0 | Geometry calculations and data models. |
+| **MapLibre Android Gestures** | `org.maplibre.gl:maplibre-android-gestures:0.0.3` | BSD | Map gesture recognition. |
 | **Kotlin Coroutines** | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
 
 - **Kotlin Standard Library:** `org.jetbrains.kotlin:kotlin-stdlib:2.0.21` (Apache License 2.0) — Kotlin runtime compiled into the release APK.

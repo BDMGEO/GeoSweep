@@ -37,6 +37,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -266,10 +270,16 @@ private fun TimelineChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp)
+                .height(48.dp)
                 .then(gestureExclusionModifier)
                 .semantics {
                     contentDescription = "Six-hour playback timeline, current position $relativeLabel"
+                    stateDescription = relativeLabel
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
+                    setProgress { requestedProgress ->
+                        onFrameSelected(frameIndexAt(requestedProgress, timestamps, latestTimestamp))
+                        true
+                    }
                 }
                 .pointerInput(timestamps, latestTimestamp) {
                     detectTapGestures { point ->

@@ -42,6 +42,23 @@ class IemRadarTimelineTest {
     }
 
     @Test
+    fun liveEndUsesTrustedServerClockOffsetBeforeApplyingSafetyOffset() {
+        val deviceNow = Instant.parse("2026-12-05T12:37:59Z")
+        assertEquals(
+            Instant.parse("2026-12-05T12:35:00Z"),
+            IemRadarTimeline.liveEndFromDeviceClock(deviceNow, 60_000L),
+        )
+        assertEquals(
+            Instant.parse("2026-12-05T12:30:00Z"),
+            IemRadarTimeline.liveEndFromDeviceClock(deviceNow, 0L),
+        )
+        assertEquals(
+            Instant.parse("2026-12-05T12:30:00Z"),
+            IemRadarTimeline.liveEndFromDeviceClock(deviceNow, -60_000L),
+        )
+    }
+
+    @Test
     fun selectableWindowProducesExpectedFiveMinuteFrameCounts() {
         val end = Instant.parse("2026-12-05T18:00:00Z")
 
@@ -189,14 +206,16 @@ class IemRadarTimelineTest {
         val t1 = Instant.parse("2026-12-05T12:25:00Z")
         val t2 = Instant.parse("2026-12-05T12:30:00Z")
         val frames = listOf(t0, t1, t2)
-        var latestAvailable = false
+        val latestAvailable = AtomicBoolean(false)
         val port = RecordingRadarPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        // Unconfined executes this in-memory preloader inline, avoiding wall-clock polling
+        // and making the missing -> available transition deterministic under release load.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, frame ->
-                if (frame.timestamp == t2 && !latestAvailable) {
+                if (frame.timestamp == t2 && !latestAvailable.get()) {
                     FrameAvailability.MISSING
                 } else {
                     FrameAvailability.AVAILABLE
@@ -216,21 +235,17 @@ class IemRadarTimelineTest {
 
         try {
             controller.loadTimeline(config, now = t2, observedTimestamps = frames)
-            awaitCondition {
-                controller.state.value.hasMissingLatestData &&
-                    controller.state.value.latestPlayableFrameIndex == 1 &&
-                    controller.state.value.currentFrameIndex == 1
-            }
+            assertTrue(controller.state.value.hasMissingLatestData)
+            assertEquals(1, controller.state.value.latestPlayableFrameIndex)
+            assertEquals(1, controller.state.value.currentFrameIndex)
             assertEquals(t1, controller.state.value.latestAvailableTimestamp)
             assertEquals(0.75f, port.opacities[radarLayerId(t1)])
 
-            latestAvailable = true
+            latestAvailable.set(true)
             controller.refreshTimeline(config, frames)
-            awaitCondition {
-                !controller.state.value.hasMissingLatestData &&
-                    controller.state.value.latestPlayableFrameIndex == 2 &&
-                    controller.state.value.currentFrameIndex == 2
-            }
+            assertFalse(controller.state.value.hasMissingLatestData)
+            assertEquals(2, controller.state.value.latestPlayableFrameIndex)
+            assertEquals(2, controller.state.value.currentFrameIndex)
             assertEquals(t2, controller.state.value.latestAvailableTimestamp)
             assertEquals(0.75f, port.opacities[radarLayerId(t2)])
         } finally {

@@ -1,5 +1,32 @@
 # Engineering findings
 
+## Ten-Phase Assessment at c0a902b
+
+December 22, 2026. This table describes the pre-fix review. See
+[current verification evidence](implementation-status.md#release-assessment-at-c0a902b)
+for execution results. Source paths below are relative to
+[`app/src/main/java/com/geoauto/app`](../app/src/main/java/com/geoauto/app/).
+
+| Phase | Evidence and risk | Next acceptance check |
+| --- | --- | --- |
+| 1. Radar integrity | `temporal/TemporalPlaybackController.kt:1152` defaults live selection to device time. Phone and car use this default. Clock skew can shift the requested frame independently of freshness evaluation. | Inject positive and negative clock skew, missing frames, and recovery. Compare displayed time with the rendered frame, check the inclusive 10-minute stale boundary, and reproduce the release test timeout with deterministic scheduling. |
+| 2. Performance | `ui/MainActivity.kt:684` pauses playback on stop only when the car surface is active. Stopping the map view may leave the frame loop running. | Background the phone with and without a car session. Track frame advances, requests, memory, and power during 60-minute and four-hour runs. Confirm teardown and thermal recovery. |
+| 3. Offline recovery | `offline/OfflineCacheManager.kt:248–266` creates a native region before scheduling. Rejection deletes the style without rolling back the region. `offline/OfflineDownloadJobService.kt:156` polls incomplete regions without a progress deadline. | Inject rejection and stalled transfers. Require a retryable region with its style or a complete rollback. Verify unmetered cutover, 100% completion, reboot, and Airplane Mode labels and tiles. |
+| 4. Position and heading | `data/LiveGeoRepository.kt:496` accepts valid coordinates without gating on sample age. `location/HeadingSensorFusion.kt:133` uses arrival time for derived motion. Delayed fixes can distort course. | Replay reordered and batched fixes using fix elapsed time. Verify degraded accuracy, four orientations, tunnel recovery, and external receivers on hardware. |
+| 5. Android Auto | `car/GeoCarAppService.kt:155` and `car/CarMapRenderer.kt:671` both make motion decisions. Their agreement during delayed or missing telemetry is unverified. | Compare controls and rendered frames at unavailable speed, 0, 0.5, and 15 m/s in both flavors. Repeat across split-screen changes, theme reloads, and reconnects. |
+| 6. Accessibility | The separate Canvas scrubber in `ui/TemporalDateStampOverlay.kt:265` lacked an adjustable range action. The active HUD already used a Material slider. Quick Settings used a 44 dp minimum. Literal strings remained in custom server setup. | Exercise frame changes through accessibility actions, confirm 48 dp targets, and test translated text at 150% and 200% font scale. |
+| 7. Privacy | `networking/SixHourImageryCacheInterceptor.kt:194–203` can replace upstream private scope with public for an eligible image without recognized credentials. This is a directive change. No disclosure was observed. | Preserve private scope and test private imagery, provider-defined headers, credential changes, and cache reopen. Verify TLS authorization failures and Keystore recovery using controlled accounts. |
+| 8. Widgets | `widget/GeoMapAppWidget.kt:370` stores follow mode, but `widget/WidgetSnapshotRenderer.kt:68` renders saved coordinates. Same-widget renders share a temporary path at line 179. | Move after centering two widgets, one fixed and one following. Use the latest permitted local fix. Overlap refreshes and require the newest complete image to win. |
+| 9. Maintainability | Phone lifecycle, playback, and surface ownership cross `ui/MainActivity.kt` and the renderer. The request interceptor at `networking/SixHourImageryCacheInterceptor.kt:170` requires a revalidation directive that its predicate rejects at line 102. | Characterize lifecycle and recreation first. Separate playback ownership and remove the unreachable header rewrite while preserving explicit revalidation tests. |
+| 10. Release automation | `.github/workflows/release.yml:59–61` runs the strict check that failed locally. The resolved sideload graph includes Okio JVM 3.6.0, Gson 2.10.1, and MapLibre Turf 6.0.1 without individual entries in the root notices. | Reconcile distributed components with the notices. Verify the final signed APK, native alignment, upgrade path, and a 16 KB launch before distribution. |
+
+**[!] Blocked on External Asset** — Physical GNSS, battery and thermal profiling,
+a full Android Auto host, controlled authenticated service, signed artifact,
+and API 36 / 16 KB runtime evidence remain outstanding. Use the
+[device procedures](manual-steps.md) and [QA matrix](QA_TEST_MATRIX.csv).
+
+## Historical Register
+
 > This register consolidates 44 findings from three assessments: core/platform
 > findings (**F-01–F-24**), integration gaps (**G-01–G-10**), and code/lifecycle
 > findings (**D-01–D-10**). It preserves the original problem statements,

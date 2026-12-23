@@ -60,7 +60,7 @@ class AuthenticatedRequestCacheBypassInterceptor(
         return chain.proceed(if (hasAppliedCredential) {
             authenticated.newBuilder()
                 .tag(CredentialRequestTag::class.java, CredentialRequestTag())
-                .header("Cache-Control", "no-store")
+                .addHeader("Cache-Control", "no-store")
                 .build()
         } else authenticated)
     }

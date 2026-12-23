@@ -52,6 +52,10 @@ internal fun deriveCourseFromDisplacement(
     if (!prevLat.isFinite() || !prevLon.isFinite() || !currLat.isFinite() || !currLon.isFinite()) {
         return null
     }
+    if (prevLat !in -90.0..90.0 || currLat !in -90.0..90.0 ||
+        prevLon !in -180.0..180.0 || currLon !in -180.0..180.0 ||
+        currTimeMs <= prevTimeMs || !minDisplacementMeters.isFinite() || minDisplacementMeters < 0f
+    ) return null
     val earthRadiusM = 6_371_008.8
     val lat1 = Math.toRadians(prevLat)
     val lat2 = Math.toRadians(currLat)
@@ -131,8 +135,13 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
     fun onLocationUpdate(location: Location) {
         val nowWallMs = System.currentTimeMillis()
         val nowElapsedMs = SystemClock.elapsedRealtime()
+        val sampleElapsedMs = location.elapsedRealtimeNanos.takeIf { it > 0L }
+            ?.div(1_000_000L) ?: nowElapsedMs
+        val locationAgeMs = nowElapsedMs - sampleElapsedMs
+        if (locationAgeMs > MAX_LOCATION_SAMPLE_AGE_MS || locationAgeMs < -FUTURE_SAMPLE_TOLERANCE_MS) return
         val previous = lastLocation
         val previousElapsed = lastLocationElapsedMs
+        if (previous != null && sampleElapsedMs <= previousElapsed) return
 
         if (nowWallMs - lastDeclinationUpdateMs > DECLINATION_CACHE_TTL_MS || previous == null) {
             cachedDeclinationDeg = GeomagneticField(
@@ -156,7 +165,7 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
                 prevTimeMs = previousElapsed,
                 currLat = location.latitude,
                 currLon = location.longitude,
-                currTimeMs = nowElapsedMs
+                currTimeMs = sampleElapsedMs
             )
             if (derived != null) {
                 if (!hasBearing || speedMps < WALKING_MOVEMENT_MPS) {
@@ -172,7 +181,7 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
 
         if (previous == null || previous.distanceTo(location) >= 3.0f || nowElapsedMs - previousElapsed >= 4_000L) {
             lastLocation = Location(location)
-            lastLocationElapsedMs = nowElapsedMs
+            lastLocationElapsedMs = sampleElapsedMs
         }
 
         fusionState.onLocationUpdate(
@@ -181,7 +190,7 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
             speedMetersPerSecond = speedMps,
             bearingDegrees = bearingDeg,
             mode = mode,
-            nowMs = nowWallMs
+            nowMs = nowWallMs - (nowElapsedMs - sampleElapsedMs).coerceAtLeast(0L)
         )
     }
 
@@ -194,14 +203,19 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
             return
         }
 
-        val nowElapsedMs = SystemClock.elapsedRealtime()
+        val nowElapsedMs = event.timestamp.takeIf { it > 0L }?.div(1_000_000L)
+            ?: SystemClock.elapsedRealtime()
         if (lastCompassSampleElapsedMs != 0L &&
-            nowElapsedMs - lastCompassSampleElapsedMs < MIN_SENSOR_INTERVAL_MS
+            (nowElapsedMs <= lastCompassSampleElapsedMs ||
+                nowElapsedMs - lastCompassSampleElapsedMs < MIN_SENSOR_INTERVAL_MS)
         ) {
             return
         }
         val nowWallMs = System.currentTimeMillis()
-        if (!fusionState.shouldProcessCompass(mode, nowWallMs)) return
+        val sampleAgeMs = SystemClock.elapsedRealtime() - nowElapsedMs
+        if (sampleAgeMs > MAX_SENSOR_SAMPLE_AGE_MS || sampleAgeMs < -FUTURE_SAMPLE_TOLERANCE_MS ||
+            !fusionState.shouldProcessCompass(mode, nowWallMs - sampleAgeMs)
+        ) return
         lastCompassSampleElapsedMs = nowElapsedMs
 
         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
@@ -259,6 +273,9 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
 
     private companion object {
         const val MIN_SENSOR_INTERVAL_MS = 45L
+        const val MAX_SENSOR_SAMPLE_AGE_MS = 5_000L
+        const val MAX_LOCATION_SAMPLE_AGE_MS = 30_000L
+        const val FUTURE_SAMPLE_TOLERANCE_MS = 2_000L
         const val DECLINATION_CACHE_TTL_MS = 60_000L
         const val UPRIGHT_TILT_SIN_THRESHOLD = 0.707f
         const val WALKING_MOVEMENT_MPS = 1.4f

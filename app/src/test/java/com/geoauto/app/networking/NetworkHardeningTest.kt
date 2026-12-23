@@ -205,6 +205,19 @@ class NetworkHardeningTest {
     }
 
     @Test
+    fun redirectedResponseCannotSetRadarClockFromUntrustedHost() {
+        val clock = ServerClockInterceptor(clockEpochMs = { 0L })
+        val client = OkHttpClient.Builder().addInterceptor(clock).addInterceptor { chain ->
+            val finalRequest = chain.request().newBuilder().url("https://other.example.test/").build()
+            Response.Builder().request(finalRequest).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").header("Date", "Sun, 06 Dec 2026 14:00:00 GMT")
+                .body("ok".toResponseBody()).build()
+        }.build()
+        client.newCall(Request.Builder().url("https://api.weather.gov/ping").build()).execute().close()
+        assertEquals(0L, clock.serverClockOffsetMs)
+    }
+
+    @Test
     fun serverClockInterceptorIgnoresUntrustedHostCacheHitsAndClampsExtremeSkew() {
         val serverUtcMs = 1_796_565_600_000L // Sun, 06 Dec 2026 14:00:00 GMT
         val deviceClockMs = serverUtcMs + 15L * 60L * 1000L

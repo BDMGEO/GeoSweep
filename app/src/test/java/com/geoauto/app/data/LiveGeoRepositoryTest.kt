@@ -27,6 +27,43 @@ class LiveGeoRepositoryTest {
     }
 
     @Test
+    fun outOfOrderLocationFixDoesNotReplaceNewestCoordinates() {
+        LiveGeoRepository.processFixForState(
+            39.1707,
+            -75.5602,
+            speedMps = 15f,
+            elapsedRealtimeMs = 5_000L
+        )
+        LiveGeoRepository.processFixForState(
+            39.0707,
+            -75.5602,
+            speedMps = 15f,
+            elapsedRealtimeMs = 4_000L
+        )
+
+        assertEquals(39.1707, LiveGeoRepository.state.value.latitude, 0.00001)
+        assertEquals(-75.5602, LiveGeoRepository.state.value.longitude, 0.00001)
+        assertFalse(LiveGeoRepository.state.value.locationStale)
+    }
+
+    @Test
+    fun poorAccuracyRetainsAnExistingPreciseFixButAllowsCoarseLocation() {
+        assertTrue(shouldRetainPosition(true, true, 251f))
+        assertFalse(shouldRetainPosition(true, true, 250f))
+        assertFalse(shouldRetainPosition(false, true, 1500f))
+        assertFalse(shouldRetainPosition(true, false, 300f))
+        assertFalse(shouldRetainPosition(true, true, null))
+    }
+
+    @Test
+    fun locationSampleFreshnessRejectsDelayedAndFutureFixes() {
+        assertTrue(isLocationSampleFresh(70_000L, 100_000L))
+        assertFalse(isLocationSampleFresh(69_999L, 100_000L))
+        assertFalse(isLocationSampleFresh(102_001L, 100_000L))
+        assertTrue(isLocationSampleFresh(102_000L, 100_000L))
+    }
+
+    @Test
     fun gnssProfileTransitionsBetweenDrivingAndStationaryWithHysteresis() {
         assertEquals(GnssProfile.DRIVING, LiveGeoRepository.state.value.gnssProfile)
         assertEquals(2_000L, GnssProfile.DRIVING.intervalMs)

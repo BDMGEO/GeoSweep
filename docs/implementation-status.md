@@ -1,6 +1,48 @@
 # Implementation status
 
-**Last Updated:** December 14, 2026
+**Last Updated:** December 22, 2026
+
+## Release Assessment at `c0a902b`
+
+The follow-up build after this assessment passed Play debug, sideload debug,
+and sideload release unit tests (271 per variant, zero failures, errors, or
+skips), sideload release vital lint, and release assembly. Gradle reported
+`BUILD SUCCESSFUL in 1m 54s` with two workers. The previously intermittent
+missing-frame test now runs its in-memory preloader inline and checks the
+fallback and recovery states directly. This tests selection deterministically,
+without measuring production network latency.
+
+The unsigned sideload APK (47,476,158 bytes) passed
+`zipalign -c -P 16 -v 4` and the strict verifier below for all six 64-bit
+libraries. The four earlier RELRO flags involved AndroidX Graphics Path and
+DataStore on arm64-v8a and x86_64. Their protected ranges extend into linker
+padding beyond the last byte of an isolated LOAD. The checker now accepts an
+exact tail or padding to the next 4 KiB boundary on an isolated page. It rejects
+writable data continuing beyond an unaligned protected range. Both verifier
+regression tests passed. Native binaries were not patched. A signed APK and a
+16 KB runtime launch remain unverified.
+
+```powershell
+python -m unittest discover -s tools -p test_16kb_alignment.py
+python tools/verify_16kb_elf_alignment.py app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
+```
+
+The updated sideload debug smoke test passed (1/1, 16.933 seconds) on the
+read-only API 35 AVD, serial `emulator-5582`, with a default network and no
+location simulation or permission grants by the operator. It resets and
+restores the safety acknowledgement, requires notice dismissal, verifies HUD
+controls, and checks for a slider set-progress action. A TalkBack interaction
+and physical GNSS checks remain outstanding.
+
+The earlier Play API 35 AVD had 4 KB pages and Android Auto
+`1.2.542030-stub`. Its pre-fix cold launch took 8,490 ms. A short sample
+showed 125,888 KiB PSS and 10 janky frames out of 15. These software-rendered
+observations cannot establish sustained performance, GPU use, or battery life.
+
+See the [ten-phase assessment](findings.md#ten-phase-assessment-at-c0a902b)
+for source findings, proposed acceptance checks, and hardware gaps.
+
+## Implementation Overview
 
 This page describes the current app, not the original proposed work. The
 [findings register](findings.md) preserves the engineering assessment and

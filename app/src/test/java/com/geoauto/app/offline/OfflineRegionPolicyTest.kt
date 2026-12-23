@@ -1,5 +1,6 @@
 package com.geoauto.app.offline
 
+import android.app.job.JobInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -168,6 +169,35 @@ class OfflineRegionPolicyTest {
         OfflineDownloadScheduler.markCancelled(jobId)
         assertTrue(OfflineDownloadScheduler.consumeCancelled(jobId))
         assertFalse(OfflineDownloadScheduler.consumeCancelled(jobId))
+    }
+
+    @Test
+    fun offlineSchedulerMapsUnmeteredPreferenceToRequiredNetworkType() {
+        assertEquals(
+            JobInfo.NETWORK_TYPE_UNMETERED,
+            OfflineDownloadScheduler.requiredNetworkType(wifiUnmeteredOnly = true)
+        )
+        assertEquals(
+            JobInfo.NETWORK_TYPE_ANY,
+            OfflineDownloadScheduler.requiredNetworkType(wifiUnmeteredOnly = false)
+        )
+    }
+
+    @Test
+    fun offlineDownloadStallGuardBoundsStartupAndResetsOnProgress() {
+        val startupGuard = OfflineDownloadStallGuard(startedAtMs = 1_000L)
+        assertFalse(startupGuard.isStalled(30_999L, isActive = false, completedResources = 0L))
+        assertTrue(startupGuard.isStalled(31_000L, isActive = false, completedResources = 0L))
+
+        val progressGuard = OfflineDownloadStallGuard(
+            startedAtMs = 1_000L,
+            startupTimeoutMs = 10_000L,
+            noProgressTimeoutMs = 20_000L
+        )
+        assertFalse(progressGuard.isStalled(1_000L, isActive = true, completedResources = 0L))
+        assertFalse(progressGuard.isStalled(15_000L, isActive = true, completedResources = 1L))
+        assertFalse(progressGuard.isStalled(34_999L, isActive = true, completedResources = 1L))
+        assertTrue(progressGuard.isStalled(35_000L, isActive = true, completedResources = 1L))
     }
 
     @Test

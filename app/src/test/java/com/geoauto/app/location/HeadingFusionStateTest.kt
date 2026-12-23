@@ -182,4 +182,20 @@ class HeadingFusionStateTest {
         )!!
         assertEquals(180f, south.bearingDegrees, 0.5f)
     }
+
+    @Test
+    fun displacementCourseRejectsOutOfOrderAndInvalidSamples() {
+        assertEquals(
+            null,
+            deriveCourseFromDisplacement(39.0, -75.0, 2_000L, 39.001, -75.0, 1_000L)
+        )
+        assertEquals(
+            null,
+            deriveCourseFromDisplacement(91.0, -75.0, 1_000L, 39.001, -75.0, 2_000L)
+        )
+        assertEquals(
+            null,
+            deriveCourseFromDisplacement(39.0, -75.0, 1_000L, 39.001, -75.0, 1_000L)
+        )
+    }
 }

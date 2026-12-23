@@ -17,6 +17,12 @@ object CarPlaybackPolicy {
     const val STATUS_PARKED = "PARKED"
     const val STATUS_STATIC_DRIVING = "STATIC • DRIVING"
 
+    fun evaluateMotion(isMoving: Boolean, enforceParkGate: Boolean = true): CarPlaybackDecision =
+        evaluate(
+            speedMps = if (isMoving) STATIONARY_SPEED_THRESHOLD_MPS else 0f,
+            enforceParkGate = enforceParkGate,
+        )
+
     fun evaluate(
         speedMps: Float?,
         isParkGearEngaged: Boolean? = null,

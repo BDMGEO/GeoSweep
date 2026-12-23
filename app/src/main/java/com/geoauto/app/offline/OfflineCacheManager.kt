@@ -197,6 +197,7 @@ class OfflineCacheManager(
         }
         check(composedStyle.isNotBlank())
 
+        var createdRegion: OfflineRegion? = null
         try {
             OfflineStyleFileServer.start(stylesDir, legacyStylesDir(appContext))
             withContext(Dispatchers.Main.immediate) {
@@ -208,9 +209,6 @@ class OfflineCacheManager(
                     installObserver(region)
                 }
                 val existingSummaries = existingRegions.map { readSummary(it) }
-                existingSummaries.filter { it.isActive }.forEach { summary ->
-                    nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_ACTIVE)
-                }
                 publish(existingSummaries)
                 val storedEstimate = existingRegions.sumOf { metadataLong(it, META_ESTIMATED_BYTES) }
                 require(existingRegions.size < limits.maxRegions) {
@@ -246,6 +244,7 @@ class OfflineCacheManager(
                     .toString()
                     .toByteArray(Charsets.UTF_8)
                 val region = createNativeRegion(manager, definition, metadata)
+                createdRegion = region
                 nativeRegions[region.id] = region
                 installObserver(region)
                 // JobScheduler owns the start point so the persisted network constraint applies
@@ -264,7 +263,23 @@ class OfflineCacheManager(
                 region.id
             }
         } catch (error: Throwable) {
-            withContext(Dispatchers.IO) { styleFile.delete() }
+            var deleteStyleFile = true
+            createdRegion?.let { region ->
+                runCatching { OfflineDownloadScheduler.cancelDownload(appContext, region.id) }
+                try {
+                    withContext(Dispatchers.Main.immediate) {
+                        region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                        deleteNativeRegion(region)
+                        nativeRegions.remove(region.id)
+                        observers.remove(region.id)
+                        regionErrors.remove(region.id)
+                    }
+                } catch (cleanupError: Exception) {
+                    deleteStyleFile = false
+                    Log.w(TAG, "Could not remove unscheduled offline region ${region.id}", cleanupError)
+                }
+            }
+            if (deleteStyleFile) withContext(Dispatchers.IO) { styleFile.delete() }
             val sanitized = DiagnosticsLogger.sanitizeSensitiveText(
                 error.message ?: error.javaClass.simpleName
             )
@@ -302,6 +317,15 @@ class OfflineCacheManager(
     /** Pause native MapLibre work synchronously from JobService's main-thread stop callback. */
     fun pauseFromDownloadJob(regionId: Long) {
         nativeRegions[regionId]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+    }
+
+    suspend fun failDownloadFromJob(regionId: Long, message: String) = mutex.withLock {
+        withContext(Dispatchers.Main.immediate) {
+            val region = nativeRegions[regionId] ?: return@withContext
+            region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            regionErrors[regionId] = message
+            refreshOnMain(manager())
+        }
     }
 
     suspend fun resume(regionId: Long, scheduleJob: Boolean = true) = mutex.withLock {

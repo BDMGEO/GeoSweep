@@ -157,6 +157,7 @@ class GeoCarSession(
             enforceParkGate = BuildConfig.ENFORCE_CAR_PARK_GATE,
         ) { isMoving ->
             weatherScreen.isMoving = isMoving
+            rendererBridge?.setVehicleMoving(isMoving)
             if (isMoving && weatherScreen.isPlaying) {
                 weatherScreen.isPlaying = false
                 rendererBridge?.snapToLatestStaticFrame()

@@ -76,6 +76,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -93,7 +94,7 @@ import com.geoauto.app.diagnostics.BootHealth
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.location.LocationForegroundService
 import com.geoauto.app.map.ConusCoverageGuard
-import com.geoauto.app.car.CarPlaybackPolicy
+import com.geoauto.app.car.CarMotionPlaybackGate
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
 import com.geoauto.app.map.RadarColorMode
@@ -531,7 +532,9 @@ private fun GeoSweepPhoneRoot(
             },
         )
     }
-    var radarHistoryEnd by remember { mutableStateOf(IemRadarTimeline.liveEnd()) }
+    var radarHistoryEnd by remember {
+        mutableStateOf(IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), SharedOkHttpFactory.serverClockOffsetMs()))
+    }
     var radarHistoryHours by remember { mutableIntStateOf(6) }
     var lockedCameraBearing by remember { mutableFloatStateOf(0f) }
     var hasStartedRadarPlayback by remember { mutableStateOf(false) }
@@ -682,11 +685,11 @@ private fun GeoSweepPhoneRoot(
         }
 
         fun onStop() {
+            temporalPlaybackController?.pause()
             if (AppServicesContainer.renderSurfaceArbiter.isCarSurfaceActive.value) {
                 compositionScope.launch {
                     temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
                 }
-                temporalPlaybackController?.pause()
             }
             if (started) {
                 mapView.onStop()
@@ -815,7 +818,7 @@ private fun GeoSweepPhoneRoot(
                 }
             } else if (nexradEnabled) {
                 val end = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                    IemRadarTimeline.liveEnd()
+                    IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), SharedOkHttpFactory.serverClockOffsetMs())
                 } else {
                     radarHistoryEnd
                 }
@@ -853,7 +856,9 @@ private fun GeoSweepPhoneRoot(
             temporalPlaybackController = controller
             if (pendingAutoPlay) {
                 pendingAutoPlay = false
-                controller.play()
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    controller.play()
+                }
             }
             awaitCancellation()
         } finally {
@@ -931,6 +936,7 @@ private fun GeoSweepPhoneRoot(
     }
 
     LaunchedEffect(
+        lifecycleOwner,
         playbackLayer,
         temporalPlaybackController,
         nexradEnabled,
@@ -950,12 +956,17 @@ private fun GeoSweepPhoneRoot(
             opacity = nexradOpacity,
             wmsTimeParameter = true,
         )
-        while (isActive) {
-            delay(60 * 1_000L)
-            controller.refreshTimeline(
-                radarConfig,
-                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), nexradHistoryWindow.duration),
-            )
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                delay(60 * 1_000L)
+                controller.refreshTimeline(
+                    radarConfig,
+                    IemRadarTimeline.range(
+                        IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), SharedOkHttpFactory.serverClockOffsetMs()),
+                        nexradHistoryWindow.duration,
+                    ),
+                )
+            }
         }
     }
 
@@ -1187,9 +1198,10 @@ private fun GeoSweepPhoneRoot(
                 }
             }
 
-            val isVehicleMoving = BuildConfig.ENFORCE_CAR_PARK_GATE &&
-                state.hasGpsFix &&
-                state.speedMps >= CarPlaybackPolicy.STATIONARY_SPEED_THRESHOLD_MPS
+            val isVehicleMoving = state.hasGpsFix && CarMotionPlaybackGate.evaluateIsMoving(
+                speedMps = state.speedMps,
+                enforceParkGate = BuildConfig.ENFORCE_CAR_PARK_GATE,
+            )
             LaunchedEffect(isVehicleMoving, temporalPlaybackState.isPlaying) {
                 if (isVehicleMoving && temporalPlaybackState.isPlaying) {
                     temporalPlaybackController?.pause()

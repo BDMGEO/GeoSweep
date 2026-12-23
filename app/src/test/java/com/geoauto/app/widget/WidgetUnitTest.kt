@@ -1,6 +1,7 @@
 package com.geoauto.app.widget
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.work.ExistingWorkPolicy
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +84,46 @@ class WidgetUnitTest {
         assertEquals(15L, WidgetSnapshotWorker.normalizePeriodicInterval(1L))
         assertEquals(15L, WidgetSnapshotWorker.normalizePeriodicInterval(15L))
         assertEquals(60L, WidgetSnapshotWorker.normalizePeriodicInterval(60L))
+    }
+
+    @Test
+    fun widgetFollowGpsUsesOnlyRecentValidFixes() {
+        val original = WidgetViewport(latitude = 39.0, longitude = -75.0, followGps = true)
+        val followed = WidgetSnapshotRenderer.resolveFollowGpsViewport(
+            viewport = original,
+            hasRecentLocation = true,
+            latitude = 40.0,
+            longitude = -76.0
+        )
+        assertEquals(40.0, followed.latitude, 0.0)
+        assertEquals(-76.0, followed.longitude, 0.0)
+
+        val manualViewport = original.copy(followGps = false)
+        assertEquals(
+            manualViewport,
+            WidgetSnapshotRenderer.resolveFollowGpsViewport(manualViewport, true, 40.0, -76.0)
+        )
+        assertEquals(
+            original,
+            WidgetSnapshotRenderer.resolveFollowGpsViewport(
+                original, false, 40.0, -76.0
+            )
+        )
+        assertEquals(
+            original,
+            WidgetSnapshotRenderer.resolveFollowGpsViewport(
+                original, true, Double.NaN, -76.0
+            )
+        )
+    }
+
+    @Test
+    fun widgetRefreshesAppendPerWidgetToPreventConcurrentFrameWrites() {
+        assertEquals(ExistingWorkPolicy.APPEND_OR_REPLACE, WidgetSnapshotWorker.oneTimeWorkPolicy())
+        assertEquals("geosweep_widget_42", WidgetSnapshotWorker.uniqueWorkName(42))
+        assertTrue(WidgetSnapshotWorker.shouldRetryOfflineFallback(0))
+        assertTrue(WidgetSnapshotWorker.shouldRetryOfflineFallback(2))
+        assertFalse(WidgetSnapshotWorker.shouldRetryOfflineFallback(3))
     }
 
     @Test

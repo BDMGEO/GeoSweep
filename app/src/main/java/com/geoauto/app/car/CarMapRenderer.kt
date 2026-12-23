@@ -17,11 +17,6 @@ import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceContainer
-import androidx.car.app.hardware.CarHardwareManager
-import androidx.car.app.hardware.common.CarValue
-import androidx.car.app.hardware.common.OnCarDataAvailableListener
-import androidx.car.app.hardware.info.CarInfo
-import androidx.car.app.hardware.info.Speed
 import androidx.core.content.ContextCompat
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
@@ -31,6 +26,7 @@ import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
 import com.geoauto.app.map.RangeRingGeometryBuilder
+import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.temporal.IemRadarTimeline
 import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
@@ -49,7 +45,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -65,6 +63,7 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 import java.time.Duration
+import java.time.Instant
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.log2
@@ -149,27 +148,12 @@ internal class CarMapRenderer(
 
     private var currentMaxFps = CarThermalFpsPolicy.BASE_MAX_FPS
     private var thermalListener: Any? = null
-    private var carInfo: CarInfo? = null
-    private var hardwareSpeedRegistered = false
-    private var hardwareSpeedMps: Float? = null
     private var currentIsDarkMode =
         (context as? CarContext)?.isDarkMode
             ?: ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES)
     private var appliedStyleIsDark: Boolean? = null
     private var showRangeRings: Boolean = true
-
-    private val hardwareSpeedListener = OnCarDataAvailableListener<Speed> { speed ->
-        val raw = speed.rawSpeedMetersPerSecond
-        val display = speed.displaySpeedMetersPerSecond
-        val resolved = when {
-            raw.status == CarValue.STATUS_SUCCESS && raw.value != null -> raw.value
-            display.status == CarValue.STATUS_SUCCESS && display.value != null -> display.value
-            else -> null
-        }
-        hardwareSpeedMps = resolved
-        reEvaluatePlaybackPolicy()
-    }
 
     fun onSurfaceAvailable(container: SurfaceContainer) {
         if (closed) {
@@ -236,14 +220,11 @@ internal class CarMapRenderer(
 
     fun onHostStarted() {
         hostStarted = true
-        startHardwareSpeedMonitoring()
-        reEvaluatePlaybackPolicy()
         startMapView()
     }
 
     fun onHostStopped() {
         hostStarted = false
-        stopHardwareSpeedMonitoring()
         temporalController?.pause()
         pauseMapView()
     }
@@ -261,12 +242,17 @@ internal class CarMapRenderer(
 
     fun updateState(newState: LiveGeoState) {
         state = newState
-        reEvaluatePlaybackPolicy()
         timelineStamp?.setSummary(newState.lastIdentifySummary)
         activeStyle?.let { style ->
             ogcLayerStyleController.apply(style, newState.ogcLayers)
             updateLocationOverlay(style, newState)
         }
+    }
+
+    fun setVehicleMoving(isMoving: Boolean) {
+        val decision = CarPlaybackPolicy.evaluateMotion(isMoving, enforceParkGate)
+        _playbackDecision.value = decision
+        if (!decision.allowAnimatedRadar) enforceStaticRadarFrame()
     }
 
     fun togglePlayback() {
@@ -386,7 +372,6 @@ internal class CarMapRenderer(
     fun close() {
         if (closed) return
         closed = true
-        stopHardwareSpeedMonitoring()
         destroyDisplay()
         rendererScope.cancel()
         hostSurface = null
@@ -612,7 +597,6 @@ internal class CarMapRenderer(
     private fun destroyDisplay() {
         generation += 1
         unregisterThermalListener()
-        stopHardwareSpeedMonitoring()
         temporalController?.pause()
         disposeTemporalPlayback()
         pauseMapView()
@@ -634,51 +618,6 @@ internal class CarMapRenderer(
         surfaceHeight = 0
         surfaceDpi = 0
         surfaceArbiter.onCarSurfaceDestroyed()
-    }
-
-    private fun startHardwareSpeedMonitoring() {
-        if (hardwareSpeedRegistered) return
-        val carContext = context as? CarContext ?: return
-        val apiLevel = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
-        if (apiLevel < 3) return
-        try {
-            val hardwareManager = carContext.getCarService(CarHardwareManager::class.java)
-            val info = hardwareManager.carInfo
-            info.addSpeedListener(ContextCompat.getMainExecutor(carContext), hardwareSpeedListener)
-            carInfo = info
-            hardwareSpeedRegistered = true
-        } catch (error: SecurityException) {
-            Log.w(TAG, "Car speed telemetry permission unavailable; falling back to GNSS speed.", error)
-        } catch (error: RuntimeException) {
-            Log.w(TAG, "CarHardwareManager speed telemetry unavailable; falling back to GNSS speed.", error)
-        }
-    }
-
-    private fun stopHardwareSpeedMonitoring() {
-        if (!hardwareSpeedRegistered) {
-            hardwareSpeedMps = null
-            return
-        }
-        try {
-            carInfo?.removeSpeedListener(hardwareSpeedListener)
-        } catch (_: RuntimeException) {
-        }
-        carInfo = null
-        hardwareSpeedRegistered = false
-        hardwareSpeedMps = null
-    }
-
-    private fun reEvaluatePlaybackPolicy() {
-        val effectiveSpeed = hardwareSpeedMps ?: state.speedMps.takeIf { state.hasGpsFix }
-        val decision = CarPlaybackPolicy.evaluate(
-            speedMps = effectiveSpeed,
-            isParkGearEngaged = null,
-            enforceParkGate = enforceParkGate
-        )
-        _playbackDecision.value = decision
-        if (!decision.allowAnimatedRadar) {
-            enforceStaticRadarFrame()
-        }
     }
 
     private fun enforceStaticRadarFrame() {
@@ -767,7 +706,9 @@ internal class CarMapRenderer(
                     opacity = 0.72f,
                     wmsTimeParameter = true
                 )
-                val end = IemRadarTimeline.liveEnd()
+                val end = IemRadarTimeline.liveEndFromDeviceClock(
+                    Instant.now(), SharedOkHttpFactory.serverClockOffsetMs(),
+                )
                 val timestamps = IemRadarTimeline.range(end, initialWindow.duration)
                 controller.loadTimeline(
                     config = radarConfig,
@@ -779,17 +720,30 @@ internal class CarMapRenderer(
                     enforceStaticRadarFrame()
                 }
                 if (AppServicesContainer.isInitialized) {
-                    AppServicesContainer.preferencesStore.nexradHistoryWindow
-                        .drop(1)
-                        .collect { nextWindow ->
+                    var loadedWindow = initialWindow
+                    AppServicesContainer.preferencesStore.nexradHistoryWindow.collectLatest { nextWindow ->
+                        if (nextWindow == loadedWindow) delay(60_000L)
+                        while (isActive) {
+                            if (!hostStarted) {
+                                delay(60_000L)
+                                continue
+                            }
                             controller.refreshTimeline(
                                 radarConfig,
-                                IemRadarTimeline.range(IemRadarTimeline.liveEnd(), nextWindow.duration)
+                                IemRadarTimeline.range(
+                                    IemRadarTimeline.liveEndFromDeviceClock(
+                                        Instant.now(), SharedOkHttpFactory.serverClockOffsetMs(),
+                                    ),
+                                    nextWindow.duration,
+                                )
                             )
+                            loadedWindow = nextWindow
                             if (!_playbackDecision.value.allowAnimatedRadar) {
                                 enforceStaticRadarFrame()
                             }
+                            delay(60_000L)
                         }
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

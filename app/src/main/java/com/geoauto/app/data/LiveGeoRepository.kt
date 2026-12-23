@@ -37,6 +37,22 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+// Keep approximate permission usable. With a precise fix, retain the last
+// position if a later sample has more than 250 m of horizontal uncertainty.
+internal fun shouldRetainPosition(fine: Boolean, hasFix: Boolean, accuracyMeters: Float?): Boolean =
+    accuracyMeters != null && (!accuracyMeters.isFinite() || accuracyMeters < 0f ||
+        (fine && hasFix && accuracyMeters > 250f))
+
+internal fun isLocationSampleFresh(
+    sampleElapsedRealtimeMs: Long,
+    nowElapsedRealtimeMs: Long,
+    maxAgeMs: Long = 30_000L,
+    futureToleranceMs: Long = 2_000L
+): Boolean = sampleElapsedRealtimeMs > 0L &&
+    nowElapsedRealtimeMs >= 0L &&
+    nowElapsedRealtimeMs - sampleElapsedRealtimeMs <= maxAgeMs &&
+    sampleElapsedRealtimeMs - nowElapsedRealtimeMs <= futureToleranceMs
+
 enum class GnssProfile(val intervalMs: Long, val minDistanceMeters: Float) {
     DRIVING(intervalMs = 2_000L, minDistanceMeters = 5f),
     STATIONARY(intervalMs = 10_000L, minDistanceMeters = 15f)
@@ -139,6 +155,7 @@ object LiveGeoRepository {
     private var lastFinePermission = false
     private var lastKnownLocationStore: LastKnownLocationStore? = null
     private var lastPersistedLatLon: Pair<Double, Double>? = null
+    private var latestAcceptedFixElapsedRealtimeMs: Long = 0L
 
     /**
      * Hydrates the initial map coordinates from the locally persisted last valid fix (if any)
@@ -232,12 +249,20 @@ object LiveGeoRepository {
                 val location = result.lastLocation ?: return
                 // Accept both hardware and mock locations so external Bluetooth/USB RTK GNSS receivers work.
                 val speedMps = if (location.hasSpeed()) location.speed else 0f
-                val elapsedMs = SystemClock.elapsedRealtime()
+                val elapsedMs = location.elapsedRealtimeNanos.takeIf { it > 0L }
+                    ?.div(1_000_000L) ?: SystemClock.elapsedRealtime()
+                if (!isLocationSampleFresh(elapsedMs, SystemClock.elapsedRealtime())) return
                 var profileChangedTo: GnssProfile? = null
                 var isValidFix = false
                 var latLonToPersist: Pair<Double, Double>? = null
                 synchronized(lock) {
                     if (generation != callbackGeneration || activeConsumers.isEmpty()) {
+                        return
+                    }
+                    if (isOutOfOrderFixLocked(elapsedMs)) return
+                    if (shouldRetainPosition(lastFinePermission, _state.value.hasGpsFix,
+                            location.accuracy.takeIf { location.hasAccuracy() })) {
+                        markLocationStaleLocked()
                         return
                     }
                     val prevProfile = gnssProfileTracker.currentProfile
@@ -395,7 +420,7 @@ object LiveGeoRepository {
     ) {
         var latLonToPersist: Pair<Double, Double>? = null
         synchronized(lock) {
-            applyFixLocked(
+            val accepted = applyFixLocked(
                 latitude = latitude,
                 longitude = longitude,
                 bearingDegrees = bearingDegrees,
@@ -404,7 +429,7 @@ object LiveGeoRepository {
                 fusedHeadingDegrees = _state.value.fusedHeadingDegrees,
                 headingSource = _state.value.headingSource
             )
-            if (isValidCoordinate(latitude, longitude)) {
+            if (accepted && isValidCoordinate(latitude, longitude)) {
                 latLonToPersist = selectLocationToPersistLocked(latitude, longitude)
             }
         }
@@ -431,6 +456,7 @@ object LiveGeoRepository {
             stopLocationUpdatesLocked()
             lastKnownLocationStore = null
             lastPersistedLatLon = null
+            latestAcceptedFixElapsedRealtimeMs = 0L
             gnssProfileTracker.reset()
             _state.value = LiveGeoState()
         }
@@ -498,12 +524,16 @@ object LiveGeoRepository {
         elapsedRealtimeMs: Long,
         fusedHeadingDegrees: Float,
         headingSource: String
-    ) {
+    ): Boolean {
+        if (isOutOfOrderFixLocked(elapsedRealtimeMs)) return false
         if (!isValidCoordinate(latitude, longitude)) {
             markLocationStaleLocked()
-            return
+            return false
         }
         val nextProfile = gnssProfileTracker.update(speedMps, elapsedRealtimeMs)
+        if (elapsedRealtimeMs > 0L) {
+            latestAcceptedFixElapsedRealtimeMs = maxOf(latestAcceptedFixElapsedRealtimeMs, elapsedRealtimeMs)
+        }
         val safeSpeed = if (speedMps.isFinite() && speedMps >= 0f) speedMps else 0f
         _state.update { current ->
             current.copy(
@@ -520,8 +550,14 @@ object LiveGeoRepository {
                 headingSource = headingSource
             )
         }
+        return true
 
     }
+
+    private fun isOutOfOrderFixLocked(sampleElapsedRealtimeMs: Long): Boolean =
+        sampleElapsedRealtimeMs > 0L &&
+            latestAcceptedFixElapsedRealtimeMs > 0L &&
+            sampleElapsedRealtimeMs < latestAcceptedFixElapsedRealtimeMs
 
     private fun isValidCoordinate(latitude: Double, longitude: Double): Boolean =
         latitude.isFinite() &&

@@ -53,7 +53,11 @@ class WidgetSnapshotWorker(
         }
 
         updateWidgets(targetIds, requestedWidgetId)
-        return if (anyOfflineFallback) Result.retry() else Result.success()
+        return if (anyOfflineFallback && shouldRetryOfflineFallback(runAttemptCount)) {
+            Result.retry()
+        } else {
+            Result.success()
+        }
     }
 
     private suspend fun updateWidgets(targetIds: List<Int>, requestedWidgetId: Int) {
@@ -93,7 +97,7 @@ class WidgetSnapshotWorker(
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 uniqueWorkName(appWidgetId),
-                ExistingWorkPolicy.REPLACE,
+                oneTimeWorkPolicy(),
                 request
             )
         }
@@ -114,5 +118,12 @@ class WidgetSnapshotWorker(
 
         internal fun normalizePeriodicInterval(intervalMinutes: Long): Long =
             intervalMinutes.coerceAtLeast(15L)
+
+        internal fun oneTimeWorkPolicy(): ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE
+
+        internal fun shouldRetryOfflineFallback(runAttemptCount: Int): Boolean =
+            runAttemptCount < MAX_OFFLINE_FALLBACK_RETRIES
+
+        private const val MAX_OFFLINE_FALLBACK_RETRIES = 3
     }
 }

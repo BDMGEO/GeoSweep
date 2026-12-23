@@ -584,7 +584,7 @@ private fun RadarTimelineScrubber(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(28.dp)
+                            .height(GeoSweepSpacing.minTouchTarget)
                             .semantics {
                                 contentDescription = "Radar timeline scrubber"
                                 stateDescription = if (playbackEnabled) {

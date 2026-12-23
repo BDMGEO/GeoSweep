@@ -17,7 +17,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -25,9 +29,14 @@ import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.asinh
 import kotlin.math.floor
@@ -45,6 +54,9 @@ data class SnapshotRenderResult(
  */
 object WidgetSnapshotRenderer {
 
+    private class RenderLock(val mutex: Mutex = Mutex(), var users: Int = 0)
+    private val renderLocks = ConcurrentHashMap<Int, RenderLock>()
+
     internal const val TILE_SIZE = 256
     private const val MAX_CONCURRENT_TILE_REQUESTS = 6
     internal const val MAX_TILES_PER_RENDER = 36
@@ -54,7 +66,8 @@ object WidgetSnapshotRenderer {
     suspend fun renderToCacheFile(
         context: Context,
         appWidgetId: Int = WidgetViewportStore.DEFAULT_APP_WIDGET_ID
-    ): SnapshotRenderResult = withContext(Dispatchers.IO) {
+    ): SnapshotRenderResult = withRenderLock(appWidgetId) {
+        withContext(Dispatchers.IO) {
         AppServicesContainer.cacheStats.registerLayer(
             layerId = "widget-basemap",
             layerName = "Widget basemap",
@@ -65,8 +78,23 @@ object WidgetSnapshotRenderer {
             layerName = "Widget OGC overlay",
             cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
         )
-        val viewport = WidgetViewportStore.get(context, appWidgetId)
         val liveState = LiveGeoRepository.state.value
+        val storedViewport = WidgetViewportStore.get(context, appWidgetId)
+        val viewport = resolveFollowGpsViewport(
+            viewport = storedViewport,
+            hasRecentLocation = (liveState.hasGpsFix || liveState.hasCachedLocation) && !liveState.locationStale,
+            latitude = liveState.latitude,
+            longitude = liveState.longitude
+        )
+        if (viewport.latitude != storedViewport.latitude || viewport.longitude != storedViewport.longitude) {
+            WidgetViewportStore.updateCenter(
+                context = context,
+                lat = viewport.latitude,
+                lon = viewport.longitude,
+                followGps = true,
+                appWidgetId = appWidgetId
+            )
+        }
         val outFile = WidgetViewportStore.frameFile(context, appWidgetId)
 
         val width = viewport.widthPx.coerceIn(240, 720)
@@ -176,12 +204,26 @@ object WidgetSnapshotRenderer {
                 basemapTemplateUrl = viewport.basemapTileTemplateUrl
             )
 
-            val tmpFile = File(outFile.parentFile, "${outFile.name}.tmp")
-            FileOutputStream(tmpFile).use { fos ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 90, fos)
-            }
-            if (!tmpFile.renameTo(outFile)) {
-                tmpFile.copyTo(outFile, overwrite = true)
+            val tmpFile = File(outFile.parentFile, "${outFile.name}.${UUID.randomUUID()}.tmp")
+            try {
+                FileOutputStream(tmpFile).use { fos ->
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 90, fos)) {
+                        "Widget snapshot PNG encoding failed."
+                    }
+                    fos.fd.sync()
+                }
+                currentCoroutineContext().ensureActive()
+                try {
+                    Files.move(
+                        tmpFile.toPath(),
+                        outFile.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(tmpFile.toPath(), outFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
+            } finally {
                 tmpFile.delete()
             }
             val nowMs = System.currentTimeMillis()
@@ -194,6 +236,37 @@ object WidgetSnapshotRenderer {
             }
             bitmap.recycle()
         }
+        }
+    }
+
+    private suspend fun <T> withRenderLock(appWidgetId: Int, block: suspend () -> T): T {
+        val lock = synchronized(renderLocks) {
+            renderLocks.getOrPut(appWidgetId) { RenderLock() }.also { it.users++ }
+        }
+        try {
+            return lock.mutex.withLock { block() }
+        } finally {
+            synchronized(renderLocks) {
+                lock.users--
+                if (lock.users == 0) renderLocks.remove(appWidgetId, lock)
+            }
+        }
+    }
+
+    internal fun resolveFollowGpsViewport(
+        viewport: WidgetViewport,
+        hasRecentLocation: Boolean,
+        latitude: Double,
+        longitude: Double
+    ): WidgetViewport = if (
+        viewport.followGps && hasRecentLocation &&
+        latitude.isFinite() && latitude in -90.0..90.0 &&
+        longitude.isFinite() && longitude in -180.0..180.0 &&
+        !(latitude == 0.0 && longitude == 0.0)
+    ) {
+        viewport.copy(latitude = latitude, longitude = longitude)
+    } else {
+        viewport
     }
 
     internal data class TileRequest(

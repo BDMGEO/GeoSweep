@@ -49,7 +49,7 @@ object SharedOkHttpFactory {
             .writeTimeout(20, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
             .followSslRedirects(false)
-            .addInterceptor(SixHourImageryRequestInterceptor(sixHourImageryCachePolicy))
+            .addInterceptor(SixHourImageryRequestInterceptor())
             .addInterceptor(AuthenticatedRequestCacheBypassInterceptor(credentialProvider))
             .addInterceptor(UserAgentInterceptor())
             .addInterceptor(LocalNetworkGuard.GuardInterceptor())

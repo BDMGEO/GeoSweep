@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -167,9 +168,9 @@ fun CustomOgcServerScreen(
     }
 
     fun applyImportedPayload(rawPayload: String, fromExternalScanner: Boolean = false): String? {
-        validateImportPayloadLength(rawPayload)?.let { return it }
+        validateImportPayloadLength(rawPayload)?.let { return context.getString(R.string.custom_ogc_import_too_large) }
         val trimmed = rawPayload.trim()
-        if (trimmed.isEmpty()) return "Enter a Portable Config JSON or GeoSweep QR deep link."
+        if (trimmed.isEmpty()) return context.getString(R.string.custom_ogc_import_empty)
 
         val deepLink = DeepLinkParser.parse(trimmed)
         if (deepLink != null) {
@@ -177,7 +178,7 @@ fun CustomOgcServerScreen(
                 endpointUrl = deepLink.ogcEndpoint
                 pendingDeepLinkConfirmation = deepLink
                 portableStatusIsError = false
-                portableStatusMessage = "Loaded scanned OGC endpoint for review. Confirm to apply."
+                portableStatusMessage = context.getString(R.string.custom_ogc_scanned_endpoint_review)
                 return null
             }
             deepLink.ogcEndpoint?.let { endpoint ->
@@ -185,7 +186,7 @@ fun CustomOgcServerScreen(
             }
             onApplyDeepLinkTarget?.invoke(deepLink)
             portableStatusIsError = false
-            portableStatusMessage = "Imported QR deep link configuration."
+            portableStatusMessage = context.getString(R.string.custom_ogc_qr_imported)
             return null
         }
 
@@ -198,7 +199,7 @@ fun CustomOgcServerScreen(
                     endpointUrl = primaryUrl
                     pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = primaryUrl)
                     portableStatusIsError = false
-                    portableStatusMessage = "Loaded scanned configuration for review. Confirm to apply."
+                    portableStatusMessage = context.getString(R.string.custom_ogc_scanned_config_review)
                     return null
                 }
             }
@@ -208,7 +209,7 @@ fun CustomOgcServerScreen(
             onImportPortableConfig?.invoke(decoded)
             portableStatusIsError = false
             portableStatusMessage =
-                "Imported ${decoded.endpoints.size} endpoint(s) and ${decoded.layerPresets.size} preset(s)."
+                context.getString(R.string.custom_ogc_import_counts, decoded.endpoints.size, decoded.layerPresets.size)
             return null
         }
 
@@ -217,17 +218,16 @@ fun CustomOgcServerScreen(
             if (fromExternalScanner) {
                 pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = trimmed)
                 portableStatusIsError = false
-                portableStatusMessage = "Loaded scanned endpoint URL for review. Confirm to apply."
+                portableStatusMessage = context.getString(R.string.custom_ogc_scanned_url_review)
                 return null
             }
             endpointUrl = trimmed
             portableStatusIsError = false
-            portableStatusMessage = "Loaded endpoint URL from scanned input."
+            portableStatusMessage = context.getString(R.string.custom_ogc_scanned_url_loaded)
             return null
         }
 
-        return portable.exceptionOrNull()?.message
-            ?: "Unrecognized JSON configuration or GeoSweep deep link."
+        return context.getString(R.string.custom_ogc_import_unrecognized)
     }
 
     val scannerIntentLauncher = rememberLauncherForActivityResult(
@@ -240,7 +240,7 @@ fun CustomOgcServerScreen(
                 val sizeError = validateImportPayloadLength(scannedText)
                 if (sizeError != null) {
                     importInput = ""
-                    importError = sizeError
+                    importError = context.getString(R.string.custom_ogc_import_too_large)
                     showImportDialog = true
                 } else {
                     val error = applyImportedPayload(scannedText, fromExternalScanner = true)
@@ -261,12 +261,12 @@ fun CustomOgcServerScreen(
         val resolved = scanIntent.resolveActivity(context.packageManager)
         if (resolved != null) {
             runCatching { scannerIntentLauncher.launch(scanIntent) }.onFailure {
-                importDialogHint = "Paste a QR deep link or JSON config below."
+                importDialogHint = context.getString(R.string.custom_ogc_paste_hint)
                 importError = null
                 showImportDialog = true
             }
         } else {
-            importDialogHint = "No dedicated QR scanner app detected. Paste a QR deep link or JSON config below."
+            importDialogHint = context.getString(R.string.custom_ogc_scanner_unavailable)
             importError = null
             showImportDialog = true
         }
@@ -276,12 +276,12 @@ fun CustomOgcServerScreen(
         containerColor = colors.bgCanvas,
         topBar = {
             TopAppBar(
-                title = { Text("Custom OGC Server") },
+                title = { Text(stringResource(R.string.custom_ogc_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = ArrowBackIcon,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.custom_ogc_back),
                         )
                     }
                 },
@@ -298,7 +298,7 @@ fun CustomOgcServerScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_qr_scanner),
-                                contentDescription = "Scan QR configuration",
+                                contentDescription = stringResource(R.string.custom_ogc_scan_qr),
                                 tint = colors.accentRadar,
                                 modifier = Modifier.size(22.dp),
                             )
@@ -325,7 +325,7 @@ fun CustomOgcServerScreen(
                         if (useBearer && bearerToken.isNotBlank()) {
                             if (origin == null) {
                                 credentialStatusIsError = true
-                                credentialStatus = "HTTPS origin required for Keystore credentials."
+                                credentialStatus = context.getString(R.string.custom_ogc_https_required)
                                 return@Button
                             }
                             val storedOk = runCatching {
@@ -340,7 +340,7 @@ fun CustomOgcServerScreen(
                                 },
                                 onFailure = { err ->
                                     credentialStatusIsError = true
-                                    credentialStatus = err.message ?: "Could not encrypt token in Keystore."
+                                    credentialStatus = context.getString(R.string.custom_ogc_credential_store_failed)
                                     false
                                 },
                             )
@@ -359,7 +359,7 @@ fun CustomOgcServerScreen(
                         contentColor = colors.onAccentRadar,
                     ),
                 ) {
-                    Text("Save and Connect", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.custom_ogc_save_connect), style = MaterialTheme.typography.titleMedium)
                 }
             }
         },
@@ -384,7 +384,7 @@ fun CustomOgcServerScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "OGC API ENDPOINT URL",
+                        text = stringResource(R.string.custom_ogc_endpoint_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                     )
@@ -399,7 +399,7 @@ fun CustomOgcServerScreen(
                         isError = endpointUrl.isNotBlank() && !isTileTemplateValid && discoveryBaseUrl == null,
                         placeholder = {
                             Text(
-                                text = "https://gis.example.org/collections/radar/tiles/{z}/{y}/{x}",
+                        text = stringResource(R.string.custom_ogc_endpoint_placeholder),
                                 style = GeoSweepMonoStyles.urlInput,
                             )
                         },
@@ -429,11 +429,11 @@ fun CustomOgcServerScreen(
                                             discoveredCollections = list
                                             selectedCollection = null
                                             if (list.isEmpty()) {
-                                                discoveryError = "No collections returned by server."
+                                                discoveryError = context.getString(R.string.custom_ogc_no_collections)
                                             }
                                         },
                                         onFailure = { err ->
-                                            discoveryError = err.message ?: "Collection discovery failed."
+                                            discoveryError = context.getString(R.string.custom_ogc_discovery_failed)
                                         },
                                     )
                                     isDiscovering = false
@@ -450,7 +450,7 @@ fun CustomOgcServerScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                             }
-                            Text(if (isDiscovering) "Discovering…" else "Discover Collections")
+                        Text(if (isDiscovering) stringResource(R.string.custom_ogc_discovering) else stringResource(R.string.custom_ogc_discover_collections))
                         }
 
                         if (isTileTemplateValid) {
@@ -569,7 +569,7 @@ fun CustomOgcServerScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Bearer Token", color = colors.textPrimary)
+                        Text(stringResource(R.string.custom_ogc_bearer_token), color = colors.textPrimary)
                         Switch(
                             checked = useBearer,
                             onCheckedChange = {
@@ -595,9 +595,9 @@ fun CustomOgcServerScreen(
                             placeholder = {
                                 Text(
                                     if (hasStoredCredential) {
-                                        "Stored in Keystore (enter new to replace)"
+                                        stringResource(R.string.custom_ogc_replace_token_hint)
                                     } else {
-                                        "Enter token"
+                                        stringResource(R.string.custom_ogc_enter_token)
                                     },
                                 )
                             },
@@ -638,19 +638,18 @@ fun CustomOgcServerScreen(
                                             hasStoredCredential = false
                                             bearerToken = ""
                                             credentialStatusIsError = false
-                                            credentialStatus = if (removed) {
-                                                "Stored Keystore credential removed."
-                                            } else {
-                                                "No stored credential found for origin."
-                                            }
+                                            credentialStatus = context.getString(
+                                                if (removed) R.string.custom_ogc_credential_removed
+                                                else R.string.custom_ogc_no_credential
+                                            )
                                         }
                                         .onFailure { err ->
                                             credentialStatusIsError = true
-                                            credentialStatus = err.message ?: "Could not remove credential."
+                    credentialStatus = context.getString(R.string.custom_ogc_credential_remove_failed)
                                         }
                                 },
                             ) {
-                                Text("Remove stored token", color = colors.statusError)
+                Text(stringResource(R.string.custom_ogc_remove_token), color = colors.statusError)
                             }
                         }
 
@@ -676,7 +675,7 @@ fun CustomOgcServerScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Portable Configuration",
+                    text = stringResource(R.string.custom_ogc_portable_configuration),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary,
                     )
@@ -703,7 +702,7 @@ fun CustomOgcServerScreen(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "Import JSON / QR",
+                            text = stringResource(R.string.custom_ogc_import_json_qr),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -715,7 +714,7 @@ fun CustomOgcServerScreen(
                                         endpointUrl.substringBefore('?').substringBefore('#'),
                                     )
                                         ?: discoveryBaseUrl
-                                        ?: error("Enter a valid HTTP(S) endpoint URL before exporting.")
+                                        ?: error(context.getString(R.string.custom_ogc_export_invalid_endpoint))
                                     val config = PortableConfig(
                                         endpoints = listOf(
                                             PortableOgcEndpoint(
@@ -739,7 +738,7 @@ fun CustomOgcServerScreen(
                                     )
                                     val encoded = PortableConfigCodec.encode(config)
                                     val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                        ?: error("Unable to access clipboard.")
+                                        ?: error(context.getString(R.string.custom_ogc_clipboard_unavailable))
                                     val clip = ClipData.newPlainText("GeoSweep Portable Config", encoded).apply {
                                         description.extras = PersistableBundle().apply {
                                             putBoolean("android.content.extra.IS_SENSITIVE", true)
@@ -748,10 +747,10 @@ fun CustomOgcServerScreen(
                                     clipboard.setPrimaryClip(clip)
                                 }.onSuccess {
                                     portableStatusIsError = false
-                                    portableStatusMessage = "Sanitized config copied to clipboard."
+                                    portableStatusMessage = context.getString(R.string.custom_ogc_export_success)
                                 }.onFailure { err ->
                                     portableStatusIsError = true
-                                    portableStatusMessage = err.message ?: "Unable to export configuration."
+                                    portableStatusMessage = context.getString(R.string.custom_ogc_export_failed)
                                 }
                             },
                             modifier = Modifier
@@ -767,7 +766,7 @@ fun CustomOgcServerScreen(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "Export Config",
+                                text = stringResource(R.string.custom_ogc_export_config),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -783,7 +782,7 @@ fun CustomOgcServerScreen(
                     }
 
                     Text(
-                        text = "Credentials are never exported in plaintext.",
+                        text = stringResource(R.string.custom_ogc_credentials_not_exported),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center,
@@ -797,7 +796,7 @@ fun CustomOgcServerScreen(
     if (showImportDialog) {
         AlertDialog(
             onDismissRequest = { showImportDialog = false },
-            title = { Text("Import JSON or QR Deep Link") },
+            title = { Text(stringResource(R.string.custom_ogc_import_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     importDialogHint?.let { hint ->
@@ -815,10 +814,10 @@ fun CustomOgcServerScreen(
                                 importError = null
                             } else {
                                 importInput = it.take(MAX_IMPORT_PAYLOAD_CHARS)
-                                importError = "Import payload exceeds the 64 KB size limit."
+                importError = context.getString(R.string.custom_ogc_import_too_large)
                             }
                         },
-                        label = { Text("Portable Config JSON or geosweep:// URI") },
+                    label = { Text(stringResource(R.string.custom_ogc_import_label)) },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth(),
@@ -844,12 +843,12 @@ fun CustomOgcServerScreen(
                         }
                     },
                 ) {
-                    Text("Import")
+                Text(stringResource(R.string.custom_ogc_import))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showImportDialog = false }) {
-                    Text("Cancel")
+                Text(stringResource(R.string.custom_ogc_cancel))
                 }
             },
         )
@@ -858,11 +857,11 @@ fun CustomOgcServerScreen(
     pendingDeepLinkConfirmation?.let { pending ->
         AlertDialog(
             onDismissRequest = { pendingDeepLinkConfirmation = null },
-            title = { Text("Confirm Scanned OGC Endpoint") },
+            title = { Text(stringResource(R.string.custom_ogc_confirm_scanned_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "An external QR scanner returned this OGC endpoint:",
+                text = stringResource(R.string.custom_ogc_confirm_scanned_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
@@ -872,7 +871,7 @@ fun CustomOgcServerScreen(
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "Apply this configuration now, or review it in the form first.",
+                text = stringResource(R.string.custom_ogc_confirm_scanned_guidance),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
@@ -884,15 +883,15 @@ fun CustomOgcServerScreen(
                         pendingDeepLinkConfirmation = null
                         onApplyDeepLinkTarget?.invoke(pending)
                         portableStatusIsError = false
-                        portableStatusMessage = "Applied confirmed QR deep link configuration."
+                        portableStatusMessage = context.getString(R.string.custom_ogc_applied_qr)
                     },
                 ) {
-                    Text("Apply")
+                Text(stringResource(R.string.custom_ogc_apply))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeepLinkConfirmation = null }) {
-                    Text("Review in Form")
+                Text(stringResource(R.string.custom_ogc_review_form))
                 }
             },
         )

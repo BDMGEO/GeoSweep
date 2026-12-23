@@ -28,6 +28,7 @@ class CarMotionPlaybackGate(
     private var listenerRegistered = false
 
     private val speedListener = OnCarDataAvailableListener<Speed> { speed ->
+        if (!listenerRegistered) return@OnCarDataAvailableListener
         val speedMps = extractSpeedMps(speed)
         onMotionChanged(evaluateIsMoving(speedMps, enforceParkGate))
     }
@@ -38,6 +39,8 @@ class CarMotionPlaybackGate(
             return
         }
         if (listenerRegistered) return
+        // Never reuse a parked reading from the previous host session.
+        onMotionChanged(true)
         val apiLevel = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
         if (apiLevel < 3) {
             onMotionChanged(true)
@@ -45,12 +48,14 @@ class CarMotionPlaybackGate(
         }
         try {
             val carInfo = carContext.getCarService(CarHardwareManager::class.java).carInfo
-            carInfo.addSpeedListener(ContextCompat.getMainExecutor(carContext), speedListener)
             listenerRegistered = true
+            carInfo.addSpeedListener(ContextCompat.getMainExecutor(carContext), speedListener)
         } catch (error: SecurityException) {
+            listenerRegistered = false
             Log.w(TAG, "Car speed telemetry permission unavailable; failing safe to parked gate.", error)
             onMotionChanged(true)
         } catch (error: RuntimeException) {
+            listenerRegistered = false
             Log.w(TAG, "CarHardwareManager speed telemetry unavailable; failing safe to parked gate.", error)
             onMotionChanged(true)
         }

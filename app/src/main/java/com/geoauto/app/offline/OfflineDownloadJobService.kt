@@ -11,6 +11,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import android.os.SystemClock
 import android.util.Log
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.R
@@ -23,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -40,6 +42,9 @@ object OfflineDownloadScheduler {
 
     fun jobIdForRegion(regionId: Long): Int =
         JOB_ID_BASE + (regionId.toInt() and 0x000FFFFF)
+
+    internal fun requiredNetworkType(wifiUnmeteredOnly: Boolean): Int =
+        if (wifiUnmeteredOnly) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
 
     fun buildJobInfo(
         context: Context,
@@ -59,7 +64,7 @@ object OfflineDownloadScheduler {
             ComponentName(context.applicationContext, OfflineDownloadJobService::class.java)
         )
             .setRequiredNetworkType(
-                if (wifiUnmeteredOnly) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
+                requiredNetworkType(wifiUnmeteredOnly)
             )
             .setExtras(extras)
 
@@ -141,7 +146,8 @@ class OfflineDownloadJobService : JobService() {
             }
         }
 
-        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
+        lateinit var job: Job
+        job = serviceScope.launch(start = CoroutineStart.LAZY) {
             var reschedule = false
             try {
                 if (AppServicesContainer.isInitialized) {
@@ -153,14 +159,35 @@ class OfflineDownloadJobService : JobService() {
                             // The job's network constraint has been met. Activate MapLibre directly.
                             manager.resume(regionId, scheduleJob = false)
                         }
+                        val stallGuard = OfflineDownloadStallGuard(SystemClock.elapsedRealtime())
+                        var displayedProgress: Pair<Long, Long>? = null
                         while (true) {
                             val current = manager.refresh().firstOrNull { it.id == regionId }
                             if (current == null || current.isComplete || current.error != null) break
-                            if (!current.isActive) {
-                                // MapLibre may report inactive briefly during native startup; keep
-                                // observing instead of treating an incomplete region as success.
-                                delay(1_000L)
-                                continue
+                            val now = SystemClock.elapsedRealtime()
+                            if (stallGuard.isStalled(
+                                    nowMs = now,
+                                    isActive = current.isActive,
+                                    completedResources = current.completedResources,
+                                )
+                            ) {
+                                manager.failDownloadFromJob(
+                                    regionId,
+                                    "Offline transfer stalled and was paused. Resume it when ready."
+                                )
+                                break
+                            }
+                            val progress = current.completedResources to current.requiredResources
+                            if (progress != displayedProgress && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && params.isUserInitiatedJob) {
+                                displayedProgress = progress
+                                runCatching {
+                                    setNotification(
+                                        params,
+                                        params.jobId,
+                                        buildProgressNotification(regionName, progress),
+                                        JOB_END_NOTIFICATION_POLICY_REMOVE
+                                    )
+                                }
                             }
                             delay(1_000L)
                         }
@@ -172,9 +199,16 @@ class OfflineDownloadJobService : JobService() {
                 throw cancelled
             } catch (error: Exception) {
                 Log.w(TAG, "Offline download job failed for region $regionId", error)
+                if (regionId > 0L && AppServicesContainer.isInitialized) {
+                    runCatching {
+                        withContext(Dispatchers.Main.immediate) {
+                            AppServicesContainer.offlineCacheManager.pauseFromDownloadJob(regionId)
+                        }
+                    }
+                }
                 reschedule = true
             } finally {
-                if (activeJobs.remove(params.jobId) != null) {
+                if (activeJobs.remove(params.jobId, job)) {
                     jobFinished(params, reschedule)
                 }
             }
@@ -222,7 +256,10 @@ class OfflineDownloadJobService : JobService() {
         super.onDestroy()
     }
 
-    private fun buildProgressNotification(regionName: String): Notification {
+    private fun buildProgressNotification(
+        regionName: String,
+        progress: Pair<Long, Long>? = null
+    ): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         if (manager != null && manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) == null) {
             val channel = NotificationChannel(
@@ -237,7 +274,10 @@ class OfflineDownloadJobService : JobService() {
         return Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_geosweep)
             .setContentTitle("Downloading offline map")
-            .setContentText(regionName)
+            .setContentText(
+                if (progress == null || progress.second <= 0L) regionName
+                else "$regionName · ${progress.first} / ${progress.second} resources"
+            )
             .setOngoing(true)
             .build()
     }
@@ -245,5 +285,31 @@ class OfflineDownloadJobService : JobService() {
     private companion object {
         const val TAG = "OfflineDownloadJobSvc"
         const val NOTIFICATION_CHANNEL_ID = "geosweep_offline_downloads"
+    }
+}
+
+internal class OfflineDownloadStallGuard(
+    private val startedAtMs: Long,
+    private val startupTimeoutMs: Long = DEFAULT_STARTUP_TIMEOUT_MS,
+    private val noProgressTimeoutMs: Long = DEFAULT_NO_PROGRESS_TIMEOUT_MS
+) {
+    private var hasBecomeActive = false
+    private var lastProgressAtMs = startedAtMs
+    private var lastCompletedResources = 0L
+
+    fun isStalled(nowMs: Long, isActive: Boolean, completedResources: Long): Boolean {
+        if (isActive) hasBecomeActive = true
+        if (completedResources > lastCompletedResources) {
+            lastCompletedResources = completedResources
+            lastProgressAtMs = nowMs
+        }
+        val referenceMs = if (hasBecomeActive) lastProgressAtMs else startedAtMs
+        val timeoutMs = if (hasBecomeActive) noProgressTimeoutMs else startupTimeoutMs
+        return nowMs - referenceMs >= timeoutMs
+    }
+
+    companion object {
+        const val DEFAULT_STARTUP_TIMEOUT_MS = 30_000L
+        const val DEFAULT_NO_PROGRESS_TIMEOUT_MS = 5 * 60_000L
     }
 }

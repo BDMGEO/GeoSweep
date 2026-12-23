@@ -138,6 +138,27 @@ and `mbgl-offline.db`):
    `basemapEnabled`, `basemapOpacity`, and `activePlaybackLayerName` (`RADAR_LIVE` /
    `OBSERVATIONS`, while `RADAR_HISTORICAL` stays session-only) on reopen.
 
+## Playback, Location, and Download Ownership
+
+Phone and Android Auto live timelines apply the trusted server clock offset
+before the publication delay and UTC cadence. Until a trusted date arrives the
+offset is zero. The phone pauses playback on stop and limits periodic timeline
+refresh to the started lifecycle. The car renderer refreshes while the host is
+started. The session supplies one motion decision to the controls and renderer.
+
+Location and heading use monotonic sample times. Live position callbacks older
+than 30 seconds, more than two seconds ahead, or older than the accepted fix
+are ignored. With fine permission and an existing fix, horizontal uncertainty
+above 250 m retains the previous position and marks it stale. Approximate
+permission does not apply that precision threshold.
+
+Offline creation schedules an inactive region under its saved network
+constraint. Failed scheduling attempts native rollback before style deletion.
+The job pauses a region after 30 seconds without activation or five minutes
+without resource progress. A user can resume it. Widget renders serialize per
+widget, use separate temporary files, and follow the latest usable local
+position only when follow mode is enabled. They do not acquire background GPS.
+
 ## Android Auto lifecycle
 
 [`GeoCarAppService`](../app/src/main/java/com/geoauto/app/car/GeoCarAppService.kt)

@@ -39,6 +39,9 @@ interface CarMapRendererBridge {
 
     /** Immediately pauses animation and snaps to the latest live static radar frame. */
     fun snapToLatestStaticFrame()
+
+    /** Applies the session's authoritative vehicle-motion decision to renderer playback. */
+    fun setVehicleMoving(isMoving: Boolean)
 }
 
 internal class GeoCarMapRendererBridge(
@@ -152,5 +155,9 @@ internal class GeoCarMapRendererBridge(
 
     override fun snapToLatestStaticFrame() {
         mapRenderer.snapToLatestStaticFrame()
+    }
+
+    override fun setVehicleMoving(isMoving: Boolean) {
+        mapRenderer.setVehicleMoving(isMoving)
     }
 }

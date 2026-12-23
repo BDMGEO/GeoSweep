@@ -118,7 +118,7 @@ class SixHourImageryCacheTest {
         val builder = OkHttpClient.Builder()
             .cache(cache)
             .dns(loopbackAliasDns)
-            .addInterceptor(SixHourImageryRequestInterceptor(policy))
+            .addInterceptor(SixHourImageryRequestInterceptor())
             .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())
         if (extraNetworkInterceptor != null) {
             builder.addNetworkInterceptor(extraNetworkInterceptor)
@@ -173,11 +173,10 @@ class SixHourImageryCacheTest {
         }
         assertEquals(2, serverHits.get())
 
-        // Force-refresh header bypasses request normalization and hits network.
+        // The refresh flag alone must bypass the cached response.
         client2.newCall(
             Request.Builder()
                 .url(url)
-                .header("Cache-Control", "no-cache")
                 .header(SixHourImageryCachePolicy.HEADER_FORCE_REFRESH, "true")
                 .build()
         ).execute().use { resp ->
@@ -239,14 +238,12 @@ class SixHourImageryCacheTest {
             .body(ByteArray(4).toResponseBody("image/png".toMediaType()))
             .build()
         assertEquals(14_400L, policy.computeRetentionTtlSeconds(twoHoursOldReq, pngResp))
-        assertTrue(policy.shouldNormalizeRequestCacheControl(twoHoursOldReq))
 
-        // Timestamped frame > 6h old -> null & not normalized
+        // Timestamped frame > 6h old -> no retention override
         val staleReq = Request.Builder()
             .url("https://ogc.example.test/wms?REQUEST=GetMap&time=2026-12-13T23:59:59Z")
             .build()
         assertNull(policy.computeRetentionTtlSeconds(staleReq, pngResp.newBuilder().request(staleReq).build()))
-        assertFalse(policy.shouldNormalizeRequestCacheControl(staleReq))
 
         // A shorter upstream lifetime takes precedence.
         val activeTileReq = Request.Builder()
@@ -318,7 +315,7 @@ class SixHourImageryCacheTest {
                 .url("https://tiles.example.test/1/2/3.png")
                 .build()
         ).execute().use { resp ->
-            assertEquals("public, max-age=21600", resp.header("Cache-Control"))
+            assertEquals("max-age=21600", resp.header("Cache-Control"))
         }
     }
 
@@ -332,6 +329,7 @@ class SixHourImageryCacheTest {
             .header("Content-Type", "image/webp").header("Cache-Control", cacheControl)
             .body(ByteArray(4).toResponseBody("image/webp".toMediaType())).build()
 
+        assertNull(policy.computeRetentionTtlSeconds(request, response("private, max-age=120")))
         assertNull(policy.computeRetentionTtlSeconds(request, response("no-cache")))
         assertNull(policy.computeRetentionTtlSeconds(request, response("max-age=0")))
         assertEquals(60L, policy.computeRetentionTtlSeconds(request, response("public, max-age=60")))
@@ -340,13 +338,11 @@ class SixHourImageryCacheTest {
 
     @Test
     fun explicitCallerRevalidationIsNotNormalizedAway() {
-        val policy = SixHourImageryCachePolicy { fixedNow }
         val url = "https://tiles.example.test/tiles/1/2/3.png"
         for (cacheControl in listOf("no-cache", "max-age=0")) {
             val request = Request.Builder().url(url).header("Cache-Control", cacheControl).build()
-            assertFalse(policy.shouldNormalizeRequestCacheControl(request))
             val client = OkHttpClient.Builder()
-                .addInterceptor(SixHourImageryRequestInterceptor(policy))
+                .addInterceptor(SixHourImageryRequestInterceptor())
                 .addInterceptor { chain ->
                     assertEquals(cacheControl, chain.request().header("Cache-Control"))
                     Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
@@ -371,12 +367,12 @@ class SixHourImageryCacheTest {
             }.build()
 
         client.newCall(request).execute().use { response ->
-            assertEquals("public, max-age=60, must-revalidate", response.header("Cache-Control"))
+            assertEquals("max-age=60, must-revalidate", response.header("Cache-Control"))
         }
     }
 
     @Test
-    fun excludesNoStoreErrorsEdrCatalogLoopbackSpritesFontsStylesAndForceRefresh() {
+    fun excludesNoStoreErrorsEdrCatalogLoopbackSpritesFontsStyles() {
         val policy = SixHourImageryCachePolicy { fixedNow }
 
         val excludedRequests = listOf(
@@ -398,7 +394,6 @@ class SixHourImageryCacheTest {
 
         excludedRequests.forEach { req ->
             assertTrue("Expected excluded: ${req.url}", policy.isExcludedRequest(req))
-            assertFalse(policy.shouldNormalizeRequestCacheControl(req))
         }
 
         val validTileReq = Request.Builder()
@@ -427,10 +422,6 @@ class SixHourImageryCacheTest {
             .build()
         assertNull(policy.computeRetentionTtlSeconds(validTileReq, noStoreResp))
 
-        val forceRefreshReq = validTileReq.newBuilder()
-            .header(SixHourImageryCachePolicy.HEADER_FORCE_REFRESH, "true")
-            .build()
-        assertFalse(policy.shouldNormalizeRequestCacheControl(forceRefreshReq))
     }
 
     @Test

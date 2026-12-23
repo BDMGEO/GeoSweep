@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
 /**
- * Policy defining 6-hour disk-cache retention and cache-first request normalization
+ * Policy defining 6-hour disk-cache retention and explicit refresh handling
  * for active radar and raster imagery tiles across app close/reopen.
  */
 class SixHourImageryCachePolicy(
@@ -68,7 +68,10 @@ class SixHourImageryCachePolicy(
         if (isExcludedRequest(request)) return null
         // Authenticated tiles are intentionally not cached: OkHttp's disk cache is
         // URL/Vary keyed and would otherwise share bytes between credential sets.
-        if (hasCredential(request)) return null
+        if (SensitiveRequestHeaders.hasSensitiveHeader(request) ||
+            request.tag(CredentialRequestTag::class.java) != null || request.cacheControl.noStore ||
+            response.cacheControl.isPrivate || response.header("Set-Cookie") != null
+        ) return null
         if (response.cacheControl.noStore || response.cacheControl.noCache) return null
         val mediaType = response.header("Content-Type")?.substringBefore(';')?.trim()
         if (mediaType?.startsWith("image/", ignoreCase = true) != true) return null
@@ -93,24 +96,6 @@ class SixHourImageryCachePolicy(
         return null
     }
 
-    fun shouldNormalizeRequestCacheControl(request: Request): Boolean {
-        if (isExcludedRequest(request)) return false
-        if (hasCredential(request)) return false
-        if (request.header(HEADER_FORCE_REFRESH) == "true") return false
-        if (request.cacheControl.onlyIfCached) return false
-        // Explicit caller revalidation is part of the request contract.
-        if (request.cacheControl.noCache || request.cacheControl.maxAgeSeconds == 0) return false
-
-        val frameTimestamp = extractFrameTimestamp(request.url)
-        if (frameTimestamp != null) {
-            val now = nowProvider()
-            return !frameTimestamp.isBefore(now.minusSeconds(SIX_HOURS_SECONDS)) &&
-                !frameTimestamp.isAfter(now.plusSeconds(MAX_FUTURE_SKEW_SECONDS))
-        }
-
-        return isActiveImageryTileRequest(request)
-    }
-
     private fun capByServerDirective(policyTtl: Long, response: Response): Long? {
         val maxAge = response.cacheControl.maxAgeSeconds
         if (maxAge < 0) return policyTtl
@@ -118,12 +103,9 @@ class SixHourImageryCachePolicy(
         return minOf(policyTtl, maxAge.toLong())
     }
 
-    private fun hasCredential(request: Request): Boolean = SensitiveRequestHeaders.hasSensitiveHeader(request)
-
     companion object {
         const val SIX_HOURS_SECONDS = 6L * 60L * 60L
         const val HEADER_FORCE_REFRESH = "X-GeoSweep-Force-Refresh"
-        private const val MAX_FUTURE_SKEW_SECONDS = 300L
         private val TILE_XYZ_REGEX = Regex("/\\d+/\\d+/\\d+(\\.\\w+)?$")
 
         fun isActiveImageryTileUrl(url: HttpUrl): Boolean {
@@ -158,25 +140,17 @@ class SixHourImageryCachePolicy(
     }
 }
 
-/**
- * Strips `Cache-Control: no-cache` / `max-age=0` and `Pragma` on eligible active imagery
- * requests so OkHttp serves valid 6-hour cached tiles from disk before hitting the network.
- */
-class SixHourImageryRequestInterceptor(
-    private val policy: SixHourImageryCachePolicy
-) : Interceptor {
+/** Consume the internal refresh flag without discarding caller cache restrictions. */
+class SixHourImageryRequestInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (policy.shouldNormalizeRequestCacheControl(request) &&
-            (request.cacheControl.noCache || request.cacheControl.maxAgeSeconds == 0)
-        ) {
-            val normalized = request.newBuilder()
-                .removeHeader("Cache-Control")
-                .removeHeader("Pragma")
-                .build()
-            return chain.proceed(normalized)
+        val flag = request.header(SixHourImageryCachePolicy.HEADER_FORCE_REFRESH)
+            ?: return chain.proceed(request)
+        val builder = request.newBuilder().removeHeader(SixHourImageryCachePolicy.HEADER_FORCE_REFRESH)
+        if (flag == "true" && !request.cacheControl.onlyIfCached && !request.cacheControl.noCache) {
+            builder.addHeader("Cache-Control", "no-cache")
         }
-        return chain.proceed(request)
+        return chain.proceed(builder.build())
     }
 }
 
@@ -191,16 +165,12 @@ class SixHourImageryResponseInterceptor(
         val request = chain.request()
         val response = chain.proceed(request)
         val ttlSeconds = policy.computeRetentionTtlSeconds(request, response) ?: return response
-        val scope = if (request.header("Authorization") != null || request.header("X-API-Key") != null) {
-            "private"
-        } else {
-            "public"
-        }
         val expiresHeader = RFC_1123_UTC_FORMATTER.format(policy.currentNow().plusSeconds(ttlSeconds))
+        val scope = if (response.cacheControl.isPublic) "public, " else ""
         val mustRevalidate = if (response.cacheControl.mustRevalidate) ", must-revalidate" else ""
         return response.newBuilder()
             .removeHeader("Pragma")
-            .header("Cache-Control", "$scope, max-age=$ttlSeconds$mustRevalidate")
+            .header("Cache-Control", "${scope}max-age=$ttlSeconds$mustRevalidate")
             .header("Expires", expiresHeader)
             .build()
     }

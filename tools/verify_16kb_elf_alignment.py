@@ -85,6 +85,31 @@ def page_up(addr: int) -> int:
     return (addr + MIN_PAGE_ALIGN - 1) & ~(MIN_PAGE_ALIGN - 1)
 
 
+def relro_page_safe(relro: dict, loads: list[dict]) -> bool:
+    """Require an aligned end or an isolated LOAD tail with no writable data after RELRO."""
+    start = relro["vaddr"]
+    end = start + relro["memsz"]
+    if end <= start:
+        return False
+    if end % MIN_PAGE_ALIGN == 0:
+        return True
+    # Some linkers pad RELRO to a 4 KiB boundary beyond the last mapped
+    # byte of its LOAD. Accept only that padding or an exact end match.
+    for load in loads:
+        load_end = load["vaddr"] + load["memsz"]
+        if not load["vaddr"] <= start < load_end:
+            continue
+        if end not in (load_end, (load_end + 0xfff) & ~0xfff):
+            continue
+        return load["align"] >= MIN_PAGE_ALIGN and not any(
+            other is not load
+            and other["vaddr"] < page_up(end)
+            and other["vaddr"] + other["memsz"] > page_down(start)
+            for other in loads
+        )
+    return False
+
+
 def check_apk_so_zip_offset(archive_bytes: bytes, info: zipfile.ZipInfo) -> tuple[bool, int]:
     """Compute exact data offset of an uncompressed ZIP entry and test mod 16384."""
     lh_offset = info.header_offset
@@ -136,22 +161,7 @@ def verify_archive(archive_path: pathlib.Path, strict_relro: bool = True) -> int
                     failures.append(f"{entry}: PT_LOAD[{seg['idx']}] (vaddr-offset) not 16 KB congruent")
 
             for seg in relro_segs:
-                # Compliant if RELRO end is 16 KB aligned OR RELRO occupies its own dedicated 16 KB-aligned LOAD page
-                relro_end = seg["vaddr"] + seg["memsz"]
-                relro_page_ok = relro_end % MIN_PAGE_ALIGN == 0
-                dedicated_load_ok = any(
-                    ls["align"] >= MIN_PAGE_ALIGN
-                    and ls["vaddr"] <= seg["vaddr"]
-                    and relro_end <= ls["vaddr"] + ls["memsz"]
-                    and not any(
-                        other is not ls
-                        and page_down(other["vaddr"]) < page_up(relro_end)
-                        and page_up(other["vaddr"] + other["memsz"]) > page_down(seg["vaddr"])
-                        for other in load_segs
-                    )
-                    for ls in load_segs
-                )
-                ok = relro_page_ok or dedicated_load_ok
+                ok = relro_page_safe(seg, load_segs)
                 tag = "PASS" if ok else ("FAIL" if strict_relro else "WARN")
                 print(f"    [{tag}] PT_GNU_RELRO[{seg['idx']}] vaddr=0x{seg['vaddr']:x} memsz=0x{seg['memsz']:x} p_align=0x{seg['align']:x}")
                 if not ok and strict_relro:

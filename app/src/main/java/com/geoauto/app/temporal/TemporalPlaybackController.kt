@@ -1152,6 +1152,9 @@ object IemRadarTimeline {
     fun liveEnd(now: Instant = Instant.now()): Instant =
         floorToFiveMinutes(now.minus(Duration.ofMinutes(3)))
 
+    fun liveEndFromDeviceClock(deviceNow: Instant, serverClockOffsetMs: Long): Instant =
+        liveEnd(deviceNow.plusMillis(serverClockOffsetMs))
+
     fun formatUtc(timestamp: Instant): String =
         java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
             .withZone(ZoneOffset.UTC).format(floorToFiveMinutes(timestamp))

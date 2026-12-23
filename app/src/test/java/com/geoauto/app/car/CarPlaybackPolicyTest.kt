@@ -12,6 +12,15 @@ class CarPlaybackPolicyTest {
     }
 
     @Test
+    fun authoritativeMotionBooleanMapsToTheSamePlayAndSideloadDecision() {
+        assertTrue(CarPlaybackPolicy.evaluateMotion(isMoving = false).allowAnimatedRadar)
+        assertFalse(CarPlaybackPolicy.evaluateMotion(isMoving = true).allowAnimatedRadar)
+        assertTrue(
+            CarPlaybackPolicy.evaluateMotion(isMoving = true, enforceParkGate = false).allowAnimatedRadar
+        )
+    }
+
+    @Test
     fun allowsAnimatedRadarWhenParkGearIsEngagedAndNotMoving() {
         val unknownSpeed = CarPlaybackPolicy.evaluate(speedMps = null, isParkGearEngaged = true)
         val noisySpeed = CarPlaybackPolicy.evaluate(speedMps = 8.5f, isParkGearEngaged = true)
