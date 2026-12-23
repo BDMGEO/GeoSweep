@@ -54,7 +54,7 @@ jobs:
 
       # Gradle 8.9 wrapper / AGP 8.7.2 / Kotlin 2.0.21 are pinned by the repository.
       - name: Run unit tests, release lints, Play release bundle, and debug APKs
-        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:testSideloadReleaseUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease :app:bundlePlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug
+        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testPlayReleaseUnitTest :app:testSideloadDebugUnitTest :app:testSideloadReleaseUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease :app:bundlePlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug
 
       - name: Verify 16 KB ELF page alignment
         run: python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
@@ -75,6 +75,7 @@ jobs:
           name: unit-test-reports
           path: |
             app/build/reports/tests/testPlayDebugUnitTest
+            app/build/reports/tests/testPlayReleaseUnitTest
             app/build/reports/tests/testSideloadDebugUnitTest
             app/build/reports/tests/testSideloadReleaseUnitTest
           retention-days: 7

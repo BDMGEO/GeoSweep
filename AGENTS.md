@@ -193,10 +193,9 @@ unredacted logs.
     default (`files/drive_tracks` absent); enabling via `Network & Cache` +
     simulated GPS wrote `drive_track_active.geojsonl`, and `"Delete all drive
     tracks"` removed it.
-- Keep `app/src/main/assets/default_ogc_catalog.json` UTF-8 **without** a BOM:
-  `library/03-android-engineering/default_ogc_catalog.schema-v2.json` contains a
-  UTF-8 BOM, which causes `tools/sign_ogc_catalog.py` to fail with
-  `Unexpected UTF-8 BOM`. Keep `CatalogLayerMapper` restricted to `{z}/{y}/{x}`
+- Keep `app/src/main/assets/default_ogc_catalog.json` UTF-8 **without** a BOM
+  (`tools/sign_ogc_catalog.py` fails with `Unexpected UTF-8 BOM` on BOM-prefixed
+  JSON). Keep `CatalogLayerMapper` restricted to `{z}/{y}/{x}`
   layers (`ZXY` temporal layers belong in the playback selector).
 - Keep `AntimeridianRingSplitter` wired into both `RangeRingGeometryBuilder`
   (`MultiLineString` GeoJSON) and `WidgetLocationAndRingsDrawer`.

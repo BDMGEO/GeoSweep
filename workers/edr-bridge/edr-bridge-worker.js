@@ -150,8 +150,25 @@ async function fetchNwsTelemetry(lat, lon) {
           tempC = period.temperatureUnit === "F" ? (period.temperature - 32) * (5 / 9) : period.temperature;
         }
         if (windMps === null && typeof period.windSpeed === "string") {
-          const m = /(\d+(?:\.\d+)?)/.exec(period.windSpeed);
-          if (m) windMps = Number(m[1]) * 0.44704;
+          const speedText = period.windSpeed.trim().toLowerCase();
+          const rangeMatch = /(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)/.exec(speedText);
+          const singleMatch = /(\d+(?:\.\d+)?)/.exec(speedText);
+          let rawSpeed = null;
+          if (rangeMatch) {
+            rawSpeed = (Number(rangeMatch[1]) + Number(rangeMatch[2])) / 2;
+          } else if (singleMatch) {
+            rawSpeed = Number(singleMatch[1]);
+          }
+          if (rawSpeed !== null && Number.isFinite(rawSpeed)) {
+            const unitHint = speedText.includes("km/h") || speedText.includes("kph")
+              ? "km/h"
+              : speedText.includes("kt") || speedText.includes("kn")
+                ? "kt"
+                : speedText.includes("m/s")
+                  ? "m/s"
+                  : "mph";
+            windMps = toMetersPerSecond(rawSpeed, unitHint);
+          }
         }
         if (rhPct === null && typeof period.relativeHumidity?.value === "number") {
           rhPct = period.relativeHumidity.value;

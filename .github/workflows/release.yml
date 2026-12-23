@@ -49,7 +49,7 @@ jobs:
           GEOSWEEP_KEY_ALIAS: ${{ secrets.GEOSWEEP_KEY_ALIAS }}
           GEOSWEEP_KEY_PASSWORD: ${{ secrets.GEOSWEEP_KEY_PASSWORD }}
           GEOSWEEP_CATALOG_PUBKEY_HEX: ${{ secrets.GEOSWEEP_CATALOG_PUBKEY_HEX }}
-        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:testSideloadReleaseUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease
+        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testPlayReleaseUnitTest :app:testSideloadDebugUnitTest :app:testSideloadReleaseUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease
 
       - name: Verify APK signatures and 16 KB ELF page alignment
         run: |
