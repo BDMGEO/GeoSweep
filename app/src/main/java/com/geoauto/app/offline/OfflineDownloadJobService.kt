@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
@@ -135,7 +136,7 @@ class OfflineDownloadJobService : JobService() {
                     params,
                     params.jobId,
                     buildProgressNotification(regionName),
-                    JOB_END_NOTIFICATION_POLICY_DETACH
+                    JOB_END_NOTIFICATION_POLICY_REMOVE
                 )
             }
         }
@@ -149,12 +150,23 @@ class OfflineDownloadJobService : JobService() {
                     if (regionId > 0L) {
                         val target = summaries.firstOrNull { it.id == regionId }
                         if (target != null && !target.isComplete && !target.isActive && target.error == null) {
-                            // `resume` re-activates MapLibre's native asynchronous download and refreshes
-                            // state without blocking until transfer completion; the user-initiated
-                            // notification detaches when this kick-off job finishes.
-                            manager.resume(regionId)
+                            // The job's network constraint has been met. Activate MapLibre directly.
+                            manager.resume(regionId, scheduleJob = false)
+                        }
+                        while (true) {
+                            val current = manager.refresh().firstOrNull { it.id == regionId }
+                            if (current == null || current.isComplete || current.error != null) break
+                            if (!current.isActive) {
+                                // MapLibre may report inactive briefly during native startup; keep
+                                // observing instead of treating an incomplete region as success.
+                                delay(1_000L)
+                                continue
+                            }
+                            delay(1_000L)
                         }
                     }
+                } else {
+                    reschedule = true
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -175,10 +187,17 @@ class OfflineDownloadJobService : JobService() {
     override fun onStopJob(params: JobParameters?): Boolean {
         val jobId = params?.jobId ?: return false
         activeJobs.remove(jobId)?.cancel()
+        val regionId = params.extras.getLong(OfflineDownloadScheduler.EXTRA_REGION_ID, -1L)
+        if (regionId > 0L && AppServicesContainer.isInitialized) {
+            // Complete the native pause before returning so a replacement constrained job cannot
+            // race ahead and leave MapLibre running on the old network.
+            runCatching {
+                AppServicesContainer.offlineCacheManager.pauseFromDownloadJob(regionId)
+            }
+        }
         if (OfflineDownloadScheduler.consumeCancelled(jobId)) {
             return false
         }
-        val regionId = params.extras.getLong(OfflineDownloadScheduler.EXTRA_REGION_ID, -1L)
         if (regionId > 0L && AppServicesContainer.isInitialized) {
             val regionStillExists = AppServicesContainer.offlineCacheManager.regions.value
                 .any { it.id == regionId }

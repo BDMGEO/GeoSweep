@@ -101,7 +101,6 @@ data class LiveGeoState(
     val lastFixTimestampMs: Long = 0L,
     val locationStale: Boolean = false,
     val gnssProfile: GnssProfile = GnssProfile.DRIVING,
-    val autoIdentifyWhileDrivingEnabled: Boolean = false,
     val fusedHeadingDegrees: Float = 0f,
     val headingSource: String = "COMPASS",
     val ogcTileTemplateUrl: String = DEFAULT_OGC_TILE_TEMPLATE_URL,
@@ -137,7 +136,6 @@ object LiveGeoRepository {
     private var headingJob: Job? = null
     private var identifyJob: Job? = null
     private var callbackGeneration = 0L
-    private var lastAutoEdrLatLon: Pair<Double, Double>? = null
     private var lastFinePermission = false
     private var lastKnownLocationStore: LastKnownLocationStore? = null
     private var lastPersistedLatLon: Pair<Double, Double>? = null
@@ -238,7 +236,7 @@ object LiveGeoRepository {
                 var profileChangedTo: GnssProfile? = null
                 var isValidFix = false
                 var latLonToPersist: Pair<Double, Double>? = null
-                val shouldIdentify = synchronized(lock) {
+                synchronized(lock) {
                     if (generation != callbackGeneration || activeConsumers.isEmpty()) {
                         return
                     }
@@ -249,7 +247,7 @@ object LiveGeoRepository {
                         fusion.onLocationUpdate(location)
                     }
                     val reading = fusion.heading.value
-                    val triggered = applyFixLocked(
+                    applyFixLocked(
                         latitude = location.latitude,
                         longitude = location.longitude,
                         bearingDegrees = if (location.hasBearing()) location.bearing else null,
@@ -264,7 +262,6 @@ object LiveGeoRepository {
                     if (gnssProfileTracker.currentProfile != prevProfile) {
                         profileChangedTo = gnssProfileTracker.currentProfile
                     }
-                    triggered
                 }
                 latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
                 profileChangedTo?.let { newProfile ->
@@ -286,7 +283,6 @@ object LiveGeoRepository {
                         )
                     }
                 }
-                if (shouldIdentify) identifyAt(location.longitude, location.latitude)
             }
         }
 
@@ -349,7 +345,6 @@ object LiveGeoRepository {
         headingJob = null
         headingSensorFusion?.stop()
         headingSensorFusion = null
-        lastAutoEdrLatLon = null
         gnssProfileTracker.reset()
         _state.update { it.copy(hasGpsFix = false, gnssProfile = GnssProfile.DRIVING) }
     }
@@ -387,15 +382,6 @@ object LiveGeoRepository {
         }
     }
 
-    fun setAutoIdentifyWhileDrivingEnabled(enabled: Boolean) {
-        synchronized(lock) {
-            if (!enabled) {
-                lastAutoEdrLatLon = null
-            }
-            _state.update { it.copy(autoIdentifyWhileDrivingEnabled = enabled) }
-        }
-    }
-
     fun identifyExplicitlyAt(lon: Double, lat: Double) {
         identifyAt(lon, lat)
     }
@@ -406,11 +392,10 @@ object LiveGeoRepository {
         bearingDegrees: Float? = null,
         speedMps: Float = 0f,
         elapsedRealtimeMs: Long = 0L,
-        triggerEdr: (Double, Double) -> Unit = { lon, lat -> identifyAt(lon, lat) }
-    ): Boolean {
+    ) {
         var latLonToPersist: Pair<Double, Double>? = null
-        val shouldIdentify = synchronized(lock) {
-            val triggered = applyFixLocked(
+        synchronized(lock) {
+            applyFixLocked(
                 latitude = latitude,
                 longitude = longitude,
                 bearingDegrees = bearingDegrees,
@@ -422,13 +407,8 @@ object LiveGeoRepository {
             if (isValidCoordinate(latitude, longitude)) {
                 latLonToPersist = selectLocationToPersistLocked(latitude, longitude)
             }
-            triggered
         }
         latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
-        if (shouldIdentify) {
-            triggerEdr(longitude, latitude)
-        }
-        return shouldIdentify
     }
 
     internal fun seedLocationForTests(latitude: Double, longitude: Double): Boolean {
@@ -449,7 +429,6 @@ object LiveGeoRepository {
     internal fun resetForTests() {
         synchronized(lock) {
             stopLocationUpdatesLocked()
-            lastAutoEdrLatLon = null
             lastKnownLocationStore = null
             lastPersistedLatLon = null
             gnssProfileTracker.reset()
@@ -519,10 +498,10 @@ object LiveGeoRepository {
         elapsedRealtimeMs: Long,
         fusedHeadingDegrees: Float,
         headingSource: String
-    ): Boolean {
+    ) {
         if (!isValidCoordinate(latitude, longitude)) {
             markLocationStaleLocked()
-            return false
+            return
         }
         val nextProfile = gnssProfileTracker.update(speedMps, elapsedRealtimeMs)
         val safeSpeed = if (speedMps.isFinite() && speedMps >= 0f) speedMps else 0f
@@ -542,18 +521,6 @@ object LiveGeoRepository {
             )
         }
 
-        if (!_state.value.autoIdentifyWhileDrivingEnabled) {
-            return false
-        }
-        val previous = lastAutoEdrLatLon
-        return if (previous == null ||
-            haversineMeters(previous.first, previous.second, latitude, longitude) >= AUTO_EDR_DISTANCE_METERS
-        ) {
-            lastAutoEdrLatLon = latitude to longitude
-            true
-        } else {
-            false
-        }
     }
 
     private fun isValidCoordinate(latitude: Double, longitude: Double): Boolean =
@@ -737,7 +704,6 @@ object LiveGeoRepository {
         }
     }
 
-    private const val AUTO_EDR_DISTANCE_METERS = 500f
     private const val PERSIST_MIN_DISTANCE_METERS = 250.0
 }
 

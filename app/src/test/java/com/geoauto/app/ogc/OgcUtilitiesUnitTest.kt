@@ -36,7 +36,7 @@ class OgcUtilitiesUnitTest {
     fun fairUseInterceptorHonorsRetryAfterAndTracksClockSkew() {
         val serverUtcMs = 1_796_565_600_000L // Sun, 06 Dec 2026 14:00:00 GMT
         val deviceNowMs = serverUtcMs + 15L * 60L * 1000L
-        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { deviceNowMs })
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { deviceNowMs }, clockElapsedMs = { deviceNowMs })
         var networkCalls = 0
         val fakeNetwork = Interceptor { chain ->
             networkCalls++
@@ -69,7 +69,7 @@ class OgcUtilitiesUnitTest {
     @Test
     fun fairUseInterceptorHandles502AndConsecutiveTimeoutsAndEvictsExpiredEntries() {
         var nowMs = 1_796_565_600_000L
-        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs })
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs }, clockElapsedMs = { nowMs })
 
         // 1. HTTP 502 trips cooldown
         var calls502 = 0

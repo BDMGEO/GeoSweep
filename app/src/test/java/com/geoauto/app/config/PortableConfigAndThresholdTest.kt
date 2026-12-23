@@ -82,6 +82,26 @@ class PortableConfigAndThresholdTest {
     }
 
     @Test
+    fun portableConfigurationRejectsCredentialFieldsEmbeddedInUrlPath() {
+        listOf(
+            "https://example.test/ogc/api_key/private-value",
+            "https://example.test/ogc/access_token/opaque-value",
+            "https://example.test/ogc/password=private-value",
+            "https://example.test/ogc%3Ftoken%3Dprivate-value"
+        ).forEach { url ->
+            assertThrows(IllegalArgumentException::class.java) {
+                PortableConfigCodec.encode(
+                    PortableConfig(
+                        endpoints = listOf(PortableOgcEndpoint("Private", url)),
+                        layerPresets = emptyList(),
+                        unitPreference = UnitPreference.METRIC
+                    )
+                )
+            }
+        }
+    }
+
+    @Test
     fun portableConfigurationRejectsUnknownOrSecretFields() {
         val json = """{"schemaVersion":1,"endpoints":[{"name":"Weather","url":"https://example.test/ogc","token":"secret"}],"layerPresets":[],"unitPreference":"METRIC"}"""
         assertThrows(IllegalArgumentException::class.java) {

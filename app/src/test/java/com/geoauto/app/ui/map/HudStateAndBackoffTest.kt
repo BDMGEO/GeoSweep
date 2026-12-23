@@ -24,7 +24,7 @@ class HudStateAndBackoffTest {
     @Test
     fun fairUseBackoffPublishesCooldownStateFlowAndExpiresCleanly() {
         var nowMs = 1_700_000_000_000L
-        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs })
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs }, clockElapsedMs = { nowMs })
         assertNull(interceptor.activeCooldown.value)
         assertNull(interceptor.remainingCooldownSeconds())
 

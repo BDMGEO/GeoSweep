@@ -67,7 +67,9 @@ data class OfflineRegionRequest(
     val maxZoom: Double = 14.0,
     val pixelRatio: Float = 1f,
     /** Enables MapLibre's additional CJK glyph requests; the default keeps region downloads smaller. */
-    val includeIdeographs: Boolean = false
+    val includeIdeographs: Boolean = false,
+    /** Keep the transfer queued until Android reports an unmetered network. */
+    val wifiUnmeteredOnly: Boolean = true
 ) {
     init {
         require(name.isNotBlank()) { "Region name cannot be blank." }
@@ -240,20 +242,24 @@ class OfflineCacheManager(
                     .put(META_STYLE_URL, localOfflineStyleUrl(styleFile.name))
                     .put(META_ESTIMATED_TILES, estimatedTiles)
                     .put(META_ESTIMATED_BYTES, estimatedBytes)
+                    .put(META_WIFI_UNMETERED_ONLY, request.wifiUnmeteredOnly)
                     .toString()
                     .toByteArray(Charsets.UTF_8)
                 val region = createNativeRegion(manager, definition, metadata)
                 nativeRegions[region.id] = region
                 installObserver(region)
-                region.setDownloadState(OfflineRegion.STATE_ACTIVE)
-                runCatching {
+                // JobScheduler owns the start point so the persisted network constraint applies
+                // before MapLibre begins issuing tile requests.
+                region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                check(
                     OfflineDownloadScheduler.scheduleDownload(
                         context = appContext,
                         regionId = region.id,
                         regionName = request.name.trim(),
-                        estimatedBytes = estimatedBytes
+                        estimatedBytes = estimatedBytes,
+                        wifiUnmeteredOnly = request.wifiUnmeteredOnly
                     )
-                }
+                ) { "Offline download could not be scheduled." }
                 refreshOnMain(manager)
                 region.id
             }
@@ -293,9 +299,17 @@ class OfflineCacheManager(
         }
     }
 
-    suspend fun resume(regionId: Long) = mutex.withLock {
+    /** Pause native MapLibre work synchronously from JobService's main-thread stop callback. */
+    fun pauseFromDownloadJob(regionId: Long) {
+        nativeRegions[regionId]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+    }
+
+    suspend fun resume(regionId: Long, scheduleJob: Boolean = true) = mutex.withLock {
         val estimatedBytes = withContext(Dispatchers.Main.immediate) {
             metadataLong(requireRegion(regionId), META_ESTIMATED_BYTES)
+        }
+        val wifiUnmeteredOnly = withContext(Dispatchers.Main.immediate) {
+            metadataBoolean(requireRegion(regionId), META_WIFI_UNMETERED_ONLY, true)
         }
         if (!withContext(Dispatchers.IO) { diskSpaceChecker(estimatedBytes) }) {
             val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES + (1024L * 1024L) - 1L) / (1024L * 1024L)
@@ -307,14 +321,20 @@ class OfflineCacheManager(
             val region = requireRegion(regionId)
             regionErrors.remove(regionId)
             normalizeRegionMetadataIfNeeded(region)
-            region.setDownloadState(OfflineRegion.STATE_ACTIVE)
-            runCatching {
-                OfflineDownloadScheduler.scheduleDownload(
-                    context = appContext,
-                    regionId = regionId,
-                    regionName = metadataString(region, META_NAME).ifBlank { "Offline region $regionId" },
-                    estimatedBytes = estimatedBytes
-                )
+            if (scheduleJob) {
+                // Stay inactive until the scheduler confirms the required network is available.
+                region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                check(
+                    OfflineDownloadScheduler.scheduleDownload(
+                        context = appContext,
+                        regionId = regionId,
+                        regionName = metadataString(region, META_NAME).ifBlank { "Offline region $regionId" },
+                        estimatedBytes = estimatedBytes,
+                        wifiUnmeteredOnly = wifiUnmeteredOnly
+                    )
+                ) { "Offline download could not be scheduled." }
+            } else {
+                region.setDownloadState(OfflineRegion.STATE_ACTIVE)
             }
             refreshOnMain(manager())
         }
@@ -402,9 +422,6 @@ class OfflineCacheManager(
             region
         }
         val summaries = regions.map { region -> readSummary(region) }
-        summaries.filter { it.isActive }.forEach { summary ->
-            nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_ACTIVE)
-        }
         publish(summaries)
         return summaries
     }
@@ -600,6 +617,9 @@ class OfflineCacheManager(
     private fun metadataLong(region: OfflineRegion, key: String): Long =
         runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optLong(key, 0L) }.getOrDefault(0L)
 
+    private fun metadataBoolean(region: OfflineRegion, key: String, default: Boolean): Boolean =
+        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optBoolean(key, default) }.getOrDefault(default)
+
     private fun estimateTileCount(bounds: OfflineBounds, minZoom: Double, maxZoom: Double): Long {
         return estimateTileCount(bounds, floor(minZoom).toInt(), ceil(maxZoom).toInt())
     }
@@ -656,6 +676,7 @@ class OfflineCacheManager(
         private const val META_STYLE_URL = "styleUrl"
         private const val META_ESTIMATED_TILES = "estimatedTiles"
         private const val META_ESTIMATED_BYTES = "estimatedBytes"
+        private const val META_WIFI_UNMETERED_ONLY = "wifiUnmeteredOnly"
 
         fun persistentBasemapsDir(context: Context): File =
             File(context.applicationContext.filesDir, BASEMAPS_DIRECTORY)

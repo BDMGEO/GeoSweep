@@ -28,6 +28,7 @@ data class BackoffCooldownState(
  */
 class FairUseBackoffInterceptor(
     private val clockEpochMs: () -> Long = { System.currentTimeMillis() },
+    private val clockElapsedMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) : Interceptor {
 
     private val cooldownUntilByHost = ConcurrentHashMap<String, Long>()
@@ -57,9 +58,10 @@ class FairUseBackoffInterceptor(
      * Returns remaining cooldown seconds if an active host cooldown has not expired; otherwise
      * clears [_activeCooldown] and returns null.
      */
-    fun remainingCooldownSeconds(nowMs: Long = clockEpochMs()): Int? {
-        val current = _activeCooldown.value ?: return null
-        val remainingMs = current.retryUntilEpochMs - nowMs
+    fun remainingCooldownSeconds(): Int? {
+        if (_activeCooldown.value == null) return null
+        val nowMs = clockElapsedMs()
+        val remainingMs = (cooldownUntilByHost.values.maxOrNull() ?: nowMs) - nowMs
         if (remainingMs <= 0L) {
             _activeCooldown.value = null
             return null
@@ -71,7 +73,7 @@ class FairUseBackoffInterceptor(
         val request = chain.request()
         val host = request.url.host
         val hostKey = "${host}:${request.url.port}"
-        val nowMs = clockEpochMs()
+        val nowMs = clockElapsedMs()
         val cooldownUntil = cooldownUntilByHost[hostKey] ?: 0L
 
         if (cooldownUntil > nowMs) {
@@ -90,7 +92,7 @@ class FairUseBackoffInterceptor(
         val response = try {
             chain.proceed(request)
         } catch (io: IOException) {
-            recordConsecutiveIoFailure(host, hostKey, clockEpochMs())
+            recordConsecutiveIoFailure(host, hostKey, clockElapsedMs())
             throw io
         }
 
@@ -116,8 +118,8 @@ class FairUseBackoffInterceptor(
         }
 
         if (response.code == 429 || response.code == 502 || response.code == 503) {
-            val retryAfterSeconds = parseRetryAfterSeconds(response.header("Retry-After"), nowMs) ?: 10L
-            tripCooldown(host, hostKey, nowMs, retryAfterSeconds.coerceIn(1L, 300L))
+            val retryAfterSeconds = parseRetryAfterSeconds(response.header("Retry-After"), clockEpochMs()) ?: 10L
+            tripCooldown(host, hostKey, clockElapsedMs(), retryAfterSeconds.coerceIn(1L, 300L))
         }
 
         return response
@@ -137,8 +139,7 @@ class FairUseBackoffInterceptor(
 
     private fun tripCooldown(host: String, hostKey: String, nowMs: Long, cooldownSeconds: Long) {
         evictExpiredAndBoundCooldowns(nowMs)
-        val retryUntilEpochMs = nowMs + (cooldownSeconds * 1000L)
-        cooldownUntilByHost[hostKey] = retryUntilEpochMs
+        cooldownUntilByHost[hostKey] = nowMs + (cooldownSeconds * 1000L)
         refreshActiveCooldown(nowMs, fallbackHost = host)
     }
 
@@ -147,7 +148,7 @@ class FairUseBackoffInterceptor(
         val longest = cooldownUntilByHost.entries.maxByOrNull { it.value }
         _activeCooldown.value = longest?.let { (key, untilMs) ->
             val displayHost = key.substringBeforeLast(':').ifBlank { fallbackHost ?: key }
-            BackoffCooldownState(host = displayHost, retryUntilEpochMs = untilMs)
+            BackoffCooldownState(host = displayHost, retryUntilEpochMs = clockEpochMs() + (untilMs - nowMs))
         }
     }
 

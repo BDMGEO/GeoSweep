@@ -19,31 +19,11 @@ class LiveGeoRepositoryTest {
     }
 
     @Test
-    fun autoIdentifyDefaultsOffAndIssuesZeroEdrCallsWhileDriving() {
-        assertFalse(LiveGeoRepository.state.value.autoIdentifyWhileDrivingEnabled)
-
-        var edrCalls = 0
-        val trigger: (Double, Double) -> Unit = { _, _ -> edrCalls++ }
-
-        assertFalse(LiveGeoRepository.processFixForState(39.0707, -75.5602, speedMps = 15f, elapsedRealtimeMs = 1_000L, triggerEdr = trigger))
-        assertFalse(LiveGeoRepository.processFixForState(39.1707, -75.5602, speedMps = 15f, elapsedRealtimeMs = 5_000L, triggerEdr = trigger))
-        assertEquals(0, edrCalls)
-    }
-
-    @Test
-    fun enablingAutoIdentifyTriggersOnFirstFixAndAfter500Meters() {
-        LiveGeoRepository.setAutoIdentifyWhileDrivingEnabled(true)
-        assertTrue(LiveGeoRepository.state.value.autoIdentifyWhileDrivingEnabled)
-
-        var edrCalls = 0
-        val trigger: (Double, Double) -> Unit = { _, _ -> edrCalls++ }
-
-        assertTrue(LiveGeoRepository.processFixForState(39.0000, -75.5000, speedMps = 15f, elapsedRealtimeMs = 1_000L, triggerEdr = trigger))
-        // ~111m north -> should not trigger
-        assertFalse(LiveGeoRepository.processFixForState(39.0010, -75.5000, speedMps = 15f, elapsedRealtimeMs = 3_000L, triggerEdr = trigger))
-        // ~1.1km north -> should trigger
-        assertTrue(LiveGeoRepository.processFixForState(39.0100, -75.5000, speedMps = 15f, elapsedRealtimeMs = 6_000L, triggerEdr = trigger))
-        assertEquals(2, edrCalls)
+    fun locationFixUpdatesStateWithoutIdentify() {
+        LiveGeoRepository.processFixForState(39.0707, -75.5602, speedMps = 15f, elapsedRealtimeMs = 1_000L)
+        LiveGeoRepository.processFixForState(39.1707, -75.5602, speedMps = 15f, elapsedRealtimeMs = 5_000L)
+        assertEquals(39.1707, LiveGeoRepository.state.value.latitude, 0.00001)
+        assertEquals(-75.5602, LiveGeoRepository.state.value.longitude, 0.00001)
     }
 
     @Test

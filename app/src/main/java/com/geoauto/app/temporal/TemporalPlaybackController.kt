@@ -1173,7 +1173,7 @@ object IemRadarTimeline {
  */
 class TemporalCollectionExtentClient(
     private val baseUrl: String,
-    private val httpClient: OkHttpClient = OkHttpClient()
+    private val httpClient: OkHttpClient
 ) {
     suspend fun fetch(collectionId: String): TemporalExtent? = withContext(Dispatchers.IO) {
         runCatching {
@@ -1248,7 +1248,7 @@ private fun parseInstant(value: String?): Instant? {
  * still owns viewport tile loading. HTTP 404 and 204 classify a timestamp as a skippable gap.
  */
 class OkHttpTemporalFramePreloader(
-    private val httpClient: OkHttpClient = OkHttpClient(),
+    private val httpClient: OkHttpClient,
     private val probeBboxEpsg3857: String = "-9800000,4700000,-9700000,4800000"
 ) : TemporalFramePreloader {
     override suspend fun preload(

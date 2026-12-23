@@ -150,6 +150,10 @@ object PortableConfigCodec {
                     uri.rawQuery == null &&
                     uri.rawFragment == null
             ) { "Endpoint URL must use HTTPS (or loopback HTTP) without credentials or query parameters" }
+            require(uri.path.orEmpty().let { path ->
+                !SENSITIVE_PATH_MARKER_REGEX.containsMatchIn(path) &&
+                    !SENSITIVE_ENCODED_QUERY_REGEX.containsMatchIn(path)
+            }) { "Endpoint URL path must not contain credential fields" }
             require(
                 endpoint.collectionId == null ||
                     (endpoint.collectionId.isNotBlank() && endpoint.collectionId.length <= MAX_NAME_LENGTH)
@@ -172,4 +176,11 @@ object PortableConfigCodec {
         val normalized = host.lowercase(Locale.US)
         return normalized == "127.0.0.1" || (isDebugBuild && normalized == "10.0.2.2")
     }
+
+    private val SENSITIVE_PATH_MARKER_REGEX = Regex(
+        "(?i)(?:^|[/;])(?:access[_-]?token|id[_-]?token|api[_-]?key|apikey|auth(?:orization)?|bearer|credential|password|passwd|secret|signature|sig)(?:[/=;]|$)"
+    )
+    private val SENSITIVE_ENCODED_QUERY_REGEX = Regex(
+        "(?i)[?&](?:token|access_token|api[_-]?key|key|auth|secret|signature|sig|password|credential)="
+    )
 }

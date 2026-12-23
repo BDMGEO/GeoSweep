@@ -372,9 +372,10 @@ fun OfflineBasemapsScreen(
                             name = trimmed,
                             minZoom = selectedZoomPreset.minZoom,
                             maxZoom = selectedZoomPreset.maxZoom,
+                            wifiUnmeteredOnly = wifiUnmeteredOnly,
                         )
                     } else {
-                        request.copy(name = trimmed)
+                        request.copy(name = trimmed, wifiUnmeteredOnly = wifiUnmeteredOnly)
                     }
                     manager.createRegion(finalRequest)
                 }

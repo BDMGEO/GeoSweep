@@ -37,7 +37,7 @@ class SixHourImageryCacheTest {
     private var port: Int = 0
     private val serverHits = AtomicInteger(0)
     @Volatile
-    private var responseHeaders: Map<String, String> = mapOf("Cache-Control" to "no-cache")
+    private var responseHeaders: Map<String, String> = mapOf("Cache-Control" to "public, max-age=604800")
     @Volatile
     private var responseCode: Int = 200
     @Volatile
@@ -49,7 +49,7 @@ class SixHourImageryCacheTest {
     fun setUp() {
         tempCacheDir = Files.createTempDirectory("six_hour_cache_test").toFile()
         serverHits.set(0)
-        responseHeaders = mapOf("Cache-Control" to "no-cache")
+        responseHeaders = mapOf("Cache-Control" to "public, max-age=604800")
         responseCode = 200
         responseContentType = "image/png"
 
@@ -128,7 +128,7 @@ class SixHourImageryCacheTest {
     }
 
     @Test
-    fun cachedRadarTilePersistsAcrossClientCloseAndReopenWithZeroNetworkHitsEvenWithNoCacheRequest() {
+    fun cachedRadarTilePersistsAcrossReopenAndHonorsExplicitRevalidation() {
         val url = "http://radar.example.test:$port/cgi-bin/wms/nexrad/n0q-t.cgi" +
             "?SERVICE=WMS&REQUEST=GetMap&TIME=2026-12-14T05:55:00Z"
 
@@ -155,8 +155,6 @@ class SixHourImageryCacheTest {
         client2.newCall(
             Request.Builder()
                 .url(url)
-                .header("Cache-Control", "no-cache")
-                .header("Pragma", "no-cache")
                 .build()
         ).execute().use { resp ->
             assertEquals(200, resp.code)
@@ -165,6 +163,15 @@ class SixHourImageryCacheTest {
             assertEquals(4, resp.body!!.bytes().size)
         }
         assertEquals(1, serverHits.get())
+
+        client2.newCall(
+            Request.Builder().url(url).header("Cache-Control", "no-cache").build()
+        ).execute().use { resp ->
+            assertEquals(200, resp.code)
+            assertNotNull(resp.networkResponse)
+            resp.body?.bytes()
+        }
+        assertEquals(2, serverHits.get())
 
         // Force-refresh header bypasses request normalization and hits network.
         client2.newCall(
@@ -178,7 +185,7 @@ class SixHourImageryCacheTest {
             assertNotNull(resp.networkResponse)
             resp.body?.bytes()
         }
-        assertEquals(2, serverHits.get())
+        assertEquals(3, serverHits.get())
 
         client2.dispatcher.executorService.shutdown()
         client2.connectionPool.evictAll()
@@ -186,7 +193,8 @@ class SixHourImageryCacheTest {
     }
 
     @Test
-    fun archiveFrameOlderThanSixHoursIsNotRetainedOrNormalized() {
+    fun archiveFrameWithServerNoCacheRequiresNetworkAfterReopen() {
+        responseHeaders = mapOf("Cache-Control" to "no-cache")
         val archiveUrl = "http://radar.example.test:$port/cgi-bin/wms/nexrad/n0q-t.cgi" +
             "?SERVICE=WMS&REQUEST=GetMap&TIME=2012-06-01T12:00:00Z"
 
@@ -214,7 +222,7 @@ class SixHourImageryCacheTest {
     }
 
     @Test
-    fun policyComputesRemainingTtlForTimestampedFramesAndPreservesSevenDayStaticFloor() {
+    fun policyBoundsRetentionByFrameAgeAndServerLifetime() {
         val policy = SixHourImageryCachePolicy { fixedNow }
 
         // Timestamped frame 2h old (via datetime query param + OffsetDateTime) -> 4h (14,400s) remaining
@@ -227,7 +235,7 @@ class SixHourImageryCacheTest {
             .code(200)
             .message("OK")
             .header("Content-Type", "image/png; charset=utf-8")
-            .header("Cache-Control", "no-cache")
+            .header("Cache-Control", "public, max-age=604800")
             .body(ByteArray(4).toResponseBody("image/png".toMediaType()))
             .build()
         assertEquals(14_400L, policy.computeRetentionTtlSeconds(twoHoursOldReq, pngResp))
@@ -240,7 +248,7 @@ class SixHourImageryCacheTest {
         assertNull(policy.computeRetentionTtlSeconds(staleReq, pngResp.newBuilder().request(staleReq).build()))
         assertFalse(policy.shouldNormalizeRequestCacheControl(staleReq))
 
-        // Non-timestamped active imagery tile with short upstream max-age -> 6h (21,600s)
+        // A shorter upstream lifetime takes precedence.
         val activeTileReq = Request.Builder()
             .url("https://tiles.example.test/tiles/5/10/12.webp")
             .header("X-GeoAuto-Layer-Id", "ogc-sat")
@@ -254,17 +262,18 @@ class SixHourImageryCacheTest {
             .header("Cache-Control", "public, max-age=60")
             .body(ByteArray(4).toResponseBody("image/webp".toMediaType()))
             .build()
-        assertEquals(SixHourImageryCachePolicy.SIX_HOURS_SECONDS, policy.computeRetentionTtlSeconds(activeTileReq, shortAgeResp))
+        assertEquals(60L, policy.computeRetentionTtlSeconds(activeTileReq, shortAgeResp))
 
-        // Non-timestamped active imagery tile with >= 7-day floor -> null (preserves upstream floor)
+        // The policy may shorten a longer server freshness lifetime to six hours.
         val sevenDayResp = shortAgeResp.newBuilder()
             .header("Cache-Control", "public, max-age=604800")
             .build()
-        assertNull(policy.computeRetentionTtlSeconds(activeTileReq, sevenDayResp))
+        assertEquals(SixHourImageryCachePolicy.SIX_HOURS_SECONDS,
+            policy.computeRetentionTtlSeconds(activeTileReq, sevenDayResp))
     }
 
     @Test
-    fun responseInterceptorScopesPrivateWhenCredentialHeadersPresent() {
+    fun responseInterceptorLeavesCredentialResponsesUnmodified() {
         val policy = SixHourImageryCachePolicy { fixedNow }
         val interceptor = SixHourImageryResponseInterceptor(policy)
         val client = OkHttpClient.Builder()
@@ -276,7 +285,9 @@ class SixHourImageryCacheTest {
                     .code(200)
                     .message("OK")
                     .header("Content-Type", "image/png")
-                    .header("Pragma", "no-cache")
+                    .apply {
+                        if (chain.request().header("Authorization") != null) header("Pragma", "no-cache")
+                    }
                     .body(ByteArray(4).toResponseBody("image/png".toMediaType()))
                     .build()
             }
@@ -288,9 +299,9 @@ class SixHourImageryCacheTest {
                 .header("Authorization", "Bearer secret-token")
                 .build()
         ).execute().use { resp ->
-            assertEquals("private, max-age=21600", resp.header("Cache-Control"))
-            assertNull(resp.header("Pragma"))
-            assertEquals("Mon, 14 Dec 2026 12:00:00 GMT", resp.header("Expires"))
+            assertNull(resp.header("Cache-Control"))
+            assertEquals("no-cache", resp.header("Pragma"))
+            assertNull(resp.header("Expires"))
         }
 
         client.newCall(
@@ -299,7 +310,7 @@ class SixHourImageryCacheTest {
                 .header("X-API-Key", "api-key-123")
                 .build()
         ).execute().use { resp ->
-            assertEquals("private, max-age=21600", resp.header("Cache-Control"))
+            assertNull(resp.header("Cache-Control"))
         }
 
         client.newCall(
@@ -308,6 +319,59 @@ class SixHourImageryCacheTest {
                 .build()
         ).execute().use { resp ->
             assertEquals("public, max-age=21600", resp.header("Cache-Control"))
+        }
+    }
+
+    @Test
+    fun serverNoCacheAndShortMaxAgeAreRespected() {
+        val policy = SixHourImageryCachePolicy { fixedNow }
+        val request = Request.Builder().url("https://tiles.example.test/tiles/5/10/12.webp")
+            .header("X-GeoAuto-Layer-Id", "ogc-sat").build()
+        fun response(cacheControl: String) = Response.Builder().request(request)
+            .protocol(Protocol.HTTP_1_1).code(200).message("OK")
+            .header("Content-Type", "image/webp").header("Cache-Control", cacheControl)
+            .body(ByteArray(4).toResponseBody("image/webp".toMediaType())).build()
+
+        assertNull(policy.computeRetentionTtlSeconds(request, response("no-cache")))
+        assertNull(policy.computeRetentionTtlSeconds(request, response("max-age=0")))
+        assertEquals(60L, policy.computeRetentionTtlSeconds(request, response("public, max-age=60")))
+        assertEquals(21_600L, policy.computeRetentionTtlSeconds(request, response("public, max-age=604800")))
+    }
+
+    @Test
+    fun explicitCallerRevalidationIsNotNormalizedAway() {
+        val policy = SixHourImageryCachePolicy { fixedNow }
+        val url = "https://tiles.example.test/tiles/1/2/3.png"
+        for (cacheControl in listOf("no-cache", "max-age=0")) {
+            val request = Request.Builder().url(url).header("Cache-Control", cacheControl).build()
+            assertFalse(policy.shouldNormalizeRequestCacheControl(request))
+            val client = OkHttpClient.Builder()
+                .addInterceptor(SixHourImageryRequestInterceptor(policy))
+                .addInterceptor { chain ->
+                    assertEquals(cacheControl, chain.request().header("Cache-Control"))
+                    Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                        .code(200).message("OK")
+                        .body(ByteArray(0).toResponseBody()).build()
+                }.build()
+            client.newCall(request).execute().close()
+        }
+    }
+
+    @Test
+    fun responseRewritePreservesMustRevalidate() {
+        val policy = SixHourImageryCachePolicy { fixedNow }
+        val request = Request.Builder().url("https://tiles.example.test/tiles/5/10/12.webp").build()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(SixHourImageryResponseInterceptor(policy))
+            .addInterceptor { chain ->
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK").header("Content-Type", "image/webp")
+                    .header("Cache-Control", "must-revalidate, max-age=60")
+                    .body(ByteArray(4).toResponseBody("image/webp".toMediaType())).build()
+            }.build()
+
+        client.newCall(request).execute().use { response ->
+            assertEquals("public, max-age=60, must-revalidate", response.header("Cache-Control"))
         }
     }
 

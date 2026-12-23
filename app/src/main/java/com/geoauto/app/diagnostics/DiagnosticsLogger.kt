@@ -67,6 +67,9 @@ class DiagnosticsLogger(private val capacity: Int = DEFAULT_CAPACITY) {
         private val ENCODED_QUERY_SECRET_REGEX = Regex("(?i)((?:%3f|%26)(?:token|access_token|id_token|api_key|api-key|apikey|key|auth|authorization|secret|sig|signature|password|credential)(?:%3d|=))[^&%\\s]+")
         private val URL_USERINFO_REGEX = Regex("(?i)(https?://)[^/\\s@]+@")
         private val WKT_POINT_REGEX = Regex("(?i)POINT\\s*\\(\\s*-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s*\\)")
+        private val URL_PATH_REGEX = Regex("(?i)(https?://[^/\\s?#]+)(/[^\\s?#]*)")
+        private val WINDOWS_USER_PATH_REGEX = Regex("(?i)\\b[A-Z]:\\\\Users\\\\[^\\s\\\\/]+(?:\\\\[^\\s]*)?")
+        private val UNIX_USER_PATH_REGEX = Regex("(?<![A-Za-z0-9:/])/(?:home|Users|data/user/0|data/data)/[^\\s]+")
 
         fun sanitizeSensitiveText(raw: String): String =
             raw.replace(AUTH_HEADER_REGEX) { match ->
@@ -78,6 +81,9 @@ class DiagnosticsLogger(private val capacity: Int = DEFAULT_CAPACITY) {
                 .replace(URL_USERINFO_REGEX, "$1[REDACTED]@")
                 .replace(QUERY_SECRET_REGEX, "$1[REDACTED]")
                 .replace(ENCODED_QUERY_SECRET_REGEX, "$1[REDACTED]")
+                .replace(URL_PATH_REGEX, "$1/[REDACTED_PATH]")
+                .replace(WINDOWS_USER_PATH_REGEX, "[REDACTED_PATH]")
+                .replace(UNIX_USER_PATH_REGEX, "[REDACTED_PATH]")
                 .replace(WKT_POINT_REGEX, "POINT([REDACTED])")
     }
 }

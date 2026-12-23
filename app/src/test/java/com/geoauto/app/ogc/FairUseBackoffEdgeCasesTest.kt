@@ -15,9 +15,35 @@ import org.junit.Test
 class FairUseBackoffEdgeCasesTest {
 
     @Test
+    fun cooldownUsesElapsedTimeWhenWallClockChanges() {
+        var wallMs = 1_700_000_000_000L
+        var elapsedMs = 10_000L
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { wallMs }, clockElapsedMs = { elapsedMs })
+        var upstreamCalls = 0
+        val client = OkHttpClient.Builder().addInterceptor(interceptor).addInterceptor(Interceptor { chain ->
+            upstreamCalls++
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(429).message("Too Many Requests").header("Retry-After", "30")
+                .body("limited".toResponseBody("text/plain".toMediaType())).build()
+        }).build()
+        val request = Request.Builder().url("https://example.test/").build()
+        client.newCall(request).execute().close()
+        wallMs += 3_600_000L
+        elapsedMs += 5_000L
+        assertEquals(25, interceptor.remainingCooldownSeconds())
+        client.newCall(request).execute().close()
+        assertEquals(1, upstreamCalls)
+        wallMs -= 7_200_000L
+        elapsedMs += 26_000L
+        assertNull(interceptor.remainingCooldownSeconds())
+        client.newCall(request).execute().close()
+        assertEquals(2, upstreamCalls)
+    }
+
+    @Test
     fun cooldownKeysAreIsolatedByPort() {
         var nowMs = 1_700_000_000_000L
-        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs })
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs }, clockElapsedMs = { nowMs })
         val client = OkHttpClient.Builder()
             .addInterceptor(interceptor)
             .addInterceptor(Interceptor { chain ->
@@ -46,7 +72,7 @@ class FairUseBackoffEdgeCasesTest {
     @Test
     fun activeCooldownTracksLongestRemainingHost() {
         var nowMs = 1_700_000_000_000L
-        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs })
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs }, clockElapsedMs = { nowMs })
         val client = OkHttpClient.Builder()
             .addInterceptor(interceptor)
             .addInterceptor(Interceptor { chain ->

@@ -109,4 +109,76 @@ class OgcCredentialInterceptorTest {
             assertFalse(closed.get())
         }
     }
+
+    @Test
+    fun credentialApplicationInterceptorMarksRequestNoStoreBeforeCacheLookup() {
+        val seenCacheControl = AtomicBoolean(false)
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AuthenticatedRequestCacheBypassInterceptor(authProvider))
+            .addInterceptor(Interceptor { chain ->
+                seenCacheControl.set(chain.request().header("Cache-Control") == "no-store")
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK")
+                    .body("ok".toResponseBody("text/plain".toMediaType())).build()
+            }).build()
+
+        client.newCall(Request.Builder().url("https://auth.example.test/tiles/1/2/3.png").build())
+            .execute().close()
+        assertTrue(seenCacheControl.get())
+    }
+
+    @Test(expected = ProtocolException::class)
+    fun preappliedCustomCredentialStillBlocksCrossOriginRedirect() {
+        val provider = object : OgcCredentialProvider {
+            override fun apply(request: Request.Builder, url: HttpUrl) {
+                request.header("X-Provider-Session", "test-session")
+            }
+        }
+        // Keep the synthetic redirect before connection setup so this test never resolves DNS.
+        val client = OkHttpClient.Builder()
+            .followRedirects(false)
+            .addInterceptor(AuthenticatedRequestCacheBypassInterceptor(provider))
+            .addInterceptor(OgcCredentialInterceptor(provider))
+            .addInterceptor(Interceptor { chain ->
+                assertEquals("test-session", chain.request().header("X-Provider-Session"))
+                assertTrue(chain.request().cacheControl.noStore)
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(302).message("Found").header("Location", "https://evil.example.test/tile")
+                    .body("".toResponseBody("text/plain".toMediaType())).build()
+            }).build()
+        client.newCall(Request.Builder().url("https://auth.example.test/tiles/1/2/3.png").build())
+            .execute().close()
+    }
+
+    @Test(expected = ProtocolException::class)
+    fun callerSuppliedApiKeyStillBlocksCrossOriginRedirect() {
+        buildClient("https://evil.example.test/steal").newCall(
+            Request.Builder().url("https://public.example.test/collections")
+                .header("X-API-Key", "caller-secret").build()
+        ).execute().close()
+    }
+
+    @Test
+    fun ordinaryCallerHeaderDoesNotTriggerCredentialRedirectBlock() {
+        buildClient("https://other.example.test/public").newCall(
+            Request.Builder().url("https://public.example.test/collections")
+                .header("X-Client-Flavor", "field").build()
+        ).execute().use { assertEquals(302, it.code) }
+    }
+
+    @Test
+    fun callerSuppliedApiKeyIsMarkedNoStoreBeforeCacheLookup() {
+        val seen = AtomicBoolean(false)
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AuthenticatedRequestCacheBypassInterceptor(authProvider))
+            .addInterceptor(Interceptor { chain ->
+                seen.set(chain.request().header("Cache-Control") == "no-store")
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK")
+                    .body("ok".toResponseBody("text/plain".toMediaType())).build()
+            }).build()
+        client.newCall(Request.Builder().url("https://public.example.test/resource")
+            .header("X-API-Key", "caller-secret").build()).execute().close()
+        assertTrue(seen.get())
+    }
 }

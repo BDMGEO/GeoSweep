@@ -55,6 +55,18 @@ class LocalNetworkGuardAndSanitizerTest {
     }
 
     @Test
+    fun sanitizerRedactsUrlPathsAndLocalUserFilesystemPaths() {
+        val raw = "Request https://api.example.test/users/alice/private-token?view=map at C:\\Users\\alice\\Documents\\secrets.txt and /home/alice/private/config.json"
+        val clean = DiagnosticsLogger.sanitizeSensitiveText(raw)
+
+        assertTrue(clean.contains("https://api.example.test/[REDACTED_PATH]"))
+        assertTrue(clean.contains("[REDACTED_PATH]"))
+        assertFalse(clean.contains("/users/alice/private-token"))
+        assertFalse(clean.contains("C:\\Users\\alice"))
+        assertFalse(clean.contains("/home/alice"))
+    }
+
+    @Test
     fun deepLinkParserNormalizesPathAndRejectsLiteralPrivateEndpoints() {
         assertNull(DeepLinkParser.parse("https://geosweep.app/open/../privacy?preset=radar"))
         assertNull(DeepLinkParser.parse("geosweep://open?endpoint=https://100.64.0.5/collections"))

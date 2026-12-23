@@ -62,6 +62,19 @@ class OfflineRegionPolicyTest {
     }
 
     @Test
+    fun offlineDownloadRequestDefaultsToUnmeteredAndCanOptIntoAnyNetwork() {
+        val base = OfflineRegionRequest(
+            name = "Region",
+            bounds = OfflineBounds(40.0, -80.0, 41.0, -79.0),
+            baseStyleJson = """{"version":8,"sources":{},"layers":[]}""",
+            baseStyleUrl = "https://maps.example/style.json"
+        )
+
+        assertTrue(base.wifiUnmeteredOnly)
+        assertFalse(base.copy(wifiUnmeteredOnly = false).wifiUnmeteredOnly)
+    }
+
+    @Test
     fun summaryProgressIsClampedAndCompleteStateIsIndependent() {
         val noResources = OfflineRegionSummary(id = 1, name = "Empty")
         val partial = OfflineRegionSummary(

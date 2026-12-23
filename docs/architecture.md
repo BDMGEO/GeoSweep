@@ -67,8 +67,7 @@ and identify state. To avoid flashing the hardcoded fallback (`39.0707, -75.5602
 `FusedLocationProviderClient.lastLocation` when location updates start (`hasCachedLocation = true`,
 `hasGpsFix = false`, never overwriting a live fix or triggering EDR/drive-track writes);
 `MainActivity` centers the camera on cached/seeded coordinates while respecting `FREE_PAN` for
-widgets and deep links. Automatic first-fix / 500 m EDR polling is disabled by default (`autoIdentifyWhileDrivingEnabled = false`)
-so EDR queries run only on explicit user action or opt-in. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast for US coordinates with `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
+widgets and deep links. Location updates do not initiate EDR queries; Identify requires an explicit user action. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast for US coordinates with `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
 acquire/release location updates; the widget consumes per-`appWidgetId` persisted viewport state
 and refreshes snapshots through WorkManager (`NetworkType.CONNECTED`). Avoid adding parallel polling or
 duplicating mutable location state in a presentation layer.
@@ -117,10 +116,9 @@ and `mbgl-offline.db`):
    `SixHourImageryResponseInterceptor` (network interceptor after `SafeRedirectAndSizeInterceptor`
    and `OgcCredentialInterceptor`), anchored to `serverClockInterceptor.estimatedServerNow()`,
    into the `250 MiB` `cacheDir/ogc_shared_http_cache`. Eligible HTTP `200` `image/*` radar and
-   active imagery tile responses are rewritten to retain tiles for the remaining 6-hour window
-   (up to `21,600` seconds), preserving longer `>= 7-day` upstream floors and scoping
-   authenticated requests with `private`. On requests, `SixHourImageryRequestInterceptor` strips
-   `no-cache` and `max-age=0` on in-window tiles unless `X-GeoSweep-Force-Refresh: true` is sent.
+   active imagery tile responses can be retained for the remaining 6-hour window
+   (up to `21,600` seconds), subject to upstream cache restrictions. Credentialed requests
+   bypass the shared disk cache. Explicit request revalidation directives are retained.
    Loopback hosts, EDR queries, catalog files, and MapLibre style, glyph, and sprite requests are
    excluded, while `CacheTrackingInterceptor` infers `"temporal-iem-nexrad-n0q"` and
    `"active-imagery-tiles"` for direct MapLibre image tile requests without `X-GeoAuto-Layer-Id`.
