@@ -33,8 +33,8 @@ val catalogPubKeyHex = providers.gradleProperty("GEOSWEEP_CATALOG_PUBKEY_HEX")
     .orElse("")
     .get()
     .trim()
-require(catalogPubKeyHex.matches(Regex("^[0-9a-fA-F]*$"))) {
-    "GEOSWEEP_CATALOG_PUBKEY_HEX must contain only hex characters."
+require(catalogPubKeyHex.isEmpty() || catalogPubKeyHex.matches(Regex("^[0-9a-fA-F]{64}$"))) {
+    "GEOSWEEP_CATALOG_PUBKEY_HEX must be empty or a 64-character hex string."
 }
 
 android {

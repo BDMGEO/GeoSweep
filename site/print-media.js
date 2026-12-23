@@ -26,10 +26,10 @@
     var end = start + PAGE_SIZE;
 
     rows.forEach(function (row) {
-      row.style.display = "none";
+      row.hidden = true;
     });
     matching.slice(start, end).forEach(function (row) {
-      row.style.display = "";
+      row.hidden = false;
     });
 
     if (filterStatus) {

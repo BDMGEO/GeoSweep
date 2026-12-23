@@ -25,7 +25,7 @@ data class OgcCollectionLink(
 )
 
 class OgcEndpointDiscoveryClient(
-    private val httpClient: OkHttpClient = OkHttpClient(),
+    private val httpClient: OkHttpClient,
     private val baseUrl: String,
     private val credentialProvider: OgcCredentialProvider = NoOgcCredentialProvider
 ) {

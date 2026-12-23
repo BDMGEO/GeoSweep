@@ -38,7 +38,7 @@ See [docs/implementation-status.md](docs/implementation-status.md) for the autho
 | 6-hour IEM N0Q radar playback & `STALE >= 10 min` | Verified (`TemporalPlaybackControllerTest`, `StaleDataPolicyTest`, `SixHourImageryCacheTest`, `TemporalFrameCachePersistenceTest`, and `NexradHistoryWindowAndPreferencesTest`) | Verified initial live radar tiles (`48` cached, `100%` hit); close/reopen cache retention not yet run | Pending close/reopen check & 10-min continuous VRAM/thermal soak |
 | Authenticated OGC endpoints (Keystore AES-GCM) | Verified (`OgcCredentialAesGcmTest`, `OgcCredentialOriginTest`) | Verified persistence across force-stop | Pending live authenticated HTTPS server pass |
 | Physical GNSS / compass fusion & VPN handoff | Verified (`LiveGeoRepositoryTest`, `NetworkHardeningTest`) | Verified simulated GPS & HTTP 429 cooldown | Pending real drive, tunnel loss, & Wi-Fi/5G/VPN test |
-| Android Auto (`WEATHER` + `MapWithContentTemplate`) | Verified across both `play` and `sideload` unit test suites | Stub only (`AndroidAutoStubPrebuilt`) | Pending live DHU (`desktop-head-unit.exe`) & vehicle test |
+| Android Auto (`WEATHER` + `MapWithContentTemplate`) | Verified across both `play` and `sideload` unit test suites | Emulator stub only (no head-unit server) | Pending live DHU (`desktop-head-unit.exe`) & vehicle test |
 | Glance Home-Screen Widget (`SizeMode.Responsive`) | Verified (`WidgetUnitTest` per-`appWidgetId` isolation) | Zero crashes in `logcat` | Pending Pixel Launcher & Samsung One UI resize test |
 
 ## Driving safety and live data latency

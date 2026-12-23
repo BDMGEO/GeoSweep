@@ -15,9 +15,11 @@ def main():
         return
     data = ZIP_PATH.read_bytes()
     size_bytes = len(data)
+    existing = json.loads(OUT_PATH.read_text(encoding="utf-8")) if OUT_PATH.exists() else {}
     manifest = {
-        "product": "GeoSweep",
-        "version": "1.0.0",
+        **existing,
+        "product": existing.get("product", "GeoSweep"),
+        "version": existing.get("version", "1.0.0"),
         "archive": "press-kit.zip",
         "sizeBytes": size_bytes,
         "sizeHuman": f"{size_bytes / (1024 * 1024):.2f} MB",

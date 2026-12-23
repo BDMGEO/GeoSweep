@@ -127,16 +127,16 @@ internal class GeoCarMapRendererBridge(
 
     override fun triggerPointIdentify(onResult: (summaryText: String) -> Unit) {
         val (lon, lat) = mapRenderer.currentIdentifyTarget()
-        val previousSummary = LiveGeoRepository.state.value.lastIdentifySummary
         identifyJob?.cancel()
         identifyJob = scope.launch {
+            var sawInFlight = false
             LiveGeoRepository.state.collect { state ->
+                if (state.isIdentifying) {
+                    sawInFlight = true
+                    return@collect
+                }
                 val summary = state.lastIdentifySummary.trim()
-                if (!state.isIdentifying &&
-                    summary.isNotEmpty() &&
-                    !summary.startsWith("Querying EDR") &&
-                    summary != previousSummary
-                ) {
+                if (sawInFlight && summary.isNotEmpty()) {
                     onResult(summary)
                     identifyJob?.cancel()
                     identifyJob = null

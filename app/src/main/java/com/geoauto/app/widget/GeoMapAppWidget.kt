@@ -48,6 +48,8 @@ import androidx.glance.unit.ColorProvider
 import com.geoauto.app.R
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.ui.MainActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,11 +73,20 @@ class GeoMapAppWidget : GlanceAppWidget() {
             WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
         }
         val viewport = WidgetViewportStore.get(context, appWidgetId)
+        val snapshotBitmap = withContext(Dispatchers.IO) {
+            val file = WidgetViewportStore.frameFile(context, appWidgetId, createDir = false)
+            if (file.isFile) {
+                runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+            } else {
+                null
+            }
+        }
         provideContent {
             WidgetMapContent(
                 context = context,
                 appWidgetId = appWidgetId,
-                viewport = viewport
+                viewport = viewport,
+                snapshotBitmap = snapshotBitmap
             )
         }
     }
@@ -85,16 +96,12 @@ class GeoMapAppWidget : GlanceAppWidget() {
 private fun WidgetMapContent(
     context: Context,
     appWidgetId: Int,
-    viewport: WidgetViewport
+    viewport: WidgetViewport,
+    snapshotBitmap: android.graphics.Bitmap?
 ) {
     val size = LocalSize.current
     val layoutTier = WidgetResponsiveSizeBucketsAdapter.classify(size)
     val showWideControls = WidgetResponsiveSizeBucketsAdapter.showActionStrip(layoutTier)
-    val snapshotFile = WidgetViewportStore.frameFile(context, appWidgetId)
-    val snapshotLastModified = snapshotFile.lastModified()
-    val snapshotBitmap = remember(snapshotLastModified, viewport.lastRenderedEpochMs) {
-        if (snapshotFile.exists()) BitmapFactory.decodeFile(snapshotFile.absolutePath) else null
-    }
 
     val openMapIntent = Intent(context, MainActivity::class.java).apply {
         putExtra("lat", viewport.latitude)
@@ -342,11 +349,13 @@ class RecenterWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
         val live = LiveGeoRepository.state.value
+        val hasLocation = live.hasGpsFix || live.hasCachedLocation
+        val existing = WidgetViewportStore.get(context, appWidgetId)
         WidgetViewportStore.setFollowGps(
             context = context,
             enabled = true,
-            currentLat = live.latitude,
-            currentLon = live.longitude,
+            currentLat = if (hasLocation) live.latitude else existing.latitude,
+            currentLon = if (hasLocation) live.longitude else existing.longitude,
             appWidgetId = appWidgetId
         )
         WidgetSnapshotWorker.enqueueNow(context, appWidgetId)

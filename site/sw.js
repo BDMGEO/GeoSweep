@@ -21,6 +21,8 @@ const PRECACHE_URLS = [
   "./terms.html",
   "./security.html",
   "./notices.html",
+  "./press-kit.html",
+  "./print-media.html",
   "./llms.txt",
   "./docs/index.html",
   "./docs/ogc-setup.html",

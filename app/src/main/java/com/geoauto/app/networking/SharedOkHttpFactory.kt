@@ -9,6 +9,7 @@ import okhttp3.Cache
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 object SharedOkHttpFactory {
     const val HTTP_CACHE_MAX_BYTES = 250L * 1024L * 1024L
@@ -43,6 +44,10 @@ object SharedOkHttpFactory {
         }
         val builder = OkHttpClient.Builder()
             .cache(cache)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
             .followSslRedirects(false)
             .addInterceptor(SixHourImageryRequestInterceptor(sixHourImageryCachePolicy))
             .addInterceptor(UserAgentInterceptor())

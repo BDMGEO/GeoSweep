@@ -98,8 +98,10 @@ class FairUseBackoffInterceptor(
 
         consecutiveIoFailuresByHost.remove(host)
 
-        // S-15: Update clock skew from fresh network HTTP Date header when present (clamped to +/-24h).
-        if (response.cacheResponse == null || response.networkResponse != null) {
+        // S-15: Update clock skew from fresh network HTTP Date header on trusted hosts only (clamped to +/-24h).
+        if ((response.cacheResponse == null || response.networkResponse != null) &&
+            ServerClockInterceptor.isDefaultTrustedHost(host)
+        ) {
             val dateHeader = response.networkResponse?.header("Date") ?: response.header("Date")
             dateHeader?.let { header ->
                 runCatching {

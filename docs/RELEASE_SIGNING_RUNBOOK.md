@@ -66,7 +66,7 @@ enableV3Signing = true
 
 - **v2 (APK Signature Scheme v2)** protects the entire APK archive and is required for Android 7.0+ (GeoSweep `minSdk = 26`).
 - **v3 (APK Signature Scheme v3)** supports key rotation metadata and modern Android verification (`targetSdk = 36`).
-- **16 KB ELF Alignment Gate:** Both CI and Release workflows run [`tools/verify_16kb_elf_alignment.py`](../tools/verify_16kb_elf_alignment.py) against `app/build/outputs/bundle/release/app-release.aab` to confirm all 64-bit `PT_LOAD` segments meet `p_align >= 0x4000` (16384 bytes).
+- **16 KB ELF Alignment Gate:** Both CI and Release workflows run [`tools/verify_16kb_elf_alignment.py`](../tools/verify_16kb_elf_alignment.py) against flavored release outputs (e.g., `app/build/outputs/bundle/playRelease/app-play-release.aab` / `app/build/outputs/apk/sideload/release/app-sideload-release.apk`) to confirm all 64-bit `PT_LOAD` segments meet `p_align >= 0x4000` (16384 bytes).
 
 ## 5. Play Upload Key Reset Procedure
 

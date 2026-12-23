@@ -1,5 +1,7 @@
 # Launch and release readiness
 
+> **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this guide as reference for any future `play` flavor submission.
+
 This guide consolidates GeoSweep's Google Play compliance, ASO store metadata, QA evidence gates, and release readiness runbooks, reconciled against [`app/build.gradle.kts`](../app/build.gradle.kts), [`AndroidManifest.xml`](../app/src/main/AndroidManifest.xml), and [`implementation-status.md`](implementation-status.md).
 
 **Authority boundary:** [`app/build.gradle.kts`](../app/build.gradle.kts) and [`implementation-status.md`](implementation-status.md) remain authoritative for current build configuration and verified runtime behavior. Playbooks in [`library/`](../library/) and the templates below must not be treated as proof that unverified runtime or external Play Console paths have passed.
@@ -34,7 +36,7 @@ Primary store copy and compliance rules are reconciled below against v1.0 implem
   - Weather-first variant: `GeoSweep: Radar & Cloud Maps` (28 / 30 chars)
   - Auto-first variant: `GeoSweep: Radar for Auto & Map` (30 / 30 chars)
 - **Short Description (80-char limit — do not duplicate verbatim inside Full Description):**
-  - `Ad-free live radar, 6-hour playback, & range rings for phone, widget, & Auto.` (77 / 80 chars)
+  - `Ad-free radar, 6-hour loops, and range rings for phone, widget, and Auto.` (74 / 80 chars)
 
 ### Full Description (Title Case Headers, Oxford Commas, Zero v1.1 Claims)
 
@@ -92,7 +94,7 @@ Upload **24-bit PNG or JPEG** captures with **no alpha channel and no device fra
 
 | Slot | Surface | Status | Play Console Alt Text (`<= 140 chars`) | Char Count |
 | :---: | :--- | :--- | :--- | :---: |
-| **1** | Phone (Dark) | Pending external execution | `Dark mode map showing live weather radar over concentric 1, 2.5, and 5 mile range rings with a blue GPS heading arrow.` | 118 |
+| **1** | Phone (Dark) | Pending external execution | `Dark mode map showing live weather radar over concentric 1 mi, 2.5 mi, and 5 mi range rings with a blue GPS heading arrow.` | 122 |
 | **2** | Android Auto (DHU) | Pending external execution | `Generic Android Auto display showing GeoSweep live radar overlay with Identify and Play 6h action buttons.` | 106 |
 | **3** | Phone (Playback) | Pending external execution | `Map playing a 6-hour radar loop with a bottom-left date stamp and moving-dot timeline indicator.` | 96 |
 | **4** | Phone (EDR) | Pending external execution | `Phone map with bottom telemetry card displaying temperature, wind speed, and precipitation from OGC API - EDR.` | 110 |
@@ -107,7 +109,7 @@ Run sequentially for 7–14 days per experiment after organic install traffic st
 | :--- | :--- | :--- | :--- | :--- |
 | **`AB-01`** | App Icon | 6-band Supercell v2 emblem (`#090F1A` canvas) | High-legibility cyan radar sweep emblem without dense inner storm bands | Pending external execution |
 | **`AB-02`** | Opening Screenshot (Slot 1) | Dark phone radar + `1 / 2.5 / 5 mi` range rings | Generic Android Auto DHU split-screen coexistence capture | Pending external execution |
-| **`AB-03`** | Short Description | `Ad-free live radar, 6-hour playback, & range rings for phone, widget, & Auto.` (77/80) | `Ad-free OGC radar, cloud maps, & 6-hour loops on phone, widget, & Android Auto.` (79/80) | Pending external execution |
+| **`AB-03`** | Short Description | `Ad-free radar, 6-hour loops, and range rings for phone, widget, and Auto.` (74/80) | `Ad-free OGC radar, clouds, and 6h loops on phone, widget, and Android Auto.` (75/80) | Pending external execution |
 
 ---
 
@@ -116,7 +118,7 @@ Run sequentially for 7–14 days per experiment after organic install traffic st
 Use the dedicated operational and compliance packs under `docs/`:
 
 - **Play Console Declarations:** [`PLAY_CONSOLE_DECLARATIONS_PACK.md`](PLAY_CONSOLE_DECLARATIONS_PACK.md) — complete Data Safety answers, `ACCESS_FINE_LOCATION` (Jan 27, 2027) justification, `FOREGROUND_SERVICE_LOCATION` review script, Android Auto form-factor opt-in checklist, and IARC / Non-Gov / No-Ads / Trader declarations (`Pending external execution`).
-- **QA Verification Matrix:** [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) — all 28 cases (`QA-01`–`QA-28`), reconciled on Phone/Widget-only Pixel XL (`QA-05`), `>= 10 min` server-clock stale lag (`QA-07`), Android Keystore AES-GCM + backup exclusions (`QA-16`), and Park-only Android Auto animation gated at `> 0.5 m/s` (`QA-19`).
+- **QA Verification Matrix:** [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) — all 30 rows (`QA-01`–`QA-28`, incl. `QA-06b`, `QA-19a`/`QA-19b`), reconciled on Phone/Widget-only Pixel XL (`QA-05`), `>= 10 min` server-clock stale lag (`QA-07`), Android Keystore AES-GCM + backup exclusions (`QA-16`), and Park-only Android Auto animation gated at `> 0.5 m/s` (`QA-19`).
 - **Closed Beta & Production Access Packs (`Pending external execution`):**
   - [`CLOSED_BETA_TRACKER.md`](CLOSED_BETA_TRACKER.md) — 14-day / 12-tester (16–20 recruited buffer) closed-test tracker and Day 1–14 mission schedule.
   - [`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md) — structured defect and tester feedback log (`v1.0.0-beta1` → `v1.0.1` → `v1.0.2-rc1`).

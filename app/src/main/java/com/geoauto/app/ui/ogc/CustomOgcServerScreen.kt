@@ -1,5 +1,7 @@
 package com.geoauto.app.ui.ogc
 
+import com.geoauto.app.AppServicesContainer
+
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -106,7 +108,10 @@ fun CustomOgcServerScreen(
     unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL,
     credentialProvider: AndroidKeystoreOgcCredentialProvider? = null,
     discoveryClientFactory: (String) -> OgcEndpointDiscoveryClient = { endpoint ->
-        OgcEndpointDiscoveryClient(baseUrl = endpoint)
+        OgcEndpointDiscoveryClient(
+            httpClient = AppServicesContainer.httpClient,
+            baseUrl = endpoint,
+        )
     },
     onImportPortableConfig: ((PortableConfig) -> Unit)? = null,
     onApplyDeepLinkTarget: ((DeepLinkTarget) -> Unit)? = null,

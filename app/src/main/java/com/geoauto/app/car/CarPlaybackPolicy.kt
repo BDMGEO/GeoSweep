@@ -32,7 +32,7 @@ object CarPlaybackPolicy {
             speedMps != null &&
                 speedMps.isFinite() &&
                 speedMps >= 0f &&
-                speedMps <= STATIONARY_SPEED_THRESHOLD_MPS
+                speedMps < STATIONARY_SPEED_THRESHOLD_MPS
 
         return if (isParkGearEngaged == true || isStationaryBySpeed) {
             CarPlaybackDecision(

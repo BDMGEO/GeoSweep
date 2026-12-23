@@ -689,7 +689,14 @@ internal object OfflineStyleFileServer {
     internal const val MAX_REQUEST_LINE_BYTES = 2048
     internal const val MAX_HEADER_LINE_BYTES = 2048
     internal const val MAX_HEADER_LINES = 32
+    internal const val MAX_STYLE_FILE_BYTES = 5 * 1024 * 1024L
     @Volatile private var server: ServerSocket? = null
+
+    @Synchronized fun stop() {
+        val active = server ?: return
+        server = null
+        runCatching { active.close() }
+    }
 
     @Synchronized fun start(directory: File, legacyDirectory: File? = null) {
         if (server != null) return
@@ -732,14 +739,21 @@ internal object OfflineStyleFileServer {
                                     }
                                     ?.first
                             }
-                            val bytes = file?.readBytes()
+                            val bytes = file
+                                ?.takeIf { it.length() in 0L..MAX_STYLE_FILE_BYTES }
+                                ?.readBytes()
                             if (bytes == null) {
-                                Log.w("OfflineStyleFileServer", "Style request was not found")
+                                Log.w("OfflineStyleFileServer", "Style request was not found or exceeded size limit")
                             } else {
                                 Log.i("OfflineStyleFileServer", "Served offline style (${bytes.size} bytes)")
                             }
-                            val status = if (method == "GET" && bytes != null) "200 OK" else "404 Not Found"
-                            val body = bytes ?: ByteArray(0)
+                            val isOk = method == "GET" && bytes != null
+                            val status = when {
+                                method != "GET" -> "405 Method Not Allowed"
+                                isOk -> "200 OK"
+                                else -> "404 Not Found"
+                            }
+                            val body = if (isOk) bytes!! else ByteArray(0)
                             output.write("HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
                             output.write(body)
                             output.flush()

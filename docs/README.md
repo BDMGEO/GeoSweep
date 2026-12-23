@@ -21,13 +21,15 @@ app.
 | [Launch and release readiness](launch-and-release-readiness.md) | Reconciled Play Store compliance, ASO copy, QA/demo evidence gates, localization, and press-kit assets |
 | [Release signing runbook](RELEASE_SIGNING_RUNBOOK.md) | Upload keystore vs Play App Signing, offline escrow, GitHub secrets, v2/v3 signing, and key reset |
 | [Play Console declarations pack](PLAY_CONSOLE_DECLARATIONS_PACK.md) | Data Safety table, `ACCESS_FINE_LOCATION` and `FOREGROUND_SERVICE_LOCATION` declarations, IARC/Trader checklists |
-| [QA test matrix](QA_TEST_MATRIX.csv) | 28-row phone, widget, offline, and Android Auto physical hardware test matrix (`QA-01`–`QA-28`) |
+| [QA test matrix](QA_TEST_MATRIX.csv) | 30-row phone, widget, offline, and Android Auto physical hardware test matrix (`QA-01`–`QA-28`, incl. `QA-06b`, `QA-19a`/`QA-19b`) |
 | [Self-hosting OGC guide](SELF_HOSTING_OGC.md) | `WebMercatorQuad` `{z}/{y}/{x}`, `CRS84` `POINT(lon lat)`, `f=json`, HTTPS/LAN rules, and signed catalog notes |
 | [Maintenance runbook](MAINTENANCE_RUNBOOK.md) | Quarterly endpoint/catalog, SDK/16 KB ABI, Play Vitals, and web/legal validation cadence |
 | [Cost and scaling runbook](cost-and-scaling-runbook.md) | v1.1 roadmap boundaries and Tier 0/1/2 infrastructure cost thresholds |
 | [Closed beta tracker](CLOSED_BETA_TRACKER.md) | 14-day / 12-tester Google Play Closed Beta rollout plan and tracker |
 | [Tester feedback log](TESTER_FEEDBACK_LOG.md) | Structured closed-beta defect and UX feedback ledger |
-| [Play Production Access submission](PLAY_PRODUCTION_ACCESS_SUBMISSION.md) | Draft Play Console Production Access questionnaire gated on closed-beta metrics |
+| [Play Production Access submission](PLAY_PRODUCTION_ACCESS_SUBMISSION.md) | Archived/optional Play Console Production Access questionnaire (Play track inactive for v1.0) |
+| [Site update checklist](SITE_UPDATE_CHECKLIST.md) | Historical 52-item website modernization checklist snapshot |
+| [Android developer verification & sideloading guide](android_developer_verification_sideloading_guide.md) | Sideloading, APK verification, and developer verification reference |
 | [Documentation maintenance](AGENTS.md) | Instructions for agents editing these pages |
 
 ## Documentation conventions

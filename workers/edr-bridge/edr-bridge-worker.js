@@ -15,7 +15,7 @@ const UPSTREAM_TIMEOUT_MS = 8000;
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-  "Access-Control-Allow-Headers": "Accept, Authorization, X-API-Key",
+  "Access-Control-Allow-Headers": "Accept",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
 };

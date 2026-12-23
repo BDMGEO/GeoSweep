@@ -1,5 +1,7 @@
 # Google Play Console Declarations Pack
 
+> **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this pack as reference for any future `play` flavor submission.
+
 This pack provides ready-to-paste Play Console declaration responses for **GeoSweep** (`app.geosweep`, `1.0.0`, `versionCode = 10000`, `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`). All live Play Console form submissions, uploads, and reviews are **Pending external execution**.
 
 ---

@@ -98,6 +98,7 @@ data class LiveGeoState(
     val speedMps: Float = 0f,
     val hasGpsFix: Boolean = false,
     val hasCachedLocation: Boolean = false,
+    val lastFixTimestampMs: Long = 0L,
     val locationStale: Boolean = false,
     val gnssProfile: GnssProfile = GnssProfile.DRIVING,
     val autoIdentifyWhileDrivingEnabled: Boolean = false,
@@ -331,6 +332,8 @@ object LiveGeoRepository {
                 }
         } catch (_: SecurityException) {
             stopLocationUpdatesLocked()
+        } catch (_: RuntimeException) {
+            stopLocationUpdatesLocked()
         }
     }
 
@@ -374,8 +377,12 @@ object LiveGeoRepository {
                 buildLocationRequest(fine, profile),
                 callback,
                 Looper.getMainLooper()
-            )
+            ).addOnFailureListener {
+                synchronized(lock) { stopLocationUpdatesLocked() }
+            }
         } catch (_: SecurityException) {
+            synchronized(lock) { stopLocationUpdatesLocked() }
+        } catch (_: RuntimeException) {
             synchronized(lock) { stopLocationUpdatesLocked() }
         }
     }
@@ -527,6 +534,7 @@ object LiveGeoRepository {
                 speedMps = safeSpeed,
                 hasGpsFix = true,
                 hasCachedLocation = true,
+                lastFixTimestampMs = System.currentTimeMillis(),
                 locationStale = false,
                 gnssProfile = nextProfile,
                 fusedHeadingDegrees = fusedHeadingDegrees,

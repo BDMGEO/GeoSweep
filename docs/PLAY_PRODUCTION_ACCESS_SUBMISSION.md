@@ -1,5 +1,7 @@
 # Google Play Production Access Submission Draft
 
+> **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this pack as reference for any future `play` flavor submission.
+
 Preparation pack for the Google Play Console **Apply for production** questionnaire after completing the 14-day / 12-tester closed test for **GeoSweep** (`app.geosweep`, `1.0.0`, `targetSdk = 36`).
 
 **Status:** `[PENDING_BETA_EXECUTION]` — Pre-populated with verified codebase architecture facts; complete all `[PENDING_BETA_EXECUTION]` fields using recorded data from [`CLOSED_BETA_TRACKER.md`](CLOSED_BETA_TRACKER.md) and [`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md) before submitting in Play Console.

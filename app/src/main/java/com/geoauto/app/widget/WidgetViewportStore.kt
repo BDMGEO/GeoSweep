@@ -40,8 +40,13 @@ object WidgetViewportStore {
         "https://tiles.versatiles.org/tiles/osm/{z}/{x}/{y}.png"
     const val DEFAULT_USER_AGENT = "GeoSweep/1.0.0 (Android; app.geosweep home-screen widget)"
 
-    fun frameFile(context: Context, appWidgetId: Int = DEFAULT_APP_WIDGET_ID): File {
-        val dir = File(context.filesDir, "widget_frames").apply { mkdirs() }
+    fun frameFile(
+        context: Context,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID,
+        createDir: Boolean = true
+    ): File {
+        val dir = File(context.filesDir, "widget_frames")
+        if (createDir) dir.mkdirs()
         return File(dir, "frame_${appWidgetId}.png")
     }
 

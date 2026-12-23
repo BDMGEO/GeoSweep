@@ -17,7 +17,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 - [Legal & Disambiguation](https://geosweep.app/legal.html#naming-disambiguation): Entity disambiguation, naming review, non-affiliation, and licensing.
 - [Features](https://geosweep.app/features.html): Shipping v1.0 capabilities (`>= 10 min` `STALE`, explicit EDR Identify, offline caps) vs. v1.1+ roadmap.
 - [Install & Releases](https://geosweep.app/beta.html): GitHub Releases `v1.0.0` APK sideload guide (release pending), SHA-256/`apksigner` checks, and Android Auto *Unknown sources*.
-- [Public Feeds](https://geosweep.app/catalog.html): Starter feeds (IEM N0Q, GOES-East, live NOAA/NWS EDR, OpenFreeMap, and VersaTiles; global `edr.geosweep.app` bridge planned).
+- [Public Feeds](https://geosweep.app/catalog.html): Starter feeds (IEM N0Q, GOES-East, live NOAA/NWS EDR, `edr.geosweep.app` bridge, OpenFreeMap, and VersaTiles).
 - [Live Feed Status](https://geosweep.app/status.html): Client-side reachability check for upstream basemaps and meteorological endpoints.
 - [Compare](https://geosweep.app/compare.html): Comparison against RadarScope, MyRadar, Weather & Radar, and QField.
 - [Changelog](https://geosweep.app/changelog.html): Release history (`v1.0.0`) and planned post-v1.0 roadmap.

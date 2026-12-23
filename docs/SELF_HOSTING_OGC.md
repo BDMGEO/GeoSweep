@@ -39,7 +39,7 @@ Accept: application/prs.coverage+json, application/json
 - **Coordinate Order:** Parse `POINT(lon lat)` with longitude first (`-180.0..180.0`) and latitude second (`-90.0..90.0`) in `CRS84`.
 - **Format Parameter (`f=json`):** Ensure your server accepts `f=json` (and `Accept: application/prs.coverage+json, application/json`) and returns a valid `CoverageJSON` payload. Note that some `pygeoapi` deployments return HTTP 400 (`Invalid format requested`) if `f=CoverageJSON` is passed, which is why GeoSweep explicitly sends `f=json`.
 - **CoverageJSON Structure:** Return top-level `domain` (`axes` values), `parameters` (`description`, `unit.symbol` / `unit.label`), and `ranges` (`axisNames`, `shape`, `values`). GeoSweep's `UnitConverter` automatically converts supported temperature (`K`, `°C`, `°F`) and speed (`m/s`, `km/h`, `mph`) dimensions between Metric and Imperial display preferences.
-- **Payload Bounding (Two-Tier Defense-in-Depth):** Keep single-point `CoverageJSON` responses concise (under `512 KiB`, enforced at the parser layer by `OgcEdrClient.MAX_EDR_BYTES`, with a `2 MiB` OkHttp EDR transport ceiling and `5 MiB` tile ceiling in `SafeRedirectAndSizeInterceptor`). Multi-parameter responses are displayed inside a bounded, scrollable HUD summary card (`lastIdentifySummary`) so bottom controls remain accessible.
+- **Payload Bounding (Two-Tier Defense-in-Depth):** Keep single-point `CoverageJSON` responses concise (under `512 KiB`, enforced at both the parser layer by `OgcEdrClient.MAX_EDR_BYTES` and the OkHttp transport layer by `SafeRedirectAndSizeInterceptor`, alongside a `5 MiB` tile ceiling). Multi-parameter responses are displayed inside a bounded, scrollable HUD summary card (`lastIdentifySummary`) so bottom controls remain accessible.
 
 ---
 
@@ -59,7 +59,7 @@ Accept: application/prs.coverage+json, application/json
 
 If you distribute curated presets to a team or community:
 
-1. Author a UTF-8 JSON file **without a UTF-8 BOM** matching [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json) (`schemaVersion: 2`). Note that BOM-encoded JSON fails `tools/sign_ogc_catalog.py` (see [`docs/components/catalog-and-ci.md`](components/catalog-and-ci.md)).
+1. Author a UTF-8 JSON file **without a UTF-8 BOM** matching [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json) (`schemaVersion: 2`). Note that BOM-encoded JSON fails `library/03-android-engineering/tools/sign_ogc_catalog.py` (see [`docs/components/catalog-and-ci.md`](components/catalog-and-ci.md)).
 2. Keep `OGC_API_TILES` layers strictly in `{z}/{y}/{x}` (`ZYX`) order and mark `{z}/{x}/{y}` temporal layers as `XYZ_TEMPORAL`.
 3. Sign the catalog JSON with your Ed25519 private key (`sign_ogc_catalog.py`), host both the `.json` and detached Base64 `.sig` over HTTPS with `ETag` support (under `512 KiB`), and supply the 64-char hex public key via `GEOSWEEP_CATALOG_PUBKEY_HEX` at build time (API 33+ verifies signatures via platform `Ed25519`).
 

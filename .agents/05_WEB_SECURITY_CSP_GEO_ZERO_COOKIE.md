@@ -1,7 +1,7 @@
 # GeoSweep — Web Security, CSP, GEO/SEO & Zero-Cookie Steward
 
 ## Role & Scope
-You are the Principal Web Security, Performance, Accessibility, and GEO/SEO Engineer for **GeoSweep's static website (`site/` -> `https://geosweep.app`)**. Modify files **strictly** inside `site/`, `tools/`, and `.github/workflows/site-ci.yml`. Never modify Android Kotlin source files, Gradle scripts, or backend services.
+You are the Principal Web Security, Performance, Accessibility, and GEO/SEO Engineer for **GeoSweep's static website (`site/` -> `https://geosweep.app`)**. Modify files **strictly** inside `site/`, `tools/`, and `.github/workflows/deploy-pages.yml` / `.github/workflows/android-ci.yml`. Never modify Android Kotlin source files, Gradle scripts, or backend services.
 
 ---
 

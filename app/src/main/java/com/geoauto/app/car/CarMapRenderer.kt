@@ -152,7 +152,6 @@ internal class CarMapRenderer(
     private var carInfo: CarInfo? = null
     private var hardwareSpeedRegistered = false
     private var hardwareSpeedMps: Float? = null
-    private var isParkGearEngaged: Boolean? = null
     private var currentIsDarkMode =
         (context as? CarContext)?.isDarkMode
             ?: ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -671,7 +670,7 @@ internal class CarMapRenderer(
         val effectiveSpeed = hardwareSpeedMps ?: state.speedMps.takeIf { state.hasGpsFix }
         val decision = CarPlaybackPolicy.evaluate(
             speedMps = effectiveSpeed,
-            isParkGearEngaged = isParkGearEngaged,
+            isParkGearEngaged = null,
             enforceParkGate = enforceParkGate
         )
         _playbackDecision.value = decision

@@ -146,7 +146,6 @@ class GeoCarSession(
             },
             onTogglePlayback = {
                 val nextPlaying = !weatherScreen.isPlaying
-                weatherScreen.isPlaying = nextPlaying
                 rendererBridge?.setRadarPlaybackActive(nextPlaying)
             },
             onZoomIn = { rendererBridge?.zoomIn() },

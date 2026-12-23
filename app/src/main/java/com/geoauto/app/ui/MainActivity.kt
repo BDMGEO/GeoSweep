@@ -1,5 +1,6 @@
 package com.geoauto.app.ui
 
+import com.geoauto.app.BuildConfig
 import android.Manifest
 import android.app.Activity
 import android.app.DatePickerDialog
@@ -451,6 +452,7 @@ private fun GeoSweepPhoneRoot(
 
     var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var activeStyle by remember { mutableStateOf<Style?>(null) }
+    var pendingAutoPlay by remember { mutableStateOf(false) }
     var temporalPlaybackController by remember {
         mutableStateOf<TemporalPlaybackController?>(null)
     }
@@ -486,6 +488,8 @@ private fun GeoSweepPhoneRoot(
         }
     }
     var mapListenersAttached by remember(mapView) { mutableStateOf(false) }
+    var mapViewDisposed by remember(mapView) { mutableStateOf(false) }
+    var styleLoadGeneration by remember(mapView) { mutableIntStateOf(0) }
     val locationOverlayManager = remember(mapView) { LocationAndRangeOverlayManager() }
     val ogcLayerStyleController = remember(mapView) { OgcLayerStyleController() }
 
@@ -721,6 +725,7 @@ private fun GeoSweepPhoneRoot(
                 mapView.onDestroy()
                 destroyed = true
             }
+            mapViewDisposed = true
             onMapViewDisposed(mapView)
         }
     }
@@ -728,8 +733,10 @@ private fun GeoSweepPhoneRoot(
     LaunchedEffect(mapLibreMap, useDarkTheme, state.ogcTileTemplateUrl) {
         val map = mapLibreMap ?: return@LaunchedEffect
         val styleUri = if (useDarkTheme) DARK_STYLE_URI else LIGHT_STYLE_URI
+        val requestGeneration = ++styleLoadGeneration
         activeStyle = null
         map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
+            if (requestGeneration != styleLoadGeneration || mapViewDisposed) return@setStyle
             ogcLayerStyleController.reset()
             installMapOverlays(
                 style = style,
@@ -754,10 +761,18 @@ private fun GeoSweepPhoneRoot(
         ogcLayerStyleController.apply(style, state.ogcLayers)
     }
 
+    val obsTemplateForPlayback = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
+        state.ogcLayers.firstOrNull { it.enabled }?.urlTemplate
+            ?.takeIf { it.contains("{z}") && it.contains("{y}") && it.contains("{x}") }
+            ?: state.ogcTileTemplateUrl
+    } else {
+        null
+    }
+
     LaunchedEffect(
         activeStyle,
         state.ogcTileTemplateUrl,
-        state.ogcLayers,
+        obsTemplateForPlayback,
         compositionScope,
         playbackLayer,
         radarHistoryEnd,
@@ -832,6 +847,10 @@ private fun GeoSweepPhoneRoot(
                 controller.seekTo(restoredIndex ?: loadedTimestamps.lastIndex)
             }
             temporalPlaybackController = controller
+            if (pendingAutoPlay) {
+                pendingAutoPlay = false
+                controller.play()
+            }
             awaitCancellation()
         } finally {
             withContext(NonCancellable) {
@@ -1168,8 +1187,9 @@ private fun GeoSweepPhoneRoot(
                 }
             }
 
-            val isVehicleMoving = state.hasGpsFix &&
-                state.speedMps > CarPlaybackPolicy.STATIONARY_SPEED_THRESHOLD_MPS
+            val isVehicleMoving = BuildConfig.ENFORCE_CAR_PARK_GATE &&
+                state.hasGpsFix &&
+                state.speedMps >= CarPlaybackPolicy.STATIONARY_SPEED_THRESHOLD_MPS
             LaunchedEffect(isVehicleMoving, temporalPlaybackState.isPlaying) {
                 if (isVehicleMoving && temporalPlaybackState.isPlaying) {
                     temporalPlaybackController?.pause()
@@ -1191,7 +1211,11 @@ private fun GeoSweepPhoneRoot(
                 rateLimitRetrySeconds = rateLimitRetrySeconds,
                 showCudLegend = radarColorMode == RadarColorMode.CUD_COLORBLIND_SAFE && nexradEnabled,
                 isSignalLost = state.locationStale,
-                lastFixLabel = if (state.locationStale) formatLocalHourMinute(context, Instant.now()) else null,
+                lastFixLabel = if (state.locationStale && state.lastFixTimestampMs > 0L) {
+                    formatLocalHourMinute(context, Instant.ofEpochMilli(state.lastFixTimestampMs))
+                } else {
+                    null
+                },
                 playbackSpeedLabel = "${temporalPlaybackState.playbackSpeed.multiplier.toInt()}x",
                 isVehicleMoving = isVehicleMoving,
                 isMissingRadarData = !isOffline && hasMissingLatestData,
@@ -1256,7 +1280,8 @@ private fun GeoSweepPhoneRoot(
                         if (!nexradEnabled) {
                             nexradEnabled = true
                             preferencesStore.setNexradEnabled(true)
-                            temporalPlaybackController?.setOpacity(nexradOpacity)
+                            pendingAutoPlay = true
+                            return@MainMapHudScreen
                         }
                         if (temporalPlaybackState.isPlaying) {
                             temporalPlaybackController?.pause()
@@ -1320,6 +1345,7 @@ private fun GeoSweepPhoneRoot(
                                             }
                                         }
                                         getMapAsync { map ->
+                                            if (mapViewDisposed) return@getMapAsync
                                             val isFirstBind = mapLibreMap == null
                                             mapLibreMap = map
                                             if (isFirstBind) {

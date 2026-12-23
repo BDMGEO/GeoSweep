@@ -1,6 +1,8 @@
 # GeoSweep Website Modernization — Live 52-Item Execution Checklist
 
-> **Legend:** `[ ]` Not Started | `[~]` In Progress | `[x]` Completed & Verified | `[!]` Blocked (Requires Human Key / Hardware Capture)
+> **Historical snapshot.** Current automated site counts are enforced by `python tools/validate_site.py` (see `docs/implementation-status.md`).
+>
+> **Legend:** `[ ]` Not Started | `[~]` In Progress | `[x]` Completed & Verified | `[!]` Blocked on External Asset
 
 ## Phase 1 — P0 Critical Launch, AI, Security & Parity Blockers (7 Items)
 - [x] **GSW-001** — Deploy `site/llms.txt`, `tools/build_llms_corpus.py`, and generated `site/llms-full.txt` *(Deployed `site/llms.txt` & `tools/build_llms_corpus.py`; generated `site/llms-full.txt` and 7 `/docs/*.md` mirrors)*

@@ -194,7 +194,7 @@ unredacted logs.
     simulated GPS wrote `drive_track_active.geojsonl`, and `"Delete all drive
     tracks"` removed it.
 - Keep `app/src/main/assets/default_ogc_catalog.json` UTF-8 **without** a BOM
-  (`tools/sign_ogc_catalog.py` fails with `Unexpected UTF-8 BOM` on BOM-prefixed
+  (`library/03-android-engineering/tools/sign_ogc_catalog.py` fails with `Unexpected UTF-8 BOM` on BOM-prefixed
   JSON). Keep `CatalogLayerMapper` restricted to `{z}/{y}/{x}`
   layers (`ZXY` temporal layers belong in the playback selector).
 - Keep `AntimeridianRingSplitter` wired into both `RangeRingGeometryBuilder`

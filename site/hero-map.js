@@ -17,7 +17,7 @@
       day: "https://tiles.openfreemap.org/styles/liberty"
     },
     fallback: {
-      night: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
+      night: "https://tiles.versatiles.org/assets/styles/eclipse/style.json",
       day: "https://tiles.versatiles.org/assets/styles/colorful/style.json"
     }
   };

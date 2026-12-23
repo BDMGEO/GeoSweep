@@ -103,7 +103,7 @@ FACT_SHEET_MD = """# GeoSweep — Media Fact Sheet & Boilerplates
 | :--- | :--- |
 | **Product Name** | **GeoSweep** |
 | **Tagline** | *Real-time Earth observation on your phone, home screen, and dash.* |
-| **Current Build Baseline** | `v1.0.0` Closed Beta (`app.geosweep`, `versionCode = 10000`; `.debug` suffix for side-by-side debug builds) |
+| **Current Build Baseline** | `v1.0.0` (`app.geosweep`, `versionCode = 10000`; GitHub Releases signed `sideload` APK; `.debug` suffix for side-by-side debug builds) |
 | **Project Website** | `https://geosweep.app/` |
 | **Platforms** | Android 8.0+ (API 26–36, `targetSdk = 36`), Android Auto (`androidx.car.app.category.WEATHER` / `MapWithContentTemplate`, `play` & `sideload` flavors), Resizable Jetpack Glance Home-Screen Widget (`4×2` & `2×2`) |
 | **Core Standards** | `OGC API - Tiles` (`WebMercatorQuad`, `{z}/{y}/{x}`), `OGC API - Environmental Data Retrieval (EDR)` (`CRS84` `POINT(lon lat)`, `f=json`, `CoverageJSON`), GeoJSON |
@@ -141,7 +141,7 @@ Recommended captures (see library/06-marketing-and-promo/08_DEMO_CAPTURE_GUIDE.m
   4. Resizable Jetpack Glance home-screen widget on launcher
   5. Offline Maps & Network/Cache Diagnostics sheets
 - Android Auto (1280 x 720 or 1920 x 1080 generic DHU, no OEM car logos):
-  6. Passive NavigationTemplate overlay coexisting alongside turn-by-turn navigation
+  6. Passive MapWithContentTemplate (WEATHER category) overlay coexisting alongside turn-by-turn navigation
 """
 
 
