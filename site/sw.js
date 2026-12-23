@@ -61,7 +61,7 @@ self.addEventListener("fetch", (event) => {
           }
           return cached || response;
         })
-        .catch(() => cached)
+        .catch(() => cached || new Response("Offline", { status: 503, statusText: "Service Unavailable", headers: { "Content-Type": "text/plain; charset=utf-8" } }))
     )
   );
 });

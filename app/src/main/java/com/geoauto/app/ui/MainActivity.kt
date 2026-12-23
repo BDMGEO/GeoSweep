@@ -1721,7 +1721,7 @@ private fun GeoSweepPhoneRoot(
                     diagnosticsLogger = AppServicesContainer.diagnosticsLogger,
                     catalogSource = catalogSource,
                     catalogVersion = catalogVersion,
-                    activeBasemapLabel = if (useDarkTheme) "OpenFreeMap Dark" else "OpenFreeMap Bright",
+                    activeBasemapLabel = if (useDarkTheme) "OpenFreeMap Dark" else "OpenFreeMap Liberty",
                     backoffCooldownSeconds = rateLimitRetrySeconds?.toLong(),
                     isCheckingEndpoints = isCheckingEndpoints,
                     endpointCheckMessage = endpointCheckMessage,
@@ -2389,5 +2389,5 @@ private const val EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 private const val HEADING_COURSE_SPEED_MPS = 2.0f
 private const val CAMERA_ANIMATION_MS = 480
 private const val DEFAULT_FOLLOW_ZOOM = 9.8
-private const val LIGHT_STYLE_URI = "https://tiles.openfreemap.org/styles/bright"
+private const val LIGHT_STYLE_URI = "https://tiles.openfreemap.org/styles/liberty"
 private const val DARK_STYLE_URI = "https://tiles.openfreemap.org/styles/dark"

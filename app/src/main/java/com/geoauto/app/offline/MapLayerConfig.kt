@@ -34,9 +34,8 @@ data class MapLayerConfig(
     init {
         require(id.matches(Regex("[A-Za-z0-9._-]+"))) { "Layer id contains unsupported characters." }
         require(name.isNotBlank()) { "Layer name cannot be blank." }
-        require(urlTemplate.startsWith("https://", ignoreCase = true) ||
-            urlTemplate.startsWith("http://", ignoreCase = true)) {
-            "Tile URL templates must be absolute HTTP(S) URLs."
+        require(isAllowedTileScheme(urlTemplate)) {
+            "Tile URL templates must use HTTPS (HTTP is permitted only for local loopback hosts)."
         }
         require(minZoom >= 0.0 && maxZoom <= 22.0 && minZoom <= maxZoom) {
             "Layer zoom range must be within 0..22."
@@ -46,6 +45,14 @@ data class MapLayerConfig(
             require(!sourceLayer.isNullOrBlank()) { "Vector layers require a source-layer name." }
         }
         requireOgcTileOrder(urlTemplate)
+    }
+
+    private fun isAllowedTileScheme(template: String): Boolean {
+        if (template.startsWith("https://", ignoreCase = true)) return true
+        if (!template.startsWith("http://", ignoreCase = true)) return false
+        val encoded = template.replace("{", "%7B").replace("}", "%7D")
+        val host = runCatching { java.net.URI(encoded).host?.lowercase() }.getOrNull() ?: return false
+        return host == "127.0.0.1" || host == "localhost" || host == "10.0.2.2" || host == "::1" || host == "[::1]"
     }
 
     private fun requireOgcTileOrder(template: String) {

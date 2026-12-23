@@ -40,7 +40,7 @@ jobs:
           test -n "$KEY_PASSWORD" || { echo "key password secret missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD >/dev/null
-          keytool -list -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env KEY_PASSWORD >/dev/null
+          # KEY_PASSWORD is validated during Gradle release signing and apksigner verification below.
 
       - name: Run unit tests, release lints, and build signed release bundle and APKs
         env:
@@ -56,6 +56,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 26 app/build/outputs/apk/play/release/app-play-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 26 app/build/outputs/apk/sideload/release/app-sideload-release.apk
           python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
+          python3 tools/verify_16kb_elf_alignment.py app/build/outputs/apk/play/release/app-play-release.apk
+          python3 tools/verify_16kb_elf_alignment.py app/build/outputs/apk/sideload/release/app-sideload-release.apk
 
       - name: Generate SHA-256 checksums
         run: |

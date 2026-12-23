@@ -54,11 +54,13 @@ internal fun inferTileTemplate(collection: OgcCollection, endpoint: String): Str
 
 private fun normalizeTileTemplate(value: String): String {
     val normalized = OgcCoordinateFormatter.normalizeTileTemplate(value)
-    require(
-        normalized.startsWith("https://", ignoreCase = true) ||
-            normalized.startsWith("http://", ignoreCase = true)
-    ) {
-        "Tile URL template must be an absolute HTTP(S) URL."
+    val isHttps = normalized.startsWith("https://", ignoreCase = true)
+    val isLocalHttp = normalized.startsWith("http://", ignoreCase = true) && run {
+        val host = runCatching { URI(normalized.replace("{", "%7B").replace("}", "%7D")).host?.lowercase() }.getOrNull()
+        host == "127.0.0.1" || host == "localhost" || host == "10.0.2.2" || host == "::1" || host == "[::1]"
+    }
+    require(isHttps || isLocalHttp) {
+        "Tile URL template must use HTTPS (HTTP is permitted only for local loopback hosts)."
     }
     require(
         normalized.indexOf("{z}") >= 0 &&

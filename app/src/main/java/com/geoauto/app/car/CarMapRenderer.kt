@@ -874,7 +874,7 @@ internal class CarMapRenderer(
     private companion object {
         const val TAG = "CarMapRenderer"
         const val DARK_STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
-        const val LIGHT_STYLE_URL = "https://tiles.openfreemap.org/styles/bright"
+        const val LIGHT_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
         const val DEFAULT_ZOOM = 9.8
         const val EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
         const val DEFAULT_LATITUDE = 39.0707

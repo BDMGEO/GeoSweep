@@ -59,4 +59,5 @@ jobs:
           path: |
             app/build/reports/tests/testPlayDebugUnitTest
             app/build/reports/tests/testSideloadDebugUnitTest
+            app/build/reports/tests/testSideloadReleaseUnitTest
           retention-days: 7

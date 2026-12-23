@@ -5,7 +5,7 @@
   var live = document.getElementById("status-live-region");
   var probes = [
     { id: "status-ofm", url: "https://tiles.openfreemap.org/styles/dark" },
-    { id: "status-versa", url: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json" },
+    { id: "status-versa", url: "https://tiles.versatiles.org/assets/styles/eclipse/style.json" },
     { id: "status-iem", url: "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png" },
     { id: "status-nws", url: "https://api.weather.gov/points/39.0707,-75.5602" },
     { id: "status-geomet", url: "https://api.weather.gc.ca/collections?f=json" }

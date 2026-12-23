@@ -32,7 +32,9 @@ keystore.properties
 *.p12
 build-output/
 
-$ Other
+# Other
+__pycache__/
+*.pyc
 .kotlin/sessions/*.salive
 
 all/*

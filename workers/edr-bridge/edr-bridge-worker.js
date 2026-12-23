@@ -72,6 +72,25 @@ function toMetersPerSecond(value, unitCode) {
   return value;
 }
 
+function toHectopascals(value, unitCode) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const u = (unitCode || "").toLowerCase();
+  if (u.includes("kpa")) return value * 10.0;
+  if (u.includes("hpa") || u.includes("mbar") || u.includes("mb")) return value;
+  if (u.includes("inhg")) return value * 33.8639;
+  return value / 100.0; // Default WMO unit: Pa -> hPa
+}
+
+function isTrustedNwsUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === "https:" && parsed.hostname.toLowerCase() === "api.weather.gov";
+  } catch (_) {
+    return false;
+  }
+}
+
 async function fetchWithTimeout(url, headers) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
@@ -96,7 +115,7 @@ async function fetchNwsTelemetry(lat, lon) {
   let pressureHpa = null;
   let observedAt = new Date().toISOString();
 
-  if (stationsUrl) {
+  if (isTrustedNwsUrl(stationsUrl)) {
     const stResp = await fetchWithTimeout(stationsUrl, hdrs);
     if (stResp.ok) {
       const stJson = await stResp.json();
@@ -114,13 +133,15 @@ async function fetchNwsTelemetry(lat, lon) {
             windMps = toMetersPerSecond(obs.windSpeed.value, obs.windSpeed.unitCode);
           }
           if (typeof obs?.relativeHumidity?.value === "number") rhPct = obs.relativeHumidity.value;
-          if (typeof obs?.barometricPressure?.value === "number") pressureHpa = obs.barometricPressure.value / 100.0;
+          if (typeof obs?.barometricPressure?.value === "number") {
+            pressureHpa = toHectopascals(obs.barometricPressure.value, obs.barometricPressure.unitCode);
+          }
         }
       }
     }
   }
 
-  if ((tempC === null || windMps === null || rhPct === null) && hourlyUrl) {
+  if ((tempC === null || windMps === null || rhPct === null) && isTrustedNwsUrl(hourlyUrl)) {
     const hResp = await fetchWithTimeout(hourlyUrl, hdrs);
     if (hResp.ok) {
       const period = (await hResp.json())?.properties?.periods?.[0];
@@ -202,6 +223,13 @@ function buildCoverageJson(lon, lat, sample) {
   };
 }
 
+function respond(request, response) {
+  if (request.method === "HEAD") {
+    return new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers });
+  }
+  return response;
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -209,17 +237,18 @@ export default {
       return jsonResponse({ code: "MethodNotAllowed", description: "Only GET/HEAD supported." }, 405);
     }
 
+    const isHead = request.method === "HEAD";
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const base = `${url.protocol}//${url.host}`;
 
     const fmt = (url.searchParams.get("f") || "json").toLowerCase();
     if (fmt !== "json" && fmt !== "coveragejson") {
-      return jsonResponse({ code: "InvalidParameterValue", description: "Supported formats: f=json or f=CoverageJSON." }, 400);
+      return respond(request, jsonResponse({ code: "InvalidParameterValue", description: "Supported formats: f=json or f=CoverageJSON." }, 400));
     }
 
     if (path === "/") {
-      return jsonResponse({
+      return respond(request, jsonResponse({
         title: "GeoSweep OGC API - EDR Service",
         description: "Open-standards OGC API - EDR 1.0 CoverageJSON surface weather bridge for GeoSweep.",
         links: [
@@ -227,18 +256,18 @@ export default {
           { href: `${base}/conformance`, rel: "conformance", type: "application/json" },
           { href: `${base}/collections`, rel: "data", type: "application/json" },
         ],
-      });
+      }));
     }
 
     if (path === "/conformance") {
-      return jsonResponse({
+      return respond(request, jsonResponse({
         conformsTo: [
           "http://www.opengis.net/spec/ogcapi-edr-1/1.0/conf/core",
           "http://www.opengis.net/spec/ogcapi-edr-1/1.0/conf/position",
           "http://www.opengis.net/spec/ogcapi-edr-1/1.0/conf/covjson",
           "http://www.opengis.net/spec/ogcapi-edr-1/1.0/conf/json",
         ],
-      });
+      }));
     }
 
     const collectionMeta = {
@@ -258,13 +287,13 @@ export default {
       },
     };
 
-    if (path === "/collections") return jsonResponse({ collections: [collectionMeta] });
-    if (path === "/collections/surface-weather") return jsonResponse(collectionMeta);
+    if (path === "/collections") return respond(request, jsonResponse({ collections: [collectionMeta] }));
+    if (path === "/collections/surface-weather") return respond(request, jsonResponse(collectionMeta));
 
     if (path === "/collections/surface-weather/position") {
       const point = parsePointWkt(url.searchParams.get("coords"));
       if (!point) {
-        return jsonResponse({ code: "InvalidParameterValue", description: "Expected coords=POINT(lon lat) in CRS84." }, 400);
+        return respond(request, jsonResponse({ code: "InvalidParameterValue", description: "Expected coords=POINT(lon lat) in CRS84." }, 400));
       }
 
       const qLat = (Math.round(point.lat * 50) / 50).toFixed(2);
@@ -273,9 +302,20 @@ export default {
       const cache = caches.default;
       const cached = await cache.match(cacheKey);
       if (cached) {
-        const hitResp = new Response(cached.body, cached);
-        hitResp.headers.set("X-GeoSweep-Cache", "HIT");
-        return hitResp;
+        if (isHead) {
+          const hitHeaders = new Headers(cached.headers);
+          hitHeaders.set("X-GeoSweep-Cache", "HIT");
+          return new Response(null, { status: cached.status, headers: hitHeaders });
+        }
+        const hitBody = await cached.json();
+        if (hitBody?.domain?.axes?.x && hitBody?.domain?.axes?.y) {
+          hitBody.domain.axes.x.values = [Number(point.lon.toFixed(5))];
+          hitBody.domain.axes.y.values = [Number(point.lat.toFixed(5))];
+        }
+        const hitHeaders = new Headers(cached.headers);
+        hitHeaders.set("X-GeoSweep-Cache", "HIT");
+        hitHeaders.delete("Content-Length");
+        return new Response(JSON.stringify(hitBody), { status: cached.status, headers: hitHeaders });
       }
 
       let sample = null;
@@ -286,12 +326,12 @@ export default {
         try { sample = await fetchOpenMeteoTelemetry(point.lat, point.lon); } catch (_) { sample = null; }
       }
       if (!sample) {
-        return jsonResponse(
+        return respond(request, jsonResponse(
           { code: "UpstreamUnavailable", description: "Upstream weather telemetry providers are temporarily unreachable." },
           503,
           "application/json; charset=utf-8",
           { "Retry-After": "30" }
-        );
+        ));
       }
 
       const covJson = buildCoverageJson(point.lon, point.lat, sample);
@@ -299,10 +339,10 @@ export default {
         "X-GeoSweep-Cache": "MISS",
         "X-GeoSweep-Upstream": sample.upstreamKey,
       });
-      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(cache.put(cacheKey, resp.clone()));
-      return resp;
+      if (!isHead && ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(cache.put(cacheKey, resp.clone()));
+      return respond(request, resp);
     }
 
-    return jsonResponse({ code: "NotFound", description: `Unknown path: ${path}` }, 404);
+    return respond(request, jsonResponse({ code: "NotFound", description: `Unknown path: ${path}` }, 404));
   },
 };
