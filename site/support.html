@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Support, Troubleshooting &amp; FAQ — GeoSweep</title>
   <meta name="description" content="GeoSweep FAQ and troubleshooting: Android Auto setup, custom OGC and pygeoapi servers, Safe Mode diagnostics, radar lag, and PortableConfig." />
   <link rel="canonical" href="https://geosweep.app/support.html" />
@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="Support, Troubleshooting &amp; FAQ — GeoSweep" />
   <meta name="twitter:description" content="Troubleshooting guide and FAQ for GeoSweep: Android Auto launcher setup, custom OGC API - Tiles and pygeoapi servers, Safe Mode diagnostics, radar latency, offline maps, and PortableConfig migration." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -53,7 +54,7 @@
         "name": "How do I delete optional local drive tracks or stored OGC credentials?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Opt-in .geojsonl drive-track logging is disabled by default in Settings & About and excluded from cloud/device backups. Open Settings & About and tap Delete All Tracks to erase recorded files immediately, or clear app storage in Android Settings to wipe all local caches and Android Keystore-encrypted credentials."
+          "text": "Opt-in .geojsonl drive-track logging is disabled by default in Settings & About and excluded from cloud and device backups. Open Settings & About and tap Delete All Tracks to erase recorded files immediately, or clear app storage in Android Settings to wipe all local caches and Android Keystore-encrypted credentials."
         }
       }
     ]
@@ -65,11 +66,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -90,19 +91,19 @@
     <section class="hero">
       <div class="container">
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Support &amp; Troubleshooting</div>
-        <h1>GeoSweep Support &amp; Frequently Asked Questions</h1>
+        <h1><span translate="no" class="notranslate">GeoSweep</span> Support &amp; Frequently Asked Questions</h1>
         <p class="hero-lead">
-          Practical answers for configuring OGC endpoints, displaying GeoSweep on Android Auto, interpreting
-          <code class="tnum">STALE</code> feed warnings, recovering from startup issues, and migrating setups across devices.
+          Practical answers for configuring OGC endpoints, displaying <span translate="no" class="notranslate">GeoSweep</span> on Android Auto, interpreting
+          <code class="tnum notranslate" translate="no">STALE</code> feed warnings, recovering from startup issues, and migrating setups across devices.
         </p>
         <div class="press-hero-actions">
           <a class="btn btn-primary" href="mailto:support@geosweep.app">Email support@geosweep.app</a>
           <a class="btn btn-secondary" href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report an Issue on GitHub</a>
           <a class="btn btn-secondary" href="https://github.com/BDMGEO/GeoSweep/discussions">GitHub Discussions</a>
-          <a class="btn btn-secondary" href="./docs/index.html">Browse Operator Guides</a>
+          <a class="btn btn-secondary" href="./docs/">Browse Operator Guides</a>
         </div>
         <div class="callout-info mt-md-lg">
-          <strong>Testing Outside CONUS?</strong> Switch away from US-only NEXRAD to <strong>GOES-East</strong> IR, Canadian <strong>ECCC MSC GeoMet</strong>, or regional <strong>OGC API - Tiles / EDR</strong> feeds in the <a href="./catalog.html">Public Feeds Directory</a>.
+          <strong>Testing Outside CONUS?</strong> Switch away from US-only NEXRAD to <strong>GOES-East</strong> IR, Canadian <strong>ECCC MSC GeoMet</strong>, or regional <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> feeds in the <a href="./catalog.html">Public Feeds Directory</a>.
         </div>
       </div>
     </section>
@@ -110,11 +111,15 @@
     <section id="log-inspector" class="container pt-0">
       <article class="card" aria-labelledby="log-inspector-title">
         <h2 id="log-inspector-title" class="mt-0">Verify &amp; Scrub Diagnostic Log (100% Local in Browser)</h2>
-        <p>Paste your exported GeoSweep diagnostic log below to verify zero API keys or Bearer tokens remain before emailing support or opening a GitHub Issue.</p>
+        <p>Paste your exported <span translate="no" class="notranslate">GeoSweep</span> diagnostic log below to scrub API keys, Bearer tokens, IP addresses, emails, and <code class="tnum notranslate" translate="no">POINT(lon lat)</code> coordinates locally in browser memory before emailing support or opening a GitHub Issue.</p>
+        <noscript>
+          <p class="notice-box">Automated in-browser log scrubbing requires JavaScript. Before posting diagnostics manually, remove any <code translate="no" class="notranslate">Authorization</code> headers, <code translate="no" class="notranslate">X-API-Key</code> values, URL tokens, IP addresses, email addresses, and GPS coordinates.</p>
+        </noscript>
         <label for="raw-log-input" class="sr-only">Paste diagnostic log</label>
         <textarea id="raw-log-input" rows="5" class="code-panel w-full mt-sm" placeholder="Paste exported diagnostics here…"></textarea>
         <div class="hero-actions mt-sm-mb-0">
           <button id="scrub-log-btn" type="button" class="btn btn-primary btn-sm">Scrub Secrets &amp; Copy Clean Log</button>
+          <a id="scrub-issue-cta" class="btn btn-secondary btn-sm" href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Open Sanitized Issue on GitHub</a>
           <span id="scrub-log-status" class="copy-feedback" role="status" aria-live="polite"></span>
         </div>
       </article>
@@ -131,53 +136,53 @@
           <article class="card">
             <h3>Android Auto Launcher Visibility</h3>
             <p>
-              Ensure GeoSweep is enabled under <strong>Android Auto &rarr; Customize launcher</strong> on your phone.
-              If you sideloaded a local APK instead of installing from Google Play, enable
+              Ensure <span translate="no" class="notranslate">GeoSweep</span> is enabled under <strong>Android Auto &rarr; Customize launcher</strong> on your phone.
+              For sideloaded GitHub Releases APKs, enable
               <strong>Android Auto Developer Settings &rarr; Unknown sources</strong>. Release builds enforce the packaged
-              car host allowlist (<code class="tnum">hosts_allowlist_sample</code>).
+              car host allowlist (<code class="tnum notranslate" translate="no">hosts_allowlist_sample</code>).
             </p>
             <div class="tag-row"><span class="tag">Android Auto</span><span class="tag">Car App 1.7.0</span></div>
           </article>
 
           <article class="card">
-            <h3>Custom OGC &amp; <code class="tnum">pygeoapi</code> Servers</h3>
+            <h3>Custom OGC &amp; <code class="tnum notranslate" translate="no">pygeoapi</code> Servers</h3>
             <p>
-              Open <strong>Map Layers</strong> to query <code class="tnum">/collections</code> on your server URL
+              Open <strong>Map Layers</strong> to query <code class="tnum notranslate" translate="no">/collections</code> on your server URL
               and attach optional API Key or Bearer headers (stored via Android Keystore AES-GCM). Custom tile URLs
-              require OGC <code class="tnum">WebMercatorQuad</code> <code class="tnum">{z}/{y}/{x}</code> order;
-              EDR position queries use <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code>.
+              require OGC <code class="tnum notranslate" translate="no">WebMercatorQuad</code> <code class="tnum notranslate" translate="no">{z}/{y}/{x}</code> order;
+              EDR position queries use <code class="tnum notranslate" translate="no">CRS84</code> <code class="tnum notranslate" translate="no">POINT(lon lat)</code>.
             </p>
-            <div class="tag-row"><span class="tag">{z}/{y}/{x}</span><span class="tag">POINT(lon lat)</span></div>
+            <div class="tag-row"><span class="tag" translate="no">{z}/{y}/{x}</span><span class="tag" translate="no">POINT(lon lat)</span></div>
           </article>
 
           <article class="card">
             <h3>Diagnostics &amp; Safe Mode Recovery</h3>
             <p>
-              If GeoSweep crashes or stops three times within 10 seconds, <code class="tnum">SafeModeRecoveryScreen</code>
+              If <span translate="no" class="notranslate">GeoSweep</span> crashes or stops three times within 10 seconds, <code class="tnum notranslate" translate="no">SafeModeRecoveryScreen</code>
               opens automatically with options to <strong>Clear Ephemeral Tile Cache</strong>, <strong>Reset Catalog to Defaults</strong>,
-              <strong>Export Crash Diagnostics</strong>, or <strong>Restart GeoSweep</strong>. Never share API keys or
+              <strong>Export Crash Diagnostics</strong>, or <strong>Restart <span translate="no" class="notranslate">GeoSweep</span></strong>. Never share API keys or
               Bearer tokens when emailing logs.
             </p>
             <div class="tag-row"><span class="tag">Safe Mode</span><span class="tag">Redacted Logs</span></div>
           </article>
 
           <article class="card">
-            <h3>Radar Latency &amp; <code class="tnum">STALE</code> Indicator</h3>
+            <h3>Radar Latency &amp; <code class="tnum notranslate" translate="no">STALE</code> Indicator</h3>
             <p>
-              GeoSweep fetches radar and satellite overlays directly from upstream public or self-hosted endpoints.
-              If an upstream scan lags behind real time or returns gaps, the bottom timeline displays the exact
-              valid timestamp and switches from <code class="tnum">LIVE</code> to <code class="tnum">STALE</code>
+              <span translate="no" class="notranslate">GeoSweep</span> fetches radar and satellite overlays directly from upstream public or self-hosted endpoints.
+              If an upstream scan lags behind real time by <code class="tnum">&ge; 10 min</code> or returns gaps, the bottom timeline displays the exact
+              valid timestamp and switches from <code class="tnum notranslate" translate="no">LIVE</code> to <code class="tnum notranslate" translate="no">STALE</code>
               so delayed imagery is never mistaken for current conditions.
             </p>
-            <div class="tag-row"><span class="tag">UTC / Local</span><span class="tag">STALE Guard</span></div>
+            <div class="tag-row"><span class="tag">UTC / Local</span><span class="tag">STALE &ge; 10 min</span></div>
           </article>
 
           <article class="card">
             <h3>Offline Dead Zones &amp; Metered Cellular</h3>
             <p>
               Pre-download MapLibre basemaps in <strong>Offline Basemaps</strong> over Wi-Fi before entering rural dead zones.
-              Dynamic radar and EDR feeds are classified as <code class="tnum">REALTIME_NETWORK_ONLY</code> and pause
-              cleanly when offline or when HTTP <code class="tnum">429</code>/<code class="tnum">503</code> fair-use
+              Dynamic radar and EDR feeds are classified as <code class="tnum notranslate" translate="no">REALTIME_NETWORK_ONLY</code> and pause
+              cleanly when offline or when HTTP <code class="tnum">429</code> and <code class="tnum">503</code> fair-use
               backoff cooldowns are active.
             </p>
             <div class="tag-row"><span class="tag">Offline Policy</span><span class="tag">429 Backoff</span></div>
@@ -187,10 +192,10 @@
             <h3>Moving Settings Between Devices</h3>
             <p>
               Open <strong>Settings &amp; About &rarr; Portable Configuration</strong> and tap <strong>Export Config JSON</strong>.
-              <code class="tnum">PortableConfigCodec</code> strips URL credentials, query parameters, and fragments before
+              <code class="tnum notranslate" translate="no">PortableConfigCodec</code> strips URL credentials, query parameters, and fragments before
               export, and validates imported JSON before adding endpoints or presets on a new device.
             </p>
-            <div class="tag-row"><span class="tag">PortableConfig</span><span class="tag">Zero Secrets</span></div>
+            <div class="tag-row"><span class="tag" translate="no">PortableConfig</span><span class="tag">Zero Secrets</span></div>
           </article>
         </div>
       </div>
@@ -203,20 +208,20 @@
         </div>
         <div class="faq-list">
           <details class="faq-item">
-            <summary>What data sources work with GeoSweep?</summary>
+            <summary>What data sources work with <span translate="no" class="notranslate">GeoSweep</span>?</summary>
             <p>
-              GeoSweep connects to standard <strong>OGC API - Tiles</strong> (<code class="tnum">WebMercatorQuad</code>,
-              <code class="tnum">{z}/{y}/{x}</code>) and <strong>OGC API - EDR</strong> (<code class="tnum">CRS84</code>
-              <code class="tnum">POINT(lon lat)</code>) endpoints—whether public agency services (such as NOAA/NWS) or self-hosted <code class="tnum">pygeoapi</code> servers—plus built-in IEM N0Q
+              <span translate="no" class="notranslate">GeoSweep</span> connects to standard <strong>OGC API - Tiles</strong> (<code class="tnum notranslate" translate="no">WebMercatorQuad</code>,
+              <code class="tnum notranslate" translate="no">{z}/{y}/{x}</code>) and <strong>OGC API - EDR</strong> (<code class="tnum notranslate" translate="no">CRS84</code>
+              <code class="tnum notranslate" translate="no">POINT(lon lat)</code>) endpoints—whether public agency services (such as NOAA/NWS) or self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code> servers—plus built-in IEM N0Q
               WMS-T radar timeline support. Browse verified endpoints in the <a href="./catalog.html">Public Feeds Directory</a>.
             </p>
           </details>
 
           <details class="faq-item">
-            <summary>Does GeoSweep cancel active navigation in Google Maps or Waze on Android Auto?</summary>
+            <summary>Does <span translate="no" class="notranslate">GeoSweep</span> cancel active navigation in Google Maps or Waze on Android Auto?</summary>
             <p>
-              No. <code class="tnum">GeoCarAppService</code> is registered under <code class="tnum">androidx.car.app.category.WEATHER</code>
-              and renders <code class="tnum">MapWithContentTemplate</code> without claiming active turn-by-turn navigation ownership,
+              No. <code class="tnum notranslate" translate="no">GeoCarAppService</code> is registered under <code class="tnum notranslate" translate="no">androidx.car.app.category.WEATHER</code>
+              and renders <code class="tnum notranslate" translate="no">MapWithContentTemplate</code> without claiming active turn-by-turn navigation ownership,
               so routes in Google Maps or Waze remain active in Coolwalk split-screen.
             </p>
           </details>
@@ -226,15 +231,15 @@
             <p>
               Those three WGS84 geodesic radii (split cleanly across the <code class="tnum">&plusmn;180&deg;</code> antimeridian)
               give immediate short- and mid-range proximity context across urban and highway zoom levels without
-              crowding the radar or cloud overlay. Switching to Metric in <strong>Settings &amp; About</strong> displays equivalent kilometer rings.
+              crowding the radar or cloud overlay. Switching to Metric in <strong>Settings &amp; About</strong> displays equivalent <span class="tnum">2 km, 5 km, and 10 km</span> rings.
             </p>
           </details>
 
           <details class="faq-item">
             <summary>How do I delete optional local drive tracks or stored OGC credentials?</summary>
             <p>
-              Opt-in <code class="tnum">.geojsonl</code> drive-track logging is disabled by default and excluded from
-              cloud/device backups. Open <strong>Settings &amp; About &rarr; Local Drive-Track Logging</strong> and tap
+              Opt-in <code class="tnum notranslate" translate="no">.geojsonl</code> drive-track logging is disabled by default and excluded from
+              cloud and device backups. Open <strong>Settings &amp; About &rarr; Local Drive-Track Logging</strong> and tap
               <strong>Delete All Tracks</strong> to erase recorded files immediately, or clear app storage in Android Settings
               to wipe all local caches and Android Keystore-encrypted credentials.
             </p>
@@ -253,7 +258,7 @@
 
         <div class="notice-box mt-2xl">
           <strong>Safety &amp; Severe Weather Reminder:</strong> Never interact with phone configuration sheets while
-          driving, and never rely on GeoSweep as your sole source for life-safety decisions during severe weather.
+          driving, and never rely on <span translate="no" class="notranslate">GeoSweep</span> as your sole source for life-safety decisions during severe weather.
           Always follow official National Weather Service (NWS / NOAA) and local emergency alerts. See
           <a href="./terms.html">Terms &amp; Safety</a> for full details.
         </div>
@@ -264,7 +269,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -285,7 +290,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html" aria-current="page">Support</a></li>
@@ -304,7 +309,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>OGC Setup &amp; Data Feeds — GeoSweep Docs</title>
   <meta name="description" content="Configure OGC API - Tiles, OGC API - EDR, signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON." />
   <link rel="canonical" href="https://geosweep.app/docs/ogc-setup.html" />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="OGC Setup &amp; Data Feeds — GeoSweep Docs" />
   <meta name="twitter:description" content="Configure OGC API - Tiles, OGC API - Environmental Data Retrieval (EDR), signed Ed25519 catalogs, Tailscale pygeoapi endpoints, and PortableConfig JSON in GeoSweep." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -58,7 +59,7 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "OGC API - Tiles, EDR, & Catalog Setup",
+    "headline": "OGC API - Tiles, OGC API - EDR, & Catalog Setup",
     "description": "Configure OGC API - Tiles, OGC API - EDR, signed Ed25519 catalogs, and PortableConfig JSON in GeoSweep.",
     "url": "https://geosweep.app/docs/ogc-setup.html",
     "author": {
@@ -70,7 +71,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-08"
+    "dateModified": "2026-12-19"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -79,11 +80,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -105,7 +106,7 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a>
+        <a href="./">Docs</a>
         <span aria-hidden="true">/</span>
         <span>OGC Setup &amp; Data Feeds</span>
       </nav>
@@ -116,13 +117,13 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a class="is-active" aria-current="page" href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a class="is-active" aria-current="page" href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
@@ -138,76 +139,76 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
-            <li><a href="../print-media.html">Print Media</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
         <article class="doc-article">
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open Geospatial Consortium Setup</div>
-          <h1>OGC API - Tiles, EDR, &amp; Catalog Setup</h1>
+          <h1>OGC API - Tiles, OGC API - EDR, &amp; Catalog Setup</h1>
           <p class="hero-lead">
             Configure standard <strong>OGC API - Tiles</strong>, <strong>OGC API - Environmental Data Retrieval (EDR)</strong>,
-            signed Ed25519 catalog presets, and private <code class="tnum">pygeoapi</code> instances
-            in GeoSweep.
+            signed Ed25519 catalog presets, and private <code class="tnum notranslate" translate="no">pygeoapi</code> instances
+            in <span translate="no" class="notranslate">GeoSweep</span>.
           </p>
 
           <section id="ogc-tiles">
-            <h2>OGC API - Tiles (<span class="tnum">WebMercatorQuad</span> <span class="tnum">{z}/{y}/{x}</span>)</h2>
+            <h2>OGC API - Tiles (<span class="tnum notranslate" translate="no">WebMercatorQuad</span> <span class="tnum notranslate" translate="no">{z}/{y}/{x}</span>)</h2>
             <p>
-              Layer templates in <code class="tnum">MapLayerConfig</code> and <code class="tnum">OgcLayerManagerSheet</code>
-              validate strict OGC tile matrix ordering: <code class="tnum">{z}/{y}/{x}</code> (tileMatrix, tileRow, tileCol).
-              Both raster and vector tile layers are supported (vector layers also require a non-blank <code class="tnum">sourceLayer</code>
-              and a style primitive of <code class="tnum">line</code>, <code class="tnum">fill</code>, or <code class="tnum">circle</code>).
+              Layer templates in <code class="tnum notranslate" translate="no">MapLayerConfig</code> and <code class="tnum notranslate" translate="no">OgcLayerManagerSheet</code>
+              validate strict OGC tile matrix ordering: <code class="tnum notranslate" translate="no">{z}/{y}/{x}</code> (<code translate="no" class="notranslate">tileMatrix</code>, <code translate="no" class="notranslate">tileRow</code>, and <code translate="no" class="notranslate">tileCol</code>).
+              Both raster and vector tile layers are supported (vector layers also require a non-blank <code class="tnum notranslate" translate="no">sourceLayer</code>
+              and a style primitive of <code class="tnum notranslate" translate="no">line</code>, <code class="tnum notranslate" translate="no">fill</code>, or <code class="tnum notranslate" translate="no">circle</code>).
             </p>
-            <pre class="code-panel tnum"># OGC API - Tiles template (WebMercatorQuad — tileMatrix / tileRow / tileCol)
+            <pre class="code-panel tnum notranslate" translate="no"># OGC API - Tiles template (WebMercatorQuad — tileMatrix / tileRow / tileCol)
 GET https://your-ogc-server.example/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}
 
 # Optional temporal parameter for time-enabled OGC tile collections
 GET https://your-ogc-server.example/collections/radar_reflectivity/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}</pre>
             <div class="callout-info">
-              <strong>Tile order safeguard:</strong> <code class="tnum">MapLayerConfig</code> rejects templates where
-              <code class="tnum">{x}</code> precedes <code class="tnum">{y}</code> or <code class="tnum">{z}</code>.
-              Standard slippy <code class="tnum">{z}/{x}/{y}</code> basemap templates are handled separately by the Glance widget
+              <strong>Tile order safeguard:</strong> <code class="tnum notranslate" translate="no">MapLayerConfig</code> rejects templates where
+              <code class="tnum notranslate" translate="no">{x}</code> precedes <code class="tnum notranslate" translate="no">{y}</code> or <code class="tnum notranslate" translate="no">{z}</code>.
+              Standard slippy <code class="tnum notranslate" translate="no">{z}/{x}/{y}</code> basemap templates are handled separately by the Glance widget
               snapshot renderer and the temporal radar playback path.
             </div>
           </section>
 
           <section id="ogc-edr">
-            <h2>OGC API - EDR Position Identify (<span class="tnum">CRS84 POINT(lon lat)</span>)</h2>
+            <h2>OGC API - EDR Position Identify (<span class="tnum notranslate" translate="no">CRS84 POINT(lon lat)</span>)</h2>
             <p>
-              Point identification in <code class="tnum">OgcEdrClient</code> and <code class="tnum">OgcCoordinateFormatter</code>
-              formats every Well-Known Text point query in <strong>CRS84</strong> longitude-first order:
-              <code class="tnum">POINT(lon lat)</code>. Requests explicitly pass <code class="tnum">f=json</code> alongside
-              <code class="tnum">Accept: application/prs.coverage+json, application/json</code> to ensure compatibility with
-              <code class="tnum">pygeoapi</code> and agency EDR servers.
+              Point identification in <code class="tnum notranslate" translate="no">OgcEdrClient</code> and <code class="tnum notranslate" translate="no">OgcCoordinateFormatter</code>
+              formats every Well-Known Text point query in <strong><span translate="no" class="notranslate">CRS84</span></strong> longitude-first order:
+              <code class="tnum notranslate" translate="no">POINT(lon lat)</code>. Requests explicitly pass <code class="tnum notranslate" translate="no">f=json</code> alongside
+              <code class="tnum notranslate" translate="no">Accept: application/prs.coverage+json, application/json</code> to ensure compatibility with
+              <code class="tnum notranslate" translate="no">pygeoapi</code> and agency <strong>OGC API - EDR</strong> servers.
             </p>
-            <pre class="code-panel tnum"># OGC API - EDR Position Query (CRS84 longitude-first, f=json)
+            <pre class="code-panel tnum notranslate" translate="no"># OGC API - EDR Position Query (CRS84 longitude-first, f=json)
 GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&amp;f=json</pre>
-            <p>See <a href="./edr-telemetry.html">OGC API - EDR Telemetry</a> for full <code class="tnum">CoverageJSON</code> parsing and unit conversion details.</p>
+            <p>See <a href="./edr-telemetry.html">OGC API - EDR Telemetry</a> for full <code class="tnum notranslate" translate="no">CoverageJSON</code> parsing and unit conversion details.</p>
           </section>
 
           <section id="signed-catalog">
             <h2>Signed Ed25519 OGC Catalog Presets</h2>
             <p>
-              <code class="tnum">CatalogRepository</code> and <code class="tnum">Ed25519CatalogSignatureVerifier</code>
+              <code class="tnum notranslate" translate="no">CatalogRepository</code> and <code class="tnum notranslate" translate="no">Ed25519CatalogSignatureVerifier</code>
               deliver curated OGC layer presets without bundling extra third-party cryptography libraries:
             </p>
             <ul>
-              <li><strong>API 33+ platform verification:</strong> On Android 13+, uses the platform <code class="tnum">KeyFactory</code>/<code class="tnum">Signature</code> (<code class="tnum">Ed25519</code>) against the pinned public key.</li>
-              <li><strong>Bounded conditional fetch:</strong> Uses HTTPS <code class="tnum">If-None-Match</code> ETag headers, enforces a 512 KiB payload cap, verifies the detached Base64 <code class="tnum">.sig</code> file, and validates schema v2 and non-blank attributions.</li>
-              <li><strong>Fail-closed bundled fallback:</strong> On API 26&ndash;32, offline, or if signature validation fails, GeoSweep loads the bundled schema-v2 <code class="tnum">default_ogc_catalog.json</code>.</li>
+              <li><strong>API 33+ platform verification:</strong> On Android 13+, uses the platform <code class="tnum notranslate" translate="no">KeyFactory</code> and <code class="tnum notranslate" translate="no">Signature</code> (<code class="tnum notranslate" translate="no">Ed25519</code>) against the pinned public key.</li>
+              <li><strong>Bounded conditional fetch:</strong> Uses HTTPS <code class="tnum notranslate" translate="no">If-None-Match</code> ETag headers, enforces a 512 KiB payload cap, verifies the detached Base64 <code class="tnum notranslate" translate="no">.sig</code> file, and validates schema v2 and non-blank attributions.</li>
+              <li><strong>Fail-closed bundled fallback:</strong> On API 26&ndash;32, offline, or if signature validation fails, <span translate="no" class="notranslate">GeoSweep</span> loads the bundled schema-v2 <code class="tnum notranslate" translate="no">default_ogc_catalog.json</code>.</li>
             </ul>
           </section>
 
           <section id="self-hosted">
-            <h2>Self-Hosted <span class="tnum">pygeoapi</span>, Tailscale VPN &amp; Keystore Credentials</h2>
+            <h2>Self-Hosted <span class="tnum notranslate" translate="no">pygeoapi</span>, Tailscale VPN, &amp; Keystore Credentials</h2>
             <p>
-              Point GeoSweep at your own <code class="tnum">pygeoapi</code> instance over HTTPS or a Tailscale VPN mesh.
+              Point <span translate="no" class="notranslate">GeoSweep</span> at your own <code class="tnum notranslate" translate="no">pygeoapi</code> instance over HTTPS or a Tailscale VPN mesh.
               Optional API keys and Bearer tokens are encrypted locally via <strong>Android Keystore (AES-GCM)</strong>
               and injected strictly for matching origins. Follow the full <a href="./self-hosting.html">Self-Hosting pygeoapi Guide</a> for Docker Compose, TLS, and CORS templates.
             </p>
@@ -216,12 +217,12 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
           <section id="portable-config">
             <h2>PortableConfig JSON Export &amp; Import</h2>
             <p>
-              From <strong>Settings &amp; About</strong>, <code class="tnum">PortableConfigCodec</code> (schema v1) copies
-              and imports non-secret configuration JSON containing endpoints, layer presets, and <code class="tnum">METRIC</code> or
-              <code class="tnum">IMPERIAL</code> unit preferences. To prevent accidental credential leaks, the codec rejects any
-              URL containing <code class="tnum">userInfo</code>, query parameters, or fragments, and never exports stored tokens.
+              From <strong>Settings &amp; About</strong>, <code class="tnum notranslate" translate="no">PortableConfigCodec</code> (schema v1) copies
+              and imports non-secret configuration JSON containing endpoints, layer presets, and <code class="tnum notranslate" translate="no">METRIC</code> or
+              <code class="tnum notranslate" translate="no">IMPERIAL</code> unit preferences. To prevent accidental credential leaks, the codec rejects any
+              URL containing <code class="tnum notranslate" translate="no">userInfo</code>, query parameters, or fragments, and never exports stored tokens.
             </p>
-            <pre class="code-panel tnum">{
+            <pre class="code-panel tnum notranslate" translate="no">{
   "schemaVersion": 1,
   "endpoints": [
     {
@@ -241,7 +242,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
 }</pre>
           </section>
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/ogc-setup.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/ogc-setup.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
             <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
           </div>
@@ -253,7 +254,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -274,8 +275,9 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html" aria-current="page">Docs</a></li>
+            <li><a href="./" aria-current="page">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
             <li><a href="../about.html">About</a></li>
           </ul>
@@ -283,6 +285,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="../privacy.html">Privacy Policy</a></li>
             <li><a href="../terms.html">Terms &amp; Safety</a></li>
             <li><a href="../security.html">Security</a></li>
@@ -291,7 +294,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

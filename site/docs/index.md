@@ -1,13 +1,19 @@
 GeoSweep Documentation Hub
           
 
-# Operator Guides, Self-Hosting & Compliance Docs
+# Operator Guides, Self-Hosting, & Compliance Docs
 
           
 
             Reference documentation for configuring open OGC spatial services, running self-hosted `pygeoapi`
             instances, understanding Android Auto passive coexistence and offline caching, and tuning widgets, range rings,
             and colorblind-safe radar palettes on Android 8.0+ (API 26–36).
+          
+
+          
+            
+
+Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
           
 
           
@@ -38,7 +44,7 @@ Configure OGC API - Tiles (`{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)` & `f=
 
                 
 
-Query OGC API - EDR position endpoints in `CRS84`, parse `CoverageJSON` domains and ranges, convert Imperial/Metric units, and inspect bounded HUD summaries.
+Query OGC API - EDR position endpoints in `CRS84`, parse `CoverageJSON` domains and ranges, convert Imperial and Metric units, and inspect bounded HUD summaries.
               
               
                 
@@ -56,7 +62,7 @@ Preloaded MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UT
 
                 
 
-Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0), dual `play`/`sideload` speed gating, Coolwalk `stableArea` insets, release host allowlists, and `OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY` rules.
+Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0), dual `play` and `sideload` speed gating, Coolwalk `stableArea` insets, release host allowlists, and `OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY` rules.
               
               
                 
@@ -65,7 +71,7 @@ Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0),
 
                 
 
-Jetpack Glance `4×2` and `2×2` widgets, per-widget state isolation, `1 / 2.5 / 5 mi` geodesic rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery.
+Jetpack Glance `4×2` and `2×2` widgets, per-widget state isolation, `1 mi, 2.5 mi, and 5 mi` geodesic rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery.
               
               
                 
@@ -74,7 +80,34 @@ Jetpack Glance `4×2` and `2×2` widgets, per-widget state isolation, `1 / 2.5 /
 
                 
 
-Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Tiles & EDR server over HTTPS or Tailscale MagicDNS, plus CORS and Android 16 local-network notes.
+Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Tiles & OGC API - EDR server over HTTPS or Tailscale MagicDNS, plus CORS and Android 16 local-network notes.
+              
+              
+                
+
+### Diagnostics, Backoff & Safe Mode
+
+                
+
+Automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.
+              
+              
+                
+
+### Portable Config & Keystore Auth
+
+                
+
+Zero-secret `PortableConfig` v1 JSON and QR migration across devices with Android Keystore AES-GCM credential encryption.
+              
+              
+                
+
+### Science & Geodesic Accuracy
+
+                
+
+Server-anchored `≥ 10 min` `STALE` calibration, IEM N0Q dBZ reflectivity scales, and WGS84 ±180° antimeridian ring splitting.
               
             
           
@@ -82,7 +115,7 @@ Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Til
           
             
 
-## Policy, Security & Release Resources
+## Policy, Security, & Release Resources
 
             
               
@@ -92,7 +125,7 @@ Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Til
 
                 
 
-On-device GPS processing, zero ad/analytics SDKs, Keystore AES-GCM credentials, and opt-in `.geojsonl` drive tracks.
+On-device GPS processing, zero ad or analytics SDKs, Keystore AES-GCM credentials, opt-in `.geojsonl` drive tracks, and zero-cookie web analytics.
               
               
                 

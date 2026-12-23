@@ -2,22 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Diagnostics, Backoff &amp; Safe Mode — GeoSweep Docs</title>
-  <meta name="description" content="Operator guide to GeoSweep's Diagnostics sheet, 3-strike Safe-Mode Recovery guard, HTTP 429/503 Fair-Use Backoff, and Ed25519 signed catalog verification." />
+  <meta name="description" content="Operator guide to GeoSweep's Diagnostics sheet, 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 Fair-Use Backoff, and Ed25519 signed catalog verification." />
   <link rel="canonical" href="https://geosweep.app/docs/diagnostics-and-recovery.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/diagnostics-and-recovery.html" />
   <link rel="alternate" type="text/markdown" href="./diagnostics-and-recovery.md" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
   <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
   <link rel="manifest" href="../site.webmanifest" />
-    <meta property="og:type" content="article" />
+  <meta property="og:type" content="article" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Diagnostics, Backoff &amp; Safe Mode — GeoSweep Docs" />
-  <meta property="og:description" content="Operator guide to GeoSweep Diagnostics sheet, 3-strike Safe-Mode Recovery guard, HTTP 429/503 Fair-Use Backoff, and Ed25519 signed catalog verification." />
+  <meta property="og:description" content="Operator guide to GeoSweep Diagnostics sheet, 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 Fair-Use Backoff, and Ed25519 signed catalog verification." />
   <meta property="og:url" content="https://geosweep.app/docs/diagnostics-and-recovery.html" />
   <meta property="og:image" content="https://geosweep.app/og-docs-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,19 +25,20 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to Operator and Developer Docs banner." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Diagnostics, Backoff &amp; Safe Mode — GeoSweep Docs" />
-  <meta name="twitter:description" content="Operator guide to GeoSweep Diagnostics sheet, 3-strike Safe-Mode Recovery guard, HTTP 429/503 Fair-Use Backoff, and Ed25519 signed catalog verification." />
+  <meta name="twitter:description" content="Operator guide to GeoSweep Diagnostics sheet, 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 Fair-Use Backoff, and Ed25519 signed catalog verification." />
   <meta name="twitter:image" content="https://geosweep.app/og-docs-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to Operator and Developer Docs banner." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Diagnostics, Fair-Use Backoff & 3-Strike Safe Mode Recovery",
-    "description": "How GeoSweep handles startup crash loops, HTTP 429/503 Retry-After cooldowns, redacted diagnostics exports, and Ed25519 signed catalogs.",
+    "description": "How GeoSweep handles startup crash loops, HTTP 429 and 503 Retry-After cooldowns, redacted diagnostics exports, and Ed25519 signed catalogs.",
     "url": "https://geosweep.app/docs/diagnostics-and-recovery.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
     "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
-    "dateModified": "2026-12-13"
+    "dateModified": "2026-12-19"
   }
   </script>
   <script type="application/ld+json">
@@ -59,12 +60,12 @@
     <div class="container nav-inner">
       <a class="brand-link" href="../">
         <svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg>
-        <span>GeoSweep</span>
+        <span translate="no" class="notranslate">GeoSweep</span>
       </a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -85,7 +86,7 @@
     <div class="container">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a><span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a><span aria-hidden="true">/</span>
+        <a href="./">Docs</a><span aria-hidden="true">/</span>
         <span>Diagnostics &amp; Safe Mode</span>
       </nav>
       <div class="doc-layout">
@@ -94,16 +95,16 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
-            <li><a class="is-active" aria-current="page" href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
-            <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
-            <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a class="is-active" aria-current="page" href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
+              <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
+              <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
               <li><a href="../catalog.html">Public OGC Feeds Directory</a></li>
               <li><a href="../status.html">Live Feed Status</a></li>
@@ -116,43 +117,44 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
         <article class="doc-article">
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Resilience &amp; Field Debugging</div>
-          <h1>Diagnostics, Fair-Use Backoff &amp; Safe Mode</h1>
+          <h1>Diagnostics, Fair-Use Backoff, &amp; Safe Mode</h1>
           <p class="hero-lead">
-            GeoSweep ships zero third-party crash trackers. Instead, it gives operators local-first field diagnostics,
+            <span translate="no" class="notranslate">GeoSweep</span> ships zero third-party crash trackers. Instead, it gives operators local-first field diagnostics,
             strict upstream rate-limit backoff, cryptographic catalog verification, and an automatic 3-strike Safe Mode screen.
           </p>
 
           <section id="safe-mode">
             <h2>1. 3-Strike Safe-Mode Recovery Guard</h2>
             <p>
-              <code>BootHealth</code> and <code>CrashLoopSafeModeGuard</code> monitor startup stability. If a malformed custom OGC style
-              or corrupted cache causes <strong>3 rapid crashes within 10 seconds</strong> before GeoSweep reaches its <strong>5-second healthy mark</strong>,
-              <code>SafeModeRecoveryScreen</code> opens automatically without initializing MapLibre or live network layers.
+              <code translate="no" class="notranslate">BootHealth</code> and <code translate="no" class="notranslate">CrashLoopSafeModeGuard</code> monitor startup stability. If a malformed custom OGC style
+              or corrupted cache causes <strong>3 rapid crashes within 10 seconds</strong> before <span translate="no" class="notranslate">GeoSweep</span> reaches its <strong>5-second healthy mark</strong>,
+              <code translate="no" class="notranslate">SafeModeRecoveryScreen</code> opens automatically without initializing MapLibre or live network layers.
             </p>
             <ul>
-              <li><strong>Reset Catalog to Defaults:</strong> Restores the bundled, verified <code>default_ogc_catalog.json</code>.</li>
-              <li><strong>Clear Ephemeral Tile Cache:</strong> Purges both <code>cacheDir/ogc_shared_http_cache</code> and the 6-hour frame cache index in <code>cacheDir/ogc_tiles/</code> without touching your saved persistent offline basemaps (<code>filesDir/basemaps/</code> and <code>mbgl-offline.db</code>).</li>
+              <li><strong>Reset Catalog to Defaults:</strong> Restores the bundled, verified <code translate="no" class="notranslate">default_ogc_catalog.json</code>.</li>
+              <li><strong>Clear Ephemeral Tile Cache:</strong> Purges both <code translate="no" class="notranslate">cacheDir/ogc_shared_http_cache</code> and the 6-hour frame cache index in <code translate="no" class="notranslate">cacheDir/ogc_tiles/</code> without touching your saved persistent offline basemaps (<code translate="no" class="notranslate">filesDir/basemaps/</code> and <code translate="no" class="notranslate">mbgl-offline.db</code>).</li>
               <li><strong>Export Crash Diagnostics:</strong> Copies or shares a sanitized metadata log with zero secrets.</li>
-              <li><strong>Restart GeoSweep:</strong> Resets the crash counter and relaunches <code>MainActivity</code> normally.</li>
+              <li><strong>Restart <span translate="no" class="notranslate">GeoSweep</span>:</strong> Resets the crash counter and relaunches <code translate="no" class="notranslate">MainActivity</code> normally.</li>
             </ul>
           </section>
 
           <section id="backoff">
             <h2>2. HTTP 429 / 503 Per-Host Fair-Use Backoff</h2>
             <p>
-              <code>FairUseBackoffInterceptor</code> protects both public agency servers and your own self-hosted <code>pygeoapi</code> instance
-              from retry storms. When an upstream host returns HTTP <code>429</code> or <code>503</code>, GeoSweep honors the numeric
-              <code>Retry-After</code> header (clamped between <code>1 s</code> and <code>300 s</code>, defaulting to <code>10 s</code>)
+              <code translate="no" class="notranslate">FairUseBackoffInterceptor</code> protects both public agency servers and your own self-hosted <code translate="no" class="notranslate">pygeoapi</code> instance
+              from retry storms. When an upstream host returns HTTP <code class="tnum">429</code> or <code class="tnum">503</code>, <span translate="no" class="notranslate">GeoSweep</span> honors the numeric
+              <code translate="no" class="notranslate">Retry-After</code> header (clamped between <code class="tnum">1 s</code> and <code class="tnum">300 s</code>, defaulting to <code class="tnum">10 s</code>)
               and synthesizes local cooldown responses with zero extra upstream hits until the timer clears.
             </p>
           </section>
@@ -160,53 +162,78 @@
           <section id="ed25519-catalog">
             <h2>3. Ed25519 Signed Catalog Verification</h2>
             <p>
-              On Android 13+ (<code>API 33+</code>), <code>CatalogRepository</code> verifies remote schema-v2 catalogs using detached Base64
-              Ed25519 <code>.sig</code> signatures (enforcing a <code>512 KiB</code> size cap and conditional <code>ETag</code> caching).
-              If signature verification fails by even 1 byte, or if no remote key is configured, GeoSweep fails closed to the bundled starter catalog.
+              On Android 13+ (<code class="tnum">API 33+</code>), <code translate="no" class="notranslate">CatalogRepository</code> verifies remote schema-v2 catalogs using detached Base64
+              Ed25519 <code translate="no" class="notranslate">.sig</code> signatures (enforcing a <code class="tnum">512 KiB</code> size cap and conditional <code translate="no" class="notranslate">ETag</code> caching).
+              If signature verification fails by even 1 byte, or if no remote key is configured, <span translate="no" class="notranslate">GeoSweep</span> fails closed to the bundled starter catalog.
             </p>
           </section>
 
           <section id="redacted-logs">
             <h2>4. Network &amp; Cache Diagnostics Sheet</h2>
             <p>
-              Open <strong>Diagnostics</strong> from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, Offline),
+              Open <strong>Diagnostics</strong> from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, or Offline),
               HTTP latency, per-layer tile cache hit rates, <strong>Retained 6h Frames</strong> alongside <strong>Ephemeral Radar Cache</strong>,
-              and persistent offline storage sizes. Clearing the ephemeral cache purges both <code>ogc_shared_http_cache</code> and
-              the 6-hour frame cache index (<code>cacheDir/ogc_tiles/temporal_frame_cache_v1.json</code>) without touching saved
-              persistent offline basemaps (<code>filesDir/basemaps/</code> and <code>mbgl-offline.db</code>). Tapping
-              <strong>Export Redacted Log</strong> automatically strips <code>Authorization</code> headers, API keys, and query secrets.
+              and persistent offline storage sizes. Clearing the ephemeral cache purges both <code translate="no" class="notranslate">ogc_shared_http_cache</code> and
+              the 6-hour frame cache index (<code translate="no" class="notranslate">cacheDir/ogc_tiles/temporal_frame_cache_v1.json</code>) without touching saved
+              persistent offline basemaps (<code translate="no" class="notranslate">filesDir/basemaps/</code> and <code translate="no" class="notranslate">mbgl-offline.db</code>). Tapping
+              <strong>Export Redacted Log</strong> automatically strips <code translate="no" class="notranslate">Authorization</code> headers, API keys, and query secrets.
             </p>
           </section>
 
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/edit/main/site/docs/diagnostics-and-recovery.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/diagnostics-and-recovery.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
-            <a href="https://github.com/BDMGEO/GeoSweep/issues/new?labels=documentation">Report a documentation issue</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a documentation issue</a>
           </div>
         </article>
       </div>
     </div>
   </main>
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
-      <div class="footer-links">
-        <a href="../features.html">Features</a>
-        <a href="../docs/index.html">Docs</a>
-        <a href="../catalog.html">Public Feeds</a>
-        <a href="../status.html">Feed Status</a>
-        <a href="../compare.html">Compare</a>
-        <a href="../changelog.html">Changelog</a>
-        <a href="../beta.html">Install</a>
-        <a href="../press-kit.html">Press Kit</a>
-        <a href="../support.html">Support</a>
-        <a href="../security.html">Security</a>
-        <a href="../about.html">About</a>
-        <a href="../privacy.html">Privacy Policy</a>
-        <a href="../terms.html">Terms &amp; Safety</a>
-        <a href="../notices.html">Open-Source Notices</a>
-        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
-        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <div class="footer-meta-links">
+            <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="../features.html">Features</a></li>
+            <li><a href="../catalog.html">Public Feeds</a></li>
+            <li><a href="../compare.html">Compare</a></li>
+            <li><a href="../beta.html">Install</a></li>
+            <li><a href="../changelog.html">Changelog</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Resources</h3>
+          <ul>
+            <li><a href="./" aria-current="page">Docs</a></li>
+            <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
+            <li><a href="../support.html">Support</a></li>
+            <li><a href="../about.html">About</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Legal &amp; Trust</h3>
+          <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
+            <li><a href="../privacy.html">Privacy Policy</a></li>
+            <li><a href="../terms.html">Terms &amp; Safety</a></li>
+            <li><a href="../security.html">Security</a></li>
+            <li><a href="../notices.html">Open-Source Notices</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

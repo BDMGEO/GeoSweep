@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Open-Source Notices &amp; Attributions — GeoSweep</title>
   <meta name="description" content="Open-source software libraries, Open Geospatial Consortium standards, and basemap and environmental data attributions used by GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/notices.html" />
@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="Open-Source Notices &amp; Attributions — GeoSweep" />
   <meta name="twitter:description" content="Open-source software libraries, Open Geospatial Consortium standards, and basemap and environmental data attributions used by GeoSweep." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />
 </head>
@@ -33,11 +34,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -57,73 +58,73 @@
   <main id="main-content" class="container">
     <article class="legal-shell">
       <h1>Open-Source Notices &amp; Data Attributions</h1>
-      <p class="legal-meta">Verified against <code>app/build.gradle.kts</code> &bull; Website: <a href="https://geosweep.app/">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
-      <p>GeoSweep is built on open OGC geospatial standards and open-source software libraries. The notices below list the runtime libraries compiled into the Android application and the data attributions that apply to supported basemap and environmental feeds.</p>
+      <p class="legal-meta">Verified against <code translate="no" class="notranslate">app/build.gradle.kts</code> &bull; Website: <a href="https://geosweep.app/" translate="no" class="notranslate">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a></p>
+      <p><span translate="no" class="notranslate">GeoSweep</span> is built on open OGC geospatial standards and open-source software libraries. The notices below list the runtime libraries compiled into the Android application and the data attributions that apply to supported basemap and environmental feeds.</p>
 
       <div class="callout-info">
-        <strong>Notice Scope:</strong> Individual third-party open-source library licenses listed below apply strictly to their respective components. GeoSweep's own application source code is <strong>source-available</strong> under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">PolyForm Noncommercial License 1.0.0</a> (commercial licensing inquiries: <a href="mailto:support@geosweep.app">support@geosweep.app</a>), and GeoSweep brand assets are <strong>All Rights Reserved</strong>.
+        <strong>Notice Scope:</strong> Individual third-party open-source library licenses listed below apply strictly to their respective components. <span translate="no" class="notranslate">GeoSweep</span>'s own application source code is <strong>source-available</strong> under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial License 1.0.0</a> (commercial licensing inquiries: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a>), and <span translate="no" class="notranslate">GeoSweep</span> brand assets are <strong>All Rights Reserved</strong>.
       </div>
 
       <h2>1. Software Dependencies &amp; Licenses</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Library / Component</th><th>Artifact &amp; Version</th><th>License / Terms</th><th>Purpose in GeoSweep</th></tr>
+            <tr><th scope="col">Library / Component</th><th scope="col">Artifact &amp; Version</th><th scope="col">License / Terms</th><th scope="col">Purpose in <span translate="no" class="notranslate">GeoSweep</span></th></tr>
           </thead>
           <tbody>
             <tr>
               <td><strong>MapLibre Native for Android</strong></td>
-              <td><code>org.maplibre.gl:android-sdk:11.8.0</code></td>
+              <td><code translate="no" class="notranslate">org.maplibre.gl:android-sdk:11.8.0</code></td>
               <td>BSD-2-Clause</td>
               <td>Native OpenGL map rendering, vector/raster tile layers, geodesic GeoJSON overlays, 16 KB page alignment, and offline region caching.</td>
             </tr>
             <tr>
               <td><strong>AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle</strong></td>
-              <td>Compose BOM <code>2024.10.01</code>, <code>activity-compose:1.9.3</code>, <code>lifecycle-runtime-ktx:2.8.7</code>, <code>lifecycle-viewmodel-compose:2.8.7</code></td>
+              <td>Compose BOM <code translate="no" class="notranslate">2024.10.01</code>, <code translate="no" class="notranslate">activity-compose:1.9.3</code>, <code translate="no" class="notranslate">lifecycle-runtime-ktx:2.8.7</code>, <code translate="no" class="notranslate">lifecycle-viewmodel-compose:2.8.7</code></td>
               <td>Apache License 2.0</td>
               <td>Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets.</td>
             </tr>
             <tr>
               <td><strong>Android for Cars App Library</strong></td>
-              <td><code>androidx.car.app:app:1.7.0</code>, <code>androidx.car.app:app-projected:1.7.0</code></td>
+              <td><code translate="no" class="notranslate">androidx.car.app:app:1.7.0</code>, <code translate="no" class="notranslate">androidx.car.app:app-projected:1.7.0</code></td>
               <td>Apache License 2.0</td>
-              <td>Projected Android Auto <code>WEATHER</code> category, <code>MapWithContentTemplate</code>, <code>SurfaceCallback</code>, Coolwalk insets, and <code>ActionStrip</code> integration.</td>
+              <td>Projected Android Auto <code translate="no" class="notranslate">WEATHER</code> category, <code translate="no" class="notranslate">MapWithContentTemplate</code>, <code translate="no" class="notranslate">SurfaceCallback</code>, Coolwalk insets, and <code translate="no" class="notranslate">ActionStrip</code> integration.</td>
             </tr>
             <tr>
               <td><strong>Jetpack Glance</strong></td>
-              <td><code>androidx.glance:glance-appwidget:1.1.1</code>, <code>androidx.glance:glance-material3:1.1.1</code></td>
+              <td><code translate="no" class="notranslate">androidx.glance:glance-appwidget:1.1.1</code>, <code translate="no" class="notranslate">androidx.glance:glance-material3:1.1.1</code></td>
               <td>Apache License 2.0</td>
-              <td>Resizable interactive Android home-screen <code>AppWidget</code> (<code>4&times;2</code> and <code>2&times;2</code>).</td>
+              <td>Resizable interactive Android home-screen <code translate="no" class="notranslate">AppWidget</code> (<code translate="no" class="notranslate">4&times;2</code> and <code translate="no" class="notranslate">2&times;2</code>).</td>
             </tr>
             <tr>
               <td><strong>AndroidX WorkManager &amp; DataStore Preferences</strong></td>
-              <td><code>androidx.work:work-runtime-ktx:2.9.1</code>, <code>androidx.datastore:datastore-preferences:1.1.1</code></td>
+              <td><code translate="no" class="notranslate">androidx.work:work-runtime-ktx:2.9.1</code>, <code translate="no" class="notranslate">androidx.datastore:datastore-preferences:1.1.1</code></td>
               <td>Apache License 2.0</td>
               <td>Background widget snapshot scheduling and local configuration persistence.</td>
             </tr>
             <tr>
               <td><strong>Google Play Services Location</strong></td>
-              <td><code>com.google.android.gms:play-services-location:21.3.0</code></td>
+              <td><code translate="no" class="notranslate">com.google.android.gms:play-services-location:21.3.0</code></td>
               <td>Google Play Services / Android SDK Terms</td>
               <td>Fused location provider client for on-device GPS coordinates, course-over-ground, and speed.</td>
             </tr>
             <tr>
               <td><strong>OkHttp</strong></td>
-              <td><code>com.squareup.okhttp3:okhttp:4.12.0</code></td>
+              <td><code translate="no" class="notranslate">com.squareup.okhttp3:okhttp:4.12.0</code></td>
               <td>Apache License 2.0</td>
               <td>Shared HTTP/2 client, tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors.</td>
             </tr>
             <tr>
               <td><strong>Kotlin Coroutines</strong></td>
-              <td><code>org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0</code></td>
+              <td><code translate="no" class="notranslate">org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0</code></td>
               <td>Apache License 2.0</td>
-              <td>Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback.</td>
+              <td>Structured concurrency for tile fetching, <span translate="no" class="notranslate">OGC API - EDR</span> queries, and 6-hour playback.</td>
             </tr>
             <tr>
               <td><strong>Kotlin Standard Library</strong></td>
-              <td><code>org.jetbrains.kotlin:kotlin-stdlib:2.0.21</code></td>
+              <td><code translate="no" class="notranslate">org.jetbrains.kotlin:kotlin-stdlib:2.0.21</code></td>
               <td>Apache License 2.0</td>
-              <td>Kotlin standard runtime compiled into <code>sideloadReleaseRuntimeClasspath</code> (no third-party QR or analytics SDKs).</td>
+              <td>Kotlin standard runtime compiled into <code translate="no" class="notranslate">sideloadReleaseRuntimeClasspath</code> (no third-party QR or analytics SDKs).</td>
             </tr>
           </tbody>
         </table>
@@ -131,15 +132,15 @@
 
       <h2>2. Open Geospatial Standards</h2>
       <ul>
-        <li><strong>OGC API - Tiles:</strong> Supports <code>WebMercatorQuad</code> tile matrix sets with <code>{z}/{y}/{x}</code> URL template ordering.</li>
-        <li><strong>OGC API - Environmental Data Retrieval (EDR):</strong> Supports <code>CoverageJSON</code> position queries in <code>CRS84</code> using longitude-first <code>POINT(lon lat)</code> coordinates.</li>
+        <li><strong translate="no" class="notranslate">OGC API - Tiles:</strong> Supports <code translate="no" class="notranslate">WebMercatorQuad</code> tile matrix sets with <code translate="no" class="notranslate">{z}/{y}/{x}</code> URL template ordering.</li>
+        <li><strong>OGC API - Environmental Data Retrieval (EDR):</strong> Supports <code translate="no" class="notranslate">CoverageJSON</code> position queries in <code translate="no" class="notranslate">CRS84</code> using longitude-first <code translate="no" class="notranslate">POINT(lon lat)</code> coordinates.</li>
       </ul>
 
       <h2>3. Basemap &amp; Environmental Feed Attributions</h2>
-      <p>Specific attributions apply depending on the basemap style, preset, or user-configured server active in GeoSweep:</p>
+      <p>Specific attributions apply depending on the basemap style, preset, or user-configured server active in <span translate="no" class="notranslate">GeoSweep</span>:</p>
       <ul>
-        <li><strong>Basemap Tiles:</strong> <code>&copy; OpenFreeMap</code> &bull; <code>&copy; VersaTiles</code> &bull; <code>&copy; OpenStreetMap contributors</code> (ODbL), or your configured MapLibre style provider.</li>
-        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), Open-Meteo Global Surface Model (via GeoSweep OGC API - EDR Bridge), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), and user-hosted <code>pygeoapi</code> or agency OGC services.</li>
+        <li><strong>Basemap Tiles:</strong> <code translate="no" class="notranslate">&copy; OpenFreeMap</code> &bull; <code translate="no" class="notranslate">&copy; VersaTiles</code> &bull; <code translate="no" class="notranslate">&copy; OpenStreetMap contributors</code> (ODbL), or your configured MapLibre style provider.</li>
+        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), Open-Meteo Global Surface Model (via <span translate="no" class="notranslate">GeoSweep</span> <span translate="no" class="notranslate">OGC API - EDR</span> Bridge), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), and user-hosted <code translate="no" class="notranslate">pygeoapi</code> or agency OGC services.</li>
       </ul>
     </article>
   </main>
@@ -147,7 +148,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -168,7 +169,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -187,7 +188,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

@@ -9,9 +9,9 @@
   var filterBtns = document.querySelectorAll(".filter-btn[data-filter]");
   var rows = Array.prototype.slice.call(document.querySelectorAll("#manifest-table tbody tr"));
   var filterStatus = document.getElementById("filter-status");
-  var pageIndicator = document.getElementById("page-indicator");
-  var prevBtn = document.getElementById("page-prev");
-  var nextBtn = document.getElementById("page-next");
+  var pageIndicators = document.querySelectorAll(".js-page-indicator");
+  var prevBtns = document.querySelectorAll(".js-page-prev");
+  var nextBtns = document.querySelectorAll(".js-page-next");
 
   function renderTable() {
     var matching = rows.filter(function (row) {
@@ -41,11 +41,15 @@
           "Showing " + (start + 1) + "\u2013" + Math.min(end, total) + " of " + total + " " + label;
       }
     }
-    if (pageIndicator) {
-      pageIndicator.textContent = "Page " + currentPage + " of " + totalPages;
-    }
-    if (prevBtn) prevBtn.disabled = currentPage <= 1;
-    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+    pageIndicators.forEach(function (el) {
+      el.textContent = "Page " + currentPage + " of " + totalPages;
+    });
+    prevBtns.forEach(function (btn) {
+      btn.disabled = currentPage <= 1;
+    });
+    nextBtns.forEach(function (btn) {
+      btn.disabled = currentPage >= totalPages;
+    });
   }
 
   filterBtns.forEach(function (btn) {
@@ -59,21 +63,21 @@
     });
   });
 
-  if (prevBtn) {
-    prevBtn.addEventListener("click", function () {
+  prevBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
       if (currentPage > 1) {
         currentPage -= 1;
         renderTable();
       }
     });
-  }
+  });
 
-  if (nextBtn) {
-    nextBtn.addEventListener("click", function () {
+  nextBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
       currentPage += 1;
       renderTable();
     });
-  }
+  });
 
   renderTable();
 

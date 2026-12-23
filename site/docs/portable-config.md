@@ -1,7 +1,7 @@
 Configuration Portability & Security
           
 
-# PortableConfig JSON, QR Import & Encrypted Auth
+# PortableConfig JSON, QR Import, & Encrypted Auth
 
           
 

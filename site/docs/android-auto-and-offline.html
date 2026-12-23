@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Android Auto &amp; Offline Maps — GeoSweep Docs</title>
   <meta name="description" content="How GeoSweep coexists on Android Auto via Car App Library 1.7.0, handles Coolwalk stableArea insets and park-gating, and caches offline maps." />
   <link rel="canonical" href="https://geosweep.app/docs/android-auto-and-offline.html" />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="Android Auto &amp; Offline Maps — GeoSweep Docs" />
   <meta name="twitter:description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.7.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -70,7 +71,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-13"
+    "dateModified": "2026-12-19"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -79,11 +80,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -105,7 +106,7 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a>
+        <a href="./">Docs</a>
         <span aria-hidden="true">/</span>
         <span>Android Auto &amp; Offline Maps</span>
       </nav>
@@ -116,13 +117,13 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a class="is-active" aria-current="page" href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a class="is-active" aria-current="page" href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
@@ -138,12 +139,12 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
-            <li><a href="../print-media.html">Print Media</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
@@ -151,42 +152,43 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>In-Vehicle &amp; Offline Architecture</div>
           <h1>Android Auto Coexistence &amp; Offline Caching</h1>
           <p class="hero-lead">
-            Design details for GeoSweep's projected Android Auto experience on Android for Cars App Library 1.7.0,
+            Design details for <span translate="no" class="notranslate">GeoSweep</span>'s projected Android Auto experience on Android for Cars App Library 1.7.0,
             Coolwalk split-screen viewport padding, park-gated playback, Day/Night basemap switching, and offline
             basemap caching rules.
           </p>
 
           <section id="passive-coexistence">
-            <h2>Passive Android Auto Coexistence (<span class="tnum">WEATHER</span> &amp; <span class="tnum">MapWithContentTemplate</span>)</h2>
+            <h2>Passive Android Auto Coexistence (<span class="tnum notranslate" translate="no">WEATHER</span> &amp; <span class="tnum notranslate" translate="no">MapWithContentTemplate</span>)</h2>
             <p>
-              <code class="tnum">GeoCarAppService</code> and <code class="tnum">GeoWeatherCarScreen</code> project a
-              MapLibre Native 11.8.0 map surface onto the vehicle head unit via <code class="tnum">CarMapRenderer</code> and a dedicated <code class="tnum">VirtualDisplay</code>
-              under <code class="tnum">androidx.car.app.category.WEATHER</code> (<code class="tnum">MapWithContentTemplate</code>, <code class="tnum">minCarApiLevel = 7</code>):
+              <code class="tnum notranslate" translate="no">GeoCarAppService</code> and <code class="tnum notranslate" translate="no">GeoWeatherCarScreen</code> project a
+              MapLibre Native 11.8.0 map surface onto the vehicle head unit via <code class="tnum notranslate" translate="no">CarMapRenderer</code> and a dedicated <code class="tnum notranslate" translate="no">VirtualDisplay</code>
+              under <code class="tnum notranslate" translate="no">androidx.car.app.category.WEATHER</code> (<code class="tnum notranslate" translate="no">MapWithContentTemplate</code>, <code class="tnum notranslate" translate="no">minCarApiLevel = 7</code>):
             </p>
             <ul>
-              <li><strong>No navigation focus takeover:</strong> GeoSweep intentionally never claims active turn-by-turn navigation ownership, so active routes in Google Maps or Waze continue uninterrupted when you glance at live radar.</li>
-              <li><strong>Dual-flavor playback gate &amp; phone handoff:</strong> <code class="tnum">CarMotionPlaybackGate</code> (<code class="tnum">CarHardwareManager</code> speed) locks animated radar playback to the static latest frame at <code class="tnum">&ge; 0.5 m/s</code> or when speed is unavailable in <code class="tnum">play</code> builds (<code class="tnum">ENFORCE_CAR_PARK_GATE=true</code>), while <code class="tnum">sideload</code> builds (<code class="tnum">ENFORCE_CAR_PARK_GATE=false</code>) allow continuous 6-hour loops. Server setup and layer editing use <code class="tnum">ParkedOnlyOnClickListener</code> handoffs.</li>
-              <li><strong>Compact map actions:</strong> Exposes glanceable <em>Recenter</em>, <em>Range Rings</em>, <em>Identify</em> (<code class="tnum">CarToast</code>), and <em>Play/Pause</em> actions plus <code class="tnum">+ / &minus;</code> zoom controls without cluttering the center radar viewport.</li>
+              <li><strong>No navigation focus takeover:</strong> <span translate="no" class="notranslate">GeoSweep</span> intentionally never claims active turn-by-turn navigation ownership, so active routes in Google Maps or Waze continue uninterrupted when you glance at live radar.</li>
+              <li><strong>Dual-flavor playback gate &amp; phone handoff:</strong> <code class="tnum notranslate" translate="no">CarMotionPlaybackGate</code> (<code class="tnum notranslate" translate="no">CarHardwareManager</code> speed) locks animated radar playback to the static latest frame at <code class="tnum">&ge; 0.5 m/s</code> or when speed is unavailable in <code class="tnum notranslate" translate="no">play</code> builds (<code class="tnum notranslate" translate="no">ENFORCE_CAR_PARK_GATE=true</code>), while <code class="tnum notranslate" translate="no">sideload</code> builds (<code class="tnum notranslate" translate="no">ENFORCE_CAR_PARK_GATE=false</code>) allow continuous 6-hour loops. Server setup and layer editing use <code class="tnum notranslate" translate="no">ParkedOnlyOnClickListener</code> handoffs.</li>
+              <li><strong>Compact map actions:</strong> Exposes glanceable <em>Recenter</em>, <em>Range Rings</em>, <em>Identify</em> (<code class="tnum notranslate" translate="no">CarToast</code>), and <em>Play/Pause</em> actions plus <code class="tnum">+ / &minus;</code> zoom controls without cluttering the center radar viewport.</li>
               <li><strong>Thermal &amp; frame-rate discipline:</strong> Caps car projection rendering to <code class="tnum">30 fps</code> (stepping down to <code class="tnum">10 fps</code> under severe thermal throttling) and decouples template invalidation from continuous GPS updates so head-unit performance stays smooth on long drives.</li>
             </ul>
-            <h3>Distribution Flavors: <code class="tnum">sideload</code> (Distributed) vs. <code class="tnum">play</code> (Source-Only)</h3>
+            <h3>Distribution Flavors: <code class="tnum notranslate" translate="no">sideload</code> (Distributed) vs. <code class="tnum notranslate" translate="no">play</code> (Source-Only)</h3>
             <div class="table-wrap" role="region" aria-label="Distribution Flavor Comparison" tabindex="0">
               <table>
+                <caption class="sr-only">Comparison of GeoSweep sideload and play flavors on Android Auto</caption>
                 <thead>
                   <tr>
                     <th scope="col">Capability</th>
-                    <th scope="col">GitHub Releases (<code class="tnum">sideload</code>)</th>
-                    <th scope="col">Source Build Flavor (<code class="tnum">play</code>, not on Google Play)</th>
+                    <th scope="col">GitHub Releases (<code class="tnum notranslate" translate="no">sideload</code>)</th>
+                    <th scope="col">Source Build Flavor (<code class="tnum notranslate" translate="no">play</code>, not on Google Play)</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><strong>Park Gate</strong></td>
-                    <td><code class="tnum">ENFORCE_CAR_PARK_GATE = false</code> (continuous 6h loop)</td>
-                    <td><code class="tnum">ENFORCE_CAR_PARK_GATE = true</code> (pauses &ge; 0.5 m/s)</td>
+                    <th scope="row">Park Gate</th>
+                    <td><code class="tnum notranslate" translate="no">ENFORCE_CAR_PARK_GATE = false</code> (continuous 6h loop)</td>
+                    <td><code class="tnum notranslate" translate="no">ENFORCE_CAR_PARK_GATE = true</code> (pauses &ge; 0.5 m/s)</td>
                   </tr>
                   <tr>
-                    <td><strong>Head-Unit Setup</strong></td>
+                    <th scope="row">Head-Unit Setup</th>
                     <td>Enable <strong>Android Auto Developer Settings &rarr; Unknown sources</strong>; verify APK SHA-256 &amp; Android Developer Verification</td>
                     <td>Source build only (not published on Google Play)</td>
                   </tr>
@@ -196,23 +198,23 @@
           </section>
 
           <section id="coolwalk-and-allowlist">
-            <h2>Coolwalk Split-Screen, Day/Night Basemaps &amp; Host Allowlist</h2>
+            <h2>Coolwalk Split-Screen, Day/Night Basemaps, &amp; Host Allowlist</h2>
             <div class="grid-2">
               <article class="card">
-                <h3><span class="tnum">stableArea</span> Insets &amp; Day/Night Styles</h3>
+                <h3><span class="tnum notranslate" translate="no">stableArea</span> Insets &amp; Day/Night Styles</h3>
                 <p>
-                  <code class="tnum">SurfaceCallback.onStableAreaChanged</code> feeds MapLibre camera padding so the
+                  <code class="tnum notranslate" translate="no">SurfaceCallback.onStableAreaChanged</code> feeds MapLibre camera padding so the
                   location puck, heading arrow, and <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> geodesic rings stay
                   inside the unobstructed viewport across Coolwalk split-screen cards. Headlight Day/Night state switches
-                  automatically between <code class="tnum">openfreemap-liberty</code> (Day) and <code class="tnum">openfreemap-dark</code> (Night).
+                  automatically between <code class="tnum notranslate" translate="no">openfreemap-liberty</code> (Day) and <code class="tnum notranslate" translate="no">openfreemap-dark</code> (Night).
                 </p>
               </article>
               <article class="card">
                 <h3>Release Host Allowlist</h3>
                 <p>
                   Debuggable builds permit any car host for Desktop Head Unit (DHU) testing, whereas signed release
-                  builds enforce <code class="tnum">androidx.car.app.R.array.hosts_allowlist_sample</code> so only
-                  verified Android Auto hosts can bind to <code class="tnum">GeoCarAppService</code>.
+                  builds enforce <code class="tnum notranslate" translate="no">androidx.car.app.R.array.hosts_allowlist_sample</code> so only
+                  verified Android Auto hosts can bind to <code class="tnum notranslate" translate="no">GeoCarAppService</code>.
                 </p>
               </article>
             </div>
@@ -220,21 +222,26 @@
 
           <section id="offline-policy">
             <h2>Offline Basemaps &amp; Static Layer Caching Policy</h2>
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" aria-label="Layer caching policies" tabindex="0">
               <table>
+                <caption class="sr-only">Offline caching behavior for static basemaps versus live weather telemetry</caption>
                 <thead>
-                  <tr><th>Policy</th><th>Layer Types</th><th>Behavior in GeoSweep</th></tr>
+                  <tr>
+                    <th scope="col">Policy</th>
+                    <th scope="col">Layer Types</th>
+                    <th scope="col">Behavior in <span translate="no" class="notranslate">GeoSweep</span></th>
+                  </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><code class="tnum">OFFLINE_CACHEABLE</code></td>
-                    <td>Basemaps (<code class="tnum">OpenFreeMap</code> / <code class="tnum">VersaTiles</code>) and static OGC reference layers</td>
-                    <td>Composed into MapLibre style v8 JSON over numeric loopback (<code class="tnum">127.0.0.1</code>) and downloaded into isolated persistent regions (<code class="tnum">Z4&ndash;Z12</code>).</td>
+                    <th scope="row"><code class="tnum notranslate" translate="no">OFFLINE_CACHEABLE</code></th>
+                    <td>Basemaps (<code class="tnum">OpenFreeMap</code> and <code class="tnum">VersaTiles</code>) and static OGC reference layers</td>
+                    <td>Composed into MapLibre style v8 JSON over numeric loopback (<code class="tnum notranslate" translate="no">127.0.0.1</code>) and downloaded into isolated persistent regions (<code class="tnum">Z4&ndash;Z12</code>).</td>
                   </tr>
                   <tr>
-                    <td><code class="tnum">REALTIME_NETWORK_ONLY</code></td>
-                    <td>Live weather radar, satellite cloud streams, and EDR point identify requests</td>
-                    <td>Excluded from permanent offline basemap region downloads, while downloaded radar (<code class="tnum">IEM NEXRAD N0Q</code> WMS-T) and active imagery tiles (<code class="tnum">OGC API - Tiles</code>) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (<code class="tnum">cacheDir/ogc_shared_http_cache</code> + <code class="tnum">cacheDir/ogc_tiles/</code>) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops.</td>
+                    <th scope="row"><code class="tnum notranslate" translate="no">REALTIME_NETWORK_ONLY</code></th>
+                    <td>Live weather radar, satellite cloud streams, and <strong>OGC API - EDR</strong> point identify requests</td>
+                    <td>Excluded from permanent offline basemap region downloads, while downloaded radar (<code class="tnum notranslate" translate="no">IEM NEXRAD N0Q</code> WMS-T) and active imagery tiles (<strong>OGC API - Tiles</strong>) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (<code class="tnum notranslate" translate="no">cacheDir/ogc_shared_http_cache</code> and <code class="tnum notranslate" translate="no">cacheDir/ogc_tiles/</code>) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops.</td>
                   </tr>
                 </tbody>
               </table>
@@ -242,26 +249,27 @@
             <h3>Storage Limits &amp; Metered-Network Guardrails</h3>
             <div class="table-wrap" role="region" aria-label="Offline Storage Quotas" tabindex="0">
               <table>
+                <caption class="sr-only">Offline region quotas and ephemeral disk cache caps</caption>
                 <thead>
                   <tr><th scope="col">Quota / Guard</th><th scope="col">v1.0 Limit</th><th scope="col">Enforcement Mechanism</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td><strong>Maximum Saved Regions</strong></td><td class="tnum">8 regions</td><td><code class="tnum">OfflineCacheLimits</code></td></tr>
-                  <tr><td><strong>Persistent Basemap Cap</strong></td><td class="tnum">256 MiB / 20,000 tiles</td><td><code class="tnum">filesDir/basemaps/</code> + <code class="tnum">mbgl-offline.db</code> (excluded from backups)</td></tr>
-                  <tr><td><strong>Pre-Flight Free Space Guard</strong></td><td class="tnum">Required + 150 MiB</td><td><code class="tnum">StatFs</code> pre-flight check before transfer</td></tr>
-                  <tr><td><strong>Ephemeral Tile Disk Cache</strong></td><td class="tnum">250 MiB (6h rolling)</td><td>Shared OkHttp cache in <code class="tnum">cacheDir/ogc_shared_http_cache</code> + <code class="tnum">cacheDir/ogc_tiles/</code> retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather</td></tr>
-                  <tr><td><strong>Background Transfer (API 34+)</strong></td><td class="tnum">User-Initiated Job</td><td><code class="tnum">OfflineDownloadJobService</code> (<code class="tnum">RUN_USER_INITIATED_JOBS</code>) over <code class="tnum">127.0.0.1</code></td></tr>
+                  <tr><th scope="row">Maximum Saved Regions</th><td class="tnum">8 regions</td><td><code class="tnum notranslate" translate="no">OfflineCacheLimits</code></td></tr>
+                  <tr><th scope="row">Persistent Basemap Cap</th><td class="tnum">256 MiB / 20,000 tiles</td><td><code class="tnum notranslate" translate="no">filesDir/basemaps/</code> + <code class="tnum notranslate" translate="no">mbgl-offline.db</code> (excluded from backups)</td></tr>
+                  <tr><th scope="row">Pre-Flight Free Space Guard</th><td class="tnum">Required + 150 MiB</td><td><code class="tnum notranslate" translate="no">StatFs</code> pre-flight check before transfer</td></tr>
+                  <tr><th scope="row">Ephemeral Tile Disk Cache</th><td class="tnum">250 MiB (6h rolling)</td><td>Shared OkHttp cache in <code class="tnum notranslate" translate="no">cacheDir/ogc_shared_http_cache</code> + <code class="tnum notranslate" translate="no">cacheDir/ogc_tiles/</code> retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather</td></tr>
+                  <tr><th scope="row">Background Transfer (API 34+)</th><td class="tnum">User-Initiated Job</td><td><code class="tnum notranslate" translate="no">OfflineDownloadJobService</code> (<code class="tnum notranslate" translate="no">RUN_USER_INITIATED_JOBS</code>) over <code class="tnum notranslate" translate="no">127.0.0.1</code></td></tr>
                 </tbody>
               </table>
             </div>
             <ul>
-              <li><strong>Two-tier storage isolation:</strong> Persistent offline basemaps (<code class="tnum">filesDir/basemaps/</code> + <code class="tnum">mbgl-offline.db</code>) stay completely separate from ephemeral tile caches (<code class="tnum">cacheDir/ogc_shared_http_cache</code> and <code class="tnum">cacheDir/ogc_tiles/</code>)—clearing ephemeral cache never deletes your saved offline regions.</li>
-              <li><strong>Bounded offline quotas:</strong> Caps downloads at <strong>8 regions</strong>, <strong>256 MiB</strong> stored bytes, and <strong>20,000 estimated tiles</strong> per region, with pre-flight free-space checks and a Wi-Fi / unmetered-network guard.</li>
+              <li><strong>Two-tier storage isolation:</strong> Persistent offline basemaps (<code class="tnum notranslate" translate="no">filesDir/basemaps/</code> + <code class="tnum notranslate" translate="no">mbgl-offline.db</code>) stay completely separate from ephemeral tile caches (<code class="tnum notranslate" translate="no">cacheDir/ogc_shared_http_cache</code> and <code class="tnum notranslate" translate="no">cacheDir/ogc_tiles/</code>)—clearing ephemeral cache never deletes your saved offline regions.</li>
+              <li><strong>Bounded offline quotas:</strong> Caps downloads at <strong>8 regions</strong>, <strong>256 MiB</strong> stored bytes, and <strong>20,000 estimated tiles</strong> per region, with pre-flight free-space checks and a Wi-Fi and unmetered-network guard.</li>
             </ul>
           </section>
 
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/android-auto-and-offline.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/android-auto-and-offline.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
             <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
           </div>
@@ -273,7 +281,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -294,8 +302,9 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html" aria-current="page">Docs</a></li>
+            <li><a href="./" aria-current="page">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
             <li><a href="../about.html">About</a></li>
           </ul>
@@ -303,6 +312,7 @@
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="../privacy.html">Privacy Policy</a></li>
             <li><a href="../terms.html">Terms &amp; Safety</a></li>
             <li><a href="../security.html">Security</a></li>
@@ -311,7 +321,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

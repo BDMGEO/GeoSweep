@@ -5,10 +5,10 @@
   var live = document.getElementById("status-live-region");
   var probes = [
     { id: "status-ofm", url: "https://tiles.openfreemap.org/styles/dark" },
-    { id: "status-versa", url: "https://tiles.versatiles.org/assets/styles/eclipse/style.json" },
+    { id: "status-versa", url: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json" },
     { id: "status-iem", url: "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png" },
     { id: "status-nws", url: "https://api.weather.gov/points/39.0707,-75.5602" },
-    { id: "status-edr", url: "https://edr.geosweep.app/collections/surface-weather" }
+    { id: "status-geomet", url: "https://api.weather.gc.ca/collections?f=json" }
   ];
   if (!btn) return;
 
@@ -22,7 +22,7 @@
 
   btn.addEventListener("click", async function () {
     btn.disabled = true;
-    btn.textContent = "Checking Endpoints…";
+    btn.textContent = "Checking Live Endpoints\u2026";
     for (var i = 0; i < probes.length; i++) {
       var p = probes[i];
       var cell = document.getElementById(p.id);
@@ -42,6 +42,6 @@
     }
     btn.disabled = false;
     btn.textContent = "Re-Run Endpoint Check";
-    if (live) live.textContent = "Completed upstream feed reachability check across all probes.";
+    if (live) live.textContent = "Completed upstream feed reachability check across all live public probes.";
   });
 })();

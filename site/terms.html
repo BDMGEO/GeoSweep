@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Terms of Use &amp; Safety Disclaimer — GeoSweep</title>
   <meta name="description" content="Terms of use, driving safety rules, meteorological and Earth observation data latency disclaimers, and user-configured OGC server responsibilities for GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/terms.html" />
@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="Terms of Use &amp; Safety Disclaimer — GeoSweep" />
   <meta name="twitter:description" content="Terms of use, driving safety rules, meteorological and Earth observation data latency disclaimers, and user-configured OGC server responsibilities for GeoSweep." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />
 </head>
@@ -33,11 +34,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -57,37 +58,37 @@
   <main id="main-content" class="container">
     <article class="legal-shell">
       <h1>Terms of Use &amp; Safety Disclaimer</h1>
-      <p class="legal-meta">Effective Date: December 13, 2026 &bull; Website: <a href="https://geosweep.app/">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
+      <p class="legal-meta">Effective Date: December 13, 2026 &bull; Website: <a href="https://geosweep.app/" translate="no" class="notranslate">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a></p>
 
       <div class="notice-box">
         <strong>Important Safety Notice:</strong> Never interact with your smartphone while driving. Weather radar, satellite cloud properties, and OGC environmental feeds may lag real-time conditions and are not a substitute for official government emergency warnings.
       </div>
 
       <div class="callout-info">
-        <strong>Independent Application &amp; Non-Affiliation Disclaimer:</strong> GeoSweep is an independent geospatial visualization app and is <strong>not</strong> affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS), NASA, OpenStreetMap, or any government agency.
+        <strong>Independent Application &amp; Non-Affiliation Disclaimer:</strong> <span translate="no" class="notranslate">GeoSweep</span> is an independent geospatial visualization app and is <strong>not</strong> affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS), NASA, OpenStreetMap, or any government agency.
       </div>
 
       <h2>1. Driving Safety</h2>
       <ul>
-        <li>Never configure OGC servers, manage layers, download offline maps, or interact with GeoSweep on your smartphone while operating a vehicle.</li>
-        <li>When using GeoSweep on <strong>Android Auto</strong>, obey all local traffic laws, keep your attention on the road, and use only brief, glanceable interactions when safe to do so. Google Play source builds (<code class="tnum">play</code> flavor) park-gate animated radar playback at <code class="tnum">&ge; 0.5 m/s</code>, whereas direct GitHub Releases personal <code class="tnum">sideload</code> builds (<code class="tnum">ENFORCE_CAR_PARK_GATE=false</code>) allow continuous 6-hour playback with driver safety warnings.</li>
-        <li>GeoSweep is a passive geospatial visualization tool designed to coexist alongside active navigation apps without claiming turn-by-turn routing ownership, and it is not a certified aviation, marine, or emergency navigation instrument.</li>
+        <li>Never configure OGC servers, manage layers, download offline maps, or interact with <span translate="no" class="notranslate">GeoSweep</span> on your smartphone while operating a vehicle.</li>
+        <li>When using <span translate="no" class="notranslate">GeoSweep</span> on <strong>Android Auto</strong>, obey all local traffic laws, keep your attention on the road, and use only brief, glanceable interactions when safe to do so. Google Play source builds (<code class="tnum notranslate" translate="no">play</code> flavor) park-gate animated radar playback at <code class="tnum notranslate" translate="no">&ge; 0.5 m/s</code>, whereas direct GitHub Releases personal <code class="tnum notranslate" translate="no">sideload</code> builds (<code class="tnum notranslate" translate="no">ENFORCE_CAR_PARK_GATE=false</code>) allow continuous 6-hour playback with driver safety warnings.</li>
+        <li><span translate="no" class="notranslate">GeoSweep</span> is a passive geospatial visualization tool designed to coexist alongside active navigation apps without claiming turn-by-turn routing ownership, and it is not a certified aviation, marine, or emergency navigation instrument.</li>
       </ul>
 
       <h2>2. Meteorological &amp; Earth Observation Data Latency</h2>
-      <p>Real-time radar reflectivity, satellite composites, and <strong>OGC API - Environmental Data Retrieval (EDR)</strong> observations originate from third-party public, agency, or user-configured servers. Upstream feeds may experience transmission delays, missing temporal frames during 6-hour playback, server downtime, HTTP rate limiting, or spatial and temporal inaccuracies—even when a <code>LIVE</code> status indicator is shown. Never use GeoSweep as your sole source for life-safety decisions during severe weather; always rely on official National Weather Service (NWS / NOAA) or local emergency alerts.</p>
+      <p>Real-time radar reflectivity, satellite composites, and <strong>OGC API - Environmental Data Retrieval (EDR)</strong> observations originate from third-party public, agency, or user-configured servers. Upstream feeds may experience transmission delays, missing temporal frames during 6-hour playback, server downtime, HTTP rate limiting, or spatial and temporal inaccuracies—even when a <code translate="no" class="notranslate">LIVE</code> status indicator is shown. Never use <span translate="no" class="notranslate">GeoSweep</span> as your sole source for life-safety decisions during severe weather; always rely on official National Weather Service (NWS / NOAA) or local emergency alerts.</p>
 
       <h2>3. User-Configured Servers &amp; Attribution</h2>
-      <p>You are responsible for complying with the terms of service, rate limits, authentication rules, and attribution requirements of any <strong>OGC API - Tiles</strong>, <strong>OGC API - EDR</strong>, or basemap tile servers you add to GeoSweep. Client-side rate-limit cooldowns and optional catalog signature checks do not alter or replace upstream server terms.</p>
+      <p>You are responsible for complying with the terms of service, rate limits, authentication rules, and attribution requirements of any <strong translate="no" class="notranslate">OGC API - Tiles</strong>, <strong translate="no" class="notranslate">OGC API - EDR</strong>, or basemap tile servers you add to <span translate="no" class="notranslate">GeoSweep</span>. Client-side rate-limit cooldowns and optional catalog signature checks do not alter or replace upstream server terms.</p>
 
       <h2>4. Warranty Disclaimer</h2>
-      <p>GeoSweep is provided on an "as is" and "as available" basis without warranties of any kind, express or implied, regarding uptime, data completeness, scientific accuracy, or fitness for a particular purpose.</p>
+      <p><span translate="no" class="notranslate">GeoSweep</span> is provided on an "as is" and "as available" basis without warranties of any kind, express or implied, regarding uptime, data completeness, scientific accuracy, or fitness for a particular purpose.</p>
 
       <h2>5. Software License &amp; Brand Rights</h2>
-      <p>GeoSweep is an open-standards, source-available application. GeoSweep's application source code is governed by the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">PolyForm Noncommercial License 1.0.0</a> (see the root <code>LICENSE</code> file in the repository), which permits personal, educational, and noncommercial use while prohibiting commercial use without permission. For commercial, enterprise, or workplace licensing inquiries, contact <a href="mailto:support@geosweep.app">support@geosweep.app</a>. Third-party open-source library licenses are listed in <a href="./notices.html">Open-Source Notices</a>. The GeoSweep name, Supercell v2 emblem, and brand assets are <strong>All Rights Reserved</strong> and may not be used to endorse or rebrand derivative builds without permission.</p>
+      <p><span translate="no" class="notranslate">GeoSweep</span> is an open-standards, source-available application. <span translate="no" class="notranslate">GeoSweep</span>'s application source code is governed by the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial License 1.0.0</a> (see the root <code translate="no" class="notranslate">LICENSE</code> file in the repository), which permits personal, educational, and noncommercial use while prohibiting commercial use without permission. For commercial, enterprise, or workplace licensing inquiries, contact <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a>. Third-party open-source library licenses are listed in <a href="./notices.html">Open-Source Notices</a>. The <span translate="no" class="notranslate">GeoSweep</span> name, Supercell v2 emblem, and brand assets are <strong>All Rights Reserved</strong> and may not be used to endorse or rebrand derivative builds without permission.</p>
 
       <div class="callout-info">
-        <strong>In-App Notice:</strong> GeoSweep presents a matching <strong>Safety &amp; Live Data Notice</strong> inside the app and in the <strong>Settings &amp; About</strong> screen. Questions regarding these terms may be sent to <a href="mailto:support@geosweep.app">support@geosweep.app</a>.
+        <strong>In-App Notice:</strong> <span translate="no" class="notranslate">GeoSweep</span> presents a matching <strong>Safety &amp; Live Data Notice</strong> inside the app and in the <strong>Settings &amp; About</strong> screen. Questions regarding these terms may be sent to <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a>.
       </div>
     </article>
   </main>
@@ -95,7 +96,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -116,7 +117,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -135,7 +136,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

@@ -1,7 +1,7 @@
 Widgets, Geodesy & Accessibility
           
 
-# Glance Widgets, Range Rings & HUD Controls
+# Glance Widgets, Range Rings, & HUD Controls
 
           
 
@@ -43,7 +43,7 @@ Strips inline buttons to prevent clipping on tight launcher grids—tapping the 
               
 - Per-widget state isolation: Viewports and cached snapshot PNGs are namespaced by `appWidgetId`, so placing separate Home and Commute widgets never causes collisions.
               
-- Static iconography: Home-screen widgets always use the static Supercell v2 mark and respect launcher dark/light contrast.
+- Static iconography: Home-screen widgets always use the static Supercell v2 mark and respect launcher dark and light contrast.
             
 
           
@@ -55,13 +55,13 @@ Strips inline buttons to prevent clipping on tight launcher grids—tapping the 
 
             
               
-- True geodesic distance: `RangeRingGeometryBuilder` computes 72-vertex spherical-Earth rings at `1 mi, 2.5 mi, and 5 mi` (or `2 / 5 / 10 km` when Metric units are selected in Settings & About).
+- True geodesic distance: `RangeRingGeometryBuilder` computes 72-vertex spherical-Earth rings at `1 mi, 2.5 mi, and 5 mi` (or `2 km, 5 km, and 10 km` when Metric units are selected in Settings & About).
               
 - ±180° Antimeridian splitting: Rings crossing the International Date Line split cleanly into `MultiLineString` segments so lines never stretch horizontally across the world map.
               
-- Stationary-to-driving heading fusion: Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground above `2.0 m/s` (`α = 0.25` angular smoothing).
+- Stationary-to-driving heading fusion: Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground with dual-threshold hysteresis (`2.2 / 1.2 m/s`, `α = 0.25` angular smoothing).
               
-- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from `FusedLocationProviderClient.lastLocation` before the first live GNSS callback—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic EDR queries or drive-track writes.
+- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from `FusedLocationProviderClient.lastLocation` before the first live GNSS callback—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
             
 
           
@@ -108,12 +108,12 @@ Strips inline buttons to prevent clipping on tight launcher grids—tapping the 
           
             
 
-## FTUE Safety Notice, Denied-GPS Fallback & `.geojsonl` Drive Tracks
+## FTUE Safety Notice, Denied-GPS Fallback, & `.geojsonl` Drive Tracks
 
             
               
 - One-shot FTUE Safety Notice: First-time launch displays a concise driving-safety and local-privacy notice once before entering the HUD.
               
-- Non-blocking Denied-GPS fallback: Denying location permission shows a dismissible banner while keeping pan/zoom, 6-hour radar playback, and tap-to-identify EDR fully functional.
+- Non-blocking Denied-GPS fallback: Denying location permission shows a dismissible banner while keeping pan and zoom, 6-hour radar playback, and tap-to-identify OGC API - EDR fully functional.
               
-- Opt-in RFC 8142 `.geojsonl` drive tracks: Local drive-track logging is off by default. When explicitly enabled in Settings & About, tracks are written only to app-private storage, excluded from cloud/device backups, and erasable in one tap via Delete All Tracks.
+- Opt-in RFC 8142 `.geojsonl` drive tracks: Local drive-track logging is off by default. When explicitly enabled in Settings & About, tracks are written only to app-private storage, excluded from cloud and device backups, and erasable in one tap via Delete All Tracks.

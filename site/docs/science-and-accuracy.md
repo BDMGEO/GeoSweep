@@ -6,7 +6,7 @@ Geodesy & Atmospheric Data
           
 
             A transparent breakdown of how GeoSweep handles radar scan latency, reflectivity color ramps,
-            and true spherical/WGS84 distance rings across all latitudes.
+            and true spherical and WGS84 distance rings across all latitudes.
           
 
           
@@ -43,4 +43,4 @@ Geodesy & Atmospheric Data
             
 
               Planar Web Mercator (`EPSG:3857`) circles inflate distance errors by `sec(latitude)`—at 45° N, a naive pixel circle is over 40% off in real-world miles.
-              `RangeRingGeometryBuilder` computes 72-vertex geodesic rings at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `2 / 5 / 10 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
+              `RangeRingGeometryBuilder` computes 72-vertex geodesic rings at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `2 km, 5 km, and 10 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.

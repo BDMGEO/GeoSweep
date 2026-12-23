@@ -25,7 +25,7 @@ Temporal Playback Architecture
             
             
               
-- Bounded slot budget: Keeps at most `6` mounted frame slots on phone and `3` slots in Android Auto or under memory/thermal pressure, with `rasterFadeDuration = 0`.
+- Bounded slot budget: Keeps at most `6` mounted frame slots on phone and `3` slots in Android Auto or under memory and thermal pressure, with `rasterFadeDuration = 0`.
               
 - Bounded concurrent preloading: Concurrency is capped at `maxConcurrentPreloads = 3`. HTTP `404` and `204` responses are classified as missing so gaps skip cleanly.
               
@@ -45,7 +45,7 @@ Temporal Playback Architecture
 
 ```text
 # Generated IEM N0Q WMS 1.1.1 tiled request (EPSG:3857 with MapLibre bbox token)
-GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=true&LAYERS=nexrad-n0q-wmst&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&TIME=2026-12-08T12:30:00Z
+GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=true&LAYERS=nexrad-n0q-wmst&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&TIME=2026-12-19T12:30:00Z
 ```
 
             
@@ -62,7 +62,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&V
           
             
 
-## Configurable Live Rolling Window & 1 / 3 / 6-Hour Archive Picker
+## Configurable Live Rolling Window & 1, 3, and 6-Hour Archive Picker
 
             
               
@@ -71,7 +71,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&V
 | --- | --- | --- | --- |
 | Live Rolling (Default) | 30 minutes (-30 min) | 6 frames | Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers. |
 | Live Rolling (Configurable) | -6hr, -5hr, -4hr, -3hr, -2hr, -1hr, or -30 min | 6–72 frames | 1-tap selectable in Quick Settings (before Theme) and Settings & About, synced across phone and Android Auto. |
-| Historical Archive | 1 hour | 12 frames | Selectable UTC date/time back to 2012-01-01T00:00:00Z. |
+| Historical Archive | 1 hour | 12 frames | Selectable UTC date and time back to 2012-01-01T00:00:00Z. |
 | Historical Archive | 3 hours | 36 frames | Clamped safely at the January 2012 archive floor. |
 | Historical Archive | 6 hours | 72 frames | Full 6-hour archive sweep within the 73-frame radar ceiling. |
 
@@ -113,7 +113,7 @@ Freshness is anchored against HTTP `Date` response headers so local clock skew c
             
 
               Closing and reopening GeoSweep retains downloaded weather radar (`IEM NEXRAD N0Q` WMS-T)
-              and active imagery tiles (`OGC API - Tiles` temporal observations and active raster imagery)
+              and active imagery tiles (OGC API - Tiles temporal observations and active raster imagery)
               on disk within the rolling 6-hour window so tiles still inside the window do not need to be re-downloaded on relaunch:
             
             

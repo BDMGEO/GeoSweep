@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Glance Widget, Range Rings &amp; HUD — GeoSweep Docs</title>
-  <meta name="description" content="Guide to GeoSweep Glance widgets (4x2 and 2x2), WGS84 1 / 2.5 / 5 mi range rings, heading fusion, Colorblind-Safe radar, and Safe Mode." />
+  <meta name="description" content="Guide to GeoSweep Glance widgets (4x2 and 2x2), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe radar, and Safe Mode." />
   <link rel="canonical" href="https://geosweep.app/docs/widget-and-hud.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/widget-and-hud.html" />
   <link rel="alternate" type="text/markdown" href="./widget-and-hud.md" />
@@ -17,7 +17,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Glance Widget, Geodesic Rings &amp; HUD Accessibility — GeoSweep Docs" />
-  <meta property="og:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 / 2.5 / 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
+  <meta property="og:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
   <meta property="og:url" content="https://geosweep.app/docs/widget-and-hud.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,8 +25,9 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Glance Widget, Geodesic Rings &amp; HUD Accessibility — GeoSweep Docs" />
-  <meta name="twitter:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 / 2.5 / 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
+  <meta name="twitter:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -70,7 +71,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-08"
+    "dateModified": "2026-12-19"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -79,11 +80,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -105,7 +106,7 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a>
+        <a href="./">Docs</a>
         <span aria-hidden="true">/</span>
         <span>Widget, Rings &amp; HUD</span>
       </nav>
@@ -116,13 +117,13 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a class="is-active" aria-current="page" href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a class="is-active" aria-current="page" href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
@@ -138,20 +139,20 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
-            <li><a href="../print-media.html">Print Media</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
         <article class="doc-article">
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Widgets, Geodesy &amp; Accessibility</div>
-          <h1>Glance Widgets, Range Rings &amp; HUD Controls</h1>
+          <h1>Glance Widgets, Range Rings, &amp; HUD Controls</h1>
           <p class="hero-lead">
-            How GeoSweep's resizable Jetpack Glance widgets, WGS84 concentric range rings, Colorblind-Safe (CUD)
+            How <span translate="no" class="notranslate">GeoSweep</span>'s resizable Jetpack Glance widgets, WGS84 concentric range rings, Colorblind-Safe (CUD)
             radar palette, and 3-strike Safe Mode recovery work together for glanceable situational awareness.
           </p>
 
@@ -159,31 +160,31 @@
             <h2>Responsive Jetpack Glance Widgets (<span class="tnum">4&times;2</span> &amp; <span class="tnum">2&times;2</span>)</h2>
             <p>
               Built on Jetpack Glance <code class="tnum">1.1.1</code> and WorkManager <code class="tnum">2.9.1</code>,
-              GeoSweep's home-screen widget adapts automatically to launcher cell dimensions:
+              <span translate="no" class="notranslate">GeoSweep</span>'s home-screen widget adapts automatically to launcher cell dimensions:
             </p>
             <div class="grid-2">
               <article class="card">
                 <h3><span class="tnum">4&times;2</span> Wide Layout (&ge; 230 dp)</h3>
-                <p>Displays the live offscreen-composited map with radar overlay, concentric range rings, <code class="tnum">LIVE</code> / <code class="tnum">STALE</code> timestamp badge, and full-size (&ge; 48 dp) Zoom Out, Zoom In, Recenter, and Refresh controls.</p>
+                <p>Displays the live offscreen-composited map with radar overlay, concentric range rings, <code class="tnum notranslate" translate="no">LIVE</code> / <code class="tnum notranslate" translate="no">STALE</code> timestamp badge, and full-size (&ge; 48 dp) Zoom Out, Zoom In, Recenter, and Refresh controls.</p>
               </article>
               <article class="card">
                 <h3><span class="tnum">2&times;2</span> Compact &amp; Offline Fallback</h3>
-                <p>Strips inline buttons to prevent clipping on tight launcher grids—tapping the map body deep-links directly into <code class="tnum">MainActivity</code> at the matching viewport. When offline, <code class="tnum">NetworkType.CONNECTED</code> constraints preserve battery and render the last cached frame with an amber <code class="tnum">Offline &ndash; Cached</code> badge.</p>
+                <p>Strips inline buttons to prevent clipping on tight launcher grids—tapping the map body deep-links directly into <code class="tnum notranslate" translate="no">MainActivity</code> at the matching viewport. When offline, <code class="tnum notranslate" translate="no">NetworkType.CONNECTED</code> constraints preserve battery and render the last cached frame with an amber <code class="tnum">Offline &ndash; Cached</code> badge.</p>
               </article>
             </div>
             <ul>
-              <li><strong>Per-widget state isolation:</strong> Viewports and cached snapshot PNGs are namespaced by <code class="tnum">appWidgetId</code>, so placing separate <em>Home</em> and <em>Commute</em> widgets never causes collisions.</li>
-              <li><strong>Static iconography:</strong> Home-screen widgets always use the static Supercell v2 mark and respect launcher dark/light contrast.</li>
+              <li><strong>Per-widget state isolation:</strong> Viewports and cached snapshot PNGs are namespaced by <code class="tnum notranslate" translate="no">appWidgetId</code>, so placing separate <em>Home</em> and <em>Commute</em> widgets never causes collisions.</li>
+              <li><strong>Static iconography:</strong> Home-screen widgets always use the static Supercell v2 mark and respect launcher dark and light contrast.</li>
             </ul>
           </section>
 
           <section id="range-rings">
             <h2>WGS84 Geodesic Range Rings &amp; Heading Fusion</h2>
             <ul>
-              <li><strong>True geodesic distance:</strong> <code class="tnum">RangeRingGeometryBuilder</code> computes 72-vertex spherical-Earth rings at <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> (or <code class="tnum">2 / 5 / 10 km</code> when Metric units are selected in <strong>Settings &amp; About</strong>).</li>
-              <li><strong>&plusmn;180&deg; Antimeridian splitting:</strong> Rings crossing the International Date Line split cleanly into <code class="tnum">MultiLineString</code> segments so lines never stretch horizontally across the world map.</li>
-              <li><strong>Stationary-to-driving heading fusion:</strong> Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground above <code class="tnum">2.0 m/s</code> (<code class="tnum">&alpha; = 0.25</code> angular smoothing).</li>
-              <li><strong>Cold-start location seeding:</strong> Hydrates your last valid fix from backup-excluded app-private storage (<code class="tnum">geosweep_last_location.xml</code>, persisted on moves <code class="tnum">&ge; 250 m</code>) and seeds from <code class="tnum">FusedLocationProviderClient.lastLocation</code> before the first live GNSS callback—keeping <code class="tnum">hasGpsFix</code> false so seeded coordinates never overwrite a live fix or trigger automatic EDR queries or drive-track writes.</li>
+              <li><strong>True geodesic distance:</strong> <code class="tnum notranslate" translate="no">RangeRingGeometryBuilder</code> computes 72-vertex spherical-Earth rings at <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> (or <code class="tnum">2 km, 5 km, and 10 km</code> when Metric units are selected in <strong>Settings &amp; About</strong>).</li>
+              <li><strong>&plusmn;180&deg; Antimeridian splitting:</strong> Rings crossing the International Date Line split cleanly into <code class="tnum notranslate" translate="no">MultiLineString</code> segments so lines never stretch horizontally across the world map.</li>
+              <li><strong>Stationary-to-driving heading fusion:</strong> Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground with dual-threshold hysteresis (<code class="tnum">2.2 / 1.2 m/s</code>, <code class="tnum">&alpha; = 0.25</code> angular smoothing).</li>
+              <li><strong>Cold-start location seeding:</strong> Hydrates your last valid fix from backup-excluded app-private storage (<code class="tnum notranslate" translate="no">geosweep_last_location.xml</code>, persisted on moves <code class="tnum">&ge; 250 m</code>) and seeds from <code class="tnum notranslate" translate="no">FusedLocationProviderClient.lastLocation</code> before the first live GNSS callback—keeping <code class="tnum notranslate" translate="no">hasGpsFix</code> false so seeded coordinates never overwrite a live fix or trigger automatic <strong>OGC API - EDR</strong> queries or drive-track writes.</li>
             </ul>
           </section>
 
@@ -191,7 +192,7 @@
             <h2>Colorblind-Safe (CUD) Radar Palette &amp; Accessibility</h2>
             <p>
               Standard green-yellow-red NEXRAD reflectivity ramps can collapse for red-green color vision deficiency.
-              GeoSweep includes an optional <strong>Color Universal Design (CUD / Okabe-Ito)</strong> radar palette pairing
+              <span translate="no" class="notranslate">GeoSweep</span> includes an optional <strong>Color Universal Design (CUD / Okabe-Ito)</strong> radar palette pairing
               high-separation sky-blue, yellow, orange, and magenta reflectivity steps with distinct non-color ring styles:
             </p>
             <ul>
@@ -206,24 +207,24 @@
             <h2>3-Strike Safe Mode Recovery</h2>
             <p>
               If a malformed custom OGC style or corrupted cache triggers 3 rapid crashes within 10 seconds before
-              GeoSweep reaches a 5-second healthy startup mark, <code class="tnum">SafeModeRecoveryScreen</code> opens
+              <span translate="no" class="notranslate">GeoSweep</span> reaches a 5-second healthy startup mark, <code class="tnum notranslate" translate="no">SafeModeRecoveryScreen</code> opens
               automatically and pauses live layers. From there you can <strong>Reset Catalog to Defaults</strong>,
               <strong>Clear Ephemeral Tile Cache</strong> (leaving offline basemaps intact), <strong>Export Crash Diagnostics</strong>,
-              and <strong>Restart GeoSweep</strong>. See <a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a> for full details.
+              and <strong>Restart <span translate="no" class="notranslate">GeoSweep</span></strong>. See <a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a> for full details.
             </p>
           </section>
 
           <section id="ftue-and-drive-tracks">
-            <h2>FTUE Safety Notice, Denied-GPS Fallback &amp; <code class="tnum">.geojsonl</code> Drive Tracks</h2>
+            <h2>FTUE Safety Notice, Denied-GPS Fallback, &amp; <code class="tnum notranslate" translate="no">.geojsonl</code> Drive Tracks</h2>
             <ul>
               <li><strong>One-shot FTUE Safety Notice:</strong> First-time launch displays a concise driving-safety and local-privacy notice once before entering the HUD.</li>
-              <li><strong>Non-blocking Denied-GPS fallback:</strong> Denying location permission shows a dismissible banner while keeping pan/zoom, 6-hour radar playback, and tap-to-identify EDR fully functional.</li>
-              <li><strong>Opt-in RFC 8142 <code class="tnum">.geojsonl</code> drive tracks:</strong> Local drive-track logging is <strong>off by default</strong>. When explicitly enabled in <strong>Settings &amp; About</strong>, tracks are written only to app-private storage, excluded from cloud/device backups, and erasable in one tap via <strong>Delete All Tracks</strong>.</li>
+              <li><strong>Non-blocking Denied-GPS fallback:</strong> Denying location permission shows a dismissible banner while keeping pan and zoom, 6-hour radar playback, and tap-to-identify <strong>OGC API - EDR</strong> fully functional.</li>
+              <li><strong>Opt-in RFC 8142 <code class="tnum notranslate" translate="no">.geojsonl</code> drive tracks:</strong> Local drive-track logging is <strong>off by default</strong>. When explicitly enabled in <strong>Settings &amp; About</strong>, tracks are written only to app-private storage, excluded from cloud and device backups, and erasable in one tap via <strong>Delete All Tracks</strong>.</li>
             </ul>
           </section>
 
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/widget-and-hud.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/widget-and-hud.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
             <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
           </div>
@@ -235,7 +236,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -256,8 +257,9 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html" aria-current="page">Docs</a></li>
+            <li><a href="./" aria-current="page">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
             <li><a href="../about.html">About</a></li>
           </ul>
@@ -265,6 +267,7 @@
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="../privacy.html">Privacy Policy</a></li>
             <li><a href="../terms.html">Terms &amp; Safety</a></li>
             <li><a href="../security.html">Security</a></li>
@@ -273,7 +276,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

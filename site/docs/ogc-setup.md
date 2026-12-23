@@ -1,7 +1,7 @@
 Open Geospatial Consortium Setup
           
 
-# OGC API - Tiles, EDR, & Catalog Setup
+# OGC API - Tiles, OGC API - EDR, & Catalog Setup
 
           
 
@@ -18,7 +18,7 @@ Open Geospatial Consortium Setup
             
 
               Layer templates in `MapLayerConfig` and `OgcLayerManagerSheet`
-              validate strict OGC tile matrix ordering: `{z}/{y}/{x}` (tileMatrix, tileRow, tileCol).
+              validate strict OGC tile matrix ordering: `{z}/{y}/{x}` (`tileMatrix`, `tileRow`, and `tileCol`).
               Both raster and vector tile layers are supported (vector layers also require a non-blank `sourceLayer`
               and a style primitive of `line`, `fill`, or `circle`).
             
@@ -51,7 +51,7 @@ GET https://your-ogc-server.example/collections/radar_reflectivity/tiles/WebMerc
               formats every Well-Known Text point query in CRS84 longitude-first order:
               `POINT(lon lat)`. Requests explicitly pass `f=json` alongside
               `Accept: application/prs.coverage+json, application/json` to ensure compatibility with
-              `pygeoapi` and agency EDR servers.
+              `pygeoapi` and agency OGC API - EDR servers.
             
             
 
@@ -77,7 +77,7 @@ See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion 
             
             
               
-- API 33+ platform verification: On Android 13+, uses the platform `KeyFactory`/`Signature` (`Ed25519`) against the pinned public key.
+- API 33+ platform verification: On Android 13+, uses the platform `KeyFactory` and `Signature` (`Ed25519`) against the pinned public key.
               
 - Bounded conditional fetch: Uses HTTPS `If-None-Match` ETag headers, enforces a 512 KiB payload cap, verifies the detached Base64 `.sig` file, and validates schema v2 and non-blank attributions.
               
@@ -89,7 +89,7 @@ See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion 
           
             
 
-## Self-Hosted pygeoapi, Tailscale VPN & Keystore Credentials
+## Self-Hosted pygeoapi, Tailscale VPN, & Keystore Credentials
 
             
 

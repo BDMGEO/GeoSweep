@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Public OGC Feeds &amp; Basemap Directory — GeoSweep</title>
   <meta name="description" content="Curated directory of public weather radar, satellite cloud, OGC API - EDR, and vector basemap feeds compatible with GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/catalog.html" />
@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="Public OGC Feeds &amp; Basemap Directory — GeoSweep" />
   <meta name="twitter:description" content="Curated directory of public weather radar, satellite cloud, OGC API - EDR, and vector basemap feeds compatible with GeoSweep." />
   <meta name="twitter:image" content="https://geosweep.app/og-catalog-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -56,11 +57,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html" aria-current="page">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -81,26 +82,36 @@
     <section class="hero">
       <div class="container">
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open Geospatial Feeds Directory</div>
-        <h1>Public Weather, Satellite &amp; OGC Feeds</h1>
+        <h1>Public Weather, Satellite, &amp; OGC Feeds</h1>
         <p class="hero-lead">
-          GeoSweep ships with a curated starter catalog and lets you add any compliant <strong>OGC API - Tiles</strong>
+          <span translate="no" class="notranslate">GeoSweep</span> ships with a curated starter catalog and lets you add any compliant <strong>OGC API - Tiles</strong>
           or <strong>OGC API - EDR</strong> endpoint. Respect upstream fair-use policies and required data attributions.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="./docs/ogc-setup.html">How to Add Custom Feeds</a>
           <a class="btn btn-secondary" href="./docs/self-hosting.html">Self-Host pygeoapi</a>
+          <a class="btn btn-secondary" href="./status.html">Check Live Feed Status</a>
         </div>
       </div>
     </section>
 
     <section id="directory">
       <div class="container">
+        <div class="section-head">
+          <h2>Verified Starter Presets &amp; Compatible Public Endpoints</h2>
+          <p>Filter starter radar, satellite, environmental telemetry, coverage discovery, and vector basemap feeds by category.</p>
+        </div>
+
+        <noscript>
+          <p class="callout-info">Interactive category filters require JavaScript; all curated public feed presets are displayed below.</p>
+        </noscript>
+
         <div class="feed-filter-bar">
           <div class="ogc-tabs" role="group" aria-label="Filter public feeds by category">
             <button type="button" class="ogc-tab is-active" aria-pressed="true" data-feed-filter="all">All Feeds</button>
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="radar">Radar</button>
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="satellite">Satellite</button>
-            <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="edr">OGC EDR</button>
+            <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="edr">OGC API - EDR</button>
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="coverage">Coverages</button>
             <button type="button" class="ogc-tab" aria-pressed="false" data-feed-filter="basemap">Basemaps</button>
           </div>
@@ -113,11 +124,11 @@
               <h3>US NEXRAD Base Reflectivity (IEM N0Q)</h3>
               <span class="status-pill badge-verified">Starter Default</span>
             </div>
-            <p>5-minute CONUS NEXRAD composite with 2-hour live rolling playback, 1h / 3h / 6h windows, and 2012+ historical archive via Iowa Environmental Mesonet ZXY &amp; WMS-T.</p>
-            <pre class="code-panel tnum">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png</pre>
+            <p>5-minute CONUS NEXRAD composite with 2-hour live rolling playback, 1h, 3h, and 6h windows, and 2012+ historical archive via Iowa Environmental Mesonet ZXY and WMS-T.</p>
+            <pre class="code-panel tnum notranslate" translate="no">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png</pre>
             <div class="tag-row">
-              <span class="tag">XYZ_TEMPORAL</span>
-              <span class="tag">REALTIME_NETWORK_ONLY</span>
+              <span class="tag" translate="no">XYZ_TEMPORAL</span>
+              <span class="tag" translate="no">REALTIME_NETWORK_ONLY</span>
               <span class="tag">Max Zoom 10</span>
               <span class="tag">NOAA/NWS &bull; IEM ISU</span>
             </div>
@@ -129,26 +140,27 @@
               <span class="status-pill badge-verified">Bundled Preset</span>
             </div>
             <p>Longwave infrared cloud-top temperature mosaic (10-minute cadence, up to 6-hour playback) useful for overnight storm tracking and deep convection identification.</p>
-            <pre class="code-panel tnum">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/{z}/{x}/{y}.png</pre>
+            <pre class="code-panel tnum notranslate" translate="no">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/{z}/{x}/{y}.png</pre>
             <div class="tag-row">
-              <span class="tag">XYZ_TEMPORAL</span>
-              <span class="tag">REALTIME_NETWORK_ONLY</span>
+              <span class="tag" translate="no">XYZ_TEMPORAL</span>
+              <span class="tag" translate="no">REALTIME_NETWORK_ONLY</span>
               <span class="tag">NOAA GOES-East &bull; IEM</span>
             </div>
           </article>
 
           <article class="card" data-feed-category="edr">
             <div class="changelog-header">
-              <h3>NOAA / NWS &amp; GeoSweep OGC API - EDR Bridge</h3>
-              <span class="status-pill badge-verified">Default Identify</span>
+              <h3>NOAA / NWS Point Telemetry &amp; Global EDR Bridge</h3>
+              <span class="status-pill badge-implemented">Planned Bridge (Offline)</span>
             </div>
-            <p>Default Point Identify routes US coordinates through NOAA/NWS (<code class="tnum">api.weather.gov</code>) and routes global or non-US coordinates through the GeoSweep OGC API - EDR 1.0 CoverageJSON bridge (<code class="tnum">edr.geosweep.app</code>).</p>
-            <pre class="code-panel tnum">https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&amp;f=json
-https://api.weather.gov/points/{lat},{lon}</pre>
+            <p>US Point Identify queries live NOAA/NWS (<code class="tnum notranslate" translate="no">api.weather.gov</code>) directly today. The hosted global <span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR 1.0 CoverageJSON bridge (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is planned and currently offline pending Cloudflare Worker deployment; non-US users can configure regional or self-hosted <code class="tnum notranslate" translate="no">OGC API - EDR</code> endpoints today.</p>
+            <pre class="code-panel tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}
+# Planned global bridge (offline pending Worker deployment):
+# https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&amp;f=json</pre>
             <div class="tag-row">
-              <span class="tag">CoverageJSON</span>
-              <span class="tag">Point Identify</span>
-              <span class="tag">NOAA / NWS &bull; Global Bridge</span>
+              <span class="tag" translate="no">CoverageJSON</span>
+              <span class="tag">NOAA / NWS Live</span>
+              <span class="tag">Global Bridge Planned</span>
             </div>
           </article>
 
@@ -157,11 +169,11 @@ https://api.weather.gov/points/{lat},{lon}</pre>
               <h3>Regional EU &amp; Global OGC Presets (Custom Server)</h3>
               <span class="status-pill badge-implemented">Non-CONUS Compatible</span>
             </div>
-            <p>Outside North America, GeoSweep supports global VersaTiles/OpenFreeMap basemaps, NOAA GOES-East IR, ECCC MSC GeoMet, and any regional <code class="tnum">OGC API - Tiles</code> (<code class="tnum">{z}/{y}/{x}</code>) or <code class="tnum">OGC API - EDR</code> (<code class="tnum">pygeoapi</code> / meteorological agency) endpoint configured in <strong>Custom OGC Server</strong>.</p>
-            <pre class="code-panel tnum">https://your-regional-ogc.example/collections/{collection}/tiles/WebMercatorQuad/{z}/{y}/{x}</pre>
+            <p>Outside North America, <span translate="no" class="notranslate">GeoSweep</span> supports global VersaTiles and OpenFreeMap basemaps, NOAA GOES-East IR, ECCC MSC GeoMet, and any regional <code class="tnum notranslate" translate="no">OGC API - Tiles</code> (<code class="tnum notranslate" translate="no">{z}/{y}/{x}</code>) or <code class="tnum notranslate" translate="no">OGC API - EDR</code> (<code class="tnum notranslate" translate="no">pygeoapi</code> or meteorological agency) endpoint configured in <strong>Custom OGC Server</strong>.</p>
+            <pre class="code-panel tnum notranslate" translate="no">https://your-regional-ogc.example/collections/{collection}/tiles/WebMercatorQuad/{z}/{y}/{x}</pre>
             <div class="tag-row">
-              <span class="tag">OGC API - Tiles</span>
-              <span class="tag">OGC API - EDR</span>
+              <span class="tag" translate="no">OGC API - Tiles</span>
+              <span class="tag" translate="no">OGC API - EDR</span>
               <span class="tag">EU / Global</span>
             </div>
           </article>
@@ -171,8 +183,8 @@ https://api.weather.gov/points/{lat},{lon}</pre>
               <h3>MSC GeoMet OGC API (Canada / North America)</h3>
               <span class="status-pill badge-implemented">OGC Coverages / Discovery</span>
             </div>
-            <p>Environment and Climate Change Canada's open OGC API service providing meteorological collections, RDPA 10 km precipitation coverages, and <code class="tnum">/collections</code> discovery (RDPA is an OGC Coverages collection, not an EDR <code class="tnum">/position</code> endpoint).</p>
-            <pre class="code-panel tnum">https://api.weather.gc.ca/collections/weather:rdpa:10km:24f
+            <p>Environment and Climate Change Canada's open OGC API service providing meteorological collections, RDPA 10 km precipitation coverages, and <code class="tnum notranslate" translate="no">/collections</code> discovery (RDPA is an OGC Coverages collection, not an EDR <code class="tnum notranslate" translate="no">/position</code> endpoint).</p>
+            <pre class="code-panel tnum notranslate" translate="no">https://api.weather.gc.ca/collections/weather:rdpa:10km:24f
 https://api.weather.gc.ca/collections?f=json</pre>
             <div class="tag-row">
               <span class="tag">OGC Coverages</span>
@@ -186,11 +198,11 @@ https://api.weather.gc.ca/collections?f=json</pre>
               <h3>OpenFreeMap Vector Basemaps (Dark &amp; Liberty)</h3>
               <span class="status-pill badge-verified">Primary Basemap</span>
             </div>
-            <p>Donation-funded, zero-API-key OpenMapTiles vector basemaps used for GeoSweep's Night HUD (Dark) and Daylight (Liberty) modes.</p>
-            <pre class="code-panel tnum">https://tiles.openfreemap.org/styles/dark
+            <p>Donation-funded, zero-API-key OpenMapTiles vector basemaps used for <span translate="no" class="notranslate">GeoSweep</span>'s Night HUD (Dark) and Daylight (Liberty) modes.</p>
+            <pre class="code-panel tnum notranslate" translate="no">https://tiles.openfreemap.org/styles/dark
 https://tiles.openfreemap.org/styles/liberty</pre>
             <div class="tag-row">
-              <span class="tag">OFFLINE_CACHEABLE</span>
+              <span class="tag" translate="no">OFFLINE_CACHEABLE</span>
               <span class="tag">&copy; OpenFreeMap &bull; OSM</span>
             </div>
           </article>
@@ -201,10 +213,10 @@ https://tiles.openfreemap.org/styles/liberty</pre>
               <span class="status-pill badge-implemented">Automatic Failover</span>
             </div>
             <p>Open vector tile infrastructure serving as automatic fallback if primary basemap endpoints return HTTP 5xx or timeouts.</p>
-            <pre class="code-panel tnum">https://tiles.versatiles.org/assets/styles/eclipse/style.json
+            <pre class="code-panel tnum notranslate" translate="no">https://tiles.versatiles.org/assets/styles/colorful-dark/style.json
 https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
             <div class="tag-row">
-              <span class="tag">OFFLINE_CACHEABLE</span>
+              <span class="tag" translate="no">OFFLINE_CACHEABLE</span>
               <span class="tag">&copy; VersaTiles &bull; OSM</span>
             </div>
           </article>
@@ -215,11 +227,11 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
           <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a> via
           <strong>OpenFreeMap</strong> and <strong>VersaTiles</strong>. Meteorological feeds are served directly from
           <strong>Iowa Environmental Mesonet (IEM)</strong>, <strong>NOAA / NWS</strong>,
-          and <strong>ECCC MSC GeoMet</strong> under their respective public fair-use policies (GeoSweep honors HTTP <code class="tnum">429</code> / <code class="tnum">503</code> <code class="tnum">Retry-After</code> cooldowns). See <a href="./notices.html">Open-Source &amp; Data Notices</a>.
+          and <strong>ECCC MSC GeoMet</strong> under their respective public fair-use policies (<span translate="no" class="notranslate">GeoSweep</span> honors HTTP <code class="tnum">429</code> and <code class="tnum">503</code> <code class="tnum">Retry-After</code> cooldowns). See <a href="./notices.html">Open-Source &amp; Data Notices</a>.
         </div>
         <div class="callout-info mt-sm-md">
           <strong>Have a public agency OGC endpoint to recommend?</strong> Open a preset request on
-          <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">GitHub Issues</a> with the <code class="tnum">/collections?f=json</code> URL,
+          <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">GitHub Issues</a> with the <code class="tnum notranslate" translate="no">/collections?f=json</code> URL,
           required attribution string, and fair-use rate limits.
         </div>
       </div>
@@ -229,7 +241,7 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -250,7 +262,7 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -269,7 +281,7 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

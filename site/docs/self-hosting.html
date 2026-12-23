@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Self-Hosting pygeoapi with Tailscale — GeoSweep Docs</title>
   <meta name="description" content="Complete self-hosting recipe for connecting GeoSweep to your own pygeoapi OGC API - Tiles and OGC API - EDR server over HTTPS or Tailscale MagicDNS." />
   <link rel="canonical" href="https://geosweep.app/docs/self-hosting.html" />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="Self-Hosting pygeoapi with Tailscale — GeoSweep Docs" />
   <meta name="twitter:description" content="Complete self-hosting recipe for connecting GeoSweep to your own pygeoapi OGC API - Tiles and OGC API - EDR server over HTTPS or Tailscale MagicDNS." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -70,7 +71,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-08"
+    "dateModified": "2026-12-19"
   }
   </script>
   <script type="application/ld+json">
@@ -91,11 +92,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -117,7 +118,7 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a>
+        <a href="./">Docs</a>
         <span aria-hidden="true">/</span>
         <span>Self-Hosting pygeoapi</span>
       </nav>
@@ -128,13 +129,13 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a class="is-active" aria-current="page" href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a class="is-active" aria-current="page" href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
@@ -150,18 +151,18 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
-            <li><a href="../print-media.html">Print Media</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
         <article class="doc-article">
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Self-Hoster Recipe</div>
-          <h1>Self-Hosting <span class="tnum">pygeoapi</span> for GeoSweep</h1>
+          <h1>Self-Hosting <span class="tnum notranslate" translate="no">pygeoapi</span> for <span translate="no" class="notranslate">GeoSweep</span></h1>
           <p class="hero-lead">
             Run your own <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> server with Docker Compose
             and expose it privately to your Android phone and Android Auto head unit over HTTPS or Tailscale MagicDNS—with
@@ -171,11 +172,11 @@
           <section id="docker-compose">
             <h2>1. Minimal Docker Compose Stack</h2>
             <p>
-              GeoSweep enforces HTTPS (<code class="tnum">cleartextTrafficPermitted="false"</code>) for all external and
-              Tailscale hosts. Place <code class="tnum">pygeoapi</code> behind a TLS reverse proxy (such as Caddy or
-              <code class="tnum">tailscale serve</code>):
+              <span translate="no" class="notranslate">GeoSweep</span> enforces HTTPS (<code class="tnum notranslate" translate="no">cleartextTrafficPermitted="false"</code>) for all external and
+              Tailscale hosts. Place <code class="tnum notranslate" translate="no">pygeoapi</code> behind a TLS reverse proxy (such as Caddy or
+              <code class="tnum notranslate" translate="no">tailscale serve</code>):
             </p>
-            <pre class="code-panel tnum"># docker-compose.yml
+            <pre class="code-panel tnum notranslate" translate="no"># docker-compose.yml
 services:
   pygeoapi:
     image: geopython/pygeoapi:latest
@@ -195,29 +196,29 @@ services:
             <h2>2. Expose Privately Over HTTPS with Tailscale</h2>
             <p>
               Enable MagicDNS and HTTPS certificates in your Tailscale admin console, then proxy port <code class="tnum">5000</code>
-              to your tailnet domain. GeoSweep's <code class="tnum">NetworkMonitor</code> automatically detects active VPN
+              to your tailnet domain. <span translate="no" class="notranslate">GeoSweep</span>'s <code class="tnum notranslate" translate="no">NetworkMonitor</code> automatically detects active VPN
               transport in Diagnostics.
             </p>
-            <pre class="code-panel tnum"># Publish local pygeoapi over trusted HTTPS on your tailnet
+            <pre class="code-panel tnum notranslate" translate="no"># Publish local pygeoapi over trusted HTTPS on your tailnet
 tailscale serve --bg http://127.0.0.1:5000
 
 # Verify OGC collections discovery from your workstation or phone browser
 curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</pre>
             <div class="callout-info">
               <strong>Android 16 Local-Network Note:</strong> If connecting over a private LAN or Tailscale subnet on
-              Android 16 (<code class="tnum">API 36</code>), ensure local network access is permitted for GeoSweep in
+              Android 16 (<code class="tnum">API 36</code>), ensure local network access is permitted for <span translate="no" class="notranslate">GeoSweep</span> in
               Android App Permissions and always use your valid HTTPS hostname rather than raw HTTP IP addresses.
             </div>
           </section>
 
           <section id="pygeoapi-config">
-            <h2>3. Required <span class="tnum">pygeoapi</span> Config Settings</h2>
+            <h2>3. Required <span class="tnum notranslate" translate="no">pygeoapi</span> Config Settings</h2>
             <p>
-              Confirm that your <code class="tnum">pygeoapi-config.yml</code> sets <code class="tnum">server.url</code>
+              Confirm that your <code class="tnum notranslate" translate="no">pygeoapi-config.yml</code> sets <code class="tnum notranslate" translate="no">server.url</code>
               to your external HTTPS URL (so generated tile and EDR links match your TLS origin) and enables CORS if you
               also inspect collections from a browser:
             </p>
-            <pre class="code-panel tnum">server:
+            <pre class="code-panel tnum notranslate" translate="no">server:
   bind:
     host: 0.0.0.0
     port: 80
@@ -230,16 +231,16 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
           </section>
 
           <section id="connect-geosweep">
-            <h2>4. Connect &amp; Authenticate in GeoSweep</h2>
+            <h2>4. Connect &amp; Authenticate in <span translate="no" class="notranslate">GeoSweep</span></h2>
             <ol class="step-list">
               <li>
                 <strong>Open Map Layers &rarr; Add Custom OGC Server</strong><br />
-                Paste your HTTPS base URL (<code class="tnum">https://ogc-box.your-tailnet.ts.net</code>) and verify the
-                <code class="tnum">/collections</code> preflight check returns HTTP <code class="tnum">200</code>.
+                Paste your HTTPS base URL (<code class="tnum notranslate" translate="no">https://ogc-box.your-tailnet.ts.net</code>) and verify the
+                <code class="tnum notranslate" translate="no">/collections</code> preflight check returns HTTP <code class="tnum">200</code>.
               </li>
               <li>
                 <strong>Attach Optional Bearer Token or API Key</strong><br />
-                If your reverse proxy enforces auth, enter your token in the credential field. GeoSweep encrypts it
+                If your reverse proxy enforces auth, enter your token in the credential field. <span translate="no" class="notranslate">GeoSweep</span> encrypts it
                 locally via <strong>Android Keystore (AES-GCM)</strong> and injects it strictly for your matching origin.
               </li>
               <li>
@@ -250,7 +251,7 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
             </ol>
           </section>
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/self-hosting.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/self-hosting.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
             <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
           </div>
@@ -262,7 +263,7 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -283,8 +284,9 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html" aria-current="page">Docs</a></li>
+            <li><a href="./" aria-current="page">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
             <li><a href="../about.html">About</a></li>
           </ul>
@@ -292,6 +294,7 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="../privacy.html">Privacy Policy</a></li>
             <li><a href="../terms.html">Terms &amp; Safety</a></li>
             <li><a href="../security.html">Security</a></li>
@@ -300,7 +303,7 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

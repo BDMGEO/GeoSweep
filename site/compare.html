@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>How GeoSweep Compares — Open OGC Radar vs. Weather Apps</title>
-  <meta name="description" content="Factual architectural comparison of GeoSweep against consumer weather radar apps (RadarScope, MyRadar, Weather &amp; Radar) and mobile GIS editors (QField)." />
+  <meta name="description" content="Factual architectural comparison of GeoSweep against consumer weather radar apps (RadarScope, MyRadar, and Weather &amp; Radar) and mobile GIS editors (QField)." />
   <link rel="canonical" href="https://geosweep.app/compare.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/compare.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="How GeoSweep Compares — Open OGC Radar vs. Proprietary Apps &amp; GIS Editors" />
-  <meta property="og:description" content="Factual architectural comparison of GeoSweep against consumer weather radar apps (RadarScope, MyRadar, Weather &amp; Radar) and mobile GIS editors (QField)." />
+  <meta property="og:description" content="Factual architectural comparison of GeoSweep against consumer weather radar apps (RadarScope, MyRadar, and Weather &amp; Radar) and mobile GIS editors (QField)." />
   <meta property="og:url" content="https://geosweep.app/compare.html" />
   <meta property="og:image" content="https://geosweep.app/og-compare-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,8 +24,9 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="How GeoSweep Compares — Open OGC Radar vs. Proprietary Apps &amp; GIS Editors" />
-  <meta name="twitter:description" content="Factual architectural comparison of GeoSweep against consumer weather radar apps (RadarScope, MyRadar, Weather &amp; Radar) and mobile GIS editors (QField)." />
+  <meta name="twitter:description" content="Factual architectural comparison of GeoSweep against consumer weather radar apps (RadarScope, MyRadar, and Weather &amp; Radar) and mobile GIS editors (QField)." />
   <meta name="twitter:image" content="https://geosweep.app/og-compare-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -43,11 +44,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html" aria-current="page">Compare</a>
         <a href="./beta.html">Install</a>
@@ -68,9 +69,9 @@
     <section class="hero">
       <div class="container">
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Architectural Comparison</div>
-        <h1>How GeoSweep Fits in the Weather &amp; GIS Ecosystem</h1>
+        <h1>How <span translate="no" class="notranslate">GeoSweep</span> Fits in the Weather &amp; GIS Ecosystem</h1>
         <p class="hero-lead">
-          GeoSweep is designed for a specific gap: glanceable, ad-free real-time radar and open OGC telemetry across
+          <span translate="no" class="notranslate">GeoSweep</span> is designed for a specific gap: glanceable, ad-free real-time radar and open OGC telemetry across
           Android phones, home-screen widgets, and Android Auto—without locking you into proprietary data silos or
           requiring a heavy desktop-style GIS editor on the road.
         </p>
@@ -81,70 +82,71 @@
       <div class="container">
         <div class="section-head">
           <h2>Capability Comparison Matrix</h2>
-          <p>Based on publicly documented product focus and architecture. Choose the right tool for your workflow—GeoSweep complements rather than replaces specialized Level-II NEXRAD analysis suites or full field-editing GIS tools.</p>
+          <p>Based on publicly documented product focus and architecture. Choose the right tool for your workflow—<span translate="no" class="notranslate">GeoSweep</span> complements rather than replaces specialized Level-II NEXRAD analysis suites or full field-editing GIS tools.</p>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="GeoSweep comparison matrix">
           <table>
+            <caption class="sr-only">Feature comparison across weather radar apps</caption>
             <thead>
               <tr>
-                <th>Capability</th>
-                <th>GeoSweep</th>
-                <th>Proprietary Radar Apps<br /><span class="th-sub">(e.g., RadarScope, MyRadar, Weather &amp; Radar)</span></th>
-                <th>Mobile GIS Editors<br /><span class="th-sub">(e.g., QField)</span></th>
+                <th scope="col">Capability</th>
+                <th scope="col"><span translate="no" class="notranslate">GeoSweep</span></th>
+                <th scope="col">Proprietary Radar Apps<br /><span class="th-sub">(e.g., RadarScope, MyRadar, and Weather &amp; Radar)</span></th>
+                <th scope="col">Mobile GIS Editors<br /><span class="th-sub">(e.g., QField)</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>Open OGC API - Tiles &amp; EDR Support</strong></td>
-                <td><span class="status-pill badge-verified">Native Core</span><br />Connect public agency feeds or self-hosted <code class="tnum">pygeoapi</code></td>
+                <th scope="row">Open OGC API - Tiles &amp; OGC API - EDR Support</th>
+                <td><span class="status-pill badge-verified">Native Core</span><br />Connect public agency feeds or self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code></td>
                 <td>Closed / proprietary weather feeds only</td>
-                <td>Broad GIS formats (OGC, GeoPackage, QGIS projects)</td>
+                <td>Broad GIS formats (OGC, GeoPackage, and QGIS projects)</td>
               </tr>
               <tr>
-                <td><strong>Advertising &amp; Analytics SDKs</strong></td>
+                <th scope="row">Advertising &amp; Analytics SDKs</th>
                 <td><span class="status-pill badge-verified">Zero SDKs</span><br />On-device GPS; no ad or tracker libraries</td>
                 <td>Varies by app and subscription tier</td>
                 <td>Project-focused; no ad SDKs</td>
               </tr>
               <tr>
-                <td><strong>Android Auto Passive Coexistence</strong></td>
-                <td><span class="status-pill badge-implemented">Built-In (v1.0.0)</span><br />Keeps Google Maps / Waze navigation active</td>
+                <th scope="row">Android Auto Passive Coexistence</th>
+                <td><span class="status-pill badge-implemented">Built-In (v1.0.0)</span><br />Keeps Google Maps and Waze navigation active</td>
                 <td>Limited or unavailable on several radar apps</td>
                 <td>Not designed for in-vehicle Android Auto</td>
               </tr>
               <tr>
-                <td><strong>6-Hour Temporal Radar Playback</strong></td>
-                <td><span class="status-pill badge-verified">Built-In</span><br />Opacity-swapped frames + <code class="tnum">LIVE/STALE</code> guard</td>
+                <th scope="row">6-Hour Temporal Radar Playback</th>
+                <td><span class="status-pill badge-verified">Built-In</span><br />Opacity-swapped frames + <code class="tnum notranslate" translate="no">LIVE/STALE</code> guard</td>
                 <td>Strong (including single-site Level-II dual-pol in specialist apps)</td>
                 <td>Not built for real-time weather playback</td>
               </tr>
               <tr>
-                <td><strong>Geodesic 1 / 2.5 / 5 mi Range Rings</strong></td>
+                <th scope="row">Geodesic 1 mi, 2.5 mi, and 5 mi Range Rings</th>
                 <td><span class="status-pill badge-verified">Built-In</span><br />WGS84 + &plusmn;180&deg; split + heading fusion</td>
                 <td>Distance tools vary by app</td>
                 <td>Manual measurement / custom styling</td>
               </tr>
               <tr>
-                <td><strong>Resizable Home-Screen Widget</strong></td>
+                <th scope="row">Resizable Home-Screen Widget</th>
                 <td><span class="status-pill badge-implemented">Jetpack Glance</span><br /><code class="tnum">4&times;2</code> &amp; <code class="tnum">2&times;2</code> with per-widget state</td>
                 <td>Available in select consumer weather apps</td>
                 <td>Not a primary focus</td>
               </tr>
               <tr>
-                <td><strong>Offline Basemap Regions</strong></td>
+                <th scope="row">Offline Basemap Regions</th>
                 <td><span class="status-pill badge-verified">Viewport Caching</span><br />Wi-Fi guard; isolates static vs. live radar</td>
                 <td>Limited offline basemap control</td>
-                <td>Extensive offline vector/raster project sync</td>
+                <td>Extensive offline vector and raster project sync</td>
               </tr>
               <tr>
-                <td><strong>Vector Digitizing &amp; Attribute Editing</strong></td>
+                <th scope="row">Vector Digitizing &amp; Attribute Editing</th>
                 <td>Read-only situational awareness viewer</td>
                 <td>Not applicable</td>
                 <td><span class="status-pill badge-verified">Core Strength</span><br />Full field data collection &amp; editing</td>
               </tr>
               <tr>
-                <td><strong>Source Code &amp; Licensing</strong></td>
-                <td><span class="status-pill badge-verified">Source-Available</span><br />PolyForm Noncommercial 1.0.0; commercial licensing via <a href="mailto:support@geosweep.app">support@geosweep.app</a></td>
+                <th scope="row">Source Code &amp; Licensing</th>
+                <td><span class="status-pill badge-verified">Source-Available</span><br />Open-standards, source-available under PolyForm Noncommercial 1.0.0; commercial licensing via <a href="mailto:support@geosweep.app">support@geosweep.app</a></td>
                 <td>Closed-source commercial</td>
                 <td>Open-source (e.g., GPL)</td>
               </tr>
@@ -161,8 +163,8 @@
         </div>
         <div class="grid-3">
           <article class="card">
-            <h3>Choose GeoSweep When&hellip;</h3>
-            <p>You want ad-free live radar, 6-hour playback, geodesic distance rings, home-screen widgets, and passive Android Auto coexistence—or you run your own <code class="tnum">pygeoapi</code> / agency OGC server over HTTPS or Tailscale.</p>
+            <h3>Choose <span translate="no" class="notranslate">GeoSweep</span> When&hellip;</h3>
+            <p>You want ad-free live radar, 6-hour playback, geodesic distance rings, home-screen widgets, and passive Android Auto coexistence—or you run your own <code class="tnum notranslate" translate="no">pygeoapi</code> or agency OGC server over HTTPS or Tailscale.</p>
           </article>
           <article class="card">
             <h3>Choose a Specialist NEXRAD Suite When&hellip;</h3>
@@ -180,7 +182,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -201,7 +203,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -220,7 +222,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

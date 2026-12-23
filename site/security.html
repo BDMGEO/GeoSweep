@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Security Architecture &amp; Disclosure — GeoSweep</title>
   <meta name="description" content="GeoSweep security: Android Keystore AES-GCM credentials, Ed25519 signed catalogs, scoped network config, backup exclusions, and disclosure." />
   <link rel="canonical" href="https://geosweep.app/security.html" />
@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="Security Architecture &amp; Disclosure — GeoSweep" />
   <meta name="twitter:description" content="GeoSweep security model: Android Keystore AES-GCM credential encryption, Ed25519 signed catalogs, scoped network security, backup exclusions, and responsible vulnerability disclosure." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -43,11 +44,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -67,37 +68,37 @@
   <main id="main-content" class="container">
     <article class="legal-shell">
       <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Security &amp; Trust</div>
-      <h1>GeoSweep Security Architecture</h1>
-      <p class="legal-meta">Canonical Security Policy: <a href="https://geosweep.app/security.html">https://geosweep.app/security.html</a> &bull; RFC 9116: <a href="https://geosweep.app/.well-known/security.txt">/.well-known/security.txt</a> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a> (alias: <a href="mailto:security@geosweep.app">security@geosweep.app</a>)</p>
+      <h1><span translate="no" class="notranslate">GeoSweep</span> Security Architecture</h1>
+      <p class="legal-meta">Canonical Security Policy: <a href="https://geosweep.app/security.html" translate="no" class="notranslate">https://geosweep.app/security.html</a> &bull; RFC 9116: <a href="https://geosweep.app/.well-known/security.txt" translate="no" class="notranslate">/.well-known/security.txt</a> &bull; Contact: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a> (alias: <a href="mailto:security@geosweep.app" translate="no" class="notranslate">security@geosweep.app</a>)</p>
 
-      <p>GeoSweep handles GPS coordinates and optional credentials for private self-hosted OGC servers. Its security architecture minimizes attack surface by running local-first with zero third-party advertising or analytics SDKs.</p>
+      <p><span translate="no" class="notranslate">GeoSweep</span> handles GPS coordinates and optional credentials for private self-hosted OGC servers. Its security architecture minimizes attack surface by running local-first with zero third-party advertising or analytics SDKs.</p>
 
       <h2>1. Credential &amp; Configuration Encryption</h2>
       <ul>
         <li><strong>Android Keystore (AES-GCM):</strong> Optional API keys, Bearer tokens, and applied endpoint configurations are encrypted locally via Android Keystore hardware-backed keys (AES-256-GCM) rather than plaintext preferences.</li>
-        <li><strong>Origin-Scoped Injection:</strong> <code class="tnum">OgcCredentialInterceptor</code> attaches stored Authorization or API-key headers strictly to requests matching the exact configured HTTPS origin, preventing accidental token leakage across hosts or redirects.</li>
-        <li><strong>Zero-Secret Portable Exports:</strong> <code class="tnum">PortableConfigCodec</code> strips all credentials, URL <code class="tnum">userInfo</code>, query strings, and fragments during export and rejects unsafe URLs on import.</li>
+        <li><strong>Origin-Scoped Injection:</strong> <code class="tnum notranslate" translate="no">OgcCredentialInterceptor</code> attaches stored Authorization or API-key headers strictly to requests matching the exact configured HTTPS origin, preventing accidental token leakage across hosts or redirects.</li>
+        <li><strong>Zero-Secret Portable Exports:</strong> <code class="tnum notranslate" translate="no">PortableConfigCodec</code> strips all credentials, URL <code class="tnum notranslate" translate="no">userInfo</code>, query strings, and fragments during export and rejects unsafe URLs on import.</li>
       </ul>
 
       <h2>2. Network &amp; Transport Controls</h2>
       <ul>
-        <li><strong>HTTPS-Only External Traffic:</strong> <code class="tnum">network_security_config.xml</code> sets <code class="tnum">cleartextTrafficPermitted="false"</code> globally for external hosts. The only production cleartext exception is strictly scoped to numeric loopback (<code class="tnum">127.0.0.1</code>, <code class="tnum">includeSubdomains="false"</code>) for MapLibre's local offline style server.</li>
-        <li><strong>Fair-Use Backoff &amp; Response Caps:</strong> <code class="tnum">FairUseBackoffInterceptor</code> honors <code class="tnum">Retry-After</code> on HTTP 429/503 responses, and catalog/EDR parsers enforce payload size caps to guard against malformed upstream responses.</li>
+        <li><strong>HTTPS-Only External Traffic:</strong> <code class="tnum notranslate" translate="no">network_security_config.xml</code> sets <code class="tnum notranslate" translate="no">cleartextTrafficPermitted="false"</code> globally for external hosts. The only production cleartext exception is strictly scoped to numeric loopback (<code class="tnum notranslate" translate="no">127.0.0.1</code>, <code class="tnum notranslate" translate="no">includeSubdomains="false"</code>) for MapLibre's local offline style server.</li>
+        <li><strong>Fair-Use Backoff &amp; Response Caps:</strong> <code class="tnum notranslate" translate="no">FairUseBackoffInterceptor</code> honors <code class="tnum notranslate" translate="no">Retry-After</code> on HTTP 429/503 responses, and catalog/EDR parsers enforce payload size caps to guard against malformed upstream responses.</li>
         <li><strong>Redacted Diagnostics:</strong> User-initiated diagnostic exports scrub authorization headers, tokens, and sensitive query parameters before copying or sharing.</li>
       </ul>
 
       <h2>3. Cryptographic Catalog Verification</h2>
-      <p>On Android 13+ (<code class="tnum">API 33+</code>), <code class="tnum">Ed25519CatalogSignatureVerifier</code> validates remote OGC catalog updates against detached Base64 <code class="tnum">.sig</code> files using the pinned Ed25519 public key and a 512 KiB size cap. If signature verification fails, connectivity is unavailable, or no remote key is configured, GeoSweep fails closed to the bundled schema-v2 catalog.</p>
+      <p>On Android 13+ (<code class="tnum notranslate" translate="no">API 33+</code>), <code class="tnum notranslate" translate="no">Ed25519CatalogSignatureVerifier</code> validates remote OGC catalog updates against detached Base64 <code class="tnum notranslate" translate="no">.sig</code> files using the pinned Ed25519 public key and a 512 KiB size cap. If signature verification fails, connectivity is unavailable, or no remote key is configured, <span translate="no" class="notranslate">GeoSweep</span> fails closed to the bundled schema-v2 catalog.</p>
 
       <h2>4. Cloud Backup &amp; Device Transfer Exclusions</h2>
-      <p>Both <code class="tnum">backup_rules.xml</code> and <code class="tnum">data_extraction_rules.xml</code> explicitly exclude Keystore-encrypted credential files (<code class="tnum">ogc_credentials.xml</code>), persisted OGC configurations, cached last-known location (<code class="tnum">geosweep_last_location.xml</code>), optional local <code class="tnum">.geojsonl</code> drive tracks, ephemeral radar caches, and MapLibre offline databases (<code class="tnum">mbgl-offline.db</code>) from cloud backups and device-to-device transfers.</p>
+      <p>Both <code class="tnum notranslate" translate="no">backup_rules.xml</code> and <code class="tnum notranslate" translate="no">data_extraction_rules.xml</code> explicitly exclude Keystore-encrypted credential files (<code class="tnum notranslate" translate="no">ogc_credentials.xml</code>), persisted OGC configurations, cached last-known location (<code class="tnum notranslate" translate="no">geosweep_last_location.xml</code>), optional local <code class="tnum notranslate" translate="no">.geojsonl</code> drive tracks, ephemeral radar caches, and MapLibre offline databases (<code class="tnum notranslate" translate="no">mbgl-offline.db</code>) from cloud backups and device-to-device transfers.</p>
 
       <h2>5. Responsible Vulnerability Disclosure</h2>
-      <p>If you discover a security vulnerability in the GeoSweep Android app, Android Auto integration, or <code class="tnum">geosweep.app</code>, please report it privately to <a href="mailto:support@geosweep.app">support@geosweep.app</a> (or <a href="mailto:security@geosweep.app">security@geosweep.app</a>) before public disclosure. Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.</p>
+      <p>If you discover a security vulnerability in the <span translate="no" class="notranslate">GeoSweep</span> Android app, Android Auto integration, or <code class="tnum notranslate" translate="no">geosweep.app</code>, please report it privately to <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a> (or <a href="mailto:security@geosweep.app" translate="no" class="notranslate">security@geosweep.app</a>) before public disclosure. Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.</p>
 
       <h2>6. Email Authentication &amp; Deliverability Runbook</h2>
-      <p>To prevent domain spoofing on <code class="tnum">support@geosweep.app</code> and <code class="tnum">security@geosweep.app</code>, operators verify SPF, DKIM, and DMARC DNS records quarterly:</p>
-      <pre class="code-panel tnum">dig +short TXT geosweep.app
+      <p>To prevent domain spoofing on <code class="tnum notranslate" translate="no">support@geosweep.app</code> and <code class="tnum notranslate" translate="no">security@geosweep.app</code>, operators verify SPF, DKIM, and DMARC DNS records quarterly:</p>
+      <pre class="code-panel tnum notranslate" translate="no">dig +short TXT geosweep.app
 dig +short TXT _dmarc.geosweep.app
 dig +short TXT default._domainkey.geosweep.app</pre>
     </article>
@@ -106,7 +107,7 @@ dig +short TXT default._domainkey.geosweep.app</pre>
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -127,7 +128,7 @@ dig +short TXT default._domainkey.geosweep.app</pre>
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -146,7 +147,7 @@ dig +short TXT default._domainkey.geosweep.app</pre>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

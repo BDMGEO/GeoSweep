@@ -1,10 +1,12 @@
-/* GeoSweep Offline-First Docs Service Worker (v3 — Zero Trackers) */
-const CACHE_NAME = "geosweep-docs-v3";
+/* GeoSweep Offline-First Docs Service Worker (v4 — Zero Trackers) */
+const CACHE_NAME = "geosweep-docs-v4";
 const PRECACHE_URLS = [
   "./",
   "./styles.css",
   "./print-media.css",
   "./app.js",
+  "./hero-map.js",
+  "./print-media.js",
   "./assets/icons.svg",
   "./features.html",
   "./beta.html",

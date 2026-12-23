@@ -1,9 +1,13 @@
 {
   "product": "GeoSweep",
+  "packageId": "app.geosweep",
   "version": "1.0.0",
+  "releaseTag": "v1.0.0",
+  "releaseArtifact": "geosweep-v1.0.0-sideload-release.apk",
+  "releaseStatus": "Release Pending — Check Back Soon",
   "archive": "press-kit.zip",
   "sizeBytes": 4390435,
   "sizeHuman": "4.19 MB",
   "sha256": "dd3996fa2b0923979471b9f11ed53a578342731a64687a488d9f719697632c50",
-  "updatedUtc": "2026-12-09T22:52:46Z"
+  "updatedUtc": "2026-12-19T00:00:00Z"
 }

@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Legal, Naming &amp; Disambiguation — GeoSweep</title>
   <meta name="description" content="Official project identity, naming due diligence summary, non-affiliation notice, PolyForm Noncommercial 1.0.0 licensing posture, and intellectual property contact for GeoSweep (app.geosweep)." />
   <meta name="author" content="Bradley D. Macpherson" />
   <link rel="canonical" href="https://geosweep.app/legal.html" />
-  <link rel="license" href="https://polyformproject.org/licenses/noncommercial/1.0.0/" />
+  <link rel="license" href="https://polyformproject.org/licenses/noncommercial/1.0.0" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/legal.html" />
   <link rel="alternate" type="text/markdown" title="LLM Project Summary" href="https://geosweep.app/llms.txt" />
   <meta name="theme-color" content="#090F1A" />
@@ -29,6 +29,7 @@
   <meta name="twitter:title" content="Legal, Naming &amp; Disambiguation — GeoSweep" />
   <meta name="twitter:description" content="Official project identity, naming due diligence summary, non-affiliation notice, PolyForm Noncommercial 1.0.0 licensing posture, and intellectual property contact for GeoSweep (app.geosweep)." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title." />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -39,7 +40,7 @@
         "@id": "https://geosweep.app/legal.html#webpage",
         "url": "https://geosweep.app/legal.html",
         "name": "Legal, Naming & Disambiguation — GeoSweep",
-        "dateModified": "2026-12-13",
+        "dateModified": "2026-12-19",
         "isPartOf": { "@id": "https://geosweep.app/#website" },
         "about": { "@id": "https://geosweep.app/#app" },
         "mainEntity": { "@id": "https://geosweep.app/#software" },
@@ -61,11 +62,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -86,15 +87,15 @@
   <main id="main-content" class="container">
     <article class="legal-shell">
       <h1>Legal, Naming &amp; Disambiguation</h1>
-      <p class="legal-meta">Last updated: December 13, 2026 &bull; Package ID: <code class="tnum">app.geosweep</code> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
+      <p class="legal-meta">Last updated: December 19, 2026 &bull; Package ID: <code class="tnum notranslate" translate="no">app.geosweep</code> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
 
-      <section id="naming-disambiguation" class="gs-legal-section" aria-labelledby="naming-disambiguation-heading">
+      <div id="naming-disambiguation" class="gs-legal-section" role="region" aria-labelledby="naming-disambiguation-heading">
         <h2 id="naming-disambiguation-heading">Project Identity, Naming &amp; Disambiguation</h2>
 
         <p>
-          <strong>GeoSweep</strong> (<code>app.geosweep</code>) is an independent, non-commercial,
+          <strong><span translate="no" class="notranslate">GeoSweep</span></strong> (<code translate="no" class="notranslate">app.geosweep</code>) is an independent, non-commercial,
           open-standards, source-available geospatial weather radar and Earth observation telemetry viewer for
-          <strong>Android (API 26+)</strong> and <strong>Android Auto</strong>, maintained by
+          <strong>Android (API 26+)</strong>, home-screen widgets, and <strong>Android Auto</strong>, maintained by
           Bradley D. Macpherson (<a href="https://github.com/BDMGEO" rel="noopener noreferrer">BDMGEO</a>,
           <a href="https://orcid.org/0009-0007-5638-8269" rel="noopener noreferrer">ORCID 0009-0007-5638-8269</a>).
         </p>
@@ -102,33 +103,33 @@
         <dl class="gs-fact-grid" aria-label="GeoSweep project identification summary">
           <div class="gs-fact-item">
             <dt>Canonical Identifier</dt>
-            <dd><code>app.geosweep</code> &middot; <a href="https://geosweep.app/">https://geosweep.app/</a></dd>
+            <dd><code translate="no" class="notranslate">app.geosweep</code> &middot; <a href="https://geosweep.app/">https://geosweep.app/</a></dd>
           </div>
           <div class="gs-fact-item">
             <dt>Supported Platforms</dt>
-            <dd>Android 8.0+ (phone &amp; widget) and Android Auto (Android 11+ / API 30+) only. There is no iOS or Apple CarPlay build.</dd>
+            <dd>Android 8.0+ (phone and widget) and Android Auto (Android 11+ / API 30+) only. There is no iOS or Apple CarPlay build.</dd>
           </div>
           <div class="gs-fact-item">
             <dt>Official Distribution</dt>
             <dd>
               Direct signed APK releases via
               <a href="https://github.com/BDMGEO/GeoSweep/releases" rel="noopener noreferrer">GitHub Releases</a>
-              (with SHA-256 and <code>apksigner</code> verification). Not distributed on Google Play or the Apple App Store.
+              (with SHA-256 and <code translate="no" class="notranslate">apksigner</code> verification). Not distributed on Google Play or the Apple App Store.
             </dd>
           </div>
           <div class="gs-fact-item">
             <dt>Source Code License</dt>
             <dd>
               Open-standards, source-available under the
-              <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a>
+              <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a>
               (personal, educational, research, and noncommercial use; commercial use requires separate written permission).
             </dd>
           </div>
           <div class="gs-fact-item">
             <dt>Brand Assets &amp; Mark Status</dt>
             <dd>
-              No federal trademark registration (<code>&reg;</code>) is currently claimed. The GeoSweep name,
-              Supercell v2 emblem, and visual brand assets are <strong>All Rights Reserved</strong> for official <code>BDMGEO/GeoSweep</code>
+              No federal trademark registration (<code>&reg;</code>) is currently claimed. The <span translate="no" class="notranslate">GeoSweep</span> name,
+              Supercell v2 emblem, and visual brand assets are <strong>All Rights Reserved</strong> for official <code translate="no" class="notranslate">BDMGEO/GeoSweep</code>
               releases and may not be used to rebrand or imply endorsement of derivative builds without permission.
             </dd>
           </div>
@@ -143,16 +144,16 @@
 
         <h3>Naming Review &amp; Non-Affiliation Statement</h3>
         <p>
-          Prior to public release (reviewed December 2026), the <strong>GeoSweep</strong> project name
+          Prior to public release (reviewed December 2026), the <strong><span translate="no" class="notranslate">GeoSweep</span></strong> project name
           was evaluated against active mobile software storefronts and public U.S. software trademark
           classifications (International Classes 9 and 42) to assess potential overlap in meteorological,
           weather radar, and geospatial Earth observation applications.
         </p>
         <p>
-          GeoSweep is strictly scoped to non-commercial weather radar and open-standards OGC telemetry
+          <span translate="no" class="notranslate">GeoSweep</span> is strictly scoped to non-commercial weather radar and open-standards OGC telemetry
           visualization on Android and Android Auto. This project is <strong>not affiliated with,
           sponsored by, endorsed by, or connected to</strong> any similarly named third-party iOS
-          geometry or CAD utilities, map-based gaming services, or industrial/chemical products, nor is it
+          geometry or CAD utilities, map-based gaming services, or industrial and chemical products, nor is it
           affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS),
           NASA, Iowa State University, OpenStreetMap, or Google.
         </p>
@@ -160,21 +161,21 @@
         <h3>Good-Faith Intellectual Property Inquiries</h3>
         <p>
           If you believe any naming, attribution, or licensing element on this site or in the
-          <a href="https://github.com/BDMGEO/GeoSweep" rel="noopener noreferrer">GeoSweep repository</a>
+          <a href="https://github.com/BDMGEO/GeoSweep" rel="noopener noreferrer"><span translate="no" class="notranslate">GeoSweep</span> repository</a>
           requires clarification or good-faith resolution, please contact
           <a href="mailto:support@geosweep.app">support@geosweep.app</a> with relevant details.
         </p>
-      </section>
+      </div>
 
-      <section id="related-policies">
-        <h2>Related Policies</h2>
+      <div id="related-policies" role="region" aria-labelledby="related-policies-heading">
+        <h2 id="related-policies-heading">Related Policies</h2>
         <ul>
           <li><a href="./privacy.html">Privacy Policy</a></li>
           <li><a href="./terms.html">Terms of Use &amp; Driving Safety Disclaimer</a></li>
           <li><a href="./security.html">Security Architecture &amp; Disclosure</a></li>
           <li><a href="./notices.html">Third-Party Open-Source Notices &amp; Data Attributions</a></li>
         </ul>
-      </section>
+      </div>
     </article>
   </main>
 
@@ -182,7 +183,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -203,7 +204,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -222,7 +223,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

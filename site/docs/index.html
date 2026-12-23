@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Documentation Hub — GeoSweep</title>
   <meta name="description" content="Operator guides for GeoSweep: OGC API setup, Android Auto coexistence, offline caching, Glance widgets, HUD controls, and pygeoapi self-hosting." />
   <link rel="canonical" href="https://geosweep.app/docs/" />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="Documentation Hub — GeoSweep" />
   <meta name="twitter:description" content="Operator guides, OGC API setup, Android Auto coexistence, offline caching policies, Glance widget and HUD controls, and self-hosting pygeoapi recipes for GeoSweep." />
   <meta name="twitter:image" content="https://geosweep.app/og-docs-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -54,11 +55,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -89,13 +90,13 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a class="is-active" aria-current="page" href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a class="is-active" aria-current="page" href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
@@ -111,23 +112,27 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
-            <li><a href="../print-media.html">Print Media</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
         <article class="doc-article">
-          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>GeoSweep Documentation Hub</div>
-          <h1>Operator Guides, Self-Hosting &amp; Compliance Docs</h1>
+          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span><span translate="no" class="notranslate">GeoSweep</span> Documentation Hub</div>
+          <h1>Operator Guides, Self-Hosting, &amp; Compliance Docs</h1>
           <p class="hero-lead">
-            Reference documentation for configuring open OGC spatial services, running self-hosted <code class="tnum">pygeoapi</code>
+            Reference documentation for configuring open OGC spatial services, running self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code>
             instances, understanding Android Auto passive coexistence and offline caching, and tuning widgets, range rings,
             and colorblind-safe radar palettes on Android 8.0+ (API 26&ndash;36).
           </p>
+
+          <noscript>
+            <p class="callout-info">Interactive <code translate="no" class="notranslate">Ctrl/Cmd+K</code> documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.</p>
+          </noscript>
 
           <div class="callout-info">
             <strong>Shipping vs. Roadmap Transparency:</strong> Every guide distinguishes v1.0.0 shipping capabilities
@@ -140,37 +145,49 @@
             <div class="grid-2">
               <article class="card">
                 <h3><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></h3>
-                <p>Configure <strong>OGC API - Tiles</strong> (<code class="tnum">{z}/{y}/{x}</code>), <strong>OGC API - EDR</strong> (<code class="tnum">POINT(lon lat)</code> &amp; <code class="tnum">f=json</code>), signed Ed25519 catalogs, and <code class="tnum">PortableConfig</code> JSON.</p>
+                <p>Configure <strong>OGC API - Tiles</strong> (<code class="tnum notranslate" translate="no">{z}/{y}/{x}</code>), <strong>OGC API - EDR</strong> (<code class="tnum notranslate" translate="no">POINT(lon lat)</code> &amp; <code class="tnum notranslate" translate="no">f=json</code>), signed Ed25519 catalogs, and <code class="tnum notranslate" translate="no">PortableConfig</code> JSON.</p>
               </article>
               <article class="card">
                 <h3><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></h3>
-                <p>Query <strong>OGC API - EDR</strong> position endpoints in <code class="tnum">CRS84</code>, parse <code class="tnum">CoverageJSON</code> domains and ranges, convert Imperial/Metric units, and inspect bounded HUD summaries.</p>
+                <p>Query <strong>OGC API - EDR</strong> position endpoints in <code class="tnum notranslate" translate="no">CRS84</code>, parse <code class="tnum notranslate" translate="no">CoverageJSON</code> domains and ranges, convert Imperial and Metric units, and inspect bounded HUD summaries.</p>
               </article>
               <article class="card">
                 <h3><a href="./radar-playback.html">6-Hour Radar Playback</a></h3>
-                <p>Preloaded MapLibre Native <code class="tnum">RasterLayer</code> opacity swaps, IEM N0Q WMS-T 5-minute UTC cadence, 3-minute safety offset, 2012+ archive windows, and <code class="tnum">STALE</code> lag detection.</p>
+                <p>Preloaded MapLibre Native <code class="tnum notranslate" translate="no">RasterLayer</code> opacity swaps, IEM N0Q WMS-T 5-minute UTC cadence, 3-minute safety offset, 2012+ archive windows, and <code class="tnum notranslate" translate="no">STALE</code> lag detection.</p>
               </article>
               <article class="card">
                 <h3><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></h3>
-                <p>Passive <code class="tnum">WEATHER</code> coexistence (<code class="tnum">MapWithContentTemplate</code>, Car App Library 1.7.0), dual <code class="tnum">play</code>/<code class="tnum">sideload</code> speed gating, Coolwalk <code class="tnum">stableArea</code> insets, release host allowlists, and <code class="tnum">OFFLINE_CACHEABLE</code> vs. <code class="tnum">REALTIME_NETWORK_ONLY</code> rules.</p>
+                <p>Passive <code class="tnum notranslate" translate="no">WEATHER</code> coexistence (<code class="tnum notranslate" translate="no">MapWithContentTemplate</code>, Car App Library 1.7.0), dual <code class="tnum">play</code> and <code class="tnum">sideload</code> speed gating, Coolwalk <code class="tnum notranslate" translate="no">stableArea</code> insets, release host allowlists, and <code class="tnum notranslate" translate="no">OFFLINE_CACHEABLE</code> vs. <code class="tnum notranslate" translate="no">REALTIME_NETWORK_ONLY</code> rules.</p>
               </article>
               <article class="card">
                 <h3><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></h3>
-                <p>Jetpack Glance <code class="tnum">4&times;2</code> and <code class="tnum">2&times;2</code> widgets, per-widget state isolation, <code class="tnum">1 / 2.5 / 5 mi</code> geodesic rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery.</p>
+                <p>Jetpack Glance <code class="tnum">4&times;2</code> and <code class="tnum">2&times;2</code> widgets, per-widget state isolation, <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> geodesic rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery.</p>
               </article>
               <article class="card">
                 <h3><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></h3>
-                <p>Step-by-step Docker Compose recipe for hosting your own <code class="tnum">pygeoapi</code> OGC API - Tiles &amp; EDR server over HTTPS or Tailscale MagicDNS, plus CORS and Android 16 local-network notes.</p>
+                <p>Step-by-step Docker Compose recipe for hosting your own <code class="tnum notranslate" translate="no">pygeoapi</code> OGC API - Tiles &amp; OGC API - EDR server over HTTPS or Tailscale MagicDNS, plus CORS and Android 16 local-network notes.</p>
+              </article>
+              <article class="card">
+                <h3><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></h3>
+                <p>Automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.</p>
+              </article>
+              <article class="card">
+                <h3><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></h3>
+                <p>Zero-secret <code class="tnum notranslate" translate="no">PortableConfig</code> v1 JSON and QR migration across devices with Android Keystore AES-GCM credential encryption.</p>
+              </article>
+              <article class="card">
+                <h3><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></h3>
+                <p>Server-anchored <code class="tnum">&ge; 10 min</code> <code class="tnum notranslate" translate="no">STALE</code> calibration, IEM N0Q dBZ reflectivity scales, and WGS84 &plusmn;180&deg; antimeridian ring splitting.</p>
               </article>
             </div>
           </section>
 
           <section>
-            <h2>Policy, Security &amp; Release Resources</h2>
+            <h2>Policy, Security, &amp; Release Resources</h2>
             <div class="grid-3">
               <article class="card">
                 <h3><a href="../privacy.html">Privacy Policy</a></h3>
-                <p>On-device GPS processing, zero ad/analytics SDKs, Keystore AES-GCM credentials, and opt-in <code class="tnum">.geojsonl</code> drive tracks.</p>
+                <p>On-device GPS processing, zero ad or analytics SDKs, Keystore AES-GCM credentials, opt-in <code class="tnum notranslate" translate="no">.geojsonl</code> drive tracks, and zero-cookie web analytics.</p>
               </article>
               <article class="card">
                 <h3><a href="../security.html">Security Architecture</a></h3>
@@ -184,7 +201,7 @@
           </section>
 
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/index.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/index.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
             <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
           </div>
@@ -196,7 +213,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -217,8 +234,9 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html" aria-current="page">Docs</a></li>
+            <li><a href="./" aria-current="page">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
             <li><a href="../about.html">About</a></li>
           </ul>
@@ -226,6 +244,7 @@
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="../privacy.html">Privacy Policy</a></li>
             <li><a href="../terms.html">Terms &amp; Safety</a></li>
             <li><a href="../security.html">Security</a></li>
@@ -234,7 +253,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

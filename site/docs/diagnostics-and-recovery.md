@@ -1,7 +1,7 @@
 Resilience & Field Debugging
           
 
-# Diagnostics, Fair-Use Backoff & Safe Mode
+# Diagnostics, Fair-Use Backoff, & Safe Mode
 
           
 
@@ -67,7 +67,7 @@ Resilience & Field Debugging
 
             
 
-              Open Diagnostics from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, Offline),
+              Open Diagnostics from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, or Offline),
               HTTP latency, per-layer tile cache hit rates, Retained 6h Frames alongside Ephemeral Radar Cache,
               and persistent offline storage sizes. Clearing the ephemeral cache purges both `ogc_shared_http_cache` and
               the 6-hour frame cache index (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) without touching saved

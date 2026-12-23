@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>About GeoSweep — Open-Standards Earth Observation</title>
   <meta name="description" content="The mission behind GeoSweep: building an instrument-grade, ad-free Android and Android Auto weather and OGC geospatial viewer." />
   <link rel="canonical" href="https://geosweep.app/about.html" />
@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="About GeoSweep — Open-Standards Earth Observation" />
   <meta name="twitter:description" content="The mission behind GeoSweep: building an instrument-grade, ad-free Android and Android Auto weather and OGC geospatial viewer." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />
 </head>
@@ -33,11 +34,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -60,7 +61,7 @@
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Mission &amp; Principles</div>
         <h1>Earth observation belongs on open standards, not locked inside ad trackers.</h1>
         <p class="hero-lead">
-          GeoSweep started with a simple frustration: checking approaching weather on a phone or car dashboard
+          <span translate="no" class="notranslate">GeoSweep</span> started with a simple frustration: checking approaching weather on a phone or car dashboard
           almost always meant trading away location privacy to ad networks or accepting closed, proprietary feeds.
         </p>
       </div>
@@ -74,15 +75,15 @@
         <div class="grid-2">
           <article class="card">
             <h3>1. Open OGC Standards First</h3>
-            <p>Public meteorological agencies and self-hosters already publish rich geospatial data using <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong>. GeoSweep speaks those standards natively instead of forcing data through a proprietary middleman.</p>
+            <p>Public meteorological agencies and self-hosters already publish rich geospatial data using <strong translate="no" class="notranslate">OGC API - Tiles</strong> and <strong translate="no" class="notranslate">OGC API - EDR</strong>. <span translate="no" class="notranslate">GeoSweep</span> speaks those standards natively instead of forcing data through a proprietary middleman.</p>
           </article>
           <article class="card">
             <h3>2. Instrument-Grade Legibility</h3>
-            <p>In heavy rain or at night, cluttered consumer weather UIs fail. GeoSweep pairs tabular numerals (<code class="tnum">tnum</code>), calibrated Night HUD and Daylight contrast, Colorblind-Safe (CUD) palettes, and true WGS84 geodesic range rings for instant distance judgment.</p>
+            <p>In heavy rain or at night, cluttered consumer weather UIs fail. <span translate="no" class="notranslate">GeoSweep</span> pairs tabular numerals (<code class="tnum notranslate" translate="no">tnum</code>), calibrated Night HUD and Daylight contrast, Colorblind-Safe (CUD) palettes, and true WGS84 geodesic range rings for instant distance judgment.</p>
           </article>
           <article class="card">
             <h3>3. Respect the Driver &amp; the Dashboard</h3>
-            <p>On Android Auto, GeoSweep coexists passively with Google Maps and Waze—never cancelling your turn-by-turn route. GitHub Releases <code class="tnum">sideload</code> builds allow continuous 6-hour playback with driver safety warnings (<code class="tnum">ENFORCE_CAR_PARK_GATE=false</code>), while <code class="tnum">play</code> source builds park-gate animated radar playback at <code class="tnum">&ge; 0.5 m/s</code>.</p>
+            <p>On Android Auto, <span translate="no" class="notranslate">GeoSweep</span> coexists passively with Google Maps and Waze—never cancelling your turn-by-turn route. GitHub Releases <code class="tnum notranslate" translate="no">sideload</code> builds allow continuous 6-hour playback with driver safety warnings (<code class="tnum notranslate" translate="no">ENFORCE_CAR_PARK_GATE=false</code>), while <code class="tnum notranslate" translate="no">play</code> source builds park-gate animated radar playback at <code class="tnum notranslate" translate="no">&ge; 0.5 m/s</code>.</p>
           </article>
           <article class="card">
             <h3>4. Local-First Privacy</h3>
@@ -100,12 +101,12 @@
         <div class="grid-3">
           <article class="card">
             <h3>Install via GitHub Releases</h3>
-            <p>Download signed <code class="tnum">sideload</code> APK releases with SHA-256 and <code class="tnum">apksigner</code> verification. GeoSweep is not distributed on Google Play or the Apple App Store.</p>
+            <p>Download signed <code class="tnum notranslate" translate="no">sideload</code> APK releases with SHA-256 and <code class="tnum notranslate" translate="no">apksigner</code> verification. <span translate="no" class="notranslate">GeoSweep</span> is not distributed on Google Play or the Apple App Store.</p>
             <div class="press-hero-actions"><a class="btn btn-primary btn-sm" href="./beta.html">Install Signed APK (GitHub Releases)</a></div>
           </article>
           <article class="card">
             <h3>GitHub &amp; Source License</h3>
-            <p>Report bugs, request public OGC presets, or inspect the source code (<a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">PolyForm Noncommercial 1.0.0</a>; see <a href="./terms.html">Terms</a> &amp; <a href="./notices.html">Notices</a>).</p>
+            <p>Report bugs, request public OGC presets, or inspect the source code (<a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a>; see <a href="./terms.html">Terms</a> &amp; <a href="./notices.html">Notices</a>).</p>
             <div class="press-hero-actions">
               <a class="btn btn-secondary btn-sm" href="https://github.com/BDMGEO/GeoSweep">Visit GitHub</a>
               <a class="btn btn-secondary btn-sm" href="https://github.com/BDMGEO/GeoSweep/discussions">Discussions</a>
@@ -127,7 +128,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -148,7 +149,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -167,7 +168,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

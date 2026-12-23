@@ -17,7 +17,7 @@
       day: "https://tiles.openfreemap.org/styles/liberty"
     },
     fallback: {
-      night: "https://tiles.versatiles.org/assets/styles/eclipse/style.json",
+      night: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
       day: "https://tiles.versatiles.org/assets/styles/colorful/style.json"
     }
   };
@@ -27,6 +27,12 @@
   var tileErrors = 0;
 
   function loadAsset(tag, attrs) {
+    if (tag === "link" && attrs.href && document.querySelector('link[href="' + attrs.href + '"]')) {
+      return Promise.resolve();
+    }
+    if (tag === "script" && attrs.src && window.maplibregl && document.querySelector('script[src="' + attrs.src + '"]')) {
+      return Promise.resolve();
+    }
     return new Promise(function (resolve, reject) {
       var el = document.createElement(tag);
       Object.keys(attrs).forEach(function (k) { el[k] = attrs[k]; });
@@ -118,6 +124,9 @@
       currentUnit = currentUnit === "imperial" ? "metric" : "imperial";
       document.documentElement.setAttribute("data-unit", currentUnit);
       syncUnitLabels();
+      if (typeof window.CustomEvent === "function") {
+        window.dispatchEvent(new CustomEvent("geosweep:unit-change", { detail: { unit: currentUnit } }));
+      }
     });
   }
 
@@ -129,6 +138,30 @@
   mountBtn.addEventListener("click", async function () {
     mountBtn.disabled = true;
     mountBtn.textContent = "Loading Live Radar…";
+    tileErrors = 0;
+
+    function showFallbackState(msg) {
+      if (mapInstance) {
+        try { mapInstance.remove(); } catch (ignore) {}
+        mapInstance = null;
+      }
+      container.hidden = true;
+      if (fallback) fallback.hidden = false;
+      mountBtn.hidden = false;
+      mountBtn.disabled = false;
+      mountBtn.textContent = "Retry Live Radar Preview";
+      var statusEl = document.getElementById("hero-map-status");
+      if (!statusEl) {
+        statusEl = document.createElement("p");
+        statusEl.id = "hero-map-status";
+        statusEl.setAttribute("role", "status");
+        statusEl.setAttribute("aria-live", "polite");
+        statusEl.className = "hero-map-status";
+        mountBtn.insertAdjacentElement("afterend", statusEl);
+      }
+      statusEl.textContent = msg;
+    }
+
     try {
       await loadAsset("link", {
         rel: "stylesheet",
@@ -141,8 +174,18 @@
         integrity: "sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj",
         crossOrigin: "anonymous"
       });
-      if (fallback) fallback.hidden = true;
+      if (!window.maplibregl || (typeof window.maplibregl.supported === "function" && !window.maplibregl.supported())) {
+        showFallbackState("Interactive WebGL radar preview is unavailable in this browser; showing simulated radar instead.");
+        return;
+      }
+
       container.hidden = false;
+      var styleLoaded = false;
+      var loadTimer = setTimeout(function () {
+        if (!styleLoaded) {
+          showFallbackState("Live radar timed out connecting to map tiles; showing simulated radar.");
+        }
+      }, 10000);
 
       mapInstance = new window.maplibregl.Map({
         container: container,
@@ -151,29 +194,36 @@
         zoom: 9.0,
         attributionControl: true
       });
-      mapInstance.on("style.load", function () { mountOverlays(); mountBtn.hidden = true; });
+      mapInstance.on("style.load", function () {
+        styleLoaded = true;
+        clearTimeout(loadTimer);
+        if (fallback) fallback.hidden = true;
+        mountOverlays();
+        mountBtn.hidden = true;
+        var statusEl = document.getElementById("hero-map-status");
+        if (statusEl) statusEl.textContent = "";
+      });
       mapInstance.on("click", function (e) {
         if (coordsReadout) coordsReadout.textContent = "POINT(" + e.lngLat.lng.toFixed(4) + " " + e.lngLat.lat.toFixed(4) + ")";
       });
       mapInstance.on("error", function (e) {
-        if (!usingFallback) {
+        var srcId = e && e.sourceId ? String(e.sourceId) : "";
+        var status = e && e.error && e.error.status ? e.error.status : 0;
+        if (!usingFallback && srcId !== "iem-nexrad") {
           usingFallback = true;
           mapInstance.setStyle(currentStyleUrl());
           return;
         }
-        if ((e && e.error && e.error.status === 429) || ++tileErrors >= 5) {
-          mapInstance.remove();
-          mapInstance = null;
-          container.hidden = true;
-          if (fallback) fallback.hidden = false;
-          mountBtn.hidden = false;
-          mountBtn.disabled = false;
-          mountBtn.textContent = "Live Preview Paused (Upstream Rate Limit)";
+        if (status === 429 || ++tileErrors >= 5) {
+          clearTimeout(loadTimer);
+          var reason = status === 429
+            ? "Live preview paused (upstream HTTP 429 rate limit)."
+            : "Live preview paused after repeated upstream tile errors.";
+          showFallbackState(reason);
         }
       });
     } catch (err) {
-      mountBtn.disabled = false;
-      mountBtn.textContent = "Live Preview Unavailable";
+      showFallbackState("Live WebGL radar preview could not initialize on this device; showing simulated radar.");
     }
   });
 })();

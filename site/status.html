@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Live Upstream Feed Status — GeoSweep</title>
-  <meta name="description" content="Client-side reachability and latency check for GeoSweep's default public basemap, radar, satellite, and NOAA/NWS endpoints." />
+  <meta name="description" content="Client-side reachability and latency check for GeoSweep's default public basemap, radar, satellite, NOAA/NWS, and MSC GeoMet endpoints." />
   <link rel="canonical" href="https://geosweep.app/status.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/status.html" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
@@ -16,14 +16,17 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Live Upstream Feed Status — GeoSweep" />
-  <meta property="og:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap and NOAA/NWS endpoints." />
+  <meta property="og:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap, radar, NOAA/NWS, and MSC GeoMet endpoints." />
   <meta property="og:url" content="https://geosweep.app/status.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Live Upstream Feed Status — GeoSweep" />
-  <meta name="twitter:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap, NOAA/NWS, and GeoSweep EDR endpoints." />
+  <meta name="twitter:description" content="Check live HTTP reachability and response latency for GeoSweep's public basemap, radar, NOAA/NWS, and MSC GeoMet endpoints." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -43,12 +46,12 @@
     <div class="container nav-inner">
       <a class="brand-link" href="./">
         <svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg>
-        <span>GeoSweep</span>
+        <span translate="no" class="notranslate">GeoSweep</span>
       </a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -71,7 +74,7 @@
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Upstream Operational Transparency</div>
         <h1>Public Feed &amp; Basemap Reachability</h1>
         <p class="hero-lead">
-          GeoSweep connects directly from your device to public meteorological and mapping services with no proprietary proxy.
+          <span translate="no" class="notranslate">GeoSweep</span> connects directly from your device to public meteorological and mapping services with no proprietary proxy.
           Run a browser-side reachability check below to inspect live latency and HTTP status from your current network.
         </p>
         <div class="hero-actions">
@@ -83,46 +86,60 @@
 
     <section id="endpoints">
       <div class="container">
+        <div class="section-head">
+          <h2>Upstream Endpoint Reachability Matrix</h2>
+          <p>Live probes execute directly from your browser using CORS-safe HTTP GET requests; planned endpoints remain skipped so unprovisioned routes never trigger false failure alerts.</p>
+        </div>
+        <noscript>
+          <p class="callout-info">Live browser reachability probes require JavaScript. You can verify any HTTPS probe URL directly from a terminal using <code translate="no" class="notranslate">curl -I</code>.</p>
+        </noscript>
         <div class="table-wrap" role="region" aria-label="Upstream Endpoint Status Table" tabindex="0">
           <table>
+            <caption class="sr-only">Live browser reachability status for GeoSweep upstream services</caption>
             <thead>
               <tr>
                 <th scope="col">Service</th>
-                <th scope="col">Role in GeoSweep</th>
+                <th scope="col">Role in <span translate="no" class="notranslate">GeoSweep</span></th>
                 <th scope="col">Probe Endpoint</th>
                 <th scope="col">Browser Check Status</th>
               </tr>
             </thead>
             <tbody>
               <tr id="row-ofm">
-                <td><strong>OpenFreeMap Dark</strong></td>
+                <th scope="row">OpenFreeMap Dark</th>
                 <td>Primary Night HUD Basemap</td>
-                <td><code class="tnum">tiles.openfreemap.org/styles/dark</code></td>
+                <td><code class="tnum notranslate" translate="no">tiles.openfreemap.org/styles/dark</code></td>
                 <td id="status-ofm"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
               <tr id="row-versa">
-                <td><strong>VersaTiles Eclipse</strong></td>
+                <th scope="row">VersaTiles Colorful Dark</th>
                 <td>Automatic Failover Basemap</td>
-                <td><code class="tnum">tiles.versatiles.org/assets/styles/eclipse/style.json</code></td>
+                <td><code class="tnum notranslate" translate="no">tiles.versatiles.org/assets/styles/colorful-dark/style.json</code></td>
                 <td id="status-versa"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
               <tr id="row-iem">
-                <td><strong>IEM NEXRAD N0Q</strong></td>
+                <th scope="row">IEM NEXRAD N0Q</th>
                 <td>6-Hour US Weather Radar Tiles</td>
-                <td><code class="tnum">mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png</code></td>
+                <td><code class="tnum notranslate" translate="no">mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png</code></td>
                 <td id="status-iem"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
               <tr id="row-nws">
-                <td><strong>NOAA / NWS API</strong></td>
+                <th scope="row">NOAA / NWS API</th>
                 <td>Default US Point Identify Telemetry</td>
-                <td><code class="tnum">api.weather.gov/points/39.0707,-75.5602</code></td>
+                <td><code class="tnum notranslate" translate="no">api.weather.gov/points/39.0707,-75.5602</code></td>
                 <td id="status-nws"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
+              <tr id="row-geomet">
+                <th scope="row">ECCC MSC GeoMet OGC API</th>
+                <td>Canadian &amp; North American OGC Coverages Discovery</td>
+                <td><code class="tnum notranslate" translate="no">api.weather.gc.ca/collections?f=json</code></td>
+                <td id="status-geomet"><span class="status-pill badge-implemented">Ready to check</span></td>
+              </tr>
               <tr id="row-edr">
-                <td><strong>GeoSweep OGC API - EDR Bridge</strong></td>
-                <td>Global Surface Weather CoverageJSON</td>
-                <td><code class="tnum">edr.geosweep.app/collections/surface-weather</code></td>
-                <td id="status-edr"><span class="status-pill badge-implemented">Ready to check</span></td>
+                <th scope="row"><span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR Bridge</th>
+                <td>Global Surface Weather CoverageJSON (Planned Worker Deployment)</td>
+                <td><code class="tnum notranslate" translate="no">edr.geosweep.app/collections/surface-weather</code></td>
+                <td id="status-edr"><span class="status-pill badge-roadmap">Planned / Offline</span></td>
               </tr>
             </tbody>
           </table>
@@ -135,7 +152,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -156,7 +173,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -175,7 +192,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

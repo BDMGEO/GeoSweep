@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>GeoSweep — Live Radar &amp; OGC Maps for Android Auto</title>
   <meta name="description" content="GeoSweep (app.geosweep) is an open-standards, source-available, non-commercial Android and Android Auto weather radar viewer built on MapLibre Native, OGC API - Tiles, and OGC API - EDR. Distributed directly via GitHub Releases." />
   <meta name="author" content="Bradley D. Macpherson" />
   <link rel="canonical" href="https://geosweep.app/" />
-  <link rel="license" href="https://polyformproject.org/licenses/noncommercial/1.0.0/" />
+  <link rel="license" href="https://polyformproject.org/licenses/noncommercial/1.0.0" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/" />
   <link rel="alternate" type="text/markdown" title="LLM Project Summary" href="https://geosweep.app/llms.txt" />
   <meta name="theme-color" content="#090F1A" />
@@ -29,6 +29,7 @@
   <meta name="twitter:title" content="GeoSweep — Open-Standards Weather Radar for Android &amp; Android Auto" />
   <meta name="twitter:description" content="Independent, non-commercial Android and Android Auto weather radar and OGC telemetry viewer (app.geosweep). Distributed via GitHub Releases under PolyForm Noncommercial 1.0.0." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <script type="application/ld+json">
   {
@@ -43,7 +44,7 @@
         "name": "GeoSweep",
         "alternateName": "GeoSweep Weather Radar",
         "identifier": "app.geosweep",
-        "softwareVersion": "1.0.0-rc1",
+        "softwareVersion": "1.0.0",
         "url": "https://geosweep.app/",
         "image": "https://geosweep.app/og-image-1200x630.png",
         "codeRepository": "https://github.com/BDMGEO/GeoSweep",
@@ -60,7 +61,7 @@
           "availability": "https://schema.org/OnlineOnly",
           "url": "https://github.com/BDMGEO/GeoSweep/releases"
         },
-        "license": "https://polyformproject.org/licenses/noncommercial/1.0.0/",
+        "license": "https://polyformproject.org/licenses/noncommercial/1.0.0",
         "programmingLanguage": "Kotlin",
         "runtimePlatform": "Android, Android Auto",
         "featureList": [
@@ -175,11 +176,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="./"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="./" aria-current="page">Home</a>
         <a href="./features.html">Features</a>
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
         <a href="./beta.html">Install</a>
@@ -197,18 +198,23 @@
     </div>
   </header>
   <main id="main-content">
+    <noscript>
+      <div class="container">
+        <p class="callout-info mt-md mb-0">JavaScript is disabled. All technical specifications, screenshots, and operator documentation remain readable; interactive radar timeline playback, the WebGL live preview, and the OGC query builder require JavaScript.</p>
+      </div>
+    </noscript>
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open-Standards Earth Observation</div>
+          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open-Standards Earth Observation &bull; <span class="tnum notranslate" translate="no">v1.0.0</span></div>
           <h1>Live weather radar and storm distance rings—on your phone, home screen, and car dash.</h1>
           <p class="hero-lead">
             Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings,
-            and zero ad trackers. Built on MapLibre Native, <strong>OGC API - Tiles</strong>, and
-            <strong>OGC API - EDR</strong> so you can stream public NOAA/NASA feeds or your own self-hosted server.
+            and zero ad trackers. Built on MapLibre Native, <strong translate="no" class="notranslate">OGC API - Tiles</strong>, and
+            <strong translate="no" class="notranslate">OGC API - EDR</strong> so you can stream public NOAA/NASA feeds or your own self-hosted server.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./beta.html">Install APK / Releases</a>
+            <a class="btn btn-primary" href="./beta.html">Install APK (v1.0.0)</a>
             <a class="btn btn-secondary" href="./docs/ogc-setup.html">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
@@ -220,18 +226,25 @@
           </div>
         </div>
 
-        <aside class="hud-card" aria-label="GeoSweep Instrument Preview">
+        <aside class="hud-card" data-active-surface="phone" aria-label="GeoSweep Instrument Preview">
           <div class="surface-tabs" role="tablist" aria-label="Preview Android Surface">
             <button class="surface-tab" type="button" role="tab" aria-selected="true" tabindex="0" data-surface="phone">Phone</button>
             <button class="surface-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-surface="auto">Android Auto</button>
             <button class="surface-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-surface="widget">Glance Widget</button>
           </div>
-          <div class="hud-viewport">
+          <div class="hud-viewport" data-active-surface="phone">
             <div class="hud-viewport-meta tnum">
               <span id="hud-surface-chip" class="hud-chip">Phone &bull; Portrait &amp; Landscape</span>
               <span id="hud-surface-meta">MapLibre Native 11.8.0</span>
             </div>
-            <div id="hero-static-emblem" class="emblem-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="204" height="204" role="img" aria-label="GeoSweep Supercell Radar Emblem">
+            <div class="hud-stage-body">
+              <div class="hud-coolwalk-rail tnum" aria-hidden="true">
+                <span class="hud-coolwalk-rail-label">Navigation Focus</span>
+                <span class="hud-coolwalk-rail-route">Google Maps &bull; 0.8 mi</span>
+                <span class="hud-coolwalk-rail-sub">Active route retained</span>
+              </div>
+              <div class="hud-stage-main">
+                <div id="hero-static-emblem" class="emblem-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="204" height="204" role="img" aria-label="GeoSweep Supercell Radar Emblem">
   <defs>
     <radialGradient id="heroBg" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#162A4A"/><stop offset="100%" stop-color="#090F1A"/></radialGradient>
     <linearGradient id="heroSweep" gradientUnits="userSpaceOnUse" x1="380" y1="200" x2="256" y2="95"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.56"/><stop offset="55%" stop-color="#38BDF8" stop-opacity="0.20"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0.00"/></linearGradient>
@@ -257,15 +270,17 @@
   <polygon points="256,171 284,218 256,207 228,218" fill="#0284C7" stroke="#FFFFFF" stroke-width="6.8" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="25.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="8.5"/>
 </svg></div>
-            <div id="hero-maplibre-stage" hidden class="hero-stage-map"></div>
-            <div class="hud-stage-controls hero-stage-controls">
-              <button id="launch-live-radar-btn" class="btn btn-secondary btn-sm" type="button">Launch Live Radar Preview</button>
-              <button id="unit-toggle-btn" class="btn btn-secondary btn-sm" type="button" aria-label="Toggle distance units">Imperial (mi)</button>
+                <div id="hero-maplibre-stage" hidden class="hero-stage-map"></div>
+                <div class="hud-stage-controls hero-stage-controls hero-stage-actions">
+                  <button id="launch-live-radar-btn" class="btn btn-secondary btn-sm" type="button">Launch Live Radar Preview</button>
+                  <button id="unit-toggle-btn" class="btn btn-secondary btn-sm" type="button" aria-label="Toggle distance units">Imperial (mi)</button>
+                </div>
+              </div>
             </div>
             <span id="hud-sr-announcer" class="sr-only" aria-live="polite"></span>
             <div class="hud-readout-row tnum">
               <span id="hud-readout-rings">Rings: 1 / 2.5 / 5 mi</span>
-              <span id="hud-readout-coords">39.0707&deg; N, 75.5602&deg; W</span>
+              <span id="hud-readout-coords" translate="no" class="notranslate">39.0707&deg; N, 75.5602&deg; W</span>
               <span id="hud-readout-transport">5G &bull; Cached</span>
             </div>
           </div>
@@ -309,17 +324,17 @@
           </article>
           <article class="card">
             <h3>OGC API - EDR Point Identify</h3>
-            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query NOAA/NWS (<code class="tnum">api.weather.gov</code>) or custom <code class="tnum">CoverageJSON</code> observations in Imperial or Metric units.</p>
-            <div class="tag-row"><span class="tag">CRS84 POINT(lon lat)</span><span class="tag">CoverageJSON</span></div>
+            <p>Tap anywhere on the map—or press <strong>Identify</strong> on Android Auto—to query NOAA/NWS (<code class="tnum notranslate" translate="no">api.weather.gov</code>) or custom <code class="tnum notranslate" translate="no">CoverageJSON</code> observations in Imperial or Metric units.</p>
+            <div class="tag-row"><span class="tag notranslate" translate="no">CRS84 POINT(lon lat)</span><span class="tag notranslate" translate="no">CoverageJSON</span></div>
           </article>
           <article class="card">
             <h3>Offline Basemap &amp; Static Caching</h3>
             <p>Download MapLibre basemaps and static OGC reference layers by viewport and zoom range with a Wi-Fi / unmetered-network guard so regional dead zones stay backed by local tiles.</p>
-            <div class="tag-row"><span class="tag">OfflineManager</span><span class="tag">Metered Guard</span></div>
+            <div class="tag-row"><span class="tag notranslate" translate="no">OfflineManager</span><span class="tag">Metered Guard</span></div>
           </article>
           <article class="card">
             <h3>Network, Backoff, &amp; Cache Diagnostics</h3>
-            <p>Inspect active transport (<span class="tnum">5G</span>, Wi-Fi, VPN / Tailscale, Offline), HTTP latency, session data usage, fair-use HTTP 429/503 cooldowns, and opt-in <code class="tnum">.geojsonl</code> drive track logs (off by default).</p>
+            <p>Inspect active transport (<span class="tnum">5G</span>, Wi-Fi, VPN / Tailscale, Offline), HTTP latency, session data usage, fair-use HTTP 429/503 cooldowns, and opt-in <code class="tnum notranslate" translate="no">.geojsonl</code> drive track logs (off by default).</p>
             <div class="tag-row"><span class="tag">Tailscale Ready</span><span class="tag">Hit-Rate Telemetry</span></div>
           </article>
           <article class="card">
@@ -344,7 +359,7 @@
           </article>
           <article class="card">
             <h3>Android Auto Dashboard</h3>
-            <p>Passive <code class="tnum">WEATHER</code> viewer (<code class="tnum code-token">MapWithContentTemplate</code>, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual <code class="tnum">play</code>/<code class="tnum">sideload</code> radar playback gating.</p>
+            <p>Passive <code class="tnum notranslate" translate="no">WEATHER</code> viewer (<code class="tnum code-token notranslate" translate="no">MapWithContentTemplate</code>, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual <code class="tnum notranslate" translate="no">play</code>/<code class="tnum notranslate" translate="no">sideload</code> radar playback gating.</p>
           </article>
           <article class="card">
             <h3>Resizable Glance Widget</h3>
@@ -355,31 +370,62 @@
         <div class="grid-2 mt-lg">
           <article class="card" aria-labelledby="coolwalk-diagram-title">
             <h3 id="coolwalk-diagram-title">Coolwalk Split-Screen Coexistence</h3>
-            <p>GeoSweep registers under <code class="tnum">androidx.car.app.category.WEATHER</code> so Google Maps or Waze retains turn-by-turn navigation focus while live radar stays visible beside it.</p>
-            <svg viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="Android Auto Coolwalk split-screen diagram showing Google Maps or Waze navigation on the left and GeoSweep WEATHER radar on the right" class="coolwalk-svg">
-              <rect x="8" y="8" width="296" height="224" rx="12" fill="#0F172A" stroke="#334155" stroke-width="2"/>
-              <text x="24" y="38" fill="#94A3B8" font-size="13" font-family="sans-serif">NAVIGATION FOCUS</text>
+            <p><span translate="no" class="notranslate">GeoSweep</span> registers under <code class="tnum notranslate" translate="no">androidx.car.app.category.WEATHER</code> so Google Maps or Waze retains turn-by-turn navigation focus while live radar stays visible beside it.</p>
+            <svg viewBox="0 0 640 256" width="640" height="256" role="img" aria-label="Android Auto Coolwalk split-screen diagram showing Google Maps or Waze navigation on the left and GeoSweep WEATHER radar on the right" class="coolwalk-svg">
+              <rect x="8" y="8" width="302" height="240" rx="12" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+              <text x="24" y="38" fill="#8B9BB0" font-size="13" font-family="sans-serif">NAVIGATION FOCUS</text>
               <text x="24" y="66" fill="#F8FAFC" font-size="18" font-weight="bold" font-family="sans-serif">Google Maps / Waze</text>
-              <path d="M 48 160 L 48 110 L 96 110" fill="none" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <polygon points="96,98 114,110 96,122" fill="#10B981"/>
-              <text x="132" y="115" fill="#E2E8F0" font-size="15" font-family="monospace">0.8 mi &bull; Route Active</text>
-              <rect x="316" y="8" width="316" height="224" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
-              <text x="334" y="38" fill="#38BDF8" font-size="13" font-family="sans-serif">PASSIVE WEATHER SURFACE</text>
-              <text x="334" y="66" fill="#F8FAFC" font-size="18" font-weight="bold" font-family="sans-serif">GeoSweep (MapWithContent)</text>
-              <circle cx="474" cy="148" r="56" fill="none" stroke="#38BDF8" stroke-opacity="0.5" stroke-dasharray="6 4" stroke-width="2"/>
-              <circle cx="474" cy="148" r="30" fill="none" stroke="#38BDF8" stroke-opacity="0.85" stroke-width="2"/>
-              <circle cx="474" cy="148" r="6" fill="#0284C7" stroke="#FFFFFF" stroke-width="2"/>
-              <text x="334" y="214" fill="#94A3B8" font-size="12" font-family="monospace">1 / 2.5 / 5 mi &bull; stableArea Insets</text>
+              <path d="M 36 160 L 36 112 L 80 112" fill="none" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="80,100 98,112 80,124" fill="#10B981"/>
+              <text x="110" y="116" fill="#E2E8F0" font-size="13" font-family="monospace">0.8 mi &bull; Route Active</text>
+              <text x="24" y="228" fill="#8B9BB0" font-size="12" font-family="monospace">Active Route Uninterrupted</text>
+              <rect x="322" y="8" width="310" height="240" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+              <text x="338" y="38" fill="#38BDF8" font-size="13" font-family="sans-serif">PASSIVE WEATHER SURFACE</text>
+              <text x="338" y="66" fill="#F8FAFC" font-size="18" font-weight="bold" font-family="sans-serif">GeoSweep (MapWithContent)</text>
+              <circle cx="477" cy="140" r="56" fill="none" stroke="#38BDF8" stroke-opacity="0.5" stroke-dasharray="6 4" stroke-width="2"/>
+              <circle cx="477" cy="140" r="30" fill="none" stroke="#38BDF8" stroke-opacity="0.85" stroke-width="2"/>
+              <circle cx="477" cy="140" r="6" fill="#0284C7" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="338" y="228" fill="#8B9BB0" font-size="12" font-family="monospace">1 / 2.5 / 5 mi &bull; stableArea Insets</text>
             </svg>
           </article>
 
           <article class="card" aria-labelledby="cud-comparator-title">
             <h3 id="cud-comparator-title">Classic NEXRAD vs. Colorblind (CUD) Palette</h3>
-            <p>Toggle between standard NWS reflectivity and GeoSweep's Color Universal Design (Okabe-Ito) ramp paired with solid, dashed, and dotted range rings.</p>
-            <div class="my-sm">
+            <p>Toggle between standard NWS reflectivity and <span translate="no" class="notranslate">GeoSweep</span>'s Color Universal Design (Okabe-Ito) ramp paired with solid, dashed, and dotted range rings.</p>
+            <div id="cud-swatch-preview" class="cud-swatch-preview tnum" data-active-palette="classic">
+              <div class="cud-swatch-row" data-palette-row="classic">
+                <div class="cud-swatch-meta">
+                  <span>Classic NEXRAD</span>
+                  <span class="cud-swatch-sub">20&ndash;65+ dBZ</span>
+                </div>
+                <div class="cud-swatch-bar" role="img" aria-label="Classic 6-band NEXRAD reflectivity ramp: light green, radar green, yellow, orange, supercell red, and extreme crimson">
+                  <span class="cud-stop swatch-band-1"></span>
+                  <span class="cud-stop swatch-band-2"></span>
+                  <span class="cud-stop swatch-band-3"></span>
+                  <span class="cud-stop swatch-band-4"></span>
+                  <span class="cud-stop swatch-band-5"></span>
+                  <span class="cud-stop swatch-band-6"></span>
+                </div>
+              </div>
+              <div class="cud-swatch-row" data-palette-row="cud">
+                <div class="cud-swatch-meta">
+                  <span>Okabe-Ito CUD</span>
+                  <span class="cud-swatch-sub">Solid / Dashed / Dotted Rings</span>
+                </div>
+                <div class="cud-swatch-bar" role="img" aria-label="Colorblind-safe Okabe-Ito CUD 6-stop reflectivity ramp: sky-blue, ocean-blue, yellow, orange, reddish-purple, and crimson">
+                  <span class="cud-stop swatch-cud-1"></span>
+                  <span class="cud-stop swatch-cud-2"></span>
+                  <span class="cud-stop swatch-cud-3"></span>
+                  <span class="cud-stop swatch-cud-4"></span>
+                  <span class="cud-stop swatch-cud-5"></span>
+                  <span class="cud-stop swatch-cud-6"></span>
+                </div>
+              </div>
+            </div>
+            <div class="my-sm cud-compare-actions">
               <button id="cud-compare-toggle" class="btn btn-secondary btn-sm" type="button" aria-pressed="false">Preview Colorblind (CUD) Mode</button>
             </div>
-            <p id="cud-compare-readout" class="tnum cud-readout" aria-live="polite">Active: Classic NEXRAD reflectivity ramp (green / yellow / red / magenta) + concentric range rings.</p>
+            <p id="cud-compare-readout" class="tnum cud-readout" aria-live="polite">Active: Classic 6-band NEXRAD reflectivity ramp (light green, radar green, yellow, orange, red, and crimson) + concentric range rings.</p>
           </article>
         </div>
       </div>
@@ -496,26 +542,28 @@
       <div class="container">
         <div class="section-head">
           <h2>Built on open OGC geospatial standards</h2>
-          <p>Point GeoSweep at public CONUS and global feeds (NOAA/IEM NEXRAD, GOES-East, and MSC GeoMet), agency endpoints, or your own self-hosted <code class="tnum">pygeoapi</code> instance. EDR queries send <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code> coordinates with <code class="tnum">f=json</code> and parse the returned <code class="tnum">CoverageJSON</code> payload.</p>
+          <p>Point <span translate="no" class="notranslate">GeoSweep</span> at public CONUS and global feeds (NOAA/IEM NEXRAD, GOES-East, and MSC GeoMet), agency endpoints, or your own self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code> instance. EDR queries send <code class="tnum notranslate" translate="no">CRS84</code> <code class="tnum notranslate" translate="no">POINT(lon lat)</code> coordinates with <code class="tnum notranslate" translate="no">f=json</code> and parse the returned <code class="tnum notranslate" translate="no">CoverageJSON</code> payload.</p>
         </div>
-        <div class="ogc-builder-grid" aria-label="Interactive OGC Query Builder">
-          <div class="ogc-builder-field">
-            <label for="ogc-builder-base">OGC Server Base URL</label>
-            <input id="ogc-builder-base" class="tnum" type="url" value="https://your-ogc-server.example" />
+        <div class="ogc-builder">
+          <div class="ogc-builder-grid" aria-label="Interactive OGC Query Builder">
+            <div class="ogc-builder-field">
+              <label for="ogc-builder-base">OGC Server Base URL</label>
+              <input id="ogc-builder-base" class="tnum notranslate" translate="no" type="url" value="https://your-ogc-server.example" />
+            </div>
+            <div class="ogc-builder-field">
+              <label for="ogc-builder-collection">Collection ID</label>
+              <input id="ogc-builder-collection" class="tnum notranslate" translate="no" type="text" value="nexrad_n0q" />
+            </div>
+            <div class="ogc-builder-field">
+              <label for="ogc-builder-coords">EDR Coordinates (lon lat)</label>
+              <input id="ogc-builder-coords" class="tnum notranslate" translate="no" type="text" value="-75.5602 39.0707" />
+            </div>
           </div>
-          <div class="ogc-builder-field">
-            <label for="ogc-builder-collection">Collection ID</label>
-            <input id="ogc-builder-collection" class="tnum" type="text" value="nexrad_n0q" />
-          </div>
-          <div class="ogc-builder-field">
-            <label for="ogc-builder-coords">EDR Coordinates (lon lat)</label>
-            <input id="ogc-builder-coords" class="tnum" type="text" value="-75.5602 39.0707" />
+          <div class="hero-actions mt-0-mb-md">
+            <button id="ogc-qr-btn" class="btn btn-secondary btn-sm" type="button">Generate PortableConfig v1 JSON</button>
           </div>
         </div>
-        <div class="hero-actions mt-0-mb-md">
-          <button id="ogc-qr-btn" class="btn btn-secondary btn-sm" type="button">Generate PortableConfig v1 JSON</button>
-        </div>
-        <pre id="ogc-qr-output" class="code-panel tnum mb-md" hidden></pre>
+        <pre id="ogc-qr-output" class="code-panel tnum mb-md notranslate" translate="no" hidden></pre>
         <div class="ogc-toolbar">
           <div class="ogc-tabs" role="tablist" aria-label="OGC Endpoint Examples">
             <button class="ogc-tab" type="button" role="tab" aria-selected="true" tabindex="0" data-ogc-tab="both">Tiles + EDR</button>
@@ -524,22 +572,17 @@
           </div>
           <div class="ogc-toolbar-actions">
             <span id="ogc-copy-feedback" class="sr-only" role="status" aria-live="polite"></span>
-            <button id="ogc-copy-btn" class="copy-icon-btn" type="button" aria-label="Copy snippet" title="Copy snippet">
+            <button id="ogc-copy-btn" class="btn btn-secondary btn-sm ogc-copy-btn" type="button" aria-label="Copy snippet">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect x="5.5" y="4.5" width="8" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
                 <path d="M10.5 4.5V3.5A1.5 1.5 0 0 0 9 2H4A1.5 1.5 0 0 0 2.5 3.5v7A1.5 1.5 0 0 0 4 12h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
               </svg>
+              <span>Copy</span>
             </button>
           </div>
         </div>
         <div class="ogc-code-wrap">
-          <button id="ogc-copy-btn-desktop" class="copy-icon-btn copy-icon-desktop" type="button" aria-label="Copy snippet" title="Copy snippet">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <rect x="5.5" y="4.5" width="8" height="9.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
-              <path d="M10.5 4.5V3.5A1.5 1.5 0 0 0 9 2H4A1.5 1.5 0 0 0 2.5 3.5v7A1.5 1.5 0 0 0 4 12h1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-          </button>
-          <pre id="ogc-code-output" class="code-panel tnum"># OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)
+          <pre id="ogc-code-output" class="code-panel tnum notranslate" translate="no"># OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)
 GET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}
 
 # OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)
@@ -569,15 +612,15 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
           </details>
           <details class="faq-item">
             <summary>What geospatial standards does GeoSweep support?</summary>
-            <p>GeoSweep connects to <strong>OGC API - Tiles</strong> endpoints using <code class="tnum">WebMercatorQuad</code> (<code class="tnum">{z}/{y}/{x}</code>) and <strong>OGC API - EDR</strong> position endpoints using <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code> coordinates with <code class="tnum">f=json</code> to parse <code class="tnum">CoverageJSON</code> responses. Compatibility depends on the target server and collection configuration.</p>
+            <p><span translate="no" class="notranslate">GeoSweep</span> connects to <strong translate="no" class="notranslate">OGC API - Tiles</strong> endpoints using <code class="tnum notranslate" translate="no">WebMercatorQuad</code> (<code class="tnum notranslate" translate="no">{z}/{y}/{x}</code>) and <strong translate="no" class="notranslate">OGC API - EDR</strong> position endpoints using <code class="tnum notranslate" translate="no">CRS84</code> <code class="tnum notranslate" translate="no">POINT(lon lat)</code> coordinates with <code class="tnum notranslate" translate="no">f=json</code> to parse <code class="tnum notranslate" translate="no">CoverageJSON</code> responses. Compatibility depends on the target server and collection configuration.</p>
           </details>
           <details class="faq-item">
             <summary>Does GeoSweep track my location, and can it work offline?</summary>
-            <p>GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to OGC or tile servers you configure or query via Point Identify. Optional <code class="tnum">.geojsonl</code> drive track logging is off by default in <strong>Settings &amp; About</strong> and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.</p>
+            <p><span translate="no" class="notranslate">GeoSweep</span> includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to OGC or tile servers you configure or query via Point Identify. Optional <code class="tnum notranslate" translate="no">.geojsonl</code> drive track logging is off by default in <strong>Settings &amp; About</strong> and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.</p>
           </details>
           <details class="faq-item">
             <summary>How is GeoSweep different from RadarScope, MyRadar, Weather &amp; Radar, or QField?</summary>
-            <p>GeoSweep is built on open <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> standards with zero advertising or analytics trackers. Unlike proprietary weather apps, you can connect GeoSweep to public agency feeds or your own self-hosted <code class="tnum">pygeoapi</code> server; unlike full mobile GIS editors, it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay. See the full <a href="./compare.html">Comparison Matrix</a>.</p>
+            <p><span translate="no" class="notranslate">GeoSweep</span> is built on open <strong translate="no" class="notranslate">OGC API - Tiles</strong> and <strong translate="no" class="notranslate">OGC API - EDR</strong> standards with zero advertising or analytics trackers. Unlike proprietary weather apps, you can connect <span translate="no" class="notranslate">GeoSweep</span> to public agency feeds or your own self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code> server; unlike full mobile GIS editors, it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay. See the full <a href="./compare.html">Comparison Matrix</a>.</p>
           </details>
         </div>
       </div>
@@ -587,12 +630,12 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="./">GeoSweep</a>
+          <a class="brand-link notranslate" href="./" translate="no">GeoSweep</a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
-            <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+            <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a>
           </div>
         </div>
         <div class="footer-col">
@@ -608,7 +651,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="./docs/index.html">Docs</a></li>
+            <li><a href="./docs/">Docs</a></li>
             <li><a href="./press-kit.html">Press Kit</a></li>
             <li><a href="./print-media.html">Print Media</a></li>
             <li><a href="./support.html">Support</a></li>
@@ -627,7 +670,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

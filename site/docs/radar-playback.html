@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>6-Hour Radar Playback &amp; IEM N0Q — GeoSweep Docs</title>
   <meta name="description" content="Technical guide to GeoSweep 6-hour MapLibre radar playback: RasterLayer swaps, IEM N0Q 5-minute UTC alignment, 2012+ archive, and STALE lag." />
   <link rel="canonical" href="https://geosweep.app/docs/radar-playback.html" />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="6-Hour Radar Playback &amp; IEM N0Q — GeoSweep Docs" />
   <meta name="twitter:description" content="Technical guide to GeoSweep's 6-hour MapLibre Native radar playback: preloaded RasterLayer opacity swaps, IEM N0Q WMS-T 5-minute UTC alignment, 3-minute safety offset, 2012+ archive picker, and STALE lag detection." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -70,7 +71,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-13"
+    "dateModified": "2026-12-19"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -79,11 +80,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -105,7 +106,7 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a>
+        <a href="./">Docs</a>
         <span aria-hidden="true">/</span>
         <span>6-Hour Radar Playback</span>
       </nav>
@@ -116,13 +117,13 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a class="is-active" aria-current="page" href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a class="is-active" aria-current="page" href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
@@ -138,12 +139,12 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
-            <li><a href="../print-media.html">Print Media</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
@@ -151,67 +152,73 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Temporal Playback Architecture</div>
           <h1>6-Hour Radar Playback in MapLibre Native</h1>
           <p class="hero-lead">
-            Technical guide to GeoSweep's <code class="tnum">TemporalPlaybackController</code>, preloaded
-            <strong>MapLibre Native 11.8.0</strong> <code class="tnum">RasterLayer</code> opacity swaps, Iowa Environmental Mesonet
-            (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored <code class="tnum">STALE</code>
+            Technical guide to <span translate="no" class="notranslate">GeoSweep</span>'s <code class="tnum notranslate" translate="no">TemporalPlaybackController</code>, preloaded
+            <strong>MapLibre Native 11.8.0</strong> <code class="tnum notranslate" translate="no">RasterLayer</code> opacity swaps, Iowa Environmental Mesonet
+            (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored <code class="tnum notranslate" translate="no">STALE</code>
             feed-lag detection.
           </p>
 
           <section id="opacity-pool">
-            <h2>Sliding <span class="tnum">RasterLayer</span> Pool &amp; Opacity Swaps</h2>
+            <h2>Sliding <span class="tnum notranslate" translate="no">RasterLayer</span> Pool &amp; Opacity Swaps</h2>
             <p>
               Swapping tile URLs on a single map layer during animation causes visible blanking between scans. Instead,
-              <code class="tnum">TemporalPlaybackController</code> uses <code class="tnum">SlidingRasterFramePool</code>
-              to manage a bounded pool of discrete <strong>MapLibre Native</strong> <code class="tnum">RasterSource</code> and
-              <code class="tnum">RasterLayer</code> instances:
+              <code class="tnum notranslate" translate="no">TemporalPlaybackController</code> uses <code class="tnum notranslate" translate="no">SlidingRasterFramePool</code>
+              to manage a bounded pool of discrete <strong>MapLibre Native</strong> <code class="tnum notranslate" translate="no">RasterSource</code> and
+              <code class="tnum notranslate" translate="no">RasterLayer</code> instances:
             </p>
             <ul>
-              <li><strong>Bounded slot budget:</strong> Keeps at most <code class="tnum">6</code> mounted frame slots on phone and <code class="tnum">3</code> slots in Android Auto or under memory/thermal pressure, with <code class="tnum">rasterFadeDuration = 0</code>.</li>
-              <li><strong>Bounded concurrent preloading:</strong> Concurrency is capped at <code class="tnum">maxConcurrentPreloads = 3</code>. HTTP <code class="tnum">404</code> and <code class="tnum">204</code> responses are classified as missing so gaps skip cleanly.</li>
-              <li><strong>Opacity-only frame stepping:</strong> Advancing or scrubbing toggles the outgoing layer to <code class="tnum">0f</code> and the incoming layer to <code class="tnum">config.opacity</code> across <code class="tnum">1x</code>, <code class="tnum">2x</code>, or <code class="tnum">4x</code> speeds.</li>
+              <li><strong>Bounded slot budget:</strong> Keeps at most <code class="tnum">6</code> mounted frame slots on phone and <code class="tnum">3</code> slots in Android Auto or under memory and thermal pressure, with <code class="tnum notranslate" translate="no">rasterFadeDuration = 0</code>.</li>
+              <li><strong>Bounded concurrent preloading:</strong> Concurrency is capped at <code class="tnum notranslate" translate="no">maxConcurrentPreloads = 3</code>. HTTP <code class="tnum">404</code> and <code class="tnum">204</code> responses are classified as missing so gaps skip cleanly.</li>
+              <li><strong>Opacity-only frame stepping:</strong> Advancing or scrubbing toggles the outgoing layer to <code class="tnum notranslate" translate="no">0f</code> and the incoming layer to <code class="tnum notranslate" translate="no">config.opacity</code> across <code class="tnum">1x</code>, <code class="tnum">2x</code>, or <code class="tnum">4x</code> speeds.</li>
               <li><strong>Gesture-excluded scrubber:</strong> The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.</li>
             </ul>
           </section>
 
           <section id="iem-wmst">
             <h2>IEM N0Q WMS-T Cadence &amp; 3-Minute Live Safety Offset</h2>
-            <pre class="code-panel tnum"># Generated IEM N0Q WMS 1.1.1 tiled request (EPSG:3857 with MapLibre bbox token)
-GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&amp;VERSION=1.1.1&amp;REQUEST=GetMap&amp;FORMAT=image/png&amp;TRANSPARENT=true&amp;LAYERS=nexrad-n0q-wmst&amp;SRS=EPSG:3857&amp;BBOX={bbox-epsg-3857}&amp;WIDTH=256&amp;HEIGHT=256&amp;TIME=2026-12-08T12:30:00Z</pre>
+            <pre class="code-panel tnum notranslate" translate="no"># Generated IEM N0Q WMS 1.1.1 tiled request (EPSG:3857 with MapLibre bbox token)
+GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&amp;VERSION=1.1.1&amp;REQUEST=GetMap&amp;FORMAT=image/png&amp;TRANSPARENT=true&amp;LAYERS=nexrad-n0q-wmst&amp;SRS=EPSG:3857&amp;BBOX={bbox-epsg-3857}&amp;WIDTH=256&amp;HEIGHT=256&amp;TIME=2026-12-19T12:30:00Z</pre>
             <ul>
-              <li><strong>5-minute UTC alignment:</strong> Timestamps floor down to exact 5-minute UTC boundaries (<code class="tnum">CADENCE = 5 minutes</code>).</li>
-              <li><strong>3-minute live safety offset:</strong> Subtracts 3 minutes from wall-clock UTC before flooring so GeoSweep does not request a mosaic while upstream composite generation is still in flight.</li>
-              <li><strong>Zoom cap:</strong> Radar tiles cap at <code class="tnum">maxZoom = 10</code> and overzoom smoothly in MapLibre to avoid unnecessary upstream tile load.</li>
+              <li><strong>5-minute UTC alignment:</strong> Timestamps floor down to exact 5-minute UTC boundaries (<code class="tnum notranslate" translate="no">CADENCE = 5 minutes</code>).</li>
+              <li><strong>3-minute live safety offset:</strong> Subtracts 3 minutes from wall-clock UTC before flooring so <span translate="no" class="notranslate">GeoSweep</span> does not request a mosaic while upstream composite generation is still in flight.</li>
+              <li><strong>Zoom cap:</strong> Radar tiles cap at <code class="tnum notranslate" translate="no">maxZoom = 10</code> and overzoom smoothly in MapLibre to avoid unnecessary upstream tile load.</li>
             </ul>
           </section>
 
           <section id="live-and-archive-windows">
-            <h2>Configurable Live Rolling Window &amp; 1 / 3 / 6-Hour Archive Picker</h2>
-            <div class="table-wrap">
+            <h2>Configurable Live Rolling Window &amp; 1, 3, and 6-Hour Archive Picker</h2>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Radar playback window modes">
               <table>
+                <caption class="sr-only">Live rolling and historical archive radar playback window spans</caption>
                 <thead>
-                  <tr><th>Mode</th><th>Window Span</th><th>Frame Count (5-Min Cadence)</th><th>Behavior</th></tr>
+                  <tr>
+                    <th scope="col">Mode</th>
+                    <th scope="col">Window Span</th>
+                    <th scope="col">Frame Count (5-Min Cadence)</th>
+                    <th scope="col">Behavior</th>
+                  </tr>
                 </thead>
                 <tbody>
-                  <tr><td><strong>Live Rolling (Default)</strong></td><td>30 minutes (<code class="tnum">-30 min</code>)</td><td><code class="tnum">6</code> frames</td><td>Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers.</td></tr>
-                  <tr><td><strong>Live Rolling (Configurable)</strong></td><td><code class="tnum">-6hr</code>, <code class="tnum">-5hr</code>, <code class="tnum">-4hr</code>, <code class="tnum">-3hr</code>, <code class="tnum">-2hr</code>, <code class="tnum">-1hr</code>, or <code class="tnum">-30 min</code></td><td><code class="tnum">6</code>&ndash;<code class="tnum">72</code> frames</td><td>1-tap selectable in Quick Settings (before Theme) and <strong>Settings &amp; About</strong>, synced across phone and Android Auto.</td></tr>
-                  <tr><td><strong>Historical Archive</strong></td><td>1 hour</td><td><code class="tnum">12</code> frames</td><td>Selectable UTC date/time back to <code class="tnum">2012-01-01T00:00:00Z</code>.</td></tr>
-                  <tr><td><strong>Historical Archive</strong></td><td>3 hours</td><td><code class="tnum">36</code> frames</td><td>Clamped safely at the January 2012 archive floor.</td></tr>
-                  <tr><td><strong>Historical Archive</strong></td><td>6 hours</td><td><code class="tnum">72</code> frames</td><td>Full 6-hour archive sweep within the 73-frame radar ceiling.</td></tr>
+                  <tr><th scope="row">Live Rolling (Default)</th><td>30 minutes (<code class="tnum">-30 min</code>)</td><td><code class="tnum">6</code> frames</td><td>Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers.</td></tr>
+                  <tr><th scope="row">Live Rolling (Configurable)</th><td><code class="tnum">-6hr</code>, <code class="tnum">-5hr</code>, <code class="tnum">-4hr</code>, <code class="tnum">-3hr</code>, <code class="tnum">-2hr</code>, <code class="tnum">-1hr</code>, or <code class="tnum">-30 min</code></td><td><code class="tnum">6</code>&ndash;<code class="tnum">72</code> frames</td><td>1-tap selectable in Quick Settings (before Theme) and <strong>Settings &amp; About</strong>, synced across phone and Android Auto.</td></tr>
+                  <tr><th scope="row">Historical Archive</th><td>1 hour</td><td><code class="tnum">12</code> frames</td><td>Selectable UTC date and time back to <code class="tnum notranslate" translate="no">2012-01-01T00:00:00Z</code>.</td></tr>
+                  <tr><th scope="row">Historical Archive</th><td>3 hours</td><td><code class="tnum">36</code> frames</td><td>Clamped safely at the January 2012 archive floor.</td></tr>
+                  <tr><th scope="row">Historical Archive</th><td>6 hours</td><td><code class="tnum">72</code> frames</td><td>Full 6-hour archive sweep within the 73-frame radar ceiling.</td></tr>
                 </tbody>
               </table>
             </div>
           </section>
 
           <section id="timeline-and-stale-detection">
-            <h2><span class="tnum">-6h &rarr; Now</span> Timeline &amp; Server-Anchored <span class="tnum">STALE</span> Detection</h2>
+            <h2><span class="tnum">-6h &rarr; Now</span> Timeline &amp; Server-Anchored <span class="tnum notranslate" translate="no">STALE</span> Detection</h2>
             <div class="grid-2">
               <article class="card">
                 <h3>Moving-Dot Timeline</h3>
-                <p>Displays local and explicit UTC timestamps alongside relative age (<code class="tnum">LIVE</code> or <code class="tnum">-Xh YYm</code>). Tap or drag anywhere along the scrubber to jump directly to the nearest scan.</p>
+                <p>Displays local and explicit UTC timestamps alongside relative age (<code class="tnum notranslate" translate="no">LIVE</code> or <code class="tnum">-Xh YYm</code>). Tap or drag anywhere along the scrubber to jump directly to the nearest scan.</p>
               </article>
               <article class="card">
                 <h3>Per-Layer STALE Thresholds</h3>
-                <p>Freshness is anchored against HTTP <code class="tnum">Date</code> response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from <span class="status-pill badge-verified">LIVE</span> to <span class="status-pill badge-roadmap">STALE</span> when the latest frame lags at or beyond <strong>10 minutes</strong> (<code class="tnum">&ge; 10 min</code>, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See <a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a> for dBZ ramp and scan-vs-wall lag details.</p>
+                <p>Freshness is anchored against HTTP <code class="tnum notranslate" translate="no">Date</code> response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from <span class="status-pill badge-verified">LIVE</span> to <span class="status-pill badge-roadmap">STALE</span> when the latest frame lags at or beyond <strong>10 minutes</strong> (<code class="tnum">&ge; 10 min</code>, configurable per catalog layer—for example, 60&ndash;90 minutes for hourly satellite or regional OGC feeds). See <a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a> for dBZ ramp and scan-vs-wall lag details.</p>
               </article>
             </div>
           </section>
@@ -219,20 +226,20 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
           <section id="six-hour-tile-retention">
             <h2>Persistent 6-Hour Radar &amp; Active Imagery Tile Retention</h2>
             <p>
-              Closing and reopening GeoSweep retains downloaded weather radar (<code class="tnum">IEM NEXRAD N0Q</code> WMS-T)
-              and active imagery tiles (<code class="tnum">OGC API - Tiles</code> temporal observations and active raster imagery)
+              Closing and reopening <span translate="no" class="notranslate">GeoSweep</span> retains downloaded weather radar (<code class="tnum notranslate" translate="no">IEM NEXRAD N0Q</code> WMS-T)
+              and active imagery tiles (<strong>OGC API - Tiles</strong> temporal observations and active raster imagery)
               on disk within the rolling 6-hour window so tiles still inside the window do not need to be re-downloaded on relaunch:
             </p>
             <ul>
-              <li><strong>6-hour HTTP cache normalization:</strong> <code class="tnum">SixHourImageryCacheInterceptor</code> (<code class="tnum">SixHourImageryCachePolicy</code>, <code class="tnum">SixHourImageryRequestInterceptor</code>, and <code class="tnum">SixHourImageryResponseInterceptor</code> in <code class="tnum">SharedOkHttpFactory</code>) normalizes cache headers for eligible HTTP <code class="tnum">200</code> <code class="tnum">image/*</code> tiles in the <code class="tnum">250 MiB</code> <code class="tnum">cacheDir/ogc_shared_http_cache</code>—retaining timestamped scans for their remaining 6-hour window (up to <code class="tnum">21,600</code> seconds) and non-timestamped active imagery tiles for 6 hours while preserving longer <code class="tnum">&ge; 7-day</code> upstream floors and keeping authenticated requests <code class="tnum">private</code>.</li>
-              <li><strong>Cross-restart frame index pre-seeding:</strong> <code class="tnum">FileTemporalFrameCacheIndex</code> (<code class="tnum">cacheDir/ogc_tiles/temporal_frame_cache_v1.json</code>) persists available frame timestamps across restarts, pre-seeds <code class="tnum">TemporalPlaybackController</code> on relaunch across both phone and Android Auto so only newly arrived scans are fetched, and automatically expires entries older than 6 hours.</li>
-              <li><strong>Persisted active layer state:</strong> <code class="tnum">GeoSweepPreferencesStore</code> persists active NEXRAD and basemap visibility, opacity, and active playback layer (<code class="tnum">RADAR_LIVE</code> or <code class="tnum">OBSERVATIONS</code>) across restarts.</li>
-              <li><strong>Isolated ephemeral cleanup:</strong> <code class="tnum">Diagnostics</code> reports <code class="tnum">Retained 6h Frames</code> alongside <code class="tnum">Ephemeral Radar Cache</code>, and clearing ephemeral cache purges both <code class="tnum">ogc_shared_http_cache</code> and the 6-hour frame cache index without touching persistent offline basemaps (<code class="tnum">filesDir/basemaps/</code> and <code class="tnum">mbgl-offline.db</code>).</li>
+              <li><strong>6-hour HTTP cache normalization:</strong> <code class="tnum notranslate" translate="no">SixHourImageryCacheInterceptor</code> (<code class="tnum notranslate" translate="no">SixHourImageryCachePolicy</code>, <code class="tnum notranslate" translate="no">SixHourImageryRequestInterceptor</code>, and <code class="tnum notranslate" translate="no">SixHourImageryResponseInterceptor</code> in <code class="tnum notranslate" translate="no">SharedOkHttpFactory</code>) normalizes cache headers for eligible HTTP <code class="tnum">200</code> <code class="tnum notranslate" translate="no">image/*</code> tiles in the <code class="tnum">250 MiB</code> <code class="tnum notranslate" translate="no">cacheDir/ogc_shared_http_cache</code>—retaining timestamped scans for their remaining 6-hour window (up to <code class="tnum">21,600</code> seconds) and non-timestamped active imagery tiles for 6 hours while preserving longer <code class="tnum">&ge; 7-day</code> upstream floors and keeping authenticated requests <code class="tnum">private</code>.</li>
+              <li><strong>Cross-restart frame index pre-seeding:</strong> <code class="tnum notranslate" translate="no">FileTemporalFrameCacheIndex</code> (<code class="tnum notranslate" translate="no">cacheDir/ogc_tiles/temporal_frame_cache_v1.json</code>) persists available frame timestamps across restarts, pre-seeds <code class="tnum notranslate" translate="no">TemporalPlaybackController</code> on relaunch across both phone and Android Auto so only newly arrived scans are fetched, and automatically expires entries older than 6 hours.</li>
+              <li><strong>Persisted active layer state:</strong> <code class="tnum notranslate" translate="no">GeoSweepPreferencesStore</code> persists active NEXRAD and basemap visibility, opacity, and active playback layer (<code class="tnum notranslate" translate="no">RADAR_LIVE</code> or <code class="tnum notranslate" translate="no">OBSERVATIONS</code>) across restarts.</li>
+              <li><strong>Isolated ephemeral cleanup:</strong> <code class="tnum">Diagnostics</code> reports <code class="tnum">Retained 6h Frames</code> alongside <code class="tnum">Ephemeral Radar Cache</code>, and clearing ephemeral cache purges both <code class="tnum notranslate" translate="no">ogc_shared_http_cache</code> and the 6-hour frame cache index without touching persistent offline basemaps (<code class="tnum notranslate" translate="no">filesDir/basemaps/</code> and <code class="tnum notranslate" translate="no">mbgl-offline.db</code>).</li>
             </ul>
           </section>
 
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/radar-playback.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/radar-playback.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
             <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
           </div>
@@ -244,7 +251,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -265,8 +272,9 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html" aria-current="page">Docs</a></li>
+            <li><a href="./" aria-current="page">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
             <li><a href="../about.html">About</a></li>
           </ul>
@@ -274,6 +282,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="../privacy.html">Privacy Policy</a></li>
             <li><a href="../terms.html">Terms &amp; Safety</a></li>
             <li><a href="../security.html">Security</a></li>
@@ -282,7 +291,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

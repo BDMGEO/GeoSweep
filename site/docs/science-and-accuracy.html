@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Meteorological Science &amp; Geodesic Accuracy — GeoSweep Docs</title>
   <meta name="description" content="Scientific calibration details for GeoSweep: IEM N0Q dBZ reflectivity, scan-vs-wall latency, and WGS84 antimeridian range rings." />
   <link rel="canonical" href="https://geosweep.app/docs/science-and-accuracy.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/science-and-accuracy.html" />
   <link rel="alternate" type="text/markdown" href="./science-and-accuracy.md" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
   <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
   <link rel="manifest" href="../site.webmanifest" />
-    <meta property="og:type" content="article" />
+  <meta property="og:type" content="article" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Science &amp; Geodesic Accuracy — GeoSweep Docs" />
   <meta property="og:description" content="Technical reference for IEM N0Q dBZ reflectivity ramps, scan-vs-wall lag, and WGS84 antimeridian ring math." />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="Science &amp; Geodesic Accuracy — GeoSweep Docs" />
   <meta name="twitter:description" content="Technical reference for IEM N0Q dBZ reflectivity ramps, scan-vs-wall lag, and WGS84 antimeridian ring math." />
   <meta name="twitter:image" content="https://geosweep.app/og-docs-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to Operator and Developer Docs banner." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -37,7 +38,7 @@
     "url": "https://geosweep.app/docs/science-and-accuracy.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
     "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
-    "dateModified": "2026-12-09"
+    "dateModified": "2026-12-19"
   }
   </script>
   <script type="application/ld+json">
@@ -59,12 +60,12 @@
     <div class="container nav-inner">
       <a class="brand-link" href="../">
         <svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg>
-        <span>GeoSweep</span>
+        <span translate="no" class="notranslate">GeoSweep</span>
       </a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -85,7 +86,7 @@
     <div class="container">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a><span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a><span aria-hidden="true">/</span>
+        <a href="./">Docs</a><span aria-hidden="true">/</span>
         <span>Science &amp; Geodesic Accuracy</span>
       </nav>
       <div class="doc-layout">
@@ -94,16 +95,16 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
-            <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
-            <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
-            <li><a class="is-active" aria-current="page" href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
+              <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
+              <li><a class="is-active" aria-current="page" href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
               <li><a href="../catalog.html">Public OGC Feeds Directory</a></li>
               <li><a href="../status.html">Live Feed Status</a></li>
@@ -116,11 +117,12 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
@@ -128,64 +130,89 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Geodesy &amp; Atmospheric Data</div>
           <h1>Meteorological Science &amp; Geodesic Accuracy</h1>
           <p class="hero-lead">
-            A transparent breakdown of how GeoSweep handles radar scan latency, reflectivity color ramps,
-            and true spherical/WGS84 distance rings across all latitudes.
+            A transparent breakdown of how <span translate="no" class="notranslate">GeoSweep</span> handles radar scan latency, reflectivity color ramps,
+            and true spherical and WGS84 distance rings across all latitudes.
           </p>
 
           <section id="radar-latency">
             <h2>1. Volume-Scan Lag vs. Wall-Clock Time (<span class="tnum">STALE &ge; 10 min</span>)</h2>
             <p>
               NEXRAD WSR-88D volume scans require 3 to 6 minutes to complete, composite across CONUS, and publish to IEM N0Q WMS-T.
-              GeoSweep aligns live frames to <strong>5-minute UTC boundaries</strong> with a <strong>3-minute safety offset</strong>,
-              tracks upstream HTTP <code>Date</code> headers via <code>ServerClockInterceptor</code> so device clock skew cannot mask stale data,
-              and switches the HUD pill from <code>LIVE</code> to amber <code>STALE</code> whenever the newest frame trails by <strong>10 minutes or more</strong>.
+              <span translate="no" class="notranslate">GeoSweep</span> aligns live frames to <strong>5-minute UTC boundaries</strong> with a <strong>3-minute safety offset</strong>,
+              tracks upstream HTTP <code translate="no" class="notranslate">Date</code> headers via <code translate="no" class="notranslate">ServerClockInterceptor</code> so device clock skew cannot mask stale data,
+              and switches the HUD pill from <code translate="no" class="notranslate">LIVE</code> to amber <code translate="no" class="notranslate">STALE</code> whenever the newest frame trails by <strong>10 minutes or more</strong>.
             </p>
           </section>
 
           <section id="reflectivity">
             <h2>2. Reflectivity (dBZ) Color Ramps</h2>
             <ul>
-              <li><strong>IEM N0Q Base Reflectivity:</strong> 8-bit 0.5 dBZ CONUS composite capped at <code>maxZoom = 10</code> with <code>rasterFadeDuration = 0</code> for crisp frame swaps. Both Classic NEXRAD and Color Universal Design (Okabe-Ito CUD) palettes are supported.</li>
+              <li><strong>IEM N0Q Base Reflectivity:</strong> 8-bit <span class="tnum">0.5 dBZ</span> CONUS composite capped at <code translate="no" class="notranslate">maxZoom = 10</code> with <code translate="no" class="notranslate">rasterFadeDuration = 0</code> for crisp frame swaps. Both Classic NEXRAD and Color Universal Design (Okabe-Ito CUD) palettes are supported.</li>
             </ul>
           </section>
 
           <section id="geodesic-rings">
             <h2>3. WGS84 Geodesic Rings &amp; &plusmn;180&deg; Antimeridian Splitting</h2>
             <p>
-              Planar Web Mercator (<code>EPSG:3857</code>) circles inflate distance errors by <code>sec(latitude)</code>—at 45&deg; N, a naive pixel circle is over 40% off in real-world miles.
-              <code>RangeRingGeometryBuilder</code> computes 72-vertex geodesic rings at <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code>1,609.344 m/mi</code>, or <code>2 / 5 / 10 km</code> in Metric mode) and runs every polyline through <code>AntimeridianRingSplitter</code> so rings crossing the <code>&plusmn;180&deg;</code> International Date Line render as clean <code>MultiLineString</code> segments.
+              Planar Web Mercator (<code translate="no" class="notranslate">EPSG:3857</code>) circles inflate distance errors by <code translate="no" class="notranslate">sec(latitude)</code>—at 45&deg; N, a naive pixel circle is over 40% off in real-world miles.
+              <code translate="no" class="notranslate">RangeRingGeometryBuilder</code> computes 72-vertex geodesic rings at <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum">1,609.344 m/mi</code>, or <code class="tnum">2 km, 5 km, and 10 km</code> in Metric mode) and runs every polyline through <code translate="no" class="notranslate">AntimeridianRingSplitter</code> so rings crossing the <code class="tnum">&plusmn;180&deg;</code> International Date Line render as clean <code translate="no" class="notranslate">MultiLineString</code> segments.
             </p>
           </section>
 
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/edit/main/site/docs/science-and-accuracy.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/science-and-accuracy.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
-            <a href="https://github.com/BDMGEO/GeoSweep/issues/new?labels=documentation">Report a documentation issue</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a documentation issue</a>
           </div>
         </article>
       </div>
     </div>
   </main>
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</div>
-      <div class="footer-links">
-        <a href="../features.html">Features</a>
-        <a href="../docs/index.html">Docs</a>
-        <a href="../catalog.html">Public Feeds</a>
-        <a href="../status.html">Feed Status</a>
-        <a href="../compare.html">Compare</a>
-        <a href="../changelog.html">Changelog</a>
-        <a href="../beta.html">Install</a>
-        <a href="../press-kit.html">Press Kit</a>
-        <a href="../support.html">Support</a>
-        <a href="../security.html">Security</a>
-        <a href="../about.html">About</a>
-        <a href="../privacy.html">Privacy Policy</a>
-        <a href="../terms.html">Terms &amp; Safety</a>
-        <a href="../notices.html">Open-Source Notices</a>
-        <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
-        <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <div class="footer-meta-links">
+            <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="../features.html">Features</a></li>
+            <li><a href="../catalog.html">Public Feeds</a></li>
+            <li><a href="../compare.html">Compare</a></li>
+            <li><a href="../beta.html">Install</a></li>
+            <li><a href="../changelog.html">Changelog</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Resources</h3>
+          <ul>
+            <li><a href="./" aria-current="page">Docs</a></li>
+            <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
+            <li><a href="../support.html">Support</a></li>
+            <li><a href="../about.html">About</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Legal &amp; Trust</h3>
+          <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
+            <li><a href="../privacy.html">Privacy Policy</a></li>
+            <li><a href="../terms.html">Terms &amp; Safety</a></li>
+            <li><a href="../security.html">Security</a></li>
+            <li><a href="../notices.html">Open-Source Notices</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

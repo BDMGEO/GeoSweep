@@ -1,0 +1,4 @@
+# Enforce LF line endings for SVG and JSON assets so SHA-256 manifests match GitHub Pages served bytes
+*.svg text eol=lf
+*.json text eol=lf
+*.xml text eol=lf

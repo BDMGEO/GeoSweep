@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Page Not Found — GeoSweep</title>
   <meta name="description" content="Page not found on the GeoSweep documentation and project website." />
   <meta name="robots" content="noindex, follow" />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="Page Not Found — GeoSweep" />
   <meta name="twitter:description" content="Page not found on the GeoSweep documentation and project website." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="/changelog.xml" />
 </head>
@@ -34,11 +35,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="/"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="/"><svg width="32" height="32" aria-hidden="true"><use href="./assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="/">Home</a>
         <a href="/features.html">Features</a>
-        <a href="/docs/index.html">Docs</a>
+        <a href="/docs/">Docs</a>
         <a href="/catalog.html">Feeds</a>
         <a href="/compare.html">Compare</a>
         <a href="/beta.html">Install</a>
@@ -58,11 +59,12 @@
   <main id="main-content" class="container">
     <article class="legal-shell fallback-wrap">
       <h1>404 — Signal Not Found</h1>
-      <p class="legal-meta">The requested page does not exist on geosweep.app.</p>
+      <p class="legal-meta">The requested page does not exist on <span translate="no" class="notranslate">geosweep.app</span>.</p>
+      <h2 class="sr-only">Recovery Destinations</h2>
       <div class="fallback-actions">
-        <a class="btn btn-primary" href="/">Return to GeoSweep Home</a>
-        <a class="btn btn-secondary" href="/docs/index.html">Browse Documentation</a>
-        <a class="btn btn-secondary" href="/beta.html">Install GeoSweep</a>
+        <a class="btn btn-primary" href="/">Return to <span translate="no" class="notranslate">GeoSweep</span> Home</a>
+        <a class="btn btn-secondary" href="/docs/">Browse Documentation</a>
+        <a class="btn btn-secondary" href="/beta.html">Install <span translate="no" class="notranslate">GeoSweep</span></a>
       </div>
     </article>
   </main>
@@ -70,7 +72,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="/">GeoSweep</a>
+          <a class="brand-link" href="/"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -91,7 +93,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="/docs/index.html">Docs</a></li>
+            <li><a href="/docs/">Docs</a></li>
             <li><a href="/press-kit.html">Press Kit</a></li>
             <li><a href="/print-media.html">Print Media</a></li>
             <li><a href="/support.html">Support</a></li>
@@ -110,7 +112,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

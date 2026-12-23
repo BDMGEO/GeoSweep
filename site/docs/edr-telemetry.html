@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>OGC API - EDR Telemetry &amp; CoverageJSON — GeoSweep Docs</title>
   <meta name="description" content="Guide to OGC API - EDR point queries in GeoSweep: CRS84 POINT(lon lat), f=json, CoverageJSON parsing, unit conversion, and bounded HUD cards." />
   <link rel="canonical" href="https://geosweep.app/docs/edr-telemetry.html" />
@@ -27,6 +27,7 @@
   <meta name="twitter:title" content="OGC API - EDR Telemetry &amp; CoverageJSON — GeoSweep Docs" />
   <meta name="twitter:description" content="Practical guide to OGC API - Environmental Data Retrieval (EDR) point queries in GeoSweep: CRS84 POINT(lon lat), f=json formatting, CoverageJSON parsing, unit conversion, and bounded HUD summaries." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <script type="application/ld+json">
   {
@@ -70,7 +71,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-08"
+    "dateModified": "2026-12-19"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -79,11 +80,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html" aria-current="page">Docs</a>
+        <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -105,7 +106,7 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="../">Home</a>
         <span aria-hidden="true">/</span>
-        <a href="./index.html">Docs</a>
+        <a href="./">Docs</a>
         <span aria-hidden="true">/</span>
         <span>OGC API - EDR Telemetry</span>
       </nav>
@@ -116,13 +117,13 @@
           <div class="doc-nav-group">
             <h2>Operator Guides</h2>
             <ul>
-            <li><a href="./index.html">Docs Overview</a></li>
-            <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
-            <li><a class="is-active" aria-current="page" href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
-            <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
-            <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-            <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-            <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a class="is-active" aria-current="page" href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
@@ -138,12 +139,12 @@
               <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
               <li><a href="../security.html">Security Architecture</a></li>
               <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
-            <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
               <li><a href="../terms.html">Terms &amp; Safety</a></li>
               <li><a href="../notices.html">Open-Source Notices</a></li>
               <li><a href="../support.html">Support &amp; FAQ</a></li>
               <li><a href="../press-kit.html">Press Kit</a></li>
-            <li><a href="../print-media.html">Print Media</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
             </ul>
           </div>
         </aside>
@@ -151,78 +152,84 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Point Telemetry &amp; CoverageJSON</div>
           <h1>Querying OGC API - EDR Point Telemetry</h1>
           <p class="hero-lead">
-            Practical reference for <strong>OGC API - Environmental Data Retrieval (EDR)</strong> point queries in GeoSweep:
-            <code class="tnum">CRS84</code> <code class="tnum">POINT(lon lat)</code> formatting, <code class="tnum">f=json</code>
-            request negotiation, <code class="tnum">CoverageJSON</code> parsing, unit conversion, and bounded HUD summaries.
+            Practical reference for <strong>OGC API - Environmental Data Retrieval (EDR)</strong> point queries in <span translate="no" class="notranslate">GeoSweep</span>:
+            <code class="tnum notranslate" translate="no">CRS84</code> <code class="tnum notranslate" translate="no">POINT(lon lat)</code> formatting, <code class="tnum notranslate" translate="no">f=json</code>
+            request negotiation, <code class="tnum notranslate" translate="no">CoverageJSON</code> parsing, unit conversion, and bounded HUD summaries.
           </p>
 
           <section id="crs84-position-queries">
-            <h2><span class="tnum">CRS84 POINT(lon lat)</span> &amp; <span class="tnum">f=json</span> Request Format</h2>
+            <h2><span class="tnum notranslate" translate="no">CRS84 POINT(lon lat)</span> &amp; <span class="tnum notranslate" translate="no">f=json</span> Request Format</h2>
             <p>
               Point Identify runs only on explicit user action—when you tap the map in Identify mode, tap <em>My GPS</em>,
               press <em>Identify</em> on Android Auto, or trigger Identify from the Glance widget. Automatic background
               or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
             </p>
             <p>
-              With the default endpoint active, GeoSweep routes US coordinates through NOAA/NWS
-              (<code class="tnum">https://api.weather.gov/points/{lat},{lon}</code>) for station observations and
-              hourly forecasts and falls back to the GeoSweep OGC API - EDR 1.0 CoverageJSON bridge
-              (<code class="tnum">https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&amp;f=json</code>)
-              for global, non-US, or marine points. When you configure a custom OGC API - EDR server,
-              <code class="tnum">OgcEdrClient</code> queries it directly.
+              With the default endpoint active, <span translate="no" class="notranslate">GeoSweep</span> routes US coordinates directly through live NOAA/NWS
+              (<code class="tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}</code>) for station observations and
+              hourly forecasts. The hosted global <span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR 1.0 <code class="tnum notranslate" translate="no">CoverageJSON</code> bridge
+              (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is planned and currently offline pending Cloudflare Worker deployment;
+              for non-US, marine, or global points today, configure a regional meteorological agency or self-hosted
+              <code class="tnum notranslate" translate="no">pygeoapi</code> <strong>OGC API - EDR</strong> server in <strong>Custom OGC Server</strong> so
+              <code class="tnum notranslate" translate="no">OgcEdrClient</code> queries it directly.
             </p>
             <p>
-              <code class="tnum">OgcCoordinateFormatter.formatCrs84Point(lon, lat)</code> validates finite bounds
-              (<code class="tnum">lon</code> in <code class="tnum">-180.0..180.0</code>, <code class="tnum">lat</code> in
-              <code class="tnum">-90.0..90.0</code>) and emits Well-Known Text in <strong>CRS84</strong> longitude-first order.
+              <code class="tnum notranslate" translate="no">OgcCoordinateFormatter.formatCrs84Point(lon, lat)</code> validates finite bounds
+              (<code class="tnum">lon</code> in <code class="tnum">-180.0..180.0</code> and <code class="tnum">lat</code> in
+              <code class="tnum">-90.0..90.0</code>) and emits Well-Known Text in <strong><span translate="no" class="notranslate">CRS84</span></strong> longitude-first order.
             </p>
-            <pre class="code-panel tnum"># Active OGC API - EDR position request (CRS84 longitude-first, f=json)
+            <pre class="code-panel tnum notranslate" translate="no"># Active OGC API - EDR position request (CRS84 longitude-first, f=json)
 GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&amp;f=json
 
 # Optional parameter filter and ISO-8601 timestamp
-GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&amp;parameter-name=TMP&amp;datetime=2026-12-08T16:00:00Z&amp;f=json</pre>
+GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&amp;parameter-name=TMP&amp;datetime=2026-12-19T16:00:00Z&amp;f=json</pre>
             <div class="callout-info">
-              <strong>Why <code class="tnum">f=json</code> is used:</strong> GeoSweep sends
-              <code class="tnum">Accept: application/prs.coverage+json, application/json</code> alongside
-              <code class="tnum">f=json</code> so <code class="tnum">pygeoapi</code> and other OGC EDR implementations
-              return <code class="tnum">CoverageJSON</code> cleanly without HTTP 400 format-negotiation errors.
+              <strong>Why <code class="tnum notranslate" translate="no">f=json</code> is used:</strong> <span translate="no" class="notranslate">GeoSweep</span> sends
+              <code class="tnum notranslate" translate="no">Accept: application/prs.coverage+json, application/json</code> alongside
+              <code class="tnum notranslate" translate="no">f=json</code> so <code class="tnum notranslate" translate="no">pygeoapi</code> and other <strong>OGC API - EDR</strong> implementations
+              return <code class="tnum notranslate" translate="no">CoverageJSON</code> cleanly without HTTP 400 format-negotiation errors.
             </div>
           </section>
 
           <section id="coveragejson-parsing">
-            <h2>Parsing <span class="tnum">CoverageJSON</span> (<span class="tnum">domain</span>, <span class="tnum">parameters</span>, <span class="tnum">ranges</span>)</h2>
-            <div class="table-wrap">
+            <h2>Parsing <span class="tnum notranslate" translate="no">CoverageJSON</span> (<span class="tnum notranslate" translate="no">domain</span>, <span class="tnum notranslate" translate="no">parameters</span>, and <span class="tnum notranslate" translate="no">ranges</span>)</h2>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="CoverageJSON parsing reference">
               <table>
+                <caption class="sr-only">How GeoSweep parses CoverageJSON domain, parameters, and ranges objects</caption>
                 <thead>
-                  <tr><th>Section</th><th>Parsed Fields</th><th>GeoSweep Handling</th></tr>
+                  <tr>
+                    <th scope="col">Section</th>
+                    <th scope="col">Parsed Fields</th>
+                    <th scope="col"><span translate="no" class="notranslate">GeoSweep</span> Handling</th>
+                  </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><code class="tnum">domain</code></td>
-                    <td><code class="tnum">type</code> and named <code class="tnum">axes</code> (<code class="tnum">x</code>, <code class="tnum">y</code>, <code class="tnum">t</code>)</td>
-                    <td>Reads each axis's <code class="tnum">values</code> array; maps <code class="tnum">null</code>, <code class="tnum">"NaN"</code>, and non-finite numbers to <code class="tnum">CoverageValue.Missing</code>.</td>
+                    <th scope="row"><code class="tnum notranslate" translate="no">domain</code></th>
+                    <td><code class="tnum notranslate" translate="no">type</code> and named <code class="tnum notranslate" translate="no">axes</code> (<code class="tnum notranslate" translate="no">x</code>, <code class="tnum notranslate" translate="no">y</code>, and <code class="tnum notranslate" translate="no">t</code>)</td>
+                    <td>Reads each axis's <code class="tnum notranslate" translate="no">values</code> array; maps <code class="tnum notranslate" translate="no">null</code>, <code class="tnum notranslate" translate="no">"NaN"</code>, <code class="tnum">-999</code>, <code class="tnum">-9999</code>, and non-finite numbers to <code class="tnum notranslate" translate="no">CoverageValue.Missing</code>.</td>
                   </tr>
                   <tr>
-                    <td><code class="tnum">parameters</code></td>
-                    <td><code class="tnum">id</code>, <code class="tnum">description</code>, <code class="tnum">unit.symbol</code>, <code class="tnum">unit.label</code></td>
-                    <td>Supports both string units and structured CoverageJSON unit objects (<code class="tnum">symbol.value</code> and <code class="tnum">label.en</code>).</td>
+                    <th scope="row"><code class="tnum notranslate" translate="no">parameters</code></th>
+                    <td><code class="tnum notranslate" translate="no">id</code>, <code class="tnum notranslate" translate="no">description</code>, <code class="tnum notranslate" translate="no">unit.symbol</code>, and <code class="tnum notranslate" translate="no">unit.label</code></td>
+                    <td>Supports both string units and structured <code class="tnum notranslate" translate="no">CoverageJSON</code> unit objects (<code class="tnum notranslate" translate="no">symbol.value</code> and <code class="tnum notranslate" translate="no">label.en</code>).</td>
                   </tr>
                   <tr>
-                    <td><code class="tnum">ranges</code></td>
-                    <td><code class="tnum">parameterId</code>, <code class="tnum">axisNames</code>, <code class="tnum">shape</code>, <code class="tnum">values</code></td>
+                    <th scope="row"><code class="tnum notranslate" translate="no">ranges</code></th>
+                    <td><code class="tnum notranslate" translate="no">parameterId</code>, <code class="tnum notranslate" translate="no">axisNames</code>, <code class="tnum notranslate" translate="no">shape</code>, and <code class="tnum notranslate" translate="no">values</code></td>
                     <td>Pairs each range value with its first axis coordinate (such as timestamp) and formats missing readings as <code class="tnum">--</code>.</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <pre class="code-panel tnum">{
+            <pre class="code-panel tnum notranslate" translate="no">{
   "type": "Coverage",
   "domain": {
     "type": "Domain",
     "axes": {
       "x": { "values": [-75.5602] },
       "y": { "values": [39.0707] },
-      "t": { "values": ["2026-12-08T16:00:00Z"] }
+      "t": { "values": ["2026-12-19T16:00:00Z"] }
     }
   },
   "parameters": {
@@ -255,7 +262,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
                 <h3>Bounded Multi-Surface Readouts</h3>
                 <p>
                   Multi-parameter responses cap cleanly at 2 lines on the phone HUD (with an inline Expand/Collapse toggle),
-                  1 line on the Glance widget, and bounded single-line <code class="tnum">CarToast</code> readouts via <code class="tnum">GeoWeatherCarScreen</code> / <code class="tnum">GeoCarMapRendererBridge.triggerPointIdentify(...)</code> on Android Auto so map controls always stay reachable.
+                  1 line on the Glance widget, and bounded single-line <code class="tnum notranslate" translate="no">CarToast</code> readouts via <code class="tnum notranslate" translate="no">GeoWeatherCarScreen</code> and <code class="tnum notranslate" translate="no">GeoCarMapRendererBridge.triggerPointIdentify(...)</code> on Android Auto so map controls always stay reachable.
                 </p>
               </article>
             </div>
@@ -264,14 +271,14 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
           <section id="roadmap-limits">
             <h2>Current Scope &amp; Roadmap Boundaries</h2>
             <div class="callout-info">
-              <strong>Planned for v1.2+ (not in v1.0.0):</strong> Heading-projected EDR <code class="tnum">LINESTRING</code>
-              corridor queries and interactive vertical <code class="tnum">z</code>-level pressure/altitude selectors remain
+              <strong>Planned for v1.2+ (not in v1.0.0):</strong> Heading-projected <strong>OGC API - EDR</strong> <code class="tnum notranslate" translate="no">LINESTRING</code>
+              corridor queries and interactive vertical <code class="tnum">z</code>-level pressure and altitude selectors remain
               roadmap items tracked on the <a href="../changelog.html#roadmap">Public Roadmap</a>.
             </div>
           </section>
 
           <div class="doc-edit-bar">
-            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/edr-telemetry.html">Edit this page on GitHub</a>
+            <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/edr-telemetry.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>
             <a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a docs issue</a>
           </div>
@@ -283,7 +290,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -304,8 +311,9 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html" aria-current="page">Docs</a></li>
+            <li><a href="./" aria-current="page">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
             <li><a href="../about.html">About</a></li>
           </ul>
@@ -313,6 +321,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         <div class="footer-col">
           <h3>Legal &amp; Trust</h3>
           <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
             <li><a href="../privacy.html">Privacy Policy</a></li>
             <li><a href="../terms.html">Terms &amp; Safety</a></li>
             <li><a href="../security.html">Security</a></li>
@@ -321,7 +330,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

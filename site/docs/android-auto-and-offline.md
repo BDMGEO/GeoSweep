@@ -50,7 +50,7 @@ In-Vehicle & Offline Architecture
           
             
 
-## Coolwalk Split-Screen, Day/Night Basemaps & Host Allowlist
+## Coolwalk Split-Screen, Day/Night Basemaps, & Host Allowlist
 
             
               
@@ -91,8 +91,8 @@ In-Vehicle & Offline Architecture
 
 | Policy | Layer Types | Behavior in GeoSweep |
 | --- | --- | --- |
-| OFFLINE_CACHEABLE | Basemaps (OpenFreeMap / VersaTiles) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (127.0.0.1) and downloaded into isolated persistent regions (Z4–Z12). |
-| REALTIME_NETWORK_ONLY | Live weather radar, satellite cloud streams, and EDR point identify requests | Excluded from permanent offline basemap region downloads, while downloaded radar (IEM NEXRAD N0Q WMS-T) and active imagery tiles (OGC API - Tiles) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (cacheDir/ogc_shared_http_cache + cacheDir/ogc_tiles/) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops. |
+| OFFLINE_CACHEABLE | Basemaps (OpenFreeMap and VersaTiles) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (127.0.0.1) and downloaded into isolated persistent regions (Z4–Z12). |
+| REALTIME_NETWORK_ONLY | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Excluded from permanent offline basemap region downloads, while downloaded radar (IEM NEXRAD N0Q WMS-T) and active imagery tiles (OGC API - Tiles) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (cacheDir/ogc_shared_http_cache and cacheDir/ogc_tiles/) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops. |
 
             
             
@@ -115,4 +115,4 @@ In-Vehicle & Offline Architecture
               
 - Two-tier storage isolation: Persistent offline basemaps (`filesDir/basemaps/` + `mbgl-offline.db`) stay completely separate from ephemeral tile caches (`cacheDir/ogc_shared_http_cache` and `cacheDir/ogc_tiles/`)—clearing ephemeral cache never deletes your saved offline regions.
               
-- Bounded offline quotas: Caps downloads at 8 regions, 256 MiB stored bytes, and 20,000 estimated tiles per region, with pre-flight free-space checks and a Wi-Fi / unmetered-network guard.
+- Bounded offline quotas: Caps downloads at 8 regions, 256 MiB stored bytes, and 20,000 estimated tiles per region, with pre-flight free-space checks and a Wi-Fi and unmetered-network guard.

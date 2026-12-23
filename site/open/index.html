@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://edr.geosweep.app; worker-src 'self' blob:; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Open in GeoSweep — Android App Deep Link</title>
   <meta name="description" content="Fallback landing page for GeoSweep Android App Links (https://geosweep.app/open) and OGC layer presets." />
   <link rel="canonical" href="https://geosweep.app/open/" />
@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="Open in GeoSweep — Android App Deep Link" />
   <meta name="twitter:description" content="Fallback landing page for GeoSweep Android App Links (https://geosweep.app/open) and OGC layer presets." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
 </head>
@@ -33,11 +34,11 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span>GeoSweep</span></a>
+      <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
       <nav id="primary-nav" class="nav-links" aria-label="Primary">
         <a href="../">Home</a>
         <a href="../features.html">Features</a>
-        <a href="../docs/index.html">Docs</a>
+        <a href="../docs/">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
         <a href="../beta.html">Install</a>
@@ -57,29 +58,35 @@
   <main id="main-content" class="container">
     <article class="legal-shell">
       <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Android App Link Fallback</div>
-      <h1>Open This Link in GeoSweep</h1>
+      <h1>Open This Link in <span translate="no" class="notranslate">GeoSweep</span></h1>
       <p class="hero-lead">
-        This page handles web fallback for <strong>GeoSweep</strong> deep links
-        (<code class="tnum">https://geosweep.app/open</code>, <code class="tnum">geosweep://open</code>, and <code class="tnum">geosweep://preset</code>)
-        when opened on a device without the GeoSweep Android app installed or before Digital Asset Links verification completes.
+        This page handles web fallback for <strong translate="no" class="notranslate">GeoSweep</strong> deep links
+        (<code class="tnum notranslate" translate="no">https://geosweep.app/open</code>, <code class="tnum notranslate" translate="no">geosweep://open</code>, and <code class="tnum notranslate" translate="no">geosweep://preset</code>)
+        when opened on a device without the <span translate="no" class="notranslate">GeoSweep</span> Android app installed or before Digital Asset Links verification completes.
       </p>
 
+      <noscript>
+        <div class="notice-box">
+          <strong>JavaScript Required for Automatic App Launch:</strong> Automatic Android <code class="tnum notranslate" translate="no">intent://</code> deep-link launching requires JavaScript. You can still <a href="../beta.html">install the signed APK from GitHub Releases</a>, read the <a href="../docs/ogc-setup.html">OGC Setup Guide</a>, browse <a href="../docs/">Operator Documentation</a>, or <a href="../">return to <span translate="no" class="notranslate">GeoSweep</span> Home</a>.
+        </div>
+      </noscript>
+
       <div class="hero-actions">
-        <a id="open-in-app-btn" class="btn btn-primary" href="../beta.html">Open in GeoSweep App</a>
+        <a id="open-in-app-btn" class="btn btn-primary" href="../beta.html">Open in <span translate="no" class="notranslate">GeoSweep</span> App</a>
         <a class="btn btn-secondary" href="../beta.html">Install APK / Releases</a>
         <a class="btn btn-secondary" href="../docs/ogc-setup.html">OGC Setup Guide</a>
-        <a class="btn btn-secondary" href="../">Back to GeoSweep Home</a>
+        <a class="btn btn-secondary" href="../">Back to <span translate="no" class="notranslate">GeoSweep</span> Home</a>
       </div>
       <p id="deep-link-status" class="tnum" aria-live="polite"></p>
 
       <div class="callout-info">
-        <strong>Opening on Android:</strong> If GeoSweep (<code class="tnum">app.geosweep</code>) is already installed on your Android 8.0+ (API 26+) device, tap <em>Open in app</em> from your browser menu or launch GeoSweep directly and open <strong>Map Layers</strong> to configure your feed.
+        <strong>Opening on Android:</strong> If <span translate="no" class="notranslate">GeoSweep</span> (<code class="tnum notranslate" translate="no">app.geosweep</code>) is already installed on your Android 8.0+ (API 26+) device, tap <em>Open in app</em> from your browser menu or launch <span translate="no" class="notranslate">GeoSweep</span> directly and open <strong>Map Layers</strong> to configure your feed.
       </div>
 
       <h2>Deep-Link &amp; Safety Notes</h2>
       <ul>
-        <li><strong>Supported Contracts:</strong> <code class="tnum">https://geosweep.app/open</code>, <code class="tnum">geosweep://open</code>, and <code class="tnum">geosweep://preset</code> route into <code class="tnum">MainActivity</code> when verified on Android.</li>
-        <li><strong>Zero Silent Server Calls:</strong> GeoSweep never auto-connects to unverified third-party endpoints or exposes stored Android Keystore (AES-GCM) credentials via deep links.</li>
+        <li><strong>Supported Contracts:</strong> <code class="tnum notranslate" translate="no">https://geosweep.app/open</code>, <code class="tnum notranslate" translate="no">geosweep://open</code>, and <code class="tnum notranslate" translate="no">geosweep://preset</code> route into <code class="tnum notranslate" translate="no">MainActivity</code> when verified on Android.</li>
+        <li><strong>Zero Silent Server Calls:</strong> <span translate="no" class="notranslate">GeoSweep</span> never auto-connects to unverified third-party endpoints or exposes stored Android Keystore (AES-GCM) credentials via deep links.</li>
         <li><strong>Driving Safety:</strong> Never inspect links or configure OGC endpoints on your phone while driving.</li>
       </ul>
     </article>
@@ -88,7 +95,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand-link" href="../">GeoSweep</a>
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
           <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
@@ -109,7 +116,7 @@
         <div class="footer-col">
           <h3>Resources</h3>
           <ul>
-            <li><a href="../docs/index.html">Docs</a></li>
+            <li><a href="../docs/">Docs</a></li>
             <li><a href="../press-kit.html">Press Kit</a></li>
             <li><a href="../print-media.html">Print Media</a></li>
             <li><a href="../support.html">Support</a></li>
@@ -128,7 +135,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 GeoSweep &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>
