@@ -536,7 +536,18 @@ internal class CarMapRenderer(
             stableBottom = stable?.let { height - it.bottom }
         )
 
-        map?.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+        map?.let { currentMap ->
+            val padding = doubleArrayOf(
+                insets.left.toDouble(),
+                insets.top.toDouble(),
+                insets.right.toDouble(),
+                insets.bottom.toDouble()
+            )
+            if (!padding.contentEquals(currentMap.cameraPosition.padding)) {
+                currentMap.moveCamera(CameraUpdateFactory.paddingTo(padding))
+            }
+            currentMap.uiSettings.invalidate()
+        }
         timelineStamp?.let { stamp ->
             stamp.setSurfaceDpi(surfaceDpi)
             val margin = stamp.dp(12f)

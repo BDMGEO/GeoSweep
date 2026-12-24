@@ -605,9 +605,12 @@ private fun GeoSweepPhoneRoot(
     DisposableEffect(context) {
         val appContext = context.applicationContext
         val trimCallbacks = object : ComponentCallbacks2 {
+            // Android 13 and earlier still deliver foreground memory-pressure callbacks.
+            @Suppress("DEPRECATION")
             override fun onTrimMemory(level: Int) {
-                if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
-                    level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+                if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+                    (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                        level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
                 ) {
                     compositionScope.launch {
                         temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
