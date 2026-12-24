@@ -5,7 +5,7 @@
 Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Targets Android 8.0+ (API 26+) phones, Jetpack Glance widgets, and passive Android Auto `WEATHER` coexistence (`MapWithContentTemplate`) with zero ad or analytics SDKs.
 
 - **Platforms:** Android 8.0+ and Android Auto (API 30+) only (no iOS or Apple CarPlay).
-- **Distribution:** Signed `v1.0.0` `sideload` APK (`geosweep-v1.0.0-sideload-release.apk`) via GitHub Releases only (not on Google Play or App Store; initial release upload pending tag publication).
+- **Distribution:** Signed `v1.0.0` `sideload` APK (`geosweep-v1.0.0-sideload-release.apk`) via GitHub Releases only (not on Google Play or App Store).
 - **License:** Open-standards, source-available under PolyForm Noncommercial 1.0.0 (commercial use requires written permission).
 - **Disambiguation:** Reviewed Dec 2026 across mobile storefronts and U.S. trademark classes 9 and 42. Unaffiliated with third-party iOS utilities, gaming platforms, industrial products, NOAA, NWS, NASA, or Google.
 - **Brand & Contact:** No federal trademark registration claimed; GeoSweep marks are All Rights Reserved. Contact: `support@geosweep.app`.
@@ -16,7 +16,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 - [About](https://geosweep.app/about.html): Engineering principles, open OGC standards rationale, and project mission.
 - [Legal & Disambiguation](https://geosweep.app/legal.html#naming-disambiguation): Entity disambiguation, naming review, non-affiliation, and licensing.
 - [Features](https://geosweep.app/features.html): Shipping v1.0 capabilities (`>= 10 min` `STALE`, explicit EDR Identify, offline caps) vs. v1.1+ roadmap.
-- [Install & Releases](https://geosweep.app/beta.html): GitHub Releases `v1.0.0` APK sideload guide (release pending), SHA-256/`apksigner` checks, and Android Auto *Unknown sources*.
+- [Install & Releases](https://geosweep.app/beta.html): GitHub Releases `v1.0.0` APK sideload guide, SHA-256/`apksigner` checks, and Android Auto *Unknown sources*.
 - [Public Feeds](https://geosweep.app/catalog.html): Starter feeds (IEM N0Q, GOES-East, live NOAA/NWS EDR, `edr.geosweep.app` bridge, OpenFreeMap, and VersaTiles).
 - [Live Feed Status](https://geosweep.app/status.html): Client-side reachability check for upstream basemaps and meteorological endpoints.
 - [Compare](https://geosweep.app/compare.html): Comparison against RadarScope, MyRadar, Weather & Radar, and QField.
