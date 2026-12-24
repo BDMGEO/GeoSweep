@@ -109,6 +109,7 @@ data class OfflineRegionSummary(
     val id: Long,
     val name: String,
     val styleUrl: String? = null,
+    val bounds: OfflineBounds? = null,
     val completedResources: Long = 0L,
     val requiredResources: Long = 0L,
     val completedTiles: Long = 0L,
@@ -495,6 +496,7 @@ class OfflineCacheManager(
                     val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
                     normalizeLoopbackStyleUrl(resolved)
                 },
+            bounds = extractBounds(region),
             completedResources = status.completedResourceCount,
             requiredResources = status.requiredResourceCount,
             completedTiles = status.completedTileCount,
@@ -515,8 +517,24 @@ class OfflineCacheManager(
                     val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
                     normalizeLoopbackStyleUrl(resolved)
                 },
+            bounds = extractBounds(region),
             error = regionErrors[region.id]
         )
+
+    private fun extractBounds(region: OfflineRegion): OfflineBounds? = runCatching {
+        val llBounds = (region.definition as? OfflineTilePyramidRegionDefinition)?.bounds
+            ?: region.definition?.bounds
+            ?: return@runCatching null
+        val south = llBounds.latitudeSouth.coerceIn(-85.051129, 85.051129)
+        val north = llBounds.latitudeNorth.coerceIn(-85.051129, 85.051129)
+        val west = llBounds.longitudeWest.coerceIn(-180.0, 180.0)
+        val east = llBounds.longitudeEast.coerceIn(-180.0, 180.0)
+        if (south < north && west < east) {
+            OfflineBounds(south = south, west = west, north = north, east = east)
+        } else {
+            null
+        }
+    }.getOrNull()
 
     private fun normalizeRegionMetadataIfNeeded(region: OfflineRegion) {
         val raw = runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)) }.getOrNull() ?: return

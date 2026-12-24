@@ -65,7 +65,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalContext
@@ -100,6 +102,12 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -122,6 +130,7 @@ data class ActiveOfflineDownload(
     val completedTiles: Long,
     val isPaused: Boolean,
     val error: String? = null,
+    val bounds: OfflineBounds? = null,
 ) {
     val progress: Float
         get() = if (requiredResources > 0L) {
@@ -135,6 +144,7 @@ data class SavedOfflineRegion(
     val id: Long,
     val name: String,
     val sizeLabel: String,
+    val bounds: OfflineBounds? = null,
 )
 
 private val ArrowBackIcon: ImageVector by lazy {
@@ -207,6 +217,7 @@ fun OfflineBasemapsScreen(
     var dismissedManagerError by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
     var activeCaptureBounds by remember(viewportBounds) { mutableStateOf(viewportBounds) }
+    var selectedRegionId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(manager) {
         isBusy = true
@@ -218,6 +229,16 @@ fun OfflineBasemapsScreen(
             actionError = error.message ?: "Saved offline regions could not be loaded."
         } finally {
             isBusy = false
+        }
+    }
+
+    val selectedRegion = remember(regions, selectedRegionId) {
+        selectedRegionId?.let { id -> regions.firstOrNull { it.id == id } }
+    }
+
+    LaunchedEffect(regions, selectedRegionId) {
+        if (selectedRegionId != null && regions.none { it.id == selectedRegionId }) {
+            selectedRegionId = null
         }
     }
 
@@ -239,6 +260,7 @@ fun OfflineBasemapsScreen(
                 completedTiles = summary.completedTiles,
                 isPaused = !summary.isActive,
                 error = summary.error,
+                bounds = summary.bounds,
             )
         }
     }
@@ -248,6 +270,7 @@ fun OfflineBasemapsScreen(
                 id = summary.id,
                 name = summary.name,
                 sizeLabel = formatStorageMegabytes(summary.completedBytes),
+                bounds = summary.bounds,
             )
         }
     }
@@ -283,11 +306,17 @@ fun OfflineBasemapsScreen(
         wifiUnmeteredOnly = wifiUnmeteredOnly,
         errorMessage = visibleError,
         isBusy = isBusy,
+        selectedRegionId = selectedRegion?.id,
+        selectedRegionName = selectedRegion?.name,
+        onSelectRegion = { regionId ->
+            selectedRegionId = if (selectedRegionId == regionId) null else regionId
+        },
         previewMapSlot = if (previewStyleUrl != null && !LocalInspectionMode.current) {
             {
                 OfflineViewportMapPreview(
                     styleUrl = previewStyleUrl,
                     initialBounds = viewportBounds,
+                    selectedBounds = selectedRegion?.bounds,
                     onCaptureBoundsChanged = { captured -> activeCaptureBounds = captured },
                 )
             }
@@ -404,6 +433,9 @@ fun OfflineBasemapsScreenContent(
     wifiUnmeteredOnly: Boolean = true,
     errorMessage: String? = null,
     isBusy: Boolean = false,
+    selectedRegionId: Long? = null,
+    selectedRegionName: String? = null,
+    onSelectRegion: (Long) -> Unit = {},
     onDismissError: () -> Unit = {},
     previewMapSlot: (@Composable () -> Unit)? = null,
 ) {
@@ -534,7 +566,11 @@ fun OfflineBasemapsScreenContent(
                         )
                         if (previewMapSlot != null) {
                             Text(
-                                text = stringResource(R.string.ui_pan_or_zoom_to_frame_download),
+                                text = if (selectedRegionName != null) {
+                                    "Showing boundary · Tap row to clear"
+                                } else {
+                                    stringResource(R.string.ui_pan_or_zoom_to_frame_download)
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.accentRadar,
                             )
@@ -566,38 +602,50 @@ fun OfflineBasemapsScreenContent(
                             }
                         }
 
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val padX = size.width * PREVIEW_CAPTURE_INSET_X
-                            val padY = size.height * PREVIEW_CAPTURE_INSET_Y
-                            drawRect(
-                                color = colors.bgCanvas.copy(alpha = 0.45f),
-                                topLeft = Offset(padX, padY),
-                                size = Size(size.width - padX * 2, size.height - padY * 2),
-                                style = Stroke(width = 4.5.dp.toPx()),
-                            )
-                            drawRect(
-                                color = colors.accentRadar,
-                                topLeft = Offset(padX, padY),
-                                size = Size(size.width - padX * 2, size.height - padY * 2),
-                                style = Stroke(
-                                    width = 2.5.dp.toPx(),
-                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f)),
-                                ),
-                            )
+                        if (selectedRegionId == null) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val padX = size.width * PREVIEW_CAPTURE_INSET_X
+                                val padY = size.height * PREVIEW_CAPTURE_INSET_Y
+                                drawRect(
+                                    color = colors.bgCanvas.copy(alpha = 0.45f),
+                                    topLeft = Offset(padX, padY),
+                                    size = Size(size.width - padX * 2, size.height - padY * 2),
+                                    style = Stroke(width = 4.5.dp.toPx()),
+                                )
+                                drawRect(
+                                    color = colors.accentRadar,
+                                    topLeft = Offset(padX, padY),
+                                    size = Size(size.width - padX * 2, size.height - padY * 2),
+                                    style = Stroke(
+                                        width = 2.5.dp.toPx(),
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f)),
+                                    ),
+                                )
+                            }
                         }
-                        if (!viewportLabel.isNullOrBlank()) {
+                        val previewBadgeLabel = selectedRegionName ?: viewportLabel
+                        if (!previewBadgeLabel.isNullOrBlank()) {
                             Surface(
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .padding(10.dp),
                                 shape = RoundedCornerShape(8.dp),
                                 color = colors.surfaceGlass,
-                                border = BorderStroke(1.dp, colors.borderSubtle),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (selectedRegionName != null) colors.accentRadar else colors.borderSubtle,
+                                ),
                             ) {
                                 Text(
-                                    text = viewportLabel,
-                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    text = previewBadgeLabel,
+                                    style = if (selectedRegionName != null) {
+                                        MaterialTheme.typography.labelSmall
+                                    } else {
+                                        GeoSweepMonoStyles.coordinateBadge
+                                    },
                                     color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
@@ -673,6 +721,8 @@ fun OfflineBasemapsScreenContent(
                     ActiveDownloadCard(
                         download = download,
                         enabled = !isBusy,
+                        isSelected = download.id == selectedRegionId,
+                        onClick = { onSelectRegion(download.id) },
                         onTogglePause = { onTogglePauseDownload(download.id) },
                         onDelete = { onDeleteRegion(download.id) },
                     )
@@ -710,6 +760,8 @@ fun OfflineBasemapsScreenContent(
                     SavedRegionRow(
                         region = region,
                         enabled = !isBusy,
+                        isSelected = region.id == selectedRegionId,
+                        onClick = { onSelectRegion(region.id) },
                         onDelete = { onDeleteRegion(region.id) },
                     )
                 }
@@ -722,6 +774,8 @@ fun OfflineBasemapsScreenContent(
 private fun ActiveDownloadCard(
     download: ActiveOfflineDownload,
     enabled: Boolean,
+    isSelected: Boolean = false,
+    onClick: () -> Unit = {},
     onTogglePause: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -734,9 +788,18 @@ private fun ActiveDownloadCard(
     }
 
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = colors.surfaceElevated,
-        border = BorderStroke(1.dp, colors.borderSubtle),
+        color = if (isSelected) {
+            colors.accentRadar.copy(alpha = 0.14f).compositeOver(colors.surfaceElevated)
+        } else {
+            colors.surfaceElevated
+        },
+        border = if (isSelected) {
+            BorderStroke(2.dp, colors.accentRadar)
+        } else {
+            BorderStroke(1.dp, colors.borderSubtle)
+        },
     ) {
         Column(
             modifier = Modifier
@@ -858,13 +921,24 @@ private fun ActiveDownloadCard(
 private fun SavedRegionRow(
     region: SavedOfflineRegion,
     enabled: Boolean,
+    isSelected: Boolean = false,
+    onClick: () -> Unit = {},
     onDelete: () -> Unit,
 ) {
     val colors = GeoSweepThemeTokens.colors
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = colors.surfaceElevated,
-        border = BorderStroke(1.dp, colors.borderSubtle),
+        color = if (isSelected) {
+            colors.accentRadar.copy(alpha = 0.14f).compositeOver(colors.surfaceElevated)
+        } else {
+            colors.surfaceElevated
+        },
+        border = if (isSelected) {
+            BorderStroke(2.dp, colors.accentRadar)
+        } else {
+            BorderStroke(1.dp, colors.borderSubtle)
+        },
     ) {
         Row(
             modifier = Modifier
@@ -1059,16 +1133,83 @@ private fun CreateRegionDialog(
 
 private const val PREVIEW_CAPTURE_INSET_X = 0.14f
 private const val PREVIEW_CAPTURE_INSET_Y = 0.14f
+private const val OFFLINE_SELECTED_BOUNDS_SOURCE_ID = "geosweep-offline-selected-bounds-source"
+private const val OFFLINE_SELECTED_BOUNDS_FILL_LAYER_ID = "geosweep-offline-selected-bounds-fill"
+private const val OFFLINE_SELECTED_BOUNDS_LINE_LAYER_ID = "geosweep-offline-selected-bounds-line"
+
+internal fun buildOfflineBoundsGeoJson(bounds: OfflineBounds?): String {
+    val features = JSONArray()
+    if (bounds != null) {
+        val ring = JSONArray()
+            .put(JSONArray().put(bounds.west).put(bounds.north))
+            .put(JSONArray().put(bounds.east).put(bounds.north))
+            .put(JSONArray().put(bounds.east).put(bounds.south))
+            .put(JSONArray().put(bounds.west).put(bounds.south))
+            .put(JSONArray().put(bounds.west).put(bounds.north))
+        val geometry = JSONObject()
+            .put("type", "Polygon")
+            .put("coordinates", JSONArray().put(ring))
+        val feature = JSONObject()
+            .put("type", "Feature")
+            .put("properties", JSONObject())
+            .put("geometry", geometry)
+        features.put(feature)
+    }
+    return JSONObject()
+        .put("type", "FeatureCollection")
+        .put("features", features)
+        .toString()
+}
+
+private fun applySelectedOfflineBoundsOverlay(
+    style: Style,
+    bounds: OfflineBounds?,
+    accentColorHex: String,
+) {
+    val geoJson = buildOfflineBoundsGeoJson(bounds)
+    val existingSource = style.getSourceAs<GeoJsonSource>(OFFLINE_SELECTED_BOUNDS_SOURCE_ID)
+    if (existingSource != null) {
+        existingSource.setGeoJson(geoJson)
+        style.getLayerAs<FillLayer>(OFFLINE_SELECTED_BOUNDS_FILL_LAYER_ID)?.setProperties(
+            PropertyFactory.fillColor(accentColorHex),
+        )
+        style.getLayerAs<LineLayer>(OFFLINE_SELECTED_BOUNDS_LINE_LAYER_ID)?.setProperties(
+            PropertyFactory.lineColor(accentColorHex),
+        )
+    } else {
+        style.addSource(GeoJsonSource(OFFLINE_SELECTED_BOUNDS_SOURCE_ID, geoJson))
+        style.addLayer(
+            FillLayer(OFFLINE_SELECTED_BOUNDS_FILL_LAYER_ID, OFFLINE_SELECTED_BOUNDS_SOURCE_ID)
+                .withProperties(
+                    PropertyFactory.fillColor(accentColorHex),
+                    PropertyFactory.fillOpacity(0.18f),
+                ),
+        )
+        style.addLayer(
+            LineLayer(OFFLINE_SELECTED_BOUNDS_LINE_LAYER_ID, OFFLINE_SELECTED_BOUNDS_SOURCE_ID)
+                .withProperties(
+                    PropertyFactory.lineColor(accentColorHex),
+                    PropertyFactory.lineWidth(3f),
+                ),
+        )
+    }
+}
 
 @SuppressLint("ClickableViewAccessibility")
 @Composable
 private fun OfflineViewportMapPreview(
     styleUrl: String,
     initialBounds: OfflineBounds?,
+    selectedBounds: OfflineBounds?,
     onCaptureBoundsChanged: (OfflineBounds) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val accentColorHex = String.format(
+        Locale.US,
+        "#%06X",
+        0xFFFFFF and GeoSweepThemeTokens.colors.accentRadar.toArgb(),
+    )
 
     val initialCenterLat = initialBounds?.let { (it.south + it.north) / 2.0 } ?: 39.0707
     val initialCenterLon = initialBounds?.let { (it.west + it.east) / 2.0 } ?: -75.5602
@@ -1103,6 +1244,8 @@ private fun OfflineViewportMapPreview(
 
     var previewMap by remember(previewMapView) { mutableStateOf<MapLibreMap?>(null) }
     var hasFramedInitialBounds by remember(previewMapView) { mutableStateOf(false) }
+    var loadedStyle by remember(previewMapView) { mutableStateOf<Style?>(null) }
+    var loadedStyleUrl by remember(previewMapView) { mutableStateOf<String?>(null) }
 
     DisposableEffect(lifecycleOwner, previewMapView) {
         var started = false
@@ -1168,7 +1311,51 @@ private fun OfflineViewportMapPreview(
 
     LaunchedEffect(previewMap, styleUrl) {
         val map = previewMap ?: return@LaunchedEffect
-        map.setStyle(Style.Builder().fromUri(styleUrl))
+        if (loadedStyleUrl == styleUrl && loadedStyle != null) return@LaunchedEffect
+        loadedStyle = null
+        map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+            loadedStyle = style
+            loadedStyleUrl = styleUrl
+            applySelectedOfflineBoundsOverlay(
+                style = style,
+                bounds = selectedBounds,
+                accentColorHex = accentColorHex,
+            )
+        }
+    }
+
+    LaunchedEffect(loadedStyle, selectedBounds, accentColorHex) {
+        val style = loadedStyle ?: return@LaunchedEffect
+        applySelectedOfflineBoundsOverlay(
+            style = style,
+            bounds = selectedBounds,
+            accentColorHex = accentColorHex,
+        )
+    }
+
+    LaunchedEffect(previewMap, selectedBounds) {
+        val map = previewMap ?: return@LaunchedEffect
+        val bounds = selectedBounds ?: return@LaunchedEffect
+        previewMapView.post {
+            val w = previewMapView.width
+            val h = previewMapView.height
+            if (w > 0 && h > 0) {
+                val padH = (w * 0.12f).roundToInt().coerceAtLeast(24)
+                val padV = (h * 0.12f).roundToInt().coerceAtLeast(24)
+                runCatching {
+                    val llBounds = LatLngBounds.from(
+                        bounds.north.coerceIn(-85.0, 85.0),
+                        bounds.east.coerceIn(-180.0, 180.0),
+                        bounds.south.coerceIn(-85.0, 85.0),
+                        bounds.west.coerceIn(-180.0, 180.0),
+                    )
+                    map.animateCamera(
+                        CameraUpdateFactory.newLatLngBounds(llBounds, padH, padV, padH, padV),
+                        300,
+                    )
+                }
+            }
+        }
     }
 
     AndroidView(
@@ -1177,7 +1364,15 @@ private fun OfflineViewportMapPreview(
             previewMapView.apply {
                 getMapAsync { map ->
                     previewMap = map
-                    map.setStyle(Style.Builder().fromUri(styleUrl))
+                    map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+                        loadedStyle = style
+                        loadedStyleUrl = styleUrl
+                        applySelectedOfflineBoundsOverlay(
+                            style = style,
+                            bounds = selectedBounds,
+                            accentColorHex = accentColorHex,
+                        )
+                    }
                     if (!hasFramedInitialBounds && initialBounds != null) {
                         hasFramedInitialBounds = true
                         post {
