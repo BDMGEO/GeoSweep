@@ -418,7 +418,8 @@ fun NetworkCacheDiagnosticsSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = layer.layerName.ifBlank { layer.layerId },
+                                    text = layer.layerName.takeIf { it.isNotBlank() && it != layer.layerId }
+                                        ?: formatLayerDisplayName(layer.layerId),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)

@@ -80,12 +80,12 @@ object WidgetSnapshotRenderer {
         withContext(Dispatchers.IO) {
         AppServicesContainer.cacheStats.registerLayer(
             layerId = "widget-basemap",
-            layerName = "Widget basemap",
+            layerName = "Widget Basemap",
             cachePolicy = CachePolicy.OFFLINE_CACHEABLE
         )
         AppServicesContainer.cacheStats.registerLayer(
             layerId = "widget-ogc-overlay",
-            layerName = "Widget OGC overlay",
+            layerName = "Widget OGC Overlay",
             cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
         )
         if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {

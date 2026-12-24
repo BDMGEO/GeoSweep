@@ -94,7 +94,7 @@ class CacheStatsTracker internal constructor(
         synchronized(lock) {
             val old = stats[layerId] ?: LayerCacheStats(
                 layerId = layerId,
-                layerName = layerId,
+                layerName = formatLayerDisplayName(layerId),
                 cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
             )
             val isHit = response.cacheResponse != null
@@ -295,3 +295,30 @@ private fun extractKnownContentLength(response: Response): Long? =
         ?: response.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
         ?: response.cacheResponse?.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
         ?: response.networkResponse?.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
+
+internal fun formatLayerDisplayName(layerId: String): String {
+    val trimmed = layerId.trim()
+    return when (trimmed) {
+        "temporal-iem-nexrad-n0q", "iem-nexrad-n0q" -> "NEXRAD Base Reflectivity"
+        "temporal-iem-goes-east-ir", "iem-goes-east-ir" -> "GOES-East Band 13 Clean IR"
+        "edr-identify" -> "Surface Weather Identify (EDR)"
+        "temporal-metadata" -> "Timeline Extent Metadata"
+        "active-imagery-tiles" -> "Active Imagery Tiles"
+        "widget-basemap" -> "Widget Basemap"
+        "widget-ogc-overlay" -> "Widget OGC Overlay"
+        else -> {
+            val withoutPrefix = trimmed.removePrefix("temporal-")
+            if (withoutPrefix != trimmed && withoutPrefix.isNotBlank()) {
+                withoutPrefix.replace('-', ' ').replace('_', ' ').split(' ')
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ") { word ->
+                        word.replaceFirstChar { ch ->
+                            if (ch.isLowerCase()) ch.titlecase(java.util.Locale.US) else ch.toString()
+                        }
+                    }
+            } else {
+                trimmed
+            }
+        }
+    }
+}

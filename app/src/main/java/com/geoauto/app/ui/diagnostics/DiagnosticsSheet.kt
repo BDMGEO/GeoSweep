@@ -633,7 +633,8 @@ fun DiagnosticsSheetContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = layer.layerName.ifBlank { layer.layerId },
+                                    text = layer.layerName.takeIf { it.isNotBlank() && it != layer.layerId }
+                                        ?: com.geoauto.app.networking.formatLayerDisplayName(layer.layerId),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.textPrimary,
                                     maxLines = 1,
@@ -757,7 +758,7 @@ fun DiagnosticsSheetContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = entry.name.removePrefix("geosweep."),
+                                    text = formatPerfSectionDisplayName(entry.name),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.textPrimary,
                                     maxLines = 1,
@@ -965,6 +966,18 @@ private fun formatBandwidth(downstreamKbps: Int, upstreamKbps: Int): String =
 
 private fun formatKbps(kbps: Int): String =
     if (kbps >= 1000) "${"%.1f".format(java.util.Locale.US, kbps / 1000.0)} Mbps" else "$kbps kbps"
+
+internal fun formatPerfSectionDisplayName(sectionName: String): String =
+    when (sectionName.removePrefix("geosweep.")) {
+        "ogcLayers.apply" -> "Apply OGC Layers"
+        "ogcLayers.add" -> "Add OGC Layer"
+        "ogcLayers.opacity" -> "Update Layer Opacity"
+        "framePool.mount" -> "Mount Radar Frame"
+        "framePool.syncWindow" -> "Sync Radar Frame Window"
+        "framePool.evict" -> "Evict Radar Frame"
+        "playback.activateFrame" -> "Activate Playback Frame"
+        else -> sectionName.removePrefix("geosweep.")
+    }
 
 internal fun kernelPageSizeLabel(): String =
     runCatching {

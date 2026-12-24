@@ -1,6 +1,8 @@
 package com.geoauto.app.diagnostics
 
+import com.geoauto.app.networking.formatLayerDisplayName
 import com.geoauto.app.ui.diagnostics.DiagnosticsUiState
+import com.geoauto.app.ui.diagnostics.formatPerfSectionDisplayName
 import com.geoauto.app.ui.diagnostics.formatRedactedDiagnosticsLog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,5 +41,53 @@ class DiagnosticsHelpersTest {
         assertFalse(exported.contains("topsecret99"))
         assertFalse(exported.contains("mySecretKey"))
         assertTrue(exported.contains("Bearer [REDACTED]"))
+    }
+
+    @Test
+    fun formatLayerDisplayNameMapsKnownIdsAndHumanizesTemporalFallback() {
+        assertEquals(
+            "NEXRAD Base Reflectivity",
+            formatLayerDisplayName("temporal-iem-nexrad-n0q")
+        )
+        assertEquals(
+            "GOES-East Band 13 Clean IR",
+            formatLayerDisplayName("temporal-iem-goes-east-ir")
+        )
+        assertEquals(
+            "Surface Weather Identify (EDR)",
+            formatLayerDisplayName("edr-identify")
+        )
+        assertEquals(
+            "Timeline Extent Metadata",
+            formatLayerDisplayName("temporal-metadata")
+        )
+        assertEquals(
+            "Active Imagery Tiles",
+            formatLayerDisplayName("active-imagery-tiles")
+        )
+        assertEquals(
+            "Widget Basemap",
+            formatLayerDisplayName("widget-basemap")
+        )
+        assertEquals(
+            "Widget OGC Overlay",
+            formatLayerDisplayName("widget-ogc-overlay")
+        )
+        assertEquals(
+            "Custom Radar Layer",
+            formatLayerDisplayName("temporal-custom-radar_layer")
+        )
+    }
+
+    @Test
+    fun formatPerfSectionDisplayNameMapsKnownSectionsAndKeepsUnknownFallback() {
+        assertEquals("Apply OGC Layers", formatPerfSectionDisplayName("geosweep.ogcLayers.apply"))
+        assertEquals("Add OGC Layer", formatPerfSectionDisplayName("geosweep.ogcLayers.add"))
+        assertEquals("Update Layer Opacity", formatPerfSectionDisplayName("geosweep.ogcLayers.opacity"))
+        assertEquals("Mount Radar Frame", formatPerfSectionDisplayName("geosweep.framePool.mount"))
+        assertEquals("Sync Radar Frame Window", formatPerfSectionDisplayName("geosweep.framePool.syncWindow"))
+        assertEquals("Evict Radar Frame", formatPerfSectionDisplayName("geosweep.framePool.evict"))
+        assertEquals("Activate Playback Frame", formatPerfSectionDisplayName("geosweep.playback.activateFrame"))
+        assertEquals("other.metric", formatPerfSectionDisplayName("geosweep.other.metric"))
     }
 }
