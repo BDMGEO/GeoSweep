@@ -5,6 +5,7 @@ import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapController
 import androidx.car.app.navigation.model.MapWithContentTemplate
@@ -28,6 +29,14 @@ class GeoWeatherCarScreen(
 ) : Screen(carContext) {
 
     var isMoving: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    var locationUnavailable: Boolean = false
         set(value) {
             if (field != value) {
                 field = value
@@ -106,7 +115,19 @@ class GeoWeatherCarScreen(
             .setMapActionStrip(mapActionStrip)
             .build()
 
+        // MapWithContentTemplate requires a content template; build() throws without one.
+        val contentTemplate = MessageTemplate.Builder(
+            carContext.getString(
+                if (locationUnavailable) {
+                    R.string.auto_content_location_unavailable
+                } else {
+                    R.string.auto_content_message
+                },
+            ),
+        ).build()
+
         return MapWithContentTemplate.Builder()
+            .setContentTemplate(contentTemplate)
             .setActionStrip(actionStrip)
             .setMapController(mapController)
             .build()

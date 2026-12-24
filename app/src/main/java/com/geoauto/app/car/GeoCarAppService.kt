@@ -198,15 +198,28 @@ class GeoCarSession(
                 PackageManager.PERMISSION_GRANTED ||
                 carContext.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
-        if (!hasLocationPermission || locationServiceStarted) return
+        if (!hasLocationPermission) {
+            setLocationNotice(true)
+            return
+        }
+        if (locationServiceStarted) return
 
         try {
             LocationForegroundService.start(carContext)
             locationServiceStarted = true
+            setLocationNotice(false)
         } catch (error: SecurityException) {
             Log.w(TAG, "Location foreground service could not start; check location permissions.", error)
+            setLocationNotice(true)
         } catch (error: IllegalStateException) {
             Log.w(TAG, "Location foreground service start was not allowed by the system.", error)
+            setLocationNotice(true)
+        }
+    }
+
+    private fun setLocationNotice(unavailable: Boolean) {
+        if (::weatherScreen.isInitialized) {
+            weatherScreen.locationUnavailable = unavailable
         }
     }
 

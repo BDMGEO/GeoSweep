@@ -409,6 +409,10 @@ internal class CarMapRenderer(
         } catch (error: RuntimeException) {
             Log.w(TAG, "Unable to initialize the car map surface", error)
             destroyDisplay()
+        } catch (error: LinkageError) {
+            // Native MapLibre load failures must not take down the whole car session.
+            Log.e(TAG, "Native map library unavailable for the car surface", error)
+            destroyDisplay()
         }
     }
 

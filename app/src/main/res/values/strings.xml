@@ -39,6 +39,8 @@
     <string name="diagnostics_metered_warning">Metered cellular network — prefetch paused</string>
 
     <!-- Android Auto Action Titles -->
+    <string name="auto_content_message">GeoSweep radar</string>
+    <string name="auto_content_location_unavailable">Location unavailable. Open GeoSweep on your phone and allow location.</string>
     <string name="auto_action_identify">Identify</string>
     <string name="auto_action_play">Play</string>
     <string name="auto_action_pause">Pause</string>
