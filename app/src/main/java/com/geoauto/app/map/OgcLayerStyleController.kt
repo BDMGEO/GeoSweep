@@ -18,6 +18,10 @@ class OgcLayerStyleController {
     private var appliedLayers: List<MapLayerConfig> = emptyList()
 
     fun apply(style: Style, layers: List<MapLayerConfig>) {
+        PerfTrace.section("geosweep.ogcLayers.apply") { applyInternal(style, layers) }
+    }
+
+    private fun applyInternal(style: Style, layers: List<MapLayerConfig>) {
         val previousEnabled = appliedLayers.filter { it.enabled }
         val nextEnabled = layers.filter { it.enabled }
         val orderChanged = previousEnabled.map { it.id } != nextEnabled.map { it.id }
@@ -36,17 +40,31 @@ class OgcLayerStyleController {
         nextEnabled.forEach { next ->
             val old = previousById[next.id]
             when {
-                old == null || !hasSameSource(old, next) -> addLayer(style, next)
-                old.opacity != next.opacity -> setOpacity(style, next)
+                old == null || !hasSameSource(old, next) -> PerfTrace.section("geosweep.ogcLayers.add") { addLayer(style, next) }
+                old.opacity != next.opacity -> PerfTrace.section("geosweep.ogcLayers.opacity") { setOpacity(style, next) }
             }
         }
 
-        // When order changed, re-insert existing unchanged layers below the anchor
+        // When order changed, re-insert only layers from the first diverged index onward
         // without removing their sources so MapLibre preserves cached/decoded tiles.
         if (orderChanged) {
-            nextEnabled.forEach { next ->
-                val styleLayerId = layerId(next.id)
-                val layer = style.getLayer(styleLayerId) ?: return@forEach
+            val keptIds = previousEnabled
+                .filter { old ->
+                    val next = nextById[old.id]
+                    next != null && hasSameSource(old, next)
+                }
+                .map { it.id }
+            var firstMovedIndex = 0
+            while (
+                firstMovedIndex < keptIds.size &&
+                firstMovedIndex < nextEnabled.size &&
+                keptIds[firstMovedIndex] == nextEnabled[firstMovedIndex].id
+            ) {
+                firstMovedIndex += 1
+            }
+            for (i in firstMovedIndex until nextEnabled.size) {
+                val styleLayerId = layerId(nextEnabled[i].id)
+                val layer = style.getLayer(styleLayerId) ?: continue
                 style.removeLayer(styleLayerId)
                 addStyleLayer(style, layer)
             }

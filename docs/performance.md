@@ -1,0 +1,71 @@
+# Layer rendering performance
+
+This page documents the lightweight trace instrumentation, proposed performance budgets, and hardware capture protocol for GeoSweep (`app.geosweep`).
+
+## Implemented trace instrumentation
+
+Synchronous `android.os.Trace` (Perfetto / systrace) sections are routed through [`PerfTrace`](../app/src/main/java/com/geoauto/app/map/PerfTrace.kt), which acts as a no-op when `android.os.Trace` is unavailable (for example, in JVM unit tests).
+
+| Trace section | Source location | Measures |
+| --- | --- | --- |
+| `geosweep.ogcLayers.apply` | [`OgcLayerStyleController.kt`](../app/src/main/java/com/geoauto/app/map/OgcLayerStyleController.kt) | Full diff/apply pass for user OGC layers |
+| `geosweep.ogcLayers.add` | [`OgcLayerStyleController.kt`](../app/src/main/java/com/geoauto/app/map/OgcLayerStyleController.kt) | Adding a new or changed raster/vector source and layer |
+| `geosweep.ogcLayers.opacity` | [`OgcLayerStyleController.kt`](../app/src/main/java/com/geoauto/app/map/OgcLayerStyleController.kt) | In-place opacity update on an unchanged layer |
+| `geosweep.framePool.syncWindow` | [`SlidingRasterFramePool.kt`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt) | Bounding and reconciling the mounted raster frame window (`<= 6` phone, `<= 3` car/pressure) |
+| `geosweep.framePool.mount` | [`SlidingRasterFramePool.kt`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt) | Mounting a raster frame source/layer at `PRELOAD_OPACITY` (`0.001f`) with `rasterFadeDuration = 0` |
+| `geosweep.framePool.evict` | [`SlidingRasterFramePool.kt`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt) | Removing an out-of-window raster layer and source |
+| `geosweep.playback.activateFrame` | [`TemporalPlaybackController.kt`](../app/src/main/java/com/geoauto/app/temporal/TemporalPlaybackController.kt) | Showing the next radar frame before hiding the previous frame on `mapDispatcher` |
+
+No credentials, URLs, or coordinates are recorded in trace section names. Suspending preload work is intentionally not wrapped across dispatcher switches because `android.os.Trace` sections are thread-local.
+
+### In-app Diagnostics panel
+
+[`PerfTrace`](../app/src/main/java/com/geoauto/app/map/PerfTrace.kt) also maintains bounded in-memory rolling stats (up to 32 sections: `count`, `lastMs`, `avgMs`, `maxMs`) and publishes snapshots lazily only while a collector is attached. Open **Diagnostics → Rendering Performance** (Card 5 in [`DiagnosticsSheet.kt`](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt), directly below **Per-Layer Tile Cache & Hit Rate**) to view live timings or tap **Reset**.
+
+### Applied rendering optimizations
+
+- **Tighter phone lookahead window:** [`SlidingRasterFramePool.kt`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt) reduced phone `ahead` from `3` to `2` (`-1..2`), and [`TemporalPlaybackController.kt`](../app/src/main/java/com/geoauto/app/temporal/TemporalPlaybackController.kt) capped `playableWindowIndicesLocked` at `4` pre-warmed frames on phone (`3` in car/pressure mode; `MAX_MOUNTED_PHONE = 6` and `PRELOAD_OPACITY = 0.001f` preserved).
+- **Cached style anchor layer ID:** Both `MapLibreSlidingRasterLayerPort` ([`SlidingRasterFramePool.kt`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt)) and `StyleTemporalLayerPort` ([`MainActivity.kt`](../app/src/main/java/com/geoauto/app/ui/MainActivity.kt)) cache the resolved anchor layer ID per `Style` instance to avoid scanning `style.layers` on every mounted radar frame.
+- **Minimal layer reordering:** [`OgcLayerStyleController.kt`](../app/src/main/java/com/geoauto/app/map/OgcLayerStyleController.kt) preserves the matching prefix of unchanged enabled layers and re-inserts only from the first diverged index onward when layer order changes.
+- **Aligned catalog temporal `maxZoom`:** [`MainActivity.kt`](../app/src/main/java/com/geoauto/app/ui/MainActivity.kt) lowered static catalog temporal raster `maxZoom` from `12f` to `SlidingRasterFramePool.RADAR_MAX_ZOOM` (`10f`).
+
+## Proposed performance budgets (not yet validated on target hardware)
+
+These targets are proposals pending owner confirmation and GPU-accelerated measurement:
+
+| Metric | Proposed budget | Target |
+| --- | --- | --- |
+| Main-thread frame swap (`geosweep.playback.activateFrame`) | `< 16 ms` | Physical phone |
+| Phone UI frame time (p90 / p99) | `< 16.7 ms` / `< 33 ms` | Physical phone, radar playback active |
+| Car renderer frame rate | `<= 30 fps` normal, `<= 10 fps` at `THERMAL_STATUS_SEVERE` | Physical phone + Android Auto DHU |
+| Steady PSS growth over 10-minute radar soak | `< 5%` after warm-up | Physical phone |
+
+## Observed baseline (software GL only — non-representative)
+
+On `GeoAuto_API_35` (`emulator-5554`, API 35, `app.geosweep.debug`, `ro.hardware.egl=emulation`, radar playback not confirmed active), a single cold-start sample 20 s after launch recorded:
+
+- Cold launch (`am start -W`): `TotalTime: 7653 ms`, `WaitTime: 7659 ms`
+- `gfxinfo`: `11` frames rendered, `11` janky (`100.00%`), p50 `200 ms`, p90 `3700 ms`, p95/p99 `4100 ms`
+- `meminfo`: `TOTAL PSS: 137121 KiB`
+
+Software-rendered emulator frames cannot establish real GPU timing, jank rate, thermal behavior, or battery life. Do not use these values for release gating or public claims.
+
+## Hardware verification protocol (`[!] Blocked on External Asset`)
+
+Run the following on a physical Android 11–16 device (or a GPU-accelerated AVD with `-gpu host`) using a release-equivalent build. Record device model, API level, GL renderer (`dumpsys SurfaceFlinger`), network type, and whether location was simulated.
+
+1. **Perfetto / `gfxinfo` capture during 60 s radar playback** (`[!] Blocked on External Asset` — requires physical device or `-gpu host` AVD):
+   ```powershell
+   adb shell dumpsys gfxinfo app.geosweep reset
+   # Enable US NEXRAD radar playback and let it loop for 60 seconds
+   adb shell dumpsys gfxinfo app.geosweep framestats
+   ```
+2. **10-minute memory and thermal soak** (`[!] Blocked on External Asset`):
+   Sample every 30 s while radar playback loops continuously:
+   ```powershell
+   adb shell dumpsys meminfo app.geosweep
+   adb shell dumpsys thermalservice
+   adb shell dumpsys gfxinfo app.geosweep
+   ```
+3. **Android Auto 30 fps / 10 fps thermal path** (`[!] Blocked on External Asset` — requires physical phone with full `com.google.android.projection.gearhead` and DHU; see [manual steps](manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21)).
+4. **Macrobenchmark module (`FrameTimingMetric` / `StartupTimingMetric`)** (`[!] Blocked on External Asset` — offline Gradle cache in this workspace has no `androidx.benchmark` artifacts, and `settings.gradle.kts` remains a single `:app` project).

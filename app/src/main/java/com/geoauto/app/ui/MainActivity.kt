@@ -815,7 +815,7 @@ private fun GeoSweepPhoneRoot(
             if (style.getSource(sourceId) == null) {
                 val tileSet = org.maplibre.android.style.sources.TileSet("2.2.0", template).apply {
                     minZoom = 0f
-                    maxZoom = 12f
+                    maxZoom = SlidingRasterFramePool.RADAR_MAX_ZOOM
                 }
                 style.addSource(org.maplibre.android.style.sources.RasterSource(sourceId, tileSet, 256))
             }
@@ -2294,6 +2294,24 @@ private class StyleTemporalLayerPort(
     private val style: Style,
     private val radarColorMode: RadarColorMode,
 ) : MapLibreTemporalLayerPort {
+    private var anchorResolved = false
+    private var cachedAnchorLayerId: String? = null
+
+    private fun resolveAnchorLayerId(): String? {
+        if (anchorResolved) {
+            val cached = cachedAnchorLayerId
+            if (cached == null || style.getLayer(cached) != null) return cached
+        }
+        val resolved = style.layers.firstOrNull {
+            it is SymbolLayer && !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_")
+        }?.id
+            ?: "geoauto-range-rings-casing".takeIf { style.getLayer(it) != null }
+            ?: "geoauto-range-rings-line".takeIf { style.getLayer(it) != null }
+        cachedAnchorLayerId = resolved
+        anchorResolved = true
+        return resolved
+    }
+
     override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
         if (style.getSource(spec.sourceId) != null) return
         val tileSet = TileSet("2.2.0", spec.tileUrlTemplate).apply {
@@ -2311,16 +2329,11 @@ private class StyleTemporalLayerPort(
                 RadarColorPalette.applyTo(this, radarColorMode)
             }
         }
-        val firstSymbolLayer = style.layers.firstOrNull {
-            it is SymbolLayer && !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_")
-        }
-        when {
-            firstSymbolLayer != null -> style.addLayerBelow(layer, firstSymbolLayer.id)
-            style.getLayer("geoauto-range-rings-casing") != null ->
-                style.addLayerBelow(layer, "geoauto-range-rings-casing")
-            style.getLayer("geoauto-range-rings-line") != null ->
-                style.addLayerBelow(layer, "geoauto-range-rings-line")
-            else -> style.addLayer(layer)
+        val anchorId = resolveAnchorLayerId()
+        if (anchorId != null) {
+            style.addLayerBelow(layer, anchorId)
+        } else {
+            style.addLayer(layer)
         }
     }
 

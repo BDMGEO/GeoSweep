@@ -140,4 +140,7 @@
     <string name="custom_ogc_import_too_large">Import payload exceeds the 64 KB size limit.</string>
     <string name="custom_ogc_applied_qr">Applied confirmed QR deep link configuration.</string>
     <string name="custom_ogc_import_counts">Imported %1$d endpoint(s) and %2$d preset(s).</string>
+    <string name="ui_rendering_performance">Rendering Performance</string>
+    <string name="ui_no_render_samples_yet">No render timing samples recorded yet.</string>
+    <string name="ui_reset_render_perf">Reset</string>
 </resources>

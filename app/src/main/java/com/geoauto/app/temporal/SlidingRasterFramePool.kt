@@ -43,13 +43,30 @@ class SlidingRasterFramePool(
     fun windowIndices(totalFrames: Int, activeIndex: Int): List<Int> {
         if (totalFrames <= 0) return emptyList()
         val center = activeIndex.coerceIn(0, totalFrames - 1)
-        val ahead = if (isCarMode || severePressure) 1 else 3
+        val ahead = if (isCarMode || severePressure) 1 else 2
         return (-1..ahead)
             .map { offset -> Math.floorMod(center + offset, totalFrames) }
             .distinct()
     }
 
     fun syncWindow(
+        frames: List<TemporalFrame>,
+        activeIndex: Int,
+        tileSize: Int,
+        maxZoom: Float,
+        rasterFadeDurationMs: Long = 0L,
+        explicitWindowIndices: List<Int>? = null,
+        protectedIndex: Int? = null
+    ) {
+        com.geoauto.app.map.PerfTrace.section("geosweep.framePool.syncWindow") {
+            syncWindowInternal(
+                frames, activeIndex, tileSize, maxZoom, rasterFadeDurationMs,
+                explicitWindowIndices, protectedIndex
+            )
+        }
+    }
+
+    private fun syncWindowInternal(
         frames: List<TemporalFrame>,
         activeIndex: Int,
         tileSize: Int,
@@ -77,7 +94,9 @@ class SlidingRasterFramePool(
         while (iterator.hasNext()) {
             val (layerId, frame) = iterator.next()
             if (layerId !in desiredIds) {
-                layerPort.removeRasterFrame(frame.sourceId, frame.rasterLayerId)
+                com.geoauto.app.map.PerfTrace.section("geosweep.framePool.evict") {
+                    layerPort.removeRasterFrame(frame.sourceId, frame.rasterLayerId)
+                }
                 iterator.remove()
             }
         }
@@ -91,17 +110,19 @@ class SlidingRasterFramePool(
                 layerPort.removeRasterFrame(evictCandidate.value.sourceId, evictCandidate.value.rasterLayerId)
                 mounted.remove(evictCandidate.key)
             }
-            layerPort.addRasterFrame(
-                TemporalRasterFrameSpec(
-                    sourceId = frame.sourceId,
-                    rasterLayerId = frame.rasterLayerId,
-                    tileUrlTemplate = frame.tileUrlTemplate,
-                    tileSize = tileSize,
-                    maxZoom = maxZoom,
-                    rasterFadeDurationMs = rasterFadeDurationMs
+            com.geoauto.app.map.PerfTrace.section("geosweep.framePool.mount") {
+                layerPort.addRasterFrame(
+                    TemporalRasterFrameSpec(
+                        sourceId = frame.sourceId,
+                        rasterLayerId = frame.rasterLayerId,
+                        tileUrlTemplate = frame.tileUrlTemplate,
+                        tileSize = tileSize,
+                        maxZoom = maxZoom,
+                        rasterFadeDurationMs = rasterFadeDurationMs
+                    )
                 )
-            )
-            layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+                layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+            }
             mounted[frame.rasterLayerId] = frame
         }
     }
@@ -144,6 +165,24 @@ class SlidingRasterFramePool(
 class MapLibreSlidingRasterLayerPort(
     private val style: Style
 ) : MapLibreTemporalLayerPort {
+    private var anchorResolved = false
+    private var cachedAnchorLayerId: String? = null
+
+    private fun resolveAnchorLayerId(): String? {
+        if (anchorResolved) {
+            val cached = cachedAnchorLayerId
+            if (cached == null || style.getLayer(cached) != null) return cached
+        }
+        val resolved = style.layers.firstOrNull {
+            it is SymbolLayer && !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_")
+        }?.id
+            ?: "geoauto-range-rings-casing".takeIf { style.getLayer(it) != null }
+            ?: "geoauto-range-rings-line".takeIf { style.getLayer(it) != null }
+        cachedAnchorLayerId = resolved
+        anchorResolved = true
+        return resolved
+    }
+
     override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
         if (style.getSource(spec.sourceId) != null) return
         val tileSet = TileSet("2.2.0", spec.tileUrlTemplate).apply {
@@ -159,15 +198,9 @@ class MapLibreSlidingRasterLayerPort(
             )
         }
         try {
-            val firstSymbolLayer = style.layers.firstOrNull {
-                it is SymbolLayer && !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_")
-            }
-            if (firstSymbolLayer != null) {
-                style.addLayerBelow(layer, firstSymbolLayer.id)
-            } else if (style.getLayer("geoauto-range-rings-casing") != null) {
-                style.addLayerBelow(layer, "geoauto-range-rings-casing")
-            } else if (style.getLayer("geoauto-range-rings-line") != null) {
-                style.addLayerBelow(layer, "geoauto-range-rings-line")
+            val anchorId = resolveAnchorLayerId()
+            if (anchorId != null) {
+                style.addLayerBelow(layer, anchorId)
             } else {
                 style.addLayer(layer)
             }

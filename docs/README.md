@@ -9,6 +9,7 @@ app.
 | --- | --- |
 | [Implementation status](implementation-status.md) | Executive summary table, feature details, verified behavior, and known gaps |
 | [Architecture](architecture.md) | Current app structure, shared state, data flow, and integration constraints |
+| [Layer rendering performance](performance.md) | `PerfTrace` instrumentation, proposed budgets, software-GL baseline caveat, and hardware soak protocol |
 | [Development setup](development.md) | Windows/Conda setup, build, install, and smoke-test workflow |
 | [Remaining manual steps](manual-steps.md) | Post-handoff steps requiring GitHub secrets, signing keys, or physical/Play-enabled devices |
 | [Engineering findings](findings.md) | Consolidated findings and technical remediation context |

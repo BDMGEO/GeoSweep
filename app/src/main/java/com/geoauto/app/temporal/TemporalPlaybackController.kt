@@ -714,7 +714,14 @@ class TemporalPlaybackController(
     /** Must be called while holding [lock]. */
     private fun playableWindowIndicesLocked(activeIndex: Int, totalFrames: Int): List<Int> {
         if (totalFrames <= 0) return emptyList()
-        val cap = framePool.capacity
+        val cap = minOf(
+            framePool.capacity,
+            if (framePool.isCarMode || framePool.severePressure) {
+                SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED
+            } else {
+                4
+            }
+        )
         val center = activeIndex.coerceIn(0, totalFrames - 1)
         val ordered = ArrayList<Int>(cap)
         ordered.add(center)
@@ -1006,9 +1013,11 @@ class TemporalPlaybackController(
                     }
                 }
                 // Show the new frame before hiding the old one so swaps never flash empty.
-                layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
-                if (previous != null && previous.rasterLayerId != frame.rasterLayerId) {
-                    layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
+                com.geoauto.app.map.PerfTrace.section("geosweep.playback.activateFrame") {
+                    layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
+                    if (previous != null && previous.rasterLayerId != frame.rasterLayerId) {
+                        layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
+                    }
                 }
             } catch (error: Exception) {
                 _tileErrorMessage.value = error.message ?: "Unable to activate temporal tile layer"

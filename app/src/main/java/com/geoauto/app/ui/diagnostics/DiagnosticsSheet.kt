@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,8 @@ import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.R
 import com.geoauto.app.catalog.CatalogSource
+import com.geoauto.app.map.PerfSectionStats
+import com.geoauto.app.map.PerfTrace
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.networking.CachePolicy
 import com.geoauto.app.networking.CacheStatsTracker
@@ -95,6 +98,7 @@ data class DiagnosticsUiState(
     val retainedSixHourFrames: Int = 0,
     val persistentBasemapsMb: Int = 0,
     val layerCacheStats: List<LayerCacheStats> = emptyList(),
+    val renderPerfStats: List<PerfSectionStats> = emptyList(),
     val isCheckingEndpoints: Boolean = false,
     val feedbackMessage: String? = null,
 )
@@ -118,6 +122,10 @@ fun DiagnosticsSheet(
     val context = LocalContext.current
     val networkStats by networkMonitor.state.collectAsState()
     val layerCacheStats by cacheStats.state.collectAsState()
+    val renderPerfStats by PerfTrace.stats.collectAsState()
+    LaunchedEffect(Unit) {
+        PerfTrace.refresh()
+    }
     val persistentBytes by offlineCacheManager.storageUsedBytes.collectAsState()
     val activeBackoff by SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldown.collectAsState()
     var localFeedback by remember { mutableStateOf<String?>(null) }
@@ -150,6 +158,7 @@ fun DiagnosticsSheet(
     val uiState = remember(
         networkStats,
         layerCacheStats,
+        renderPerfStats,
         catalogSource,
         catalogVersion,
         activeBasemapLabel,
@@ -173,7 +182,7 @@ fun DiagnosticsSheet(
             layerCacheStats = layerCacheStats,
             isCheckingEndpoints = isCheckingEndpoints,
             feedbackMessage = endpointCheckMessage ?: localFeedback,
-        )
+        ).copy(renderPerfStats = renderPerfStats)
     }
 
     DiagnosticsSheet(
@@ -193,6 +202,10 @@ fun DiagnosticsSheet(
         onResetCacheCounters = {
             cacheStats.resetSessionCounters()
             localFeedback = "Tile cache hit/miss counters reset."
+        },
+        onResetRenderPerf = {
+            PerfTrace.reset()
+            localFeedback = "Rendering timing samples reset."
         },
         onExportRedactedLog = {
             val exported = exportRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
@@ -221,6 +234,7 @@ fun DiagnosticsSheet(
     onClearLayerCache: (String) -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
+    onResetRenderPerf: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -240,6 +254,7 @@ fun DiagnosticsSheet(
             onClearLayerCache = onClearLayerCache,
             onResetNetworkStats = onResetNetworkStats,
             onResetCacheCounters = onResetCacheCounters,
+            onResetRenderPerf = onResetRenderPerf,
         )
     }
 }
@@ -255,6 +270,7 @@ fun DiagnosticsSheetContent(
     onClearLayerCache: (String) -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
+    onResetRenderPerf: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val transportDotColor = when {
@@ -684,6 +700,104 @@ fun DiagnosticsSheetContent(
                                 ) {
                                     Text(stringResource(R.string.ui_clear), maxLines = 1)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Card 5: Rendering Performance
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.borderSubtle),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.ui_rendering_performance),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                    )
+                    OutlinedButton(
+                        onClick = onResetRenderPerf,
+                        enabled = state.renderPerfStats.isNotEmpty(),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        Text(stringResource(R.string.ui_reset_render_perf), maxLines = 1)
+                    }
+                }
+                if (state.renderPerfStats.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.ui_no_render_samples_yet),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                } else {
+                    state.renderPerfStats.forEachIndexed { index, entry ->
+                        if (index > 0) {
+                            HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = entry.name.removePrefix("geosweep."),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = "n=${entry.count}",
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Last: ${"%.2f".format(java.util.Locale.US, entry.lastMs)} ms",
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                Text(
+                                    text = "Avg: ${"%.2f".format(java.util.Locale.US, entry.avgMs)} ms",
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                Text(
+                                    text = "Max: ${"%.2f".format(java.util.Locale.US, entry.maxMs)} ms",
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = if (entry.maxMs >= 16.7) colors.statusWarn else colors.statusLive,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
                             }
                         }
                     }
