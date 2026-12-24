@@ -93,6 +93,8 @@
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.WEATHER" />
+                <!-- Fallback so hosts without WEATHER support still list the app (sideload/DHU). -->
+                <category android:name="androidx.car.app.category.POI" />
             </intent-filter>
         </service>
 

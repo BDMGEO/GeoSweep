@@ -40,7 +40,9 @@ internal data class CarTemplateRenderKey(
 
 /**
  * Android Auto CarAppService registered under `androidx.car.app.category.WEATHER`
- * for Passive Coexistence alongside Google Maps or Waze in Coolwalk split-screen.
+ * for Passive Coexistence alongside Google Maps or Waze in Coolwalk split-screen. A
+ * `androidx.car.app.category.POI` fallback category is also declared so hosts that do not
+ * recognize `WEATHER` still list the app.
  */
 class GeoCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator {
