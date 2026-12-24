@@ -321,6 +321,13 @@ class OfflineRegionPolicyTest {
             assertTrue(OfflineStyleFileServer.lastStartError, started)
             // A completed HTTP exchange leaves a server-side TCP connection in TIME_WAIT.
             requestStyle()
+            // Wait for the completed request's worker task to release its pool slot before saturating.
+            var drainWaitCount = 0
+            while (OfflineStyleFileServer.activeClientCount > 0 && drainWaitCount < 120) {
+                Thread.sleep(25L)
+                drainWaitCount++
+            }
+            assertEquals(0, OfflineStyleFileServer.activeClientCount)
             repeat(OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS + OfflineStyleFileServer.MAX_QUEUED_CLIENTS + 4) {
                 clients += Socket(loopback, OfflineStyleFileServer.PORT)
             }
