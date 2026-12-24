@@ -431,6 +431,7 @@ internal class CarMapRenderer(
         val initLat = state.latitude.takeIf { it.isFinite() && it in -90.0..90.0 } ?: DEFAULT_LATITUDE
         val initLon = state.longitude.takeIf { it.isFinite() && it in -180.0..180.0 } ?: DEFAULT_LONGITUDE
         val initialOptions = MapLibreMapOptions.createFromAttributes(displayContext)
+            .logoEnabled(false)
             .camera(
                 CameraPosition.Builder()
                     .target(LatLng(initLat, initLon))

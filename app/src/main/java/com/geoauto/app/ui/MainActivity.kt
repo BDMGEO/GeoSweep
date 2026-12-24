@@ -478,6 +478,7 @@ private fun GeoSweepPhoneRoot(
     }
     val mapView = remember(context) {
         val mapOptions = MapLibreMapOptions.createFromAttributes(context)
+            .logoEnabled(false)
             .camera(initialCameraPosition)
         MapView(context, mapOptions).also { view ->
             view.onCreate(savedInstanceState)
