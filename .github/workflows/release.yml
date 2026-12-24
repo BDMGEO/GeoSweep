@@ -38,7 +38,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: 'gradle'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-36 build-tools;36.0.0'
       - run: chmod +x ./gradlew
@@ -86,7 +86,7 @@ jobs:
           cp app/build/outputs/apk/sideload/release/app-sideload-release.apk "release-artifacts/geosweep-$release_tag-sideload-release.apk"
           (cd release-artifacts && sha256sum *.aab *.apk > SHA256SUMS.txt)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: geosweep-release-${{ github.ref_name }}
           retention-days: 90
@@ -104,7 +104,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: geosweep-release-${{ github.ref_name }}
           path: release-artifacts
