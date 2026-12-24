@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -33,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
 import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
-import com.geoauto.app.ui.theme.ThemeMode
 
 private val PopupChevronRightIcon: ImageVector by lazy {
     ImageVector.Builder(
@@ -59,8 +57,6 @@ private val PopupChevronRightIcon: ImageVector by lazy {
 
 @Composable
 fun HudQuickSettingsPopup(
-    themeMode: ThemeMode,
-    onSelectTheme: (ThemeMode) -> Unit,
     onOpenOfflineBasemaps: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
@@ -96,29 +92,6 @@ fun HudQuickSettingsPopup(
                 compact = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.ui_theme),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                    modifier = Modifier.width(46.dp),
-                )
-                SegmentedOptionRow(
-                    options = listOf(
-                        ThemeMode.AUTO to "Auto",
-                        ThemeMode.DAYLIGHT to "Day",
-                        ThemeMode.NIGHT_HUD to "Night",
-                    ),
-                    selectedOption = themeMode,
-                    onSelect = onSelectTheme,
-                    modifier = Modifier.weight(1f),
-                )
-            }
 
             HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
 

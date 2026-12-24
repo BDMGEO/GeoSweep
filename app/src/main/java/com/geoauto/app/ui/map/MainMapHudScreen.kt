@@ -334,8 +334,6 @@ fun MainMapHudScreen(
                         ) { showQuickSettingsPopup = false },
                 )
                 HudQuickSettingsPopup(
-                    themeMode = themeMode,
-                    onSelectTheme = onSelectTheme,
                     onOpenOfflineBasemaps = {
                         showQuickSettingsPopup = false
                         onOpenOfflineBasemaps()

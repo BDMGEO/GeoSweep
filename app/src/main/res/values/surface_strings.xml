@@ -40,8 +40,8 @@
     <string name="ui_map_preview">MAP PREVIEW</string>
     <string name="ui_network_cache_diagnostics">Network &amp; Cache Diagnostics</string>
     <string name="ui_network_transport">Network &amp; Transport</string>
-    <string name="ui_nexrad_default_history">NEXRAD Default History</string>
-    <string name="ui_nexrad_history">NEXRAD History</string>
+    <string name="ui_nexrad_default_history">Default History</string>
+    <string name="ui_nexrad_history">Default History</string>
     <string name="ui_no_cacheable_tile_layers_registered_yet">No cacheable tile layers registered yet.</string>
     <string name="ui_offline_basemaps">Offline Basemaps</string>
     <string name="ui_offline_download_options">Offline Download Options</string>

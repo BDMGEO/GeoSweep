@@ -3,7 +3,7 @@ package com.geoauto.app.config
 import java.time.Duration
 
 /**
- * Selectable live NEXRAD default history windows in descending lookback order
+ * Selectable live default history windows in descending lookback order
  * (`-6hr` through `-30 min`), aligned to IEM N0Q 5-minute UTC radar scans.
  */
 enum class NexradHistoryWindow(
