@@ -34,6 +34,7 @@ import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
 import com.geoauto.app.temporal.PlaybackState
 import com.geoauto.app.temporal.TemporalLayerConfig
+import com.geoauto.app.temporal.SlidingRasterFramePool
 import com.geoauto.app.temporal.TemporalPlaybackController
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
 import kotlinx.coroutines.CancellationException
@@ -842,8 +843,9 @@ internal class CarMapRenderer(
             style.addSource(source)
             try {
                 val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
+                    setRasterOpacityTransition(SlidingRasterFramePool.INSTANT_OPACITY_TRANSITION)
                     setProperties(
-                        PropertyFactory.rasterOpacity(0f),
+                        PropertyFactory.rasterOpacity(SlidingRasterFramePool.PRELOAD_OPACITY),
                         PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat())
                     )
                 }
@@ -864,7 +866,7 @@ internal class CarMapRenderer(
 
         override fun setRasterOpacity(rasterLayerId: String, opacity: Float) {
             style.getLayer(rasterLayerId)?.setProperties(
-                PropertyFactory.rasterOpacity(opacity.coerceIn(0f, 1f))
+                PropertyFactory.rasterOpacity(SlidingRasterFramePool.mapLibreEffectiveOpacity(opacity))
             )
         }
 

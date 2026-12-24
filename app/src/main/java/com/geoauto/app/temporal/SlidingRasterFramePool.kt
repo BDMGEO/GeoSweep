@@ -4,6 +4,7 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.TransitionOptions
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 
@@ -117,11 +118,28 @@ class SlidingRasterFramePool(
         const val MAX_MOUNTED_PHONE = 6
         const val MAX_MOUNTED_CONSTRAINED = 3
         const val RADAR_MAX_ZOOM = 10f
+
+        /**
+         * Strictly positive near-zero opacity used for pre-mounted inactive frames in MapLibre.
+         * MapLibre skips tile fetching and GPU texture upload for layers at literal `0f`, which
+         * causes a blank flash on frame swaps. `0.001f * 255 = 0.255 < 1`, so it rounds to
+         * invisible alpha in 8-bit color channels while keeping tiles pre-warmed.
+         */
+        const val PRELOAD_OPACITY = 0.001f
+
+        /** Zero-duration transition so frame swaps do not trigger MapLibre's 300ms opacity dip. */
+        val INSTANT_OPACITY_TRANSITION: TransitionOptions = TransitionOptions(0L, 0L, false)
+
+        fun mapLibreEffectiveOpacity(requestedOpacity: Float): Float {
+            val clamped = requestedOpacity.coerceIn(0f, 1f)
+            return if (clamped == 0f) PRELOAD_OPACITY else clamped
+        }
     }
 }
 
 /**
- * MapLibre [Style]-backed port applying zero raster fade duration and bounded radar maxZoom.
+ * MapLibre [Style]-backed port applying zero raster fade duration, instant opacity transitions,
+ * pre-warmed inactive frame opacity, and bounded radar maxZoom.
  */
 class MapLibreSlidingRasterLayerPort(
     private val style: Style
@@ -134,8 +152,9 @@ class MapLibreSlidingRasterLayerPort(
         }
         style.addSource(RasterSource(spec.sourceId, tileSet, spec.tileSize))
         val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
+            setRasterOpacityTransition(SlidingRasterFramePool.INSTANT_OPACITY_TRANSITION)
             setProperties(
-                PropertyFactory.rasterOpacity(0f),
+                PropertyFactory.rasterOpacity(SlidingRasterFramePool.PRELOAD_OPACITY),
                 PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat())
             )
         }
@@ -160,7 +179,7 @@ class MapLibreSlidingRasterLayerPort(
 
     override fun setRasterOpacity(rasterLayerId: String, opacity: Float) {
         style.getLayer(rasterLayerId)?.setProperties(
-            PropertyFactory.rasterOpacity(opacity.coerceIn(0f, 1f))
+            PropertyFactory.rasterOpacity(SlidingRasterFramePool.mapLibreEffectiveOpacity(opacity))
         )
     }
 

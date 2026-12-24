@@ -119,6 +119,7 @@ import com.geoauto.app.temporal.PlaybackState
 import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.temporal.TemporalCollectionExtentClient
 import com.geoauto.app.temporal.TemporalLayerConfig
+import com.geoauto.app.temporal.SlidingRasterFramePool
 import com.geoauto.app.temporal.TemporalPlaybackController
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
 import com.geoauto.app.ui.components.HudGlassCard
@@ -2204,8 +2205,9 @@ private class StyleTemporalLayerPort(
         }
         style.addSource(RasterSource(spec.sourceId, tileSet, spec.tileSize))
         val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
+            setRasterOpacityTransition(SlidingRasterFramePool.INSTANT_OPACITY_TRANSITION)
             setProperties(
-                PropertyFactory.rasterOpacity(0f),
+                PropertyFactory.rasterOpacity(SlidingRasterFramePool.PRELOAD_OPACITY),
                 PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat()),
             )
             if (spec.rasterLayerId.contains("iem-nexrad-n0q")) {
@@ -2227,7 +2229,7 @@ private class StyleTemporalLayerPort(
 
     override fun setRasterOpacity(rasterLayerId: String, opacity: Float) {
         style.getLayer(rasterLayerId)?.setProperties(
-            PropertyFactory.rasterOpacity(opacity.coerceIn(0f, 1f)),
+            PropertyFactory.rasterOpacity(SlidingRasterFramePool.mapLibreEffectiveOpacity(opacity)),
         )
     }
 

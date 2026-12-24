@@ -451,6 +451,26 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
+    fun mapLibreEffectiveOpacityKeepsInactiveFramesPreWarmedAndTransitionInstant() {
+        assertEquals(0L, SlidingRasterFramePool.INSTANT_OPACITY_TRANSITION.duration)
+        assertEquals(0L, SlidingRasterFramePool.INSTANT_OPACITY_TRANSITION.delay)
+        assertTrue(SlidingRasterFramePool.PRELOAD_OPACITY > 0f)
+        assertTrue(SlidingRasterFramePool.PRELOAD_OPACITY < 0.01f)
+        assertEquals(
+            SlidingRasterFramePool.PRELOAD_OPACITY,
+            SlidingRasterFramePool.mapLibreEffectiveOpacity(0f),
+            0f
+        )
+        assertEquals(
+            SlidingRasterFramePool.PRELOAD_OPACITY,
+            SlidingRasterFramePool.mapLibreEffectiveOpacity(-0.25f),
+            0f
+        )
+        assertEquals(0.72f, SlidingRasterFramePool.mapLibreEffectiveOpacity(0.72f), 0f)
+        assertEquals(1f, SlidingRasterFramePool.mapLibreEffectiveOpacity(1.5f), 0f)
+    }
+
+    @Test
     fun closeCancelsActivePreloadAndLeavesCleanEmptyState() = runBlocking {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 4L).map { start.plusSeconds(it * 300L) }
