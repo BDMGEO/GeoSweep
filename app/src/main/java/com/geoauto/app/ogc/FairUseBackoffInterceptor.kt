@@ -55,6 +55,23 @@ class FairUseBackoffInterceptor(
     }
 
     /**
+     * Returns all currently active per-host cooldowns sorted longest-remaining first.
+     */
+    fun activeCooldowns(): List<BackoffCooldownState> {
+        val nowElapsedMs = clockElapsedMs()
+        val nowEpochMs = clockEpochMs()
+        cooldownUntilByHost.entries.removeIf { it.value <= nowElapsedMs }
+        return cooldownUntilByHost.entries
+            .sortedByDescending { it.value }
+            .map { (key, untilMs) ->
+                BackoffCooldownState(
+                    host = key.substringBeforeLast(':').ifBlank { key },
+                    retryUntilEpochMs = nowEpochMs + (untilMs - nowElapsedMs),
+                )
+            }
+    }
+
+    /**
      * Returns remaining cooldown seconds if an active host cooldown has not expired; otherwise
      * clears [_activeCooldown] and returns null.
      */

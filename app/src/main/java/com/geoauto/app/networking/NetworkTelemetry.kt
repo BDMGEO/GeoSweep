@@ -26,7 +26,8 @@ data class NetworkStats(
     val sessionBytesUploaded: Long = 0L,
     val sessionRequests: Int = 0,
     val recentFailureCount: Int = 0,
-    val lastFailure: String? = null
+    val lastFailure: String? = null,
+    val recentFailures: List<String> = emptyList()
 )
 
 /**
@@ -86,7 +87,8 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
                     sessionBytesUploaded = (current.sessionBytesUploaded + bytesUploaded.coerceAtLeast(0L)).coerceAtLeast(0L),
                     sessionRequests = current.sessionRequests + 1,
                     recentFailureCount = failures.size,
-                    lastFailure = if (success) current.lastFailure else failures.peekLast()
+                    lastFailure = if (success) current.lastFailure else failures.peekLast(),
+                    recentFailures = failures.toList().takeLast(RECENT_FAILURE_EXPORT_LIMIT)
                 )
             )
         }
@@ -105,7 +107,8 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
                     sessionBytesUploaded = 0L,
                     sessionRequests = 0,
                     recentFailureCount = 0,
-                    lastFailure = null
+                    lastFailure = null,
+                    recentFailures = emptyList()
                 )
             )
         }
@@ -113,6 +116,10 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
 
     private fun publishLocked(stats: NetworkStats) {
         _state.value = stats
+    }
+
+    companion object {
+        const val RECENT_FAILURE_EXPORT_LIMIT = 5
     }
 }
 

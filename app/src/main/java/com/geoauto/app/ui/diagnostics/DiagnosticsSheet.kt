@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.PersistableBundle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -89,11 +90,13 @@ data class DiagnosticsUiState(
     val downstreamKbps: Int = 0,
     val upstreamKbps: Int = 0,
     val lastFailure: String? = null,
+    val recentFailures: List<String> = emptyList(),
     val catalogVerified: Boolean = true,
     val catalogVersion: String = "bundled",
     val activeBasemapLabel: String = "OpenFreeMap Dark",
     val backoffStatusLabel: String = "Clear",
     val backoffHost: String? = null,
+    val activeBackoffHosts: List<String> = emptyList(),
     val isBackoffActive: Boolean = false,
     val serverClockOffsetMs: Long = 0L,
     val ephemeralCacheMb: Int = 0,
@@ -138,6 +141,14 @@ fun DiagnosticsSheet(
         }
         ?: 0L
 
+    val activeBackoffHosts = remember(activeBackoff, resolvedBackoffSeconds, localFeedback) {
+        val nowEpochMs = System.currentTimeMillis()
+        SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldowns().map { entry ->
+            val remSec = (((entry.retryUntilEpochMs - nowEpochMs) + 999L) / 1000L).coerceAtLeast(1L)
+            "${entry.host} (${remSec}s)"
+        }
+    }
+
     val ephemeralBytes = remember(layerCacheStats, localFeedback) {
         val sharedCacheSize = runCatching {
             SharedOkHttpFactory.sharedCache(context).size().coerceAtLeast(0L)
@@ -166,6 +177,7 @@ fun DiagnosticsSheet(
         activeBasemapLabel,
         resolvedBackoffSeconds,
         activeBackoff?.host,
+        activeBackoffHosts,
         ephemeralBytes,
         retainedSixHourFrames,
         persistentBytes,
@@ -180,6 +192,7 @@ fun DiagnosticsSheet(
             activeBasemapLabel = activeBasemapLabel,
             backoffCooldownSeconds = resolvedBackoffSeconds,
             backoffHost = activeBackoff?.host,
+            activeBackoffHosts = activeBackoffHosts,
             serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
             ephemeralCacheBytes = ephemeralBytes,
             retainedSixHourFrames = retainedSixHourFrames,
@@ -220,6 +233,14 @@ fun DiagnosticsSheet(
                 "Unable to access clipboard for diagnostics export."
             }
         },
+        onShareRedactedLog = {
+            val shared = shareRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
+            localFeedback = if (shared) {
+                "Opened share sheet for redacted diagnostics log."
+            } else {
+                "Unable to open share sheet for diagnostics export."
+            }
+        },
         onRunEndpointCheck = {
             localFeedback = null
             onRunEndpointCheck()
@@ -236,6 +257,7 @@ fun DiagnosticsSheet(
     onExportRedactedLog: () -> Unit,
     onRunEndpointCheck: () -> Unit,
     onDismiss: () -> Unit,
+    onShareRedactedLog: () -> Unit = {},
     onClearLayerCache: (String) -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
@@ -254,6 +276,7 @@ fun DiagnosticsSheet(
             state = state,
             onClearEphemeralCache = onClearEphemeralCache,
             onExportRedactedLog = onExportRedactedLog,
+            onShareRedactedLog = onShareRedactedLog,
             onRunEndpointCheck = onRunEndpointCheck,
             onDismiss = onDismiss,
             onClearLayerCache = onClearLayerCache,
@@ -272,6 +295,7 @@ fun DiagnosticsSheetContent(
     onRunEndpointCheck: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onShareRedactedLog: () -> Unit = {},
     onClearLayerCache: (String) -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
@@ -855,6 +879,22 @@ fun DiagnosticsSheetContent(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            OutlinedButton(
+                onClick = onShareRedactedLog,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.borderSubtle),
+                contentPadding = actionButtonPadding,
+            ) {
+                Text(
+                    text = "Share",
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+            }
             Button(
                 onClick = onRunEndpointCheck,
                 enabled = !state.isCheckingEndpoints,
@@ -915,6 +955,7 @@ fun buildDiagnosticsUiState(
     activeBasemapLabel: String,
     backoffCooldownSeconds: Long = 0L,
     backoffHost: String? = null,
+    activeBackoffHosts: List<String> = emptyList(),
     serverClockOffsetMs: Long = 0L,
     ephemeralCacheBytes: Long = 0L,
     retainedSixHourFrames: Int = 0,
@@ -951,11 +992,13 @@ fun buildDiagnosticsUiState(
         downstreamKbps = networkStats.downstreamKbps,
         upstreamKbps = networkStats.upstreamKbps,
         lastFailure = networkStats.lastFailure,
+        recentFailures = networkStats.recentFailures,
         catalogVerified = catalogSource == CatalogSource.REMOTE_VERIFIED,
         catalogVersion = catalogVersion.ifBlank { "bundled" },
         activeBasemapLabel = activeBasemapLabel.ifBlank { "OpenFreeMap Dark" },
         backoffStatusLabel = backoffLabel,
         backoffHost = sanitizedBackoffHost,
+        activeBackoffHosts = activeBackoffHosts,
         isBackoffActive = backoffActive,
         serverClockOffsetMs = serverClockOffsetMs,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
@@ -1008,6 +1051,28 @@ internal fun androidRuntimeLabel(): String =
         "API $sdk ($release), ABIs=$abis"
     }.getOrDefault("unknown")
 
+private val UTC_EVENT_TIME_FORMATTER =
+    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
+        .withZone(java.time.ZoneOffset.UTC)
+
+internal fun formatEventTimestampUtc(timestampMillis: Long): String =
+    runCatching { UTC_EVENT_TIME_FORMATTER.format(java.time.Instant.ofEpochMilli(timestampMillis)) }
+        .getOrDefault(timestampMillis.toString())
+
+internal fun networkErrorHint(errorLabel: String?): String? {
+    val label = errorLabel?.trim().orEmpty()
+    if (label.isEmpty()) return null
+    return when {
+        label.contains("UnknownHostException", ignoreCase = true) -> "dns-or-offline"
+        label.contains("SSLHandshakeException", ignoreCase = true) ||
+            label.contains("CertPathValidatorException", ignoreCase = true) -> "tls-or-clock-skew"
+        label.contains("SocketTimeoutException", ignoreCase = true) -> "timeout"
+        label.contains("ConnectException", ignoreCase = true) -> "refused-or-unreachable"
+        label.contains("SocketException", ignoreCase = true) -> "network-reset-or-restricted"
+        else -> null
+    }
+}
+
 internal fun formatHttpEventLine(event: com.geoauto.app.diagnostics.HttpDiagnosticEvent): String {
     val statusPart = when {
         event.statusCode != null -> "status=${event.statusCode}"
@@ -1017,9 +1082,10 @@ internal fun formatHttpEventLine(event: com.geoauto.app.diagnostics.HttpDiagnost
     val flags = buildList {
         if (event.isLocalCooldown) add("local-cooldown")
         if (event.fromCache) add("cache")
+        networkErrorHint(event.errorClass)?.let { add("hint=$it") }
     }
     val flagSuffix = if (flags.isEmpty()) "" else " [${flags.joinToString(",")}]"
-    return "${event.timestampMillis} ${event.method} ${event.url} $statusPart$flagSuffix ${event.durationMillis}ms"
+    return "${formatEventTimestampUtc(event.timestampMillis)} ${event.method} ${event.url} $statusPart$flagSuffix ${event.durationMillis}ms"
 }
 
 fun formatRedactedDiagnosticsLog(
@@ -1041,11 +1107,18 @@ fun formatRedactedDiagnosticsLog(
         appendLine("Catalog: ${if (state.catalogVerified) "Signed Catalog Verified (Ed25519)" else "Bundled Catalog Active"} (version=${state.catalogVersion})")
         appendLine("Basemap Active: ${state.activeBasemapLabel}")
         appendLine("Fair-Use Backoff: ${state.backoffStatusLabel}")
+        if (state.activeBackoffHosts.size > 1) {
+            appendLine("Active Backoff Hosts (${state.activeBackoffHosts.size}): ${state.activeBackoffHosts.joinToString(", ")}")
+        }
         appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
         appendLine("Probed Scans (6h): ${state.retainedSixHourFrames}")
         appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
         state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
-            appendLine("Last Failure: $failure")
+            val hintSuffix = networkErrorHint(failure)?.let { " [hint=$it]" }.orEmpty()
+            appendLine("Last Failure: $failure$hintSuffix")
+        }
+        if (state.recentFailures.size > 1) {
+            appendLine("Recent Failures (${state.recentFailures.size}): ${state.recentFailures.joinToString(" | ")}")
         }
         if (state.layerCacheStats.isNotEmpty()) {
             appendLine("Layer Cache (${state.layerCacheStats.size}):")
@@ -1097,6 +1170,28 @@ private fun exportRedactedDiagnosticsLog(
     }
     return runCatching {
         clipboard.setPrimaryClip(clip)
+        true
+    }.getOrDefault(false)
+}
+
+private fun shareRedactedDiagnosticsLog(
+    context: Context,
+    diagnosticsLogger: DiagnosticsLogger,
+    state: DiagnosticsUiState,
+): Boolean {
+    val text = formatRedactedDiagnosticsLog(diagnosticsLogger, state)
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "GeoSweep Redacted Diagnostics")
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    val chooser = Intent.createChooser(sendIntent, "Share Redacted Diagnostics").apply {
+        if (context !is android.app.Activity) {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+    return runCatching {
+        context.startActivity(chooser)
         true
     }.getOrDefault(false)
 }

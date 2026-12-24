@@ -125,13 +125,15 @@ class DiagnosticsHelpersTest {
                 sessionBytesUploaded = 128L * 1024L,
                 sessionRequests = 14,
                 recentFailureCount = 3,
-                lastFailure = "SocketTimeoutException"
+                lastFailure = "SocketTimeoutException",
+                recentFailures = listOf("UnknownHostException", "SocketTimeoutException")
             ),
             catalogSource = CatalogSource.BUNDLED_ASSET_FALLBACK,
             catalogVersion = "2026.12.13-v2",
             activeBasemapLabel = "OpenFreeMap Dark",
             backoffCooldownSeconds = 56L,
             backoffHost = "radar.example.org",
+            activeBackoffHosts = listOf("radar.example.org (56s)", "api.example.org (12s)"),
             serverClockOffsetMs = -420L,
             layerCacheStats = mapOf(
                 "temporal-iem-nexrad-n0q" to LayerCacheStats(
@@ -161,13 +163,17 @@ class DiagnosticsHelpersTest {
         assertTrue(exported.contains("Server Clock Offset: -420 ms"))
         assertTrue(exported.contains("Session Requests: 14 (3 failed)"))
         assertTrue(exported.contains("Fair-Use Backoff: Cooldown 56s (radar.example.org)"))
+        assertTrue(exported.contains("Active Backoff Hosts (2): radar.example.org (56s), api.example.org (12s)"))
+        assertTrue(exported.contains("Last Failure: SocketTimeoutException [hint=timeout]"))
+        assertTrue(exported.contains("Recent Failures (2): UnknownHostException | SocketTimeoutException"))
         assertTrue(exported.contains("Layer Cache (1):"))
         assertTrue(exported.contains("temporal-iem-nexrad-n0q"))
         assertTrue(exported.contains("hitRate=75%"))
         assertTrue(exported.contains("Render Perf (1):"))
         assertTrue(exported.contains("geosweep.framePool.mount count=5"))
         assertTrue(exported.contains("HTTP Event Summary: total=3 errors=2 timeouts=1 cooldowns=1 cacheHits=1"))
-        assertTrue(exported.contains("error=SocketTimeoutException"))
+        assertTrue(exported.contains("1970-01-01T00:00:00.030Z GET"))
+        assertTrue(exported.contains("error=SocketTimeoutException [hint=timeout]"))
         assertTrue(exported.contains("[local-cooldown]"))
         assertTrue(exported.contains("[cache]"))
         assertFalse(exported.contains("token=abc"))
