@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.geoauto.app.AppServicesContainer
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
@@ -24,6 +25,9 @@ class WidgetSnapshotWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (!AppServicesContainer.isInitialized) {
+            return Result.success()
+        }
         val requestedWidgetId = inputData.getInt(KEY_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val installedIds = installedWidgetIds(applicationContext)
         val targetIds = if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {

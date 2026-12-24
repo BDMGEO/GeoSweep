@@ -227,10 +227,14 @@ class WidgetUnitTest {
     @Test
     fun widgetStoreUsesGeoSweepUserAgentAndBasemapAttributions() {
         assertTrue(WidgetViewportStore.DEFAULT_USER_AGENT.startsWith("GeoSweep/"))
-        assertTrue(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL.contains("versatiles.org"))
+        assertTrue(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL.contains("cartocdn.com"))
+        assertEquals(
+            "© CARTO · © OpenStreetMap",
+            WidgetViewportStore.basemapAttributionForTemplate(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL)
+        )
         assertEquals(
             "© VersaTiles · © OpenStreetMap",
-            WidgetViewportStore.basemapAttributionForTemplate(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL)
+            WidgetViewportStore.basemapAttributionForTemplate("https://tiles.versatiles.org/tiles/osm/{z}/{x}/{y}.png")
         )
         assertEquals(
             "© OpenStreetMap",
@@ -249,6 +253,54 @@ class WidgetUnitTest {
             WidgetViewportStore.basemapAttributionForTemplate("https://tiles.example.org/{z}/{x}/{y}.png")
         )
         assertEquals("© Basemap", WidgetViewportStore.basemapAttributionForTemplate(""))
+    }
+
+    @Test
+    fun supportedTileTemplateAcceptsXyzAndOgcOnly() {
+        assertTrue(WidgetSnapshotRenderer.isSupportedTileTemplate("https://tiles.example/{z}/{x}/{y}.png"))
+        assertTrue(WidgetSnapshotRenderer.isSupportedTileTemplate("https://tiles.example/{tileMatrix}/{tileRow}/{tileCol}"))
+        assertFalse(WidgetSnapshotRenderer.isSupportedTileTemplate("https://wms.example/wms?bbox={bbox-epsg-3857}"))
+        assertFalse(WidgetSnapshotRenderer.isSupportedTileTemplate(""))
+    }
+
+    @Test
+    fun snapshotRenderAllowsOverlayOnlyWhenBasemapFailsWithoutExistingFrame() {
+        assertFalse(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 6,
+                basemapSuccessCount = 0,
+                overlaySuccessCount = 6,
+                missingTiles = true,
+                hasExistingFrame = false
+            )
+        )
+        assertTrue(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 6,
+                basemapSuccessCount = 0,
+                overlaySuccessCount = 6,
+                missingTiles = true,
+                hasExistingFrame = true
+            )
+        )
+        assertTrue(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 6,
+                basemapSuccessCount = 0,
+                overlaySuccessCount = 0,
+                missingTiles = true,
+                hasExistingFrame = false
+            )
+        )
+        assertFalse(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 6,
+                basemapSuccessCount = 6,
+                overlaySuccessCount = 6,
+                missingTiles = false,
+                hasExistingFrame = true
+            )
+        )
     }
 
     @Test

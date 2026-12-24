@@ -37,7 +37,7 @@ data class WidgetViewport(
 object WidgetViewportStore {
     const val DEFAULT_APP_WIDGET_ID = AppWidgetManager.INVALID_APPWIDGET_ID
     const val DEFAULT_BASEMAP_TILE_TEMPLATE_URL =
-        "https://tiles.versatiles.org/tiles/osm/{z}/{x}/{y}.png"
+        "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
     const val DEFAULT_USER_AGENT = "GeoSweep/1.0.0 (Android; app.geosweep home-screen widget)"
 
     fun frameFile(
@@ -60,6 +60,7 @@ object WidgetViewportStore {
         val host = parsedHost?.trim()?.lowercase(Locale.US).orEmpty()
         fun matchesDomain(domain: String) = host == domain || host.endsWith(".$domain")
         return when {
+            matchesDomain("cartocdn.com") -> "© CARTO · © OpenStreetMap"
             matchesDomain("versatiles.org") -> "© VersaTiles · © OpenStreetMap"
             matchesDomain("openstreetmap.org") -> "© OpenStreetMap"
             matchesDomain("openfreemap.org") -> "© OpenFreeMap · © OpenStreetMap"

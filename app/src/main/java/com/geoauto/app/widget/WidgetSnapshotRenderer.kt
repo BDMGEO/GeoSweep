@@ -95,7 +95,9 @@ object WidgetSnapshotRenderer {
         val layers = liveState.ogcLayers.ifEmpty {
             OgcMapConfigurationStore(context).load()?.layers.orEmpty()
         }
-        val customOverlay = layers.firstOrNull { it.enabled && it.type == MapLayerType.RASTER }
+        val customOverlay = layers.firstOrNull {
+            it.enabled && it.type == MapLayerType.RASTER && isSupportedTileTemplate(it.urlTemplate)
+        }
         val showRadar = customOverlay == null && AppServicesContainer.preferencesStore.nexradEnabled.value
         val overlayTemplate = customOverlay?.urlTemplate ?: if (showRadar) DEFAULT_RADAR_TILE_TEMPLATE else ""
         val overlayTimestamp: Instant? = if (showRadar) {
@@ -182,9 +184,16 @@ object WidgetSnapshotRenderer {
         }
 
         val basemapSuccessCount = renderedTiles.count { it.basemap != null }
+        val overlaySuccessCount = renderedTiles.count { it.overlay != null }
         val missingTiles = renderedTiles.any { it.basemap == null || (overlayTemplate.isNotBlank() && it.overlay == null) }
         if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId) ||
-            ((basemapSuccessCount == 0 || (missingTiles && outFile.isFile)) && tileRequests.isNotEmpty())
+            shouldAbortSnapshotRender(
+                tileRequestCount = tileRequests.size,
+                basemapSuccessCount = basemapSuccessCount,
+                overlaySuccessCount = overlaySuccessCount,
+                missingTiles = missingTiles,
+                hasExistingFrame = outFile.isFile
+            )
         ) {
             renderedTiles.forEach { tile ->
                 tile.basemap?.recycle()
@@ -253,7 +262,7 @@ object WidgetSnapshotRenderer {
                 width = width,
                 height = height,
                 context = context,
-                basemapTemplateUrl = viewport.basemapTileTemplateUrl,
+                basemapTemplateUrl = if (basemapSuccessCount > 0) viewport.basemapTileTemplateUrl else "",
                 overlayAttribution = customOverlay?.attributionText ?: if (showRadar) "NOAA/NWS via IEM" else null,
                 timestampDate = overlayTimestamp?.let { Date.from(it) } ?: Date()
             )
@@ -323,6 +332,24 @@ object WidgetSnapshotRenderer {
             }
         }
     }
+
+    internal fun isSupportedTileTemplate(template: String): Boolean {
+        if (template.isBlank()) return false
+        val hasXyz = template.contains("{z}") && template.contains("{x}") && template.contains("{y}")
+        val hasOgc = template.contains("{tileMatrix}") &&
+            template.contains("{tileRow}") &&
+            template.contains("{tileCol}")
+        return hasXyz || hasOgc
+    }
+
+    internal fun shouldAbortSnapshotRender(
+        tileRequestCount: Int,
+        basemapSuccessCount: Int,
+        overlaySuccessCount: Int,
+        missingTiles: Boolean,
+        hasExistingFrame: Boolean
+    ): Boolean = tileRequestCount > 0 &&
+        ((basemapSuccessCount == 0 && overlaySuccessCount == 0) || (missingTiles && hasExistingFrame))
 
     internal fun resolveFollowGpsViewport(
         viewport: WidgetViewport,
@@ -530,7 +557,10 @@ object WidgetSnapshotRenderer {
             textSize = if (isNarrow) 14f else 17f
             typeface = Typeface.DEFAULT
         }
-        val rawAttribution = listOfNotNull(WidgetViewportStore.basemapAttributionForTemplate(basemapTemplateUrl), overlayAttribution).joinToString(" \u00b7 ")
+        val rawAttribution = listOfNotNull(
+            basemapTemplateUrl.takeIf(String::isNotBlank)?.let(WidgetViewportStore::basemapAttributionForTemplate),
+            overlayAttribution
+        ).joinToString(" \u00b7 ")
         val maxAttrTextWidth = (availableWidth - horizontalPad * 2f).coerceAtLeast(0f)
         val attrText = ellipsizeToWidth(rawAttribution, attrTextPaint, maxAttrTextWidth)
         val attrTextWidth = attrTextPaint.measureText(attrText)
