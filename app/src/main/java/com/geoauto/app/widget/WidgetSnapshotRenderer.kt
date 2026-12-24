@@ -11,6 +11,8 @@ import android.graphics.Typeface
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.config.OgcMapConfigurationStore
+import android.graphics.Rect
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
 import com.geoauto.app.networking.CachePolicy
 import kotlinx.coroutines.CancellationException
@@ -57,7 +59,10 @@ object WidgetSnapshotRenderer {
 
     private class RenderLock(val mutex: Mutex = Mutex(), var users: Int = 0)
     private val renderLocks = ConcurrentHashMap<Int, RenderLock>()
+    private val stateLocks = ConcurrentHashMap<Int, RenderLock>()
 
+    private const val DEFAULT_RADAR_TILE_TEMPLATE =
+        "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"
     internal const val TILE_SIZE = 256
     private const val MAX_CONCURRENT_TILE_REQUESTS = 6
     internal const val MAX_TILES_PER_RENDER = 36
@@ -79,7 +84,16 @@ object WidgetSnapshotRenderer {
             layerName = "Widget OGC overlay",
             cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
         )
+        if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+            return@withContext SnapshotRenderResult(WidgetViewportStore.frameFile(context, appWidgetId, false), false)
+        }
         val liveState = LiveGeoRepository.state.value
+        val layers = liveState.ogcLayers.ifEmpty {
+            OgcMapConfigurationStore(context).load()?.layers.orEmpty()
+        }
+        val customOverlay = layers.firstOrNull { it.enabled }
+        val showRadar = customOverlay == null && AppServicesContainer.preferencesStore.nexradEnabled.value
+        val overlayTemplate = customOverlay?.urlTemplate ?: if (showRadar) DEFAULT_RADAR_TILE_TEMPLATE else ""
         val storedViewport = WidgetViewportStore.get(context, appWidgetId)
         val viewport = resolveFollowGpsViewport(
             viewport = storedViewport,
@@ -88,13 +102,17 @@ object WidgetSnapshotRenderer {
             longitude = liveState.longitude
         )
         if (viewport.latitude != storedViewport.latitude || viewport.longitude != storedViewport.longitude) {
-            WidgetViewportStore.updateCenter(
-                context = context,
-                lat = viewport.latitude,
-                lon = viewport.longitude,
-                followGps = true,
-                appWidgetId = appWidgetId
-            )
+            withWidgetState(appWidgetId) {
+                if (WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+                    WidgetViewportStore.updateCenter(
+                        context = context,
+                        lat = viewport.latitude,
+                        lon = viewport.longitude,
+                        followGps = true,
+                        appWidgetId = appWidgetId
+                    )
+                }
+            }
         }
         val outFile = WidgetViewportStore.frameFile(context, appWidgetId)
 
@@ -108,7 +126,8 @@ object WidgetSnapshotRenderer {
         data class TileImages(
             val destination: RectF,
             val basemap: Bitmap?,
-            val overlay: Bitmap?
+            val overlay: Bitmap?,
+            val overlayCrop: RectF?
         )
 
         val tileRequests = buildTileRequestPlan(
@@ -118,7 +137,8 @@ object WidgetSnapshotRenderer {
             latitude = viewport.latitude,
             zoom = zoom,
             basemapTemplate = viewport.basemapTileTemplateUrl,
-            overlayTemplate = liveState.ogcLayers.firstOrNull { it.enabled }?.urlTemplate ?: liveState.ogcTileTemplateUrl
+            overlayTemplate = overlayTemplate,
+            overlayMaxZoom = if (showRadar) 10 else zoom
         )
 
         val semaphore = Semaphore(MAX_CONCURRENT_TILE_REQUESTS)
@@ -126,11 +146,15 @@ object WidgetSnapshotRenderer {
             tileRequests.map { tile ->
                 async {
                     val basemap = semaphore.withPermit {
-                        fetchTileBitmap(tile.basemapUrl, viewport.userAgent, "widget-basemap")
+                        if (WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+                            fetchTileBitmap(tile.basemapUrl, viewport.userAgent, "widget-basemap")
+                        } else null
                     }
                     val overlay = tile.overlayUrl?.let { url ->
                         semaphore.withPermit {
-                            fetchTileBitmap(url, viewport.userAgent, "widget-ogc-overlay")
+                            if (WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+                                fetchTileBitmap(url, viewport.userAgent, "widget-ogc-overlay")
+                            } else null
                         }
                     }
                     val destination = RectF(
@@ -139,18 +163,21 @@ object WidgetSnapshotRenderer {
                         tile.leftPx + TILE_SIZE,
                         tile.topPx + TILE_SIZE
                     )
-                    TileImages(destination, basemap, overlay)
+                    TileImages(destination, basemap, overlay, tile.overlayCrop)
                 }
             }.awaitAll()
         }
 
         val basemapSuccessCount = renderedTiles.count { it.basemap != null }
-        if (basemapSuccessCount == 0 && tileRequests.isNotEmpty()) {
+        val missingTiles = renderedTiles.any { it.basemap == null || (overlayTemplate.isNotBlank() && it.overlay == null) }
+        if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId) ||
+            ((basemapSuccessCount == 0 || (missingTiles && outFile.isFile)) && tileRequests.isNotEmpty())
+        ) {
             renderedTiles.forEach { tile ->
                 tile.basemap?.recycle()
                 tile.overlay?.recycle()
             }
-            WidgetViewportStore.markOfflineCached(context, appWidgetId, offlineCached = true)
+            markFailedIfInstalled(context, appWidgetId)
             return@withContext SnapshotRenderResult(
                 file = outFile,
                 offlineFallback = true
@@ -161,14 +188,21 @@ object WidgetSnapshotRenderer {
         val canvas = Canvas(bitmap)
         canvas.drawColor(SWEEP_NAVY_950)
         val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-            alpha = (0.65f * 255).toInt()
+            alpha = ((customOverlay?.opacity ?: AppServicesContainer.preferencesStore.nexradOpacity.value) * 255).toInt()
         }
 
         try {
             // Draw in stable tile order so overlapping transparent overlay pixels compose consistently.
             renderedTiles.forEach { tile ->
                 tile.basemap?.let { canvas.drawBitmap(it, null, tile.destination, null) }
-                tile.overlay?.let { canvas.drawBitmap(it, null, tile.destination, overlayPaint) }
+                tile.overlay?.let { image ->
+                    val crop = tile.overlayCrop?.let {
+                        Rect((it.left * image.width).toInt(), (it.top * image.height).toInt(),
+                            (it.right * image.width).toInt().coerceAtLeast((it.left * image.width).toInt() + 1),
+                            (it.bottom * image.height).toInt().coerceAtLeast((it.top * image.height).toInt() + 1))
+                    }
+                    canvas.drawBitmap(image, crop, tile.destination, overlayPaint)
+                }
             }
 
             if (liveState.hasGpsFix) {
@@ -206,7 +240,8 @@ object WidgetSnapshotRenderer {
                 width = width,
                 height = height,
                 context = context,
-                basemapTemplateUrl = viewport.basemapTileTemplateUrl
+                basemapTemplateUrl = viewport.basemapTileTemplateUrl,
+                overlayAttribution = customOverlay?.attributionText ?: if (showRadar) "NOAA/NWS via IEM" else null
             )
 
             val tmpFile = File(outFile.parentFile, "${outFile.name}.${UUID.randomUUID()}.tmp")
@@ -218,22 +253,23 @@ object WidgetSnapshotRenderer {
                     fos.fd.sync()
                 }
                 currentCoroutineContext().ensureActive()
-                try {
-                    Files.move(
-                        tmpFile.toPath(),
-                        outFile.toPath(),
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING
-                    )
-                } catch (_: AtomicMoveNotSupportedException) {
-                    Files.move(tmpFile.toPath(), outFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                withWidgetState(appWidgetId) {
+                    if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+                        return@withWidgetState SnapshotRenderResult(outFile, false)
+                    }
+                    try {
+                        Files.move(tmpFile.toPath(), outFile.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                    } catch (_: AtomicMoveNotSupportedException) {
+                        Files.move(tmpFile.toPath(), outFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    }
+                    WidgetViewportStore.markRendered(context, epochMs = System.currentTimeMillis(), appWidgetId = appWidgetId)
+                    if (missingTiles) WidgetViewportStore.markOfflineCached(context, appWidgetId, true)
+                    SnapshotRenderResult(file = outFile, offlineFallback = missingTiles)
                 }
             } finally {
                 tmpFile.delete()
             }
-            val nowMs = System.currentTimeMillis()
-            WidgetViewportStore.markRendered(context, epochMs = nowMs, appWidgetId = appWidgetId)
-            SnapshotRenderResult(file = outFile, offlineFallback = false)
         } finally {
             renderedTiles.forEach { tile ->
                 tile.basemap?.recycle()
@@ -244,16 +280,32 @@ object WidgetSnapshotRenderer {
         }
     }
 
-    private suspend fun <T> withRenderLock(appWidgetId: Int, block: suspend () -> T): T {
-        val lock = synchronized(renderLocks) {
-            renderLocks.getOrPut(appWidgetId) { RenderLock() }.also { it.users++ }
+    suspend fun deleteWidget(context: Context, appWidgetId: Int) = withWidgetState(appWidgetId) {
+        WidgetViewportStore.deleteWidgetState(context, appWidgetId)
+    }
+
+    suspend fun markFailedIfInstalled(context: Context, appWidgetId: Int) = withWidgetState(appWidgetId) {
+        if (WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+            WidgetViewportStore.markOfflineCached(context, appWidgetId, true)
+        }
+    }
+
+    internal suspend fun <T> withWidgetState(appWidgetId: Int, block: suspend () -> T): T =
+        withLockFor(stateLocks, appWidgetId, block)
+
+    private suspend fun <T> withRenderLock(appWidgetId: Int, block: suspend () -> T): T =
+        withLockFor(renderLocks, appWidgetId, block)
+
+    private suspend fun <T> withLockFor(locks: MutableMap<Int, RenderLock>, appWidgetId: Int, block: suspend () -> T): T {
+        val lock = synchronized(locks) {
+            locks.getOrPut(appWidgetId) { RenderLock() }.also { it.users++ }
         }
         try {
             return lock.mutex.withLock { block() }
         } finally {
-            synchronized(renderLocks) {
+            synchronized(locks) {
                 lock.users--
-                if (lock.users == 0) renderLocks.remove(appWidgetId, lock)
+                if (lock.users == 0) locks.remove(appWidgetId)
             }
         }
     }
@@ -278,7 +330,8 @@ object WidgetSnapshotRenderer {
         val leftPx: Float,
         val topPx: Float,
         val basemapUrl: String,
-        val overlayUrl: String?
+        val overlayUrl: String?,
+        val overlayCrop: RectF? = null
     )
 
     internal fun buildTileRequestPlan(
@@ -288,7 +341,8 @@ object WidgetSnapshotRenderer {
         latitude: Double,
         zoom: Int,
         basemapTemplate: String,
-        overlayTemplate: String
+        overlayTemplate: String,
+        overlayMaxZoom: Int = zoom
     ): List<TileRequest> {
         val boundedZoom = zoom.coerceIn(2, 17)
         val boundedWidth = width.coerceIn(240, 720)
@@ -302,6 +356,8 @@ object WidgetSnapshotRenderer {
         val minTileY = floor(centerTileY - halfTilesY).toInt()
         val maxTileY = floor(centerTileY + halfTilesY).toInt()
         val maxIndex = (1 shl boundedZoom) - 1
+        val overlayZoom = overlayMaxZoom.coerceIn(2, boundedZoom)
+        val overlayScale = 1 shl (boundedZoom - overlayZoom)
 
         return buildList {
             for (tx in minTileX..maxTileX) {
@@ -311,7 +367,7 @@ object WidgetSnapshotRenderer {
                     val left = ((tx - centerTileX) * TILE_SIZE + boundedWidth / 2.0).toFloat()
                     val top = ((ty - centerTileY) * TILE_SIZE + boundedHeight / 2.0).toFloat()
                     val overlayUrl = overlayTemplate.takeIf(String::isNotBlank)?.let {
-                        formatTileUrl(it, boundedZoom, wrappedX, ty)
+                        formatTileUrl(it, overlayZoom, wrappedX / overlayScale, ty / overlayScale)
                     }
                     add(
                         TileRequest(
@@ -323,7 +379,13 @@ object WidgetSnapshotRenderer {
                                 wrappedX,
                                 ty
                             ),
-                            overlayUrl = overlayUrl
+                            overlayUrl = overlayUrl,
+                            overlayCrop = if (overlayScale > 1) RectF(
+                                (wrappedX % overlayScale).toFloat() / overlayScale,
+                                (ty % overlayScale).toFloat() / overlayScale,
+                                ((wrappedX % overlayScale) + 1f) / overlayScale,
+                                ((ty % overlayScale) + 1f) / overlayScale
+                            ) else null
                         )
                     )
                 }
@@ -349,7 +411,7 @@ object WidgetSnapshotRenderer {
                 .header("X-GeoAuto-Layer-Id", layerId)
                 .build()
             withContext(Dispatchers.IO) {
-                AppServicesContainer.httpClient.newCall(req).execute().use { resp ->
+                com.geoauto.app.data.OgcEdrClient.executeCancellable(AppServicesContainer.httpClient.newCall(req)).use { resp ->
                     if (!resp.isSuccessful) return@withContext null
                     val contentType = resp.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
                     if (contentType.isNotBlank() && !contentType.startsWith("image/")) return@withContext null
@@ -423,7 +485,8 @@ object WidgetSnapshotRenderer {
         width: Int,
         height: Int,
         context: Context,
-        basemapTemplateUrl: String
+        basemapTemplateUrl: String,
+        overlayAttribution: String?
     ) {
         val isNarrow = width < 320
         val outerMargin = if (isNarrow) 10f else 14f
@@ -448,7 +511,7 @@ object WidgetSnapshotRenderer {
             textSize = if (isNarrow) 14f else 17f
             typeface = Typeface.DEFAULT
         }
-        val rawAttribution = WidgetViewportStore.basemapAttributionForTemplate(basemapTemplateUrl)
+        val rawAttribution = listOfNotNull(WidgetViewportStore.basemapAttributionForTemplate(basemapTemplateUrl), overlayAttribution).joinToString(" \u00b7 ")
         val maxAttrTextWidth = (availableWidth - horizontalPad * 2f).coerceAtLeast(0f)
         val attrText = ellipsizeToWidth(rawAttribution, attrTextPaint, maxAttrTextWidth)
         val attrTextWidth = attrTextPaint.measureText(attrText)

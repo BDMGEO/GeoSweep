@@ -1,5 +1,5 @@
-/* GeoSweep Offline-First Docs Service Worker (v4 — Zero Trackers) */
-const CACHE_NAME = "geosweep-docs-v4";
+/* GeoSweep Offline-First Docs Service Worker (v5 — Zero Trackers) */
+const CACHE_NAME = "geosweep-docs-v5";
 const PRECACHE_URLS = [
   "./",
   "./styles.css",
@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   "./beta.html",
   "./catalog.html",
   "./status.html",
+  "./status.js",
   "./compare.html",
   "./changelog.html",
   "./support.html",
@@ -24,6 +25,7 @@ const PRECACHE_URLS = [
   "./press-kit.html",
   "./print-media.html",
   "./llms.txt",
+  "./docs/",
   "./docs/index.html",
   "./docs/ogc-setup.html",
   "./docs/edr-telemetry.html",
@@ -45,25 +47,29 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("geosweep-docs-") && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
+const CACHEABLE_URLS = new Set(PRECACHE_URLS.map((path) => new URL(path, self.registration.scope).href));
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || !event.request.url.startsWith(self.location.origin)) return;
-  event.respondWith(
-    caches.match(event.request).then((cached) =>
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-            return response;
-          }
-          return cached || response;
-        })
-        .catch(() => cached || new Response("Offline", { status: 503, statusText: "Service Unavailable", headers: { "Content-Type": "text/plain; charset=utf-8" } }))
-    )
-  );
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== self.location.origin ||
+      url.search || !CACHEABLE_URLS.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && !response.redirected && !/no-store|private/i.test(response.headers.get("Cache-Control") || "")) {
+        await cache.put(event.request, response.clone()).catch(() => {});
+      }
+      return response;
+    } catch (_) {
+      return await cache.match(event.request) || new Response("Offline", {
+        status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    }
+  })());
 });

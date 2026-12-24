@@ -67,9 +67,9 @@ class LiveGeoRepositoryTest {
     fun gnssProfileTransitionsBetweenDrivingAndStationaryWithHysteresis() {
         assertEquals(GnssProfile.DRIVING, LiveGeoRepository.state.value.gnssProfile)
         assertEquals(2_000L, GnssProfile.DRIVING.intervalMs)
-        assertEquals(5f, GnssProfile.DRIVING.minDistanceMeters, 0f)
+        assertEquals(0f, GnssProfile.DRIVING.minDistanceMeters, 0f)
         assertEquals(10_000L, GnssProfile.STATIONARY.intervalMs)
-        assertEquals(15f, GnssProfile.STATIONARY.minDistanceMeters, 0f)
+        assertEquals(0f, GnssProfile.STATIONARY.minDistanceMeters, 0f)
 
         // Low speed starts dwell timer
         LiveGeoRepository.processFixForState(39.07, -75.56, speedMps = 0.5f, elapsedRealtimeMs = 10_000L)

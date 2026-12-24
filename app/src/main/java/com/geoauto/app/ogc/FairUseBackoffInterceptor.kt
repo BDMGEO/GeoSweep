@@ -82,6 +82,7 @@ class FairUseBackoffInterceptor(
                 .protocol(Protocol.HTTP_1_1)
                 .code(429)
                 .message("GeoSweep local rate-limit cooldown active for $host")
+                .header("Retry-After", ((cooldownUntil - nowMs + 999L) / 1000L).toString())
                 .body("Rate limited".toResponseBody("text/plain".toMediaType()))
                 .build()
         } else if (cooldownUntil > 0L) {
@@ -92,7 +93,7 @@ class FairUseBackoffInterceptor(
         val response = try {
             chain.proceed(request)
         } catch (io: IOException) {
-            recordConsecutiveIoFailure(host, hostKey, clockElapsedMs())
+            if (!chain.call().isCanceled()) recordConsecutiveIoFailure(host, hostKey, clockElapsedMs())
             throw io
         }
 

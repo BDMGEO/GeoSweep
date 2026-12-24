@@ -66,6 +66,7 @@ sealed interface PointIdentifyUiState {
         val readings: List<IdentifyTelemetryReading>,
         val attribution: String = "NOAA / NWS OGC API - EDR",
         val isLive: Boolean = true,
+        val isStale: Boolean = false,
     ) : PointIdentifyUiState
 
     data class Error(
@@ -282,7 +283,7 @@ fun PointIdentifySheetContent(
                                     .background(badgeColor),
                             )
                             Text(
-                                text = if (state.isLive) "LIVE" else "CACHED",
+                                text = when { state.isLive -> "LIVE"; state.isStale -> "STALE"; else -> "CACHED" },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = badgeColor,
                             )

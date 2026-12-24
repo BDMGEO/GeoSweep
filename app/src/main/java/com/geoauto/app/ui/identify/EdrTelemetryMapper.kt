@@ -9,6 +9,8 @@ import com.geoauto.app.data.CoverageValue
 import com.geoauto.app.data.EdrResult
 import com.geoauto.app.data.OgcCoordinateFormatter
 import java.util.Locale
+import java.time.Instant
+import com.geoauto.app.temporal.StaleDataPolicy
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -32,6 +34,8 @@ object EdrTelemetryMapper {
         fallbackSummary: String?,
         attribution: String = DEFAULT_ATTRIBUTION,
         unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL,
+        now: Instant = Instant.now(),
+        serverClockOffsetMs: Long = 0L,
     ): PointIdentifyUiState {
         val crs84Point = formatSafePoint(lon = lon, lat = lat)
         val cleanAttribution = attribution.trim().ifBlank { DEFAULT_ATTRIBUTION }
@@ -62,6 +66,7 @@ object EdrTelemetryMapper {
             is EdrResult.Success, null -> Unit
         }
 
+        val isLive = isFresh(edrResult, now, serverClockOffsetMs)
         val effectiveCoverage = (edrResult as? EdrResult.Success)?.coverage ?: coverage
         if (effectiveCoverage != null && effectiveCoverage.ranges.isNotEmpty()) {
             val readings = extractCoverageReadings(effectiveCoverage, unitSystem)
@@ -70,7 +75,8 @@ object EdrTelemetryMapper {
                     crs84Point = crs84Point,
                     readings = readings.take(MAX_CARDS),
                     attribution = cleanAttribution,
-                    isLive = edrResult is EdrResult.Success,
+                    isLive = isLive,
+                    isStale = edrResult is EdrResult.Success && !isLive,
                 )
             }
         }
@@ -88,8 +94,16 @@ object EdrTelemetryMapper {
             crs84Point = crs84Point,
             readings = summaryReadings.take(MAX_CARDS),
             attribution = cleanAttribution,
-            isLive = edrResult is EdrResult.Success,
+            isLive = isLive,
+            isStale = edrResult is EdrResult.Success && !isLive,
         )
+    }
+
+    internal fun isFresh(result: EdrResult?, now: Instant, serverClockOffsetMs: Long): Boolean {
+        val timestamp = (result as? EdrResult.Success)?.timestampIso
+            ?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return false
+        return !timestamp.isAfter(now.plusMillis(serverClockOffsetMs)) &&
+            !StaleDataPolicy.isStale(timestamp, now, serverClockOffsetMs)
     }
 
     private fun formatSafePoint(lon: Double, lat: Double): String =

@@ -36,7 +36,7 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
             }
         }
 
-        val maxBytes = maxBytesFor(request)
+        val maxBytes = minOf(maxBytesFor(request), maxBytesFor(response.request))
         val headerLength = response.header("Content-Length")?.toLongOrNull()
         val body = response.body
         val bodyLength = body?.contentLength() ?: -1L
@@ -51,12 +51,7 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
     }
 
     private fun maxBytesFor(request: Request): Long {
-        val layerHeader = request.header("X-GeoAuto-Layer-Id")
-        val path = request.url.encodedPath
-        val isEdr = layerHeader == "edr-identify" ||
-            path.endsWith("/position") ||
-            request.url.queryParameter("coords") != null
-        return if (isEdr) MAX_EDR_RESPONSE_BYTES else MAX_TILE_RESPONSE_BYTES
+        return if (isIdentifyRequest(request)) MAX_EDR_RESPONSE_BYTES else MAX_TILE_RESPONSE_BYTES
     }
 
     private class BoundedResponseBody(
@@ -66,7 +61,7 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
         override fun contentType(): MediaType? = delegate.contentType()
         override fun contentLength(): Long = delegate.contentLength()
 
-        override fun source(): BufferedSource {
+        private val limitedSource: BufferedSource by lazy {
             val limited = object : ForwardingSource(delegate.source()) {
                 private var totalRead = 0L
 
@@ -81,8 +76,10 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
                     return read
                 }
             }
-            return limited.buffer()
+            limited.buffer()
         }
+
+        override fun source(): BufferedSource = limitedSource
 
         override fun close() {
             delegate.close()

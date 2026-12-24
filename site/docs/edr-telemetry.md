@@ -26,7 +26,7 @@ Point Telemetry & CoverageJSON
               With the default endpoint active, GeoSweep routes US coordinates directly through live NOAA/NWS
               (`https://api.weather.gov/points/{lat},{lon}`) for station observations and
               hourly forecasts. The hosted global GeoSweep OGC API - EDR 1.0 `CoverageJSON` bridge
-              (`edr.geosweep.app`) is planned and currently offline pending Cloudflare Worker deployment;
+              (`edr.geosweep.app`) is configured for non-US queries and US fallback, with availability dependent on deployment and upstream providers;
               for non-US, marine, or global points today, configure a regional meteorological agency or self-hosted
               `pygeoapi` OGC API - EDR server in Custom OGC Server so
               `OgcEdrClient` queries it directly.

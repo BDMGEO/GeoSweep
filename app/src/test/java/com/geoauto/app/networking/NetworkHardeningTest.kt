@@ -19,8 +19,49 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.FutureTask
 
 class NetworkHardeningTest {
+
+    @Test
+    fun decodedBodyLimitRejectsCompressedOversizedTile() {
+        val payload = ByteArrayOutputStream().also { output ->
+            GZIPOutputStream(output).use { gzip ->
+                gzip.write(ByteArray(SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES.toInt() + 1))
+            }
+        }.toByteArray()
+        val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 10_000 }
+        val serve = FutureTask {
+            server.accept().use { socket ->
+                socket.soTimeout = 5_000
+                val reader = socket.getInputStream().bufferedReader()
+                while (!reader.readLine().isNullOrEmpty()) { /* consume request headers */ }
+                val out = socket.getOutputStream()
+                out.write("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nConnection: close\r\nContent-Length: ${payload.size}\r\n\r\n".toByteArray())
+                out.write(payload)
+                out.flush()
+            }
+        }
+        Thread(serve).apply { isDaemon = true; start() }
+        val client = OkHttpClient.Builder()
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
+            .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())
+            .build()
+        try {
+            val request = Request.Builder().url("http://127.0.0.1:${server.localPort}/tile.png").build()
+            client.newCall(request).execute().use { response ->
+                assertThrows(IOException::class.java) { response.body!!.bytes() }
+            }
+            serve.get()
+        } finally {
+            client.connectionPool.evictAll()
+            server.close()
+        }
+    }
 
     @Test
     fun blocksNonLoopbackRedirectTo127001LocalhostAndIpv6Loopback() {

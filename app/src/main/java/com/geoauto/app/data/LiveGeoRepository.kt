@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import java.net.URI
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -54,8 +56,8 @@ internal fun isLocationSampleFresh(
     sampleElapsedRealtimeMs - nowElapsedRealtimeMs <= futureToleranceMs
 
 enum class GnssProfile(val intervalMs: Long, val minDistanceMeters: Float) {
-    DRIVING(intervalMs = 2_000L, minDistanceMeters = 5f),
-    STATIONARY(intervalMs = 10_000L, minDistanceMeters = 15f)
+    DRIVING(intervalMs = 2_000L, minDistanceMeters = 0f),
+    STATIONARY(intervalMs = 10_000L, minDistanceMeters = 0f)
 }
 
 internal class GnssProfileTracker(
@@ -125,6 +127,7 @@ data class LiveGeoState(
     val edrBaseUrl: String = DEFAULT_EDR_BASE_URL,
     val edrCollectionId: String = DEFAULT_EDR_COLLECTION_ID,
     val isIdentifying: Boolean = false,
+    val identifyRequestId: Long = 0L,
     val identifyAttribution: String? = null,
     val lastIdentifySummary: String = "Tap map or press Identify Here",
     val lastIdentifyCoverage: CoverageJson? = null,
@@ -150,6 +153,7 @@ object LiveGeoRepository {
     private var locationCallback: LocationCallback? = null
     private var headingSensorFusion: HeadingSensorFusion? = null
     private var headingJob: Job? = null
+    private var locationWatchdog: Job? = null
     private var identifyJob: Job? = null
     private var callbackGeneration = 0L
     private var lastFinePermission = false
@@ -328,6 +332,19 @@ object LiveGeoRepository {
                     }
                 }
             }
+            locationWatchdog = scope.launch {
+                while (isActive) {
+                    delay(1_000L)
+                    synchronized(lock) {
+                        if (generation != callbackGeneration || activeConsumers.isEmpty()) return@launch
+                        if (_state.value.hasGpsFix && !isLocationSampleFresh(
+                                latestAcceptedFixElapsedRealtimeMs, SystemClock.elapsedRealtime()
+                            )) {
+                            markLocationStaleLocked()
+                        }
+                    }
+                }
+            }
             client.lastLocation.addOnSuccessListener { lastLoc ->
                 if (lastLoc == null || !isValidCoordinate(lastLoc.latitude, lastLoc.longitude)) {
                     return@addOnSuccessListener
@@ -368,6 +385,8 @@ object LiveGeoRepository {
         fusedClient = null
         headingJob?.cancel()
         headingJob = null
+        locationWatchdog?.cancel()
+        locationWatchdog = null
         headingSensorFusion?.stop()
         headingSensorFusion = null
         gnssProfileTracker.reset()
@@ -379,6 +398,7 @@ object LiveGeoRepository {
             if (hasFinePermission) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY,
             profile.intervalMs
         )
+            // Keep a periodic heartbeat even when the receiver is stationary.
             .setMinUpdateDistanceMeters(profile.minDistanceMeters)
             .build()
 
@@ -576,7 +596,7 @@ object LiveGeoRepository {
         return 2.0 * earthRadiusM * atan2(sqrt(a), sqrt(1.0 - a))
     }
 
-    fun identifyAt(lon: Double, lat: Double) {
+    fun identifyAt(lon: Double, lat: Double): Long = synchronized(lock) {
         val current = _state.value
         val requestId = identifyRequestId.incrementAndGet()
         val configuredCollectionUrl = if (current.edrBaseUrl.trimEnd('/').equals(
@@ -605,6 +625,8 @@ object LiveGeoRepository {
         _state.update {
             it.copy(
                 isIdentifying = true,
+                identifyRequestId = requestId,
+                lastEdrResult = null,
                 identifyAttribution = initialAttribution,
                 lastIdentifySummary = String.format(Locale.US, "Querying OGC API - EDR @ %.4f, %.4f...", lat, lon),
                 lastIdentifyCoverage = null
@@ -661,6 +683,7 @@ object LiveGeoRepository {
             }
             if (identifyRequestId.get() == requestId) {
                 _state.update { state ->
+                    if (state.identifyRequestId != requestId) return@update state
                     when (result) {
                         is EdrResult.Success -> state.copy(
                             isIdentifying = false,
@@ -712,6 +735,7 @@ object LiveGeoRepository {
                 launched.cancel()
             }
         }
+        requestId
     }
 
     fun identifyCurrentPosition() {

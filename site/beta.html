@@ -216,7 +216,7 @@
           <p>Before installing a GitHub Release APK, compare its SHA-256 checksum against the published <code class="tnum notranslate" translate="no">SHA256SUMS.txt</code> digest and inspect the signing certificate.</p>
         </div>
         <pre class="code-panel tnum notranslate" translate="no"># Verify a downloaded GeoSweep release APK against SHA256SUMS.txt
-sha256sum -c SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
 apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk</pre>

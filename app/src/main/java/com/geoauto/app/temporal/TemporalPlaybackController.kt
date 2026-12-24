@@ -281,12 +281,8 @@ class TemporalPlaybackController(
             )
         }
         val installedFrames = timeline.map { timestamp -> createFrame(config, timestamp) }
-        val cachedTimestamps = frameCacheIndex
-            ?.loadValidTimestamps(config.layerId, config.tileUrlTemplate, now)
-            .orEmpty()
-            .filter { !it.isBefore(now.minusSeconds(SIX_HOURS_SECONDS)) && !it.isAfter(now.plusSeconds(300L)) }
-            .toSet()
-
+        // The persisted index records successful endpoint probes, not viewport coverage.
+        // Recheck every frame through OkHttp so only present, valid cached probes can be reused.
         val initialIndex = (timeline.size - 1).coerceAtLeast(0)
         val initialToActivate: Int?
         val pendingIndices: List<Int>
@@ -298,11 +294,6 @@ class TemporalPlaybackController(
             visibleFrameIndex = null
             activeTargetIndex = initialIndex
             availability.clear()
-            installedFrames.forEachIndexed { index, frame ->
-                if (frame.timestamp in cachedTimestamps) {
-                    availability[index] = FrameAvailability.AVAILABLE
-                }
-            }
             val loadedCount = availability.values.count { it == FrameAvailability.AVAILABLE }
             val firstPlayable = firstAvailableIndexLocked()
             val latestPlayable = latestAvailableIndexLocked()
@@ -1282,8 +1273,19 @@ class OkHttpTemporalFramePreloader(
                     response.code == 404 || response.code == 204 -> FrameAvailability.MISSING
                     response.isSuccessful -> {
                         val contentType = response.header("Content-Type").orEmpty()
-                        val hasBody = response.body?.source()?.use { it.request(1L) } == true
-                        if (contentType.substringBefore(';').trim().startsWith("image/") && hasBody) {
+                        val hasImage = response.body?.source()?.use { body ->
+                            if (body.request(5L * 1024 * 1024 + 1)) false
+                            else {
+                                val bytes = body.readByteArray()
+                                val png = bytes.size >= 20 && bytes.copyOfRange(0, 8).contentEquals(
+                                    byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
+                                ) && bytes.copyOfRange(bytes.size - 8, bytes.size - 4).contentEquals("IEND".toByteArray())
+                                val webp = bytes.size >= 16 && bytes.copyOfRange(0, 4).contentEquals("RIFF".toByteArray()) &&
+                                    bytes.copyOfRange(8, 12).contentEquals("WEBP".toByteArray())
+                                png || webp
+                            }
+                        } == true
+                        if (contentType.substringBefore(';').trim().startsWith("image/") && hasImage) {
                             FrameAvailability.AVAILABLE
                         } else {
                             FrameAvailability.FAILED

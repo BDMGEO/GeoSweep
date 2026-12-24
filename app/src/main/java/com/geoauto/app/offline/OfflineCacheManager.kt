@@ -5,6 +5,9 @@ import android.os.StatFs
 import android.util.Log
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -183,25 +186,24 @@ class OfflineCacheManager(
         val styleName = "${UUID.randomUUID()}.json"
         val stylesDir = offlineStylesDir(appContext)
         val styleFile = File(stylesDir, styleName)
-        val composedStyle = withContext(Dispatchers.IO) {
-            OfflineStyleComposer.compose(
-                baseStyleJson = request.baseStyleJson,
-                baseStyleUrl = request.baseStyleUrl,
-                cacheableLayers = request.cacheableLayers
-            ).also {
-                check(persistentBasemapsDir(appContext).let { dir -> dir.mkdirs() || dir.isDirectory }) {
-                    "Unable to create persistent basemaps directory."
-                }
-                check(styleFile.parentFile?.mkdirs() == true || styleFile.parentFile?.isDirectory == true) {
-                    "Unable to create offline style directory."
-                }
-                writeTextAtomically(styleFile, it)
-            }
-        }
-        check(composedStyle.isNotBlank())
-
         var createdRegion: OfflineRegion? = null
         try {
+            val composedStyle = withContext(Dispatchers.IO) {
+                OfflineStyleComposer.compose(
+                    baseStyleJson = request.baseStyleJson,
+                    baseStyleUrl = request.baseStyleUrl,
+                    cacheableLayers = request.cacheableLayers
+                ).also {
+                    check(persistentBasemapsDir(appContext).let { dir -> dir.mkdirs() || dir.isDirectory }) {
+                        "Unable to create persistent basemaps directory."
+                    }
+                    check(styleFile.parentFile?.mkdirs() == true || styleFile.parentFile?.isDirectory == true) {
+                        "Unable to create offline style directory."
+                    }
+                    writeTextAtomically(styleFile, it)
+                }
+            }
+            check(composedStyle.isNotBlank())
             check(OfflineStyleFileServer.start(stylesDir, legacyStylesDir(appContext))) {
                 OfflineStyleFileServer.lastStartError
                     ?: "Offline style server could not bind 127.0.0.1:${OfflineStyleFileServer.PORT}."
@@ -249,8 +251,10 @@ class OfflineCacheManager(
                     .put(META_WIFI_UNMETERED_ONLY, request.wifiUnmeteredOnly)
                     .toString()
                     .toByteArray(Charsets.UTF_8)
-                val region = createNativeRegion(manager, definition, metadata)
-                createdRegion = region
+                val region = withContext(NonCancellable) {
+                    createNativeRegion(manager, definition, metadata).also { createdRegion = it }
+                }
+                currentCoroutineContext().ensureActive()
                 nativeRegions[region.id] = region
                 installObserver(region)
                 // JobScheduler owns the start point so the persisted network constraint applies
@@ -273,7 +277,7 @@ class OfflineCacheManager(
             createdRegion?.let { region ->
                 runCatching { OfflineDownloadScheduler.cancelDownload(appContext, region.id) }
                 try {
-                    withContext(Dispatchers.Main.immediate) {
+                    withContext(NonCancellable + Dispatchers.Main.immediate) {
                         region.setDownloadState(OfflineRegion.STATE_INACTIVE)
                         deleteNativeRegion(region)
                         nativeRegions.remove(region.id)
@@ -286,7 +290,7 @@ class OfflineCacheManager(
                     Log.w(TAG, "Could not remove unscheduled offline region ${region.id}", cleanupError)
                 }
             }
-            if (deleteStyleFile) withContext(Dispatchers.IO) { styleFile.delete() }
+            if (deleteStyleFile) withContext(NonCancellable + Dispatchers.IO) { styleFile.delete() }
             val sanitized = DiagnosticsLogger.sanitizeSensitiveText(
                 error.message ?: error.javaClass.simpleName
             )

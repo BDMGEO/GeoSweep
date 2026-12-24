@@ -38,13 +38,24 @@ object SharedOkHttpFactory {
             File(context.applicationContext.cacheDir, "ogc_shared_http_cache"),
             HTTP_CACHE_MAX_BYTES
         )
-        sharedCache = cache
+        // Earlier versions could cache Identify and redirect-authenticated responses.
+        val migration = context.applicationContext.getSharedPreferences("network_cache_policy", Context.MODE_PRIVATE)
+        val safeCache = if (migration.getBoolean("private_response_purge_v1", false)) cache else {
+            runCatching {
+                cache.evictAll()
+                com.geoauto.app.offline.OfflineCacheManager.ephemeralTileCacheDir(context)
+                    .resolve("temporal_frame_cache_v1.json").delete()
+                migration.edit().putBoolean("private_response_purge_v1", true).apply()
+                cache
+            }.getOrNull()
+        }
+        sharedCache = safeCache
         val sixHourImageryCachePolicy = SixHourImageryCachePolicy {
             serverClockInterceptor.estimatedServerNow()
         }
         val builder = OkHttpClient.Builder()
             .dns(OriginDns())
-            .cache(cache)
+            .cache(safeCache)
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
@@ -57,6 +68,8 @@ object SharedOkHttpFactory {
             .addInterceptor(fairUseBackoffInterceptor)
             .addInterceptor(serverClockInterceptor)
             .addInterceptor(TelemetryInterceptor(telemetry))
+            // Application interceptors see decoded bodies, including cache hits.
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
             .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())
             .addNetworkInterceptor(OgcCredentialInterceptor(credentialProvider))
             .addNetworkInterceptor(SixHourImageryResponseInterceptor(sixHourImageryCachePolicy))

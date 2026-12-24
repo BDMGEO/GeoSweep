@@ -837,7 +837,7 @@ fun formatRedactedDiagnosticsLog(
         appendLine("Basemap Active: ${state.activeBasemapLabel}")
         appendLine("Fair-Use Backoff: ${state.backoffStatusLabel}")
         appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
-        appendLine("Retained 6h Frames: ${state.retainedSixHourFrames}")
+        appendLine("Probed Scans (6h): ${state.retainedSixHourFrames}")
         appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
         state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
             appendLine("Last Failure: $failure")

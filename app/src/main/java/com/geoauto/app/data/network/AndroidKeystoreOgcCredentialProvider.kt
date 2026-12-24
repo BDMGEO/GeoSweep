@@ -107,6 +107,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
             }
             if (!hasExactHttpsOrigin(credential.origin, url)) return
             request.header(credential.headerName, credential.headerValue)
+                .tag(com.geoauto.app.networking.CredentialRequestTag::class.java, com.geoauto.app.networking.CredentialRequestTag())
         }
     }
 

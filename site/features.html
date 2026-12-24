@@ -158,7 +158,7 @@
               &le; 3 in car mode or thermal/memory pressure, <code class="tnum notranslate" translate="no">maxZoom = 10</code>, <code class="tnum notranslate" translate="no">rasterFadeDuration = 0</code>)
               and animates by updating <code class="tnum notranslate" translate="no">raster-opacity</code> at <code class="tnum notranslate" translate="no">1x</code>, <code class="tnum notranslate" translate="no">2x</code>,
               or <code class="tnum notranslate" translate="no">4x</code> speed. Missing historical scans skip cleanly, controllers release deterministically when map styles switch,
-              and <code class="tnum notranslate" translate="no">FileTemporalFrameCacheIndex</code> pre-seeds available frames across phone and Android Auto restarts while <code class="tnum notranslate" translate="no">GeoSweepPreferencesStore</code> persists active layer visibility, opacity, and playback mode.
+              and <code class="tnum notranslate" translate="no">FileTemporalFrameCacheIndex</code> records successful frame probes across phone and Android Auto restarts while <code class="tnum notranslate" translate="no">GeoSweepPreferencesStore</code> persists active layer visibility, opacity, and playback mode.
             </p>
             <div class="tag-row">
               <span class="tag">Opacity Swaps</span>

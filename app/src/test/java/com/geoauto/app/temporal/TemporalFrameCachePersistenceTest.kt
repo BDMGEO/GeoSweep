@@ -85,7 +85,7 @@ class TemporalFrameCachePersistenceTest {
     }
 
     @Test
-    fun controllerPreSeedsCachedFramesOnReopenAndOnlyPreloadsMissingNewFrames() = runBlocking {
+    fun controllerRechecksProbesOnReopenWithoutAssumingViewportCoverage() = runBlocking {
         val t0 = Instant.parse("2026-12-14T05:45:00Z")
         val t1 = Instant.parse("2026-12-14T05:50:00Z")
         val t2 = Instant.parse("2026-12-14T05:55:00Z")
@@ -124,7 +124,7 @@ class TemporalFrameCachePersistenceTest {
         }
 
         // Session 2: reopen with a brand-new controller and FileTemporalFrameCacheIndex on the same file,
-        // sliding the live window forward by 5 minutes (t1, t2 already cached; t3 is new).
+        // sliding the live window forward by 5 minutes. All frames must be checked.
         val session2Preloads = CopyOnWriteArrayList<Instant>()
         val port2 = RecordingLayerPort()
         val scope2 = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -143,7 +143,7 @@ class TemporalFrameCachePersistenceTest {
         try {
             controller2.loadTimeline(config, now = t3, observedTimestamps = listOf(t1, t2, t3))
             awaitCondition { controller2.state.value.framesLoaded == 3 }
-            assertEquals(listOf(t3), session2Preloads.toList())
+            assertEquals(setOf(t1, t2, t3), session2Preloads.toSet())
             assertFalse(controller2.state.value.isBuffering)
             assertEquals(0.75f, port2.opacities[radarLayerId(t3)])
         } finally {
@@ -151,7 +151,7 @@ class TemporalFrameCachePersistenceTest {
             scope2.cancel()
         }
 
-        // Session 3: exact same timeline again -> 0 preload calls, immediate cached activation.
+        // Session 3: the same timeline still requires probe validation.
         val session3Preloads = CopyOnWriteArrayList<Instant>()
         val port3 = RecordingLayerPort()
         val scope3 = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -168,9 +168,9 @@ class TemporalFrameCachePersistenceTest {
 
         try {
             controller3.loadTimeline(config, now = t3, observedTimestamps = listOf(t1, t2, t3))
-            assertEquals(3, controller3.state.value.framesLoaded)
+            awaitCondition { controller3.state.value.framesLoaded == 3 }
             assertEquals(0.75f, port3.opacities[radarLayerId(t3)])
-            assertTrue(session3Preloads.isEmpty())
+            assertEquals(setOf(t1, t2, t3), session3Preloads.toSet())
         } finally {
             controller3.close()
             scope3.cancel()

@@ -25,13 +25,10 @@ class WidgetSnapshotWorker(
 
     override suspend fun doWork(): Result {
         val requestedWidgetId = inputData.getInt(KEY_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val installedIds = installedWidgetIds(applicationContext)
         val targetIds = if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            listOf(requestedWidgetId)
-        } else {
-            AppWidgetManager.getInstance(applicationContext)
-                .getAppWidgetIds(ComponentName(applicationContext, GeoMapAppWidgetReceiver::class.java))
-                .toList()
-        }
+            installedIds.filter { it == requestedWidgetId }
+        } else installedIds.toList()
 
         if (targetIds.isEmpty()) {
             return Result.success()
@@ -39,6 +36,7 @@ class WidgetSnapshotWorker(
 
         var anyOfflineFallback = false
         for (widgetId in targetIds) {
+            if (!isInstalled(applicationContext, widgetId)) continue
             try {
                 val rendered = WidgetSnapshotRenderer.renderToCacheFile(applicationContext, widgetId)
                 if (rendered.offlineFallback) {
@@ -47,12 +45,12 @@ class WidgetSnapshotWorker(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                WidgetViewportStore.markOfflineCached(applicationContext, widgetId, offlineCached = true)
+                WidgetSnapshotRenderer.markFailedIfInstalled(applicationContext, widgetId)
                 anyOfflineFallback = true
             }
         }
 
-        updateWidgets(targetIds, requestedWidgetId)
+        updateWidgets(requestedWidgetId)
         return if (anyOfflineFallback && shouldRetryOfflineFallback(runAttemptCount)) {
             Result.retry()
         } else {
@@ -60,7 +58,7 @@ class WidgetSnapshotWorker(
         }
     }
 
-    private suspend fun updateWidgets(targetIds: List<Int>, requestedWidgetId: Int) {
+    private suspend fun updateWidgets(requestedWidgetId: Int) {
         val widget = GeoMapAppWidget()
         if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
             val manager = GlanceAppWidgetManager(applicationContext)
@@ -73,12 +71,27 @@ class WidgetSnapshotWorker(
                 return
             }
         }
-        widget.updateAll(applicationContext)
+        if (requestedWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) widget.updateAll(applicationContext)
     }
 
     companion object {
         const val KEY_APP_WIDGET_ID = "app_widget_id"
         private const val UNIQUE_PERIODIC_WORK = "geoauto_widget_periodic_refresh"
+
+        private fun installedWidgetIds(context: Context): IntArray =
+            AppWidgetManager.getInstance(context)
+                .getAppWidgetIds(ComponentName(context, GeoMapAppWidgetReceiver::class.java))
+
+        internal fun isInstalled(context: Context, appWidgetId: Int): Boolean =
+            appWidgetId in installedWidgetIds(context)
+
+        fun cancelWidget(context: Context, appWidgetId: Int) {
+            WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName(appWidgetId))
+        }
+
+        fun cancelPeriodic(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_PERIODIC_WORK)
+        }
 
         fun uniqueWorkName(appWidgetId: Int): String = "geosweep_widget_$appWidgetId"
 
@@ -91,6 +104,7 @@ class WidgetSnapshotWorker(
             context: Context,
             appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
         ) {
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(context, appWidgetId)) return
             val request = OneTimeWorkRequestBuilder<WidgetSnapshotWorker>()
                 .setConstraints(connectedConstraints())
                 .setInputData(workDataOf(KEY_APP_WIDGET_ID to appWidgetId))

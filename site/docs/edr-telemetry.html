@@ -169,7 +169,7 @@
               With the default endpoint active, <span translate="no" class="notranslate">GeoSweep</span> routes US coordinates directly through live NOAA/NWS
               (<code class="tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}</code>) for station observations and
               hourly forecasts. The hosted global <span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR 1.0 <code class="tnum notranslate" translate="no">CoverageJSON</code> bridge
-              (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is planned and currently offline pending Cloudflare Worker deployment;
+              (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is configured for non-US queries and US fallback, with availability dependent on deployment and upstream providers;
               for non-US, marine, or global points today, configure a regional meteorological agency or self-hosted
               <code class="tnum notranslate" translate="no">pygeoapi</code> <strong>OGC API - EDR</strong> server in <strong>Custom OGC Server</strong> so
               <code class="tnum notranslate" translate="no">OgcEdrClient</code> queries it directly.

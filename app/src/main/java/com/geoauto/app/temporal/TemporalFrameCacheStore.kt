@@ -8,8 +8,8 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Persistent index of recently verified temporal raster frame timestamps so app reopen can
- * skip redundant preloads for frames still retained in the backing HTTP disk cache.
+ * Persistent history of successful temporal raster endpoint probes. A recorded timestamp
+ * does not establish viewport tile availability or complete cache coverage.
  */
 interface TemporalFrameCacheIndex {
     fun loadValidTimestamps(

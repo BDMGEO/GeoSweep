@@ -19,25 +19,46 @@ class OgcCredentialInterceptor(
             SensitiveRequestHeaders.hasSensitiveHeader(original) || authenticated.headers.names().any { name ->
             original.header(name) != authenticated.header(name)
         }
+        val initialOrigin = original.tag(InitialRequestOrigin::class.java)?.url
+        if (credentialsApplied && initialOrigin != null && !initialOrigin.hasSameOrigin(original.url)) {
+            throw ProtocolException("Refusing credentials on a cross-origin redirect")
+        }
         val response = chain.proceed(authenticated)
 
-        if (credentialsApplied && response.isRedirect) {
+        if (response.isRedirect) {
             val redirectUrl = response.header("Location")?.let(original.url::resolve)
-            if (redirectUrl != null && !original.url.hasSameOrigin(redirectUrl)) {
+            if (redirectUrl != null && !original.url.hasSameOrigin(redirectUrl) &&
+                (credentialsApplied || credentialProvider.hasCredentialFor(redirectUrl))
+            ) {
                 response.close()
                 throw ProtocolException(
                     "Refusing cross-origin redirect for an authenticated OGC request"
                 )
             }
         }
-        return response
+        return if (credentialsApplied || isIdentifyRequest(original)) {
+            response.newBuilder().header("Cache-Control", "no-store").build()
+        } else response
     }
 
-    private fun HttpUrl.hasSameOrigin(other: HttpUrl): Boolean =
-        scheme == other.scheme && host == other.host && port == other.port
 }
 
 internal class CredentialRequestTag
+private data class InitialRequestOrigin(val url: HttpUrl)
+
+private fun HttpUrl.hasSameOrigin(other: HttpUrl): Boolean =
+    scheme == other.scheme && host == other.host && port == other.port
+
+private fun OgcCredentialProvider.hasCredentialFor(url: HttpUrl): Boolean {
+    val request = Request.Builder().url(url)
+    apply(request, url)
+    return request.build().headers.size > 0
+}
+
+internal fun isIdentifyRequest(request: Request): Boolean =
+    request.header("X-GeoAuto-Layer-Id") == "edr-identify" ||
+        request.url.encodedPath.endsWith("/position", ignoreCase = true) ||
+        request.url.queryParameterNames.any { it.equals("coords", ignoreCase = true) }
 
 internal object SensitiveRequestHeaders {
     private val sensitiveName = Regex("(?i).*(authorization|api[-_]?key|access[-_]?token|auth[-_]?token|credential|secret|password).*" )
@@ -55,13 +76,22 @@ class AuthenticatedRequestCacheBypassInterceptor(
         val authenticated = original.newBuilder().also {
             credentialProvider.apply(it, original.url)
         }.build()
-        val hasAppliedCredential = SensitiveRequestHeaders.hasSensitiveHeader(authenticated) ||
+        val hasAppliedCredential = authenticated.tag(CredentialRequestTag::class.java) != null ||
+            SensitiveRequestHeaders.hasSensitiveHeader(authenticated) ||
             authenticated.headers.names().any { name -> original.header(name) != authenticated.header(name) }
-        return chain.proceed(if (hasAppliedCredential) {
-            authenticated.newBuilder()
-                .tag(CredentialRequestTag::class.java, CredentialRequestTag())
-                .addHeader("Cache-Control", "no-store")
-                .build()
-        } else authenticated)
+        val builder = authenticated.newBuilder()
+            .tag(InitialRequestOrigin::class.java, InitialRequestOrigin(original.url))
+        if (hasAppliedCredential) {
+            builder.tag(CredentialRequestTag::class.java, CredentialRequestTag())
+        }
+        if (hasAppliedCredential || isIdentifyRequest(original)) {
+            builder.addHeader("Cache-Control", "no-store")
+        }
+        val response = chain.proceed(builder.build())
+        if (!original.url.hasSameOrigin(response.request.url) && credentialProvider.hasCredentialFor(response.request.url)) {
+            response.close()
+            throw ProtocolException("Refusing cached cross-origin redirect to an authenticated OGC origin")
+        }
+        return response
     }
 }

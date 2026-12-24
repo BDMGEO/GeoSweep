@@ -513,6 +513,14 @@ private fun GeoSweepPhoneRoot(
     var showAboutSheet by remember { mutableStateOf(false) }
     var showIdentifySheet by remember { mutableStateOf(false) }
     var identifyCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var identifyRequestId by remember { mutableLongStateOf(0L) }
+    var identifyClock by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(showIdentifySheet) {
+        while (showIdentifySheet) {
+            identifyClock = Instant.now()
+            delay(1_000L)
+        }
+    }
     var capturedOfflineBounds by remember { mutableStateOf<OfflineBounds?>(null) }
 
     var playbackLayer by remember {
@@ -564,7 +572,7 @@ private fun GeoSweepPhoneRoot(
         latestActiveStyle.value?.takeIf { it.isFullyLoaded }?.let { style ->
             locationOverlayManager.updateIdentifyCrosshair(style, lat, lon)
         }
-        LiveGeoRepository.identifyAt(lon, lat)
+        identifyRequestId = LiveGeoRepository.identifyAt(lon, lat)
     }
 
     LaunchedEffect(activeBackoff, dismissedBackoffUntilMs) {
@@ -1624,13 +1632,21 @@ private fun GeoSweepPhoneRoot(
                     targetLat,
                     targetLon,
                     state.isIdentifying,
+                    state.identifyRequestId,
+                    identifyRequestId,
+                    identifyClock,
                     state.lastEdrResult,
                     state.lastIdentifyCoverage,
                     state.lastIdentifySummary,
                     hostLabel,
                     unitSystem,
                 ) {
-                    EdrTelemetryMapper.map(
+                    if (state.identifyRequestId != identifyRequestId) {
+                        com.geoauto.app.ui.identify.PointIdentifyUiState.Error(
+                            crs84Point = com.geoauto.app.data.OgcCoordinateFormatter.formatCrs84Point(targetLon, targetLat),
+                            message = "Identify changed on another surface. Tap Retry to query this point."
+                        )
+                    } else EdrTelemetryMapper.map(
                         lat = targetLat,
                         lon = targetLon,
                         isLoading = state.isIdentifying,
@@ -1639,6 +1655,8 @@ private fun GeoSweepPhoneRoot(
                         fallbackSummary = state.lastIdentifySummary,
                         attribution = hostLabel,
                         unitSystem = unitSystem,
+                        now = identifyClock,
+                        serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
                     )
                 }
 
@@ -1650,7 +1668,7 @@ private fun GeoSweepPhoneRoot(
                         mainViewModel.setUnitSystem(selected)
                     },
                     onRetry = {
-                        LiveGeoRepository.identifyAt(targetLon, targetLat)
+                        identifyRequestId = LiveGeoRepository.identifyAt(targetLon, targetLat)
                     },
                     onSwitchServer = {
                         showIdentifySheet = false

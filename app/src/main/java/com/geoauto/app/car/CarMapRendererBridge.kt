@@ -13,6 +13,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import com.geoauto.app.networking.SharedOkHttpFactory
+import com.geoauto.app.ui.identify.EdrTelemetryMapper
+import com.geoauto.app.data.EdrResult
+import java.time.Instant
 import kotlinx.coroutines.launch
 
 /**
@@ -131,22 +136,20 @@ internal class GeoCarMapRendererBridge(
     override fun triggerPointIdentify(onResult: (summaryText: String) -> Unit) {
         val (lon, lat) = mapRenderer.currentIdentifyTarget()
         identifyJob?.cancel()
+        val requestId = LiveGeoRepository.identifyAt(lon, lat)
         identifyJob = scope.launch {
-            var sawInFlight = false
-            LiveGeoRepository.state.collect { state ->
-                if (state.isIdentifying) {
-                    sawInFlight = true
-                    return@collect
-                }
-                val summary = state.lastIdentifySummary.trim()
-                if (sawInFlight && summary.isNotEmpty()) {
-                    onResult(summary)
-                    identifyJob?.cancel()
-                    identifyJob = null
-                }
+            val state = LiveGeoRepository.state.first {
+                it.identifyRequestId > requestId || (it.identifyRequestId == requestId && !it.isIdentifying)
+            }
+            if (state.identifyRequestId != requestId) {
+                onResult("Identify changed on another surface. Retry to query this point.")
+            } else {
+                val stale = state.lastEdrResult is EdrResult.Success && !EdrTelemetryMapper.isFresh(
+                    state.lastEdrResult, Instant.now(), SharedOkHttpFactory.serverClockOffsetMs()
+                )
+                onResult(if (stale) "STALE - ${state.lastIdentifySummary}" else state.lastIdentifySummary)
             }
         }
-        LiveGeoRepository.identifyAt(lon, lat)
     }
 
     override fun setRadarPlaybackActive(playing: Boolean) {

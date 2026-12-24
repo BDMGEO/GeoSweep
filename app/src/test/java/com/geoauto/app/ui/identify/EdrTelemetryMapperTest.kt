@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class EdrTelemetryMapperTest {
 
@@ -55,6 +56,7 @@ class EdrTelemetryMapperTest {
             fallbackSummary = null,
             attribution = "demo.pygeoapi.io",
             unitSystem = MeasurementSystem.IMPERIAL,
+            now = Instant.parse("2026-12-07T00:09:59Z"),
         ) as PointIdentifyUiState.Success
 
         assertEquals("POINT(-75.560200 39.070700)", imperial.crs84Point)
@@ -74,8 +76,11 @@ class EdrTelemetryMapperTest {
             fallbackSummary = null,
             attribution = "demo.pygeoapi.io",
             unitSystem = MeasurementSystem.METRIC,
+            now = Instant.parse("2026-12-07T00:10:00Z"),
         ) as PointIdentifyUiState.Success
 
+        assertTrue(metric.isStale)
+        assertFalse(metric.isLive)
         val metricMap = metric.readings.associate { it.label to it.value }
         assertTrue(metricMap["Wind"].orEmpty().contains("km/h"))
         assertEquals("25.4 mm/hr", metricMap["Precip"])

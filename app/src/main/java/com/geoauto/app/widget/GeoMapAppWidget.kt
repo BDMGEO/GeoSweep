@@ -65,10 +65,19 @@ class GeoMapAppWidget : GlanceAppWidget() {
         WidgetResponsiveSizeBucketsAdapter.SUPPORTED_SIZES
     )
 
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        WidgetSnapshotWorker.cancelWidget(context, appWidgetId)
+        WidgetSnapshotRenderer.deleteWidget(context, appWidgetId)
+    }
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
-        if (persistWidgetDimensions(context, appWidgetId, options)) {
+        val resized = WidgetSnapshotRenderer.withWidgetState(appWidgetId) {
+            WidgetSnapshotWorker.isInstalled(context, appWidgetId) && persistWidgetDimensions(context, appWidgetId, options)
+        }
+        if (resized) {
             WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
         }
         val viewport = WidgetViewportStore.get(context, appWidgetId)
@@ -235,7 +244,7 @@ private fun WidgetMapContent(
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "Showing cached radar data • No connection",
+                            text = "Some map data is unavailable",
                             maxLines = 2,
                             style = TextStyle(
                                 color = ColorProvider(Color(0xFFF59E0B)),

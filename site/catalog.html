@@ -153,7 +153,7 @@
               <h3>NOAA / NWS Point Telemetry &amp; Global EDR Bridge</h3>
               <span class="status-pill badge-implemented">Planned Bridge (Offline)</span>
             </div>
-            <p>US Point Identify queries live NOAA/NWS (<code class="tnum notranslate" translate="no">api.weather.gov</code>) directly today. The hosted global <span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR 1.0 CoverageJSON bridge (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is planned and currently offline pending Cloudflare Worker deployment; non-US users can configure regional or self-hosted <code class="tnum notranslate" translate="no">OGC API - EDR</code> endpoints today.</p>
+            <p>US Point Identify queries live NOAA/NWS (<code class="tnum notranslate" translate="no">api.weather.gov</code>) directly today. The hosted global <span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR 1.0 CoverageJSON bridge (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is configured as the default non-US endpoint and US fallback. Deployment and upstream availability determine whether it responds; users can configure regional or self-hosted <code class="tnum notranslate" translate="no">OGC API - EDR</code> endpoints today.</p>
             <pre class="code-panel tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}
 # Planned global bridge (offline pending Worker deployment):
 # https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&amp;f=json</pre>

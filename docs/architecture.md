@@ -27,6 +27,11 @@ The main packages are:
 | `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive` compact & 4-pill layouts), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
 | `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`, `HudQuickSettingsPopup`, `NexradHistorySelector`), `MainMapHudScreen`, `MapHudEdgeStateOverlays`, `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen` (with optional `CAMERA` QR-scan import + paste fallback), `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
 
+The widget restores applied custom overlays from protected configuration and uses the default
+IEM radar when radar is enabled and no custom overlay is active. Widget deletion cancels
+instance work and serializes snapshot publication and cleanup; a failed overlay refresh
+is marked incomplete.
+
 The widget and location/heading/range-ring features are integrated in this
 single app source tree. Their maintained component guides link to the canonical
 files; standalone handoff copies are not part of the Gradle project.
@@ -60,14 +65,14 @@ MapLibre receives that same OkHttp client through `HttpRequestUtil`, and `tempor
 is shared across both phone (`MainActivity`) and Android Auto (`CarMapRenderer`).
 
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
-owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2s/5m vs `STATIONARY` 10s/15m),
+owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2 s vs `STATIONARY` 10 s, with stationary heartbeat updates),
 and identify state. To avoid flashing the hardcoded fallback (`39.0707, -75.5602`) on cold starts,
 `LiveGeoRepository` hydrates the last valid fix synchronously at startup from backup-excluded
 `geosweep_last_location.xml` (persisted on moves `>= 250 m`) and seeds from
 `FusedLocationProviderClient.lastLocation` when location updates start (`hasCachedLocation = true`,
 `hasGpsFix = false`, never overwriting a live fix or triggering EDR/drive-track writes);
 `MainActivity` centers the camera on cached/seeded coordinates while respecting `FREE_PAN` for
-widgets and deep links. Location updates do not initiate EDR queries; Identify requires an explicit user action. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast for US coordinates with `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
+widgets and deep links. Location updates do not initiate EDR queries; Identify requires an explicit user action. Active location consumers use a monotonic 30-second fix-age watchdog. Identify responses are associated with their request IDs so phone and car results cannot be displayed for a different request. The Identify badge uses the observation timestamp and the inclusive 10-minute freshness threshold. `LiveGeoRepository.identifyAt(...)` routes the default EDR endpoint through [`NwsPointTelemetryClient`](../app/src/main/java/com/geoauto/app/data/NwsPointTelemetryClient.kt) (`https://api.weather.gov` stations/hourly forecast for US coordinates with `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and uses `OgcEdrClient` for custom EDR servers. Phone and car consumers
 acquire/release location updates; the widget consumes per-`appWidgetId` persisted viewport state
 and refreshes snapshots through WorkManager (`NetworkType.CONNECTED`). Avoid adding parallel polling or
 duplicating mutable location state in a presentation layer.
@@ -118,20 +123,22 @@ and `mbgl-offline.db`):
    into the `250 MiB` `cacheDir/ogc_shared_http_cache`. Eligible HTTP `200` `image/*` radar and
    active imagery tile responses can be retained for the remaining 6-hour window
    (up to `21,600` seconds), subject to upstream cache restrictions. Credentialed requests
-   bypass the shared disk cache. Explicit request revalidation directives are retained.
+   and Identify requests bypass the shared disk cache. Cross-origin redirects to configured
+   credentialed destinations are rejected, and response limits apply before and after
+   HTTP content decoding. Explicit request revalidation directives are retained.
    Loopback hosts, EDR queries, catalog files, and MapLibre style, glyph, and sprite requests are
    excluded, while `CacheTrackingInterceptor` infers `"temporal-iem-nexrad-n0q"` and
    `"active-imagery-tiles"` for direct MapLibre image tile requests without `X-GeoAuto-Layer-Id`.
 2. **Temporal frame index ([`FileTemporalFrameCacheIndex`](../app/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)):**
-   Persists available in-window frame timestamps atomically at
+   Persists successful in-window endpoint probe timestamps atomically at
    `cacheDir/ogc_tiles/temporal_frame_cache_v1.json` (excluded from cloud and device backups via
    `cache/`), prunes frames older than 6 hours, validates that `ogc_shared_http_cache` is
    non-empty, and clears when ephemeral caches are evicted (`CacheStatsTracker.onCacheCleared`
-   or `DiagnosticsSheet`). `TemporalPlaybackController` pre-seeds `availability` from
-   `frameCacheIndex` in `loadTimeline`, activates the latest cached frame immediately, skips
-   already-cached frames during preload, and records newly loaded frames in `onFramePreloaded`.
+   or `DiagnosticsSheet`). `TemporalPlaybackController` checks frame probes through the shared
+   HTTP cache at each timeline load and records successful probes in `onFramePreloaded`.
+   Probe history does not establish whether viewport imagery is retained.
    [`DiagnosticsSheet`](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt)
-   reports the count as `"Retained 6h Frames"` (`retainedSixHourFrames`) in Card 3 and in
+   reports the count as `"Probed Scans (6h)"` (`retainedSixHourFrames`) in Card 3 and in
    redacted diagnostics exports.
 3. **Active radar and imagery preferences ([`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt)):**
    `MainActivity` and `CarMapRenderer` restore `nexradEnabled`, `nexradOpacity`,

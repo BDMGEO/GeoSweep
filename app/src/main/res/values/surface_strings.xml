@@ -68,7 +68,7 @@
     <string name="ui_reset_counters">Reset Counters</string>
     <string name="ui_reset_network">Reset Network</string>
     <string name="ui_restart_geosweep">Restart GeoSweep</string>
-    <string name="ui_retained_6h_frames">Retained 6h Frames</string>
+    <string name="ui_retained_6h_frames">Probed Scans (6h)</string>
     <string name="ui_retry">Retry</string>
     <string name="ui_safe_mode_recovery">Safe-Mode Recovery</string>
     <string name="ui_safety_disclaimer">Safety Disclaimer</string>

@@ -653,15 +653,19 @@
         return;
       }
       var cleaned = raw
-        .replace(/((?:Proxy-)?Authorization\s*:\s*(?:Bearer|Basic|Token|Digest|ApiKey)\s+)[^\s\r\n"']+/gi, "$1[REDACTED]")
-        .replace(/((?:X-API-Key|Cookie|Set-Cookie)\s*:\s*)[^\r\n]+/gi, "$1[REDACTED]")
-        .replace(/((?:[?&]|\b)(?:api_?key|access_token|client_secret|token|auth|password|passwd|sig|secret)\s*=\s*)[^&\s\r\n"']+/gi, "$1[REDACTED]")
-        .replace(/("(?:api_?key|access_token|client_secret|token|password|secret)"\s*:\s*")[^"]+/gi, "$1[REDACTED]")
-        .replace(/(https?:\/\/)([^:@\s/]+:[^@\s/]+@)/gi, "$1[REDACTED]@")
+        .replace(/((?:Proxy-)?Authorization\s*:\s*(?:Bearer|Basic|Token|Digest|ApiKey)\s+)[^\r\n]+/gi, "$1[REDACTED]")
+        .replace(/((?:X-API-Key|X-Auth-Token|Api-Key|Ocp-Apim-Subscription-Key|X-Access-Token|X-Token|Cookie|Set-Cookie)\s*:\s*)[^\r\n]+/gi, "$1[REDACTED]")
+        .replace(/((?:[?&]|\b)(?:api[-_]?key|key|access_token|id_token|client_secret|token|auth|authorization|password|passwd|sig|signature|secret|credential)\s*=\s*)[^&\s\r\n"']+/gi, "$1[REDACTED]")
+        .replace(/("(?:api[-_]?key|key|access_token|id_token|client_secret|token|password|secret|credential)"\s*:\s*")[^"]+/gi, "$1[REDACTED]")
+        .replace(/(https?:\/\/)([^@\s/]+@)/gi, "$1[REDACTED]@")
         .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
         .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[REDACTED_IP]")
-        .replace(/POINT\s*\(\s*-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s*\)/gi, "POINT([REDACTED_LON] [REDACTED_LAT])")
-        .replace(/(\b(?:lat|lon|lng|gps|coords?)\s*[:=]\s*)-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/gi, "$1[REDACTED_GPS]");
+        .replace(/(?:POINT)(?:\s|%20)*(?:\(|%28)(?:\s|%20)*[+-]?\d+(?:\.\d+)?(?:\s|%20|\+)+[+-]?\d+(?:\.\d+)?(?:\s|%20)*(?:\)|%29)/gi, "POINT([REDACTED])")
+        .replace(/(\b(?:lat|lon|lng|gps|coords?)\s*[:=]\s*)-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/gi, "$1[REDACTED_GPS]")
+        .replace(/\b(?:lat(?:itude)?|lon(?:gitude)?|lng)\s*[:=]\s*[+-]?\d+(?:\.\d+)?/gi, "[REDACTED_GPS]")
+        .replace(/(\/points\/)[+-]?\d+(?:\.\d+)?(?:,|%2c)[+-]?\d+(?:\.\d+)?/gi, "$1[REDACTED_GPS]")
+        .replace(/([?&](?:coords?|latitude|longitude|lat|lon|lng)=)[^&\s]+/gi, "$1[REDACTED_GPS]")
+        .replace(/\[[0-9a-f:.]+(?:%[\w.-]+)?\]|(?<![\w:])(?:[0-9a-f]{0,4}:){2,}[0-9a-f:.]+/gi, "[REDACTED_IP]");
       scrubInput.value = cleaned;
       var scrubCta = document.getElementById("scrub-issue-cta");
       if (scrubCta) scrubCta.hidden = false;
