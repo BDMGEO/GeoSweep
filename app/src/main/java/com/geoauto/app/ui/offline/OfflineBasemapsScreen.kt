@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.offline
 
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PointF
@@ -414,7 +415,7 @@ fun OfflineBasemapsScreenContent(
             TopAppBar(
                 title = {
                     Text(
-                        text = "GeoSweep Offline Basemaps",
+                        text = stringResource(R.string.ui_geosweep_offline_basemaps),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -423,7 +424,7 @@ fun OfflineBasemapsScreenContent(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = ArrowBackIcon,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.ui_back),
                         )
                     }
                 },
@@ -431,7 +432,7 @@ fun OfflineBasemapsScreenContent(
                     IconButton(onClick = onOpenOptions) {
                         Icon(
                             painter = painterResource(R.drawable.ic_hud_tune),
-                            contentDescription = "Download options",
+                            contentDescription = stringResource(R.string.ui_download_options),
                             tint = colors.textPrimary,
                             modifier = Modifier.size(22.dp),
                         )
@@ -469,7 +470,7 @@ fun OfflineBasemapsScreenContent(
                         ),
                     ) {
                         Text(
-                            text = "Download Current Viewport",
+                            text = stringResource(R.string.ui_download_current_viewport),
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
@@ -511,7 +512,7 @@ fun OfflineBasemapsScreenContent(
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = onDismissError) {
-                                Text("Dismiss", color = colors.accentRadar)
+                                Text(stringResource(R.string.ui_dismiss), color = colors.accentRadar)
                             }
                         }
                     }
@@ -527,13 +528,13 @@ fun OfflineBasemapsScreenContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "MAP PREVIEW",
+                            text = stringResource(R.string.ui_map_preview),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary,
                         )
                         if (previewMapSlot != null) {
                             Text(
-                                text = "Pan or zoom to frame download",
+                                text = stringResource(R.string.ui_pan_or_zoom_to_frame_download),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.accentRadar,
                             )
@@ -619,7 +620,7 @@ fun OfflineBasemapsScreenContent(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
-                            text = "Persistent Basemaps",
+                            text = stringResource(R.string.ui_persistent_basemaps),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                         )
@@ -663,7 +664,7 @@ fun OfflineBasemapsScreenContent(
             if (activeDownloads.isNotEmpty()) {
                 item {
                     Text(
-                        text = "ACTIVE DOWNLOADS",
+                        text = stringResource(R.string.ui_active_downloads),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                     )
@@ -681,7 +682,7 @@ fun OfflineBasemapsScreenContent(
             // 4. SAVED REGIONS section
             item {
                 Text(
-                    text = "SAVED REGIONS",
+                    text = stringResource(R.string.ui_saved_regions),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                 )
@@ -836,7 +837,7 @@ private fun ActiveDownloadCard(
                     }
                     if (!download.error.isNullOrBlank()) {
                         TextButton(onClick = onDelete, enabled = enabled) {
-                            Text("Remove", color = colors.statusError, style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.ui_remove), color = colors.statusError, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -897,7 +898,7 @@ private fun SavedRegionRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "Offline Ready",
+                        text = stringResource(R.string.ui_offline_ready),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.statusLive,
                     )
@@ -938,7 +939,7 @@ private fun DownloadOptionsDialog(
         containerColor = colors.surfaceGlass.copy(alpha = 0.98f),
         title = {
             Text(
-                text = "Offline Download Options",
+                text = stringResource(R.string.ui_offline_download_options),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.textPrimary,
             )
@@ -947,7 +948,7 @@ private fun DownloadOptionsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Zoom Range",
+                        text = stringResource(R.string.ui_zoom_range),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary,
                     )
@@ -974,12 +975,12 @@ private fun DownloadOptionsDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Wi-Fi / Unmetered only",
+                            text = stringResource(R.string.ui_wi_fi_unmetered_only),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary,
                         )
                         Text(
-                            text = "Pause downloads when on metered cellular connections.",
+                            text = stringResource(R.string.ui_unmetered_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
                         )
@@ -998,7 +999,7 @@ private fun DownloadOptionsDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                Text("Done")
+                Text(stringResource(R.string.ui_done))
             }
         },
     )
@@ -1019,7 +1020,7 @@ private fun CreateRegionDialog(
         containerColor = colors.surfaceGlass.copy(alpha = 0.98f),
         title = {
             Text(
-                text = "Download Current Viewport",
+                text = stringResource(R.string.ui_download_current_viewport),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.textPrimary,
             )
@@ -1029,7 +1030,7 @@ private fun CreateRegionDialog(
                 OutlinedTextField(
                     value = regionName,
                     onValueChange = onNameChange,
-                    label = { Text("Region Name") },
+                    label = { Text(stringResource(R.string.ui_region_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1045,12 +1046,12 @@ private fun CreateRegionDialog(
                 onClick = onConfirm,
                 enabled = regionName.isNotBlank(),
             ) {
-                Text("Start Download")
+                Text(stringResource(R.string.ui_start_download))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.ui_cancel))
             }
         },
     )

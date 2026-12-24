@@ -58,11 +58,12 @@ object WidgetViewportStore {
                 URI(trimmed.replace("{", "%7B").replace("}", "%7D")).host
             }.getOrNull()
         val host = parsedHost?.trim()?.lowercase(Locale.US).orEmpty()
+        fun matchesDomain(domain: String) = host == domain || host.endsWith(".$domain")
         return when {
-            host.contains("versatiles.org") -> "© VersaTiles · © OSM"
-            host.contains("openstreetmap.org") -> "© OpenStreetMap"
-            host.contains("openfreemap.org") -> "© OpenFreeMap · © OSM"
-            host.contains("maplibre.org") -> "© MapLibre"
+            matchesDomain("versatiles.org") -> "© VersaTiles · © OpenStreetMap"
+            matchesDomain("openstreetmap.org") -> "© OpenStreetMap"
+            matchesDomain("openfreemap.org") -> "© OpenFreeMap · © OpenStreetMap"
+            matchesDomain("maplibre.org") -> "© MapLibre"
             host.isNotBlank() -> "© $host"
             else -> "© Basemap"
         }

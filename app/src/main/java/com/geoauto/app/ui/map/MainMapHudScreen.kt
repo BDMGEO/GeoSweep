@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.map
 
+import androidx.compose.ui.res.stringResource
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
@@ -249,7 +250,7 @@ fun MainMapHudScreen(
                 )
                 HudRailButton(
                     iconRes = R.drawable.ic_hud_recenter,
-                    description = "Recenter on GPS",
+                    description = stringResource(R.string.ui_recenter_on_gps),
                     // Highlight cyan when user has panned away so they can snap back in 1 tap
                     isHighlighted = !state.isFollowModeActive,
                     stateDesc = if (state.isFollowModeActive) "Following GPS" else "Free pan",
@@ -273,7 +274,7 @@ fun MainMapHudScreen(
                 )
                 HudRailButton(
                     iconRes = R.drawable.ic_hud_identify,
-                    description = "Point identify",
+                    description = stringResource(R.string.ui_point_identify_action),
                     isHighlighted = state.isIdentifyModeActive,
                     stateDesc = if (state.isIdentifyModeActive) "Active" else "Inactive",
                     onClick = onToggleIdentify,
@@ -365,6 +366,8 @@ private fun HudStackedZoomCard(
     canZoomIn: Boolean,
     canZoomOut: Boolean,
 ) {
+    val labelZoomIn = stringResource(R.string.hud_zoom_in)
+    val labelZoomOut = stringResource(R.string.hud_zoom_out)
     val colors = GeoSweepThemeTokens.colors
     val haptics = LocalHapticFeedback.current
     Surface(
@@ -378,7 +381,7 @@ private fun HudStackedZoomCard(
             Box(
                 modifier = Modifier
                     .size(GeoSweepSpacing.minTouchTarget)
-                    .semantics { contentDescription = "Zoom in" }
+                    .semantics { contentDescription = labelZoomIn }
                     .clickable(enabled = canZoomIn, role = Role.Button) {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onZoomIn()
@@ -396,7 +399,7 @@ private fun HudStackedZoomCard(
             Box(
                 modifier = Modifier
                     .size(GeoSweepSpacing.minTouchTarget)
-                    .semantics { contentDescription = "Zoom out" }
+                    .semantics { contentDescription = labelZoomOut }
                     .clickable(enabled = canZoomOut, role = Role.Button) {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onZoomOut()
@@ -420,6 +423,10 @@ private fun HudStackedLayersRingsCard(
     onOpenLayers: () -> Unit,
     onToggleRangeRings: () -> Unit,
 ) {
+    val labelLayers = stringResource(R.string.hud_layers)
+    val labelToggleRings = stringResource(R.string.hud_toggle_rings)
+    val labelOn = stringResource(R.string.hud_on)
+    val labelOff = stringResource(R.string.hud_off)
     val colors = GeoSweepThemeTokens.colors
     Surface(
         modifier = Modifier.width(GeoSweepSpacing.minTouchTarget),
@@ -432,7 +439,7 @@ private fun HudStackedLayersRingsCard(
             Box(
                 modifier = Modifier
                     .size(GeoSweepSpacing.minTouchTarget)
-                    .semantics { contentDescription = "Map layers" }
+                    .semantics { contentDescription = labelLayers }
                     .clickable(role = Role.Button, onClick = onOpenLayers),
                 contentAlignment = Alignment.Center,
             ) {
@@ -448,8 +455,8 @@ private fun HudStackedLayersRingsCard(
                 modifier = Modifier
                     .size(GeoSweepSpacing.minTouchTarget)
                     .semantics {
-                        contentDescription = "Toggle range rings"
-                        stateDescription = if (isRangeRingsEnabled) "On" else "Off"
+                        contentDescription = labelToggleRings
+                        stateDescription = if (isRangeRingsEnabled) labelOn else labelOff
                     }
                     .clickable(role = Role.Button, onClick = onToggleRangeRings),
                 contentAlignment = Alignment.Center,
@@ -522,6 +529,12 @@ private fun RadarTimelineScrubber(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val labelPause = stringResource(R.string.hud_pause)
+    val labelPlay = stringResource(R.string.hud_play)
+    val labelPausedMoving = stringResource(R.string.hud_paused_moving)
+    val labelTimeline = stringResource(R.string.hud_timeline)
+    val labelFrame = stringResource(R.string.hud_frame, timestampLabel)
+    val labelSettingsAbout = stringResource(R.string.hud_settings_about)
     val colors = GeoSweepThemeTokens.colors
     val clampedMin = minPlayablePosition.coerceIn(0f, 1f)
     val clampedPosition = position.coerceIn(clampedMin, 1f)
@@ -544,9 +557,9 @@ private fun RadarTimelineScrubber(
                     .size(GeoSweepSpacing.minTouchTarget)
                     .clip(CircleShape)
                     .semantics {
-                        contentDescription = if (effectivePlaying) "Pause radar playback" else "Play radar loop"
+                        contentDescription = if (effectivePlaying) labelPause else labelPlay
                         if (!playbackEnabled) {
-                            stateDescription = "Paused while moving"
+                            stateDescription = labelPausedMoving
                         }
                     }
                     .clickable(enabled = playbackEnabled, role = Role.Button, onClick = onTogglePlayback),
@@ -586,11 +599,11 @@ private fun RadarTimelineScrubber(
                             .fillMaxWidth()
                             .height(GeoSweepSpacing.minTouchTarget)
                             .semantics {
-                                contentDescription = "Radar timeline scrubber"
+                                contentDescription = labelTimeline
                                 stateDescription = if (playbackEnabled) {
-                                    "Frame $timestampLabel"
+                                    labelFrame
                                 } else {
-                                    "Paused while moving"
+                                    labelPausedMoving
                                 }
                             },
                     )
@@ -620,11 +633,12 @@ private fun RadarTimelineScrubber(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val speedText = playbackSpeedLabel?.takeIf { it.isNotBlank() } ?: "1x"
+                val speedDescription = stringResource(R.string.hud_speed, speedText)
                 val speedModifier = if (onCyclePlaybackSpeed != null) {
                     Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .semantics { contentDescription = "Playback speed $speedText" }
+                        .semantics { contentDescription = speedDescription }
                         .clickable(role = Role.Button, onClick = onCyclePlaybackSpeed)
                 } else {
                     Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
@@ -654,7 +668,7 @@ private fun RadarTimelineScrubber(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .semantics { contentDescription = "Settings and about" }
+                        .semantics { contentDescription = labelSettingsAbout }
                         .clickable(role = Role.Button, onClick = onOpenSettings),
                     contentAlignment = Alignment.Center,
                 ) {

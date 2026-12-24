@@ -102,7 +102,6 @@
     <string name="custom_ogc_portable_configuration">Portable Configuration</string>
     <string name="custom_ogc_import_json_qr">Import JSON / QR</string>
     <string name="custom_ogc_export_config">Export Config</string>
-    <string name="custom_ogc_credentials_not_exported">Credentials are never exported in plaintext.</string>
     <string name="custom_ogc_import_title">Import JSON or QR Deep Link</string>
     <string name="custom_ogc_import_label">Portable Config JSON or geosweep:// URI</string>
     <string name="custom_ogc_import">Import</string>

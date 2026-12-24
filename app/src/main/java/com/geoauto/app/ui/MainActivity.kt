@@ -1,5 +1,7 @@
 package com.geoauto.app.ui
 
+import com.geoauto.app.R
+import androidx.compose.ui.res.stringResource
 import com.geoauto.app.BuildConfig
 import android.Manifest
 import android.app.Activity
@@ -108,7 +110,6 @@ import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineCacheManager
-import com.geoauto.app.offline.OfflineRegionRequest
 import com.geoauto.app.temporal.IemRadarTimeline
 import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
@@ -149,12 +150,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.Request
-import okhttp3.Response
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -170,10 +166,7 @@ import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.net.URI
-import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -182,8 +175,6 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -1488,7 +1479,7 @@ private fun GeoSweepPhoneRoot(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         Text(
-                                            text = "Tap map to identify point",
+                                            text = stringResource(R.string.ui_tap_map_to_identify_point),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = GeoSweepThemeTokens.colors.textPrimary,
                                             modifier = Modifier.weight(1f),
@@ -1517,7 +1508,7 @@ private fun GeoSweepPhoneRoot(
                             if (updateAvailableBanner) {
                                 HudGlassCard(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = "Update Available: catalog requires a newer GeoSweep release.",
+                                        text = stringResource(R.string.ui_catalog_requires_update),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = GeoSweepThemeTokens.colors.statusWarn,
                                     )
@@ -1553,14 +1544,14 @@ private fun GeoSweepPhoneRoot(
                                                 playbackRetryNonce += 1
                                             },
                                             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                        ) { Text("Retry") }
+                                        ) { Text(stringResource(R.string.ui_retry)) }
                                         TextButton(
                                             onClick = {
                                                 temporalPlaybackController?.clearTileError()
                                                 mapTileErrorBanner = null
                                             },
                                             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                        ) { Text("Dismiss") }
+                                        ) { Text(stringResource(R.string.ui_dismiss)) }
                                     }
                                 }
                             }
@@ -1585,7 +1576,7 @@ private fun GeoSweepPhoneRoot(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Text(
-                                            text = "US NEXRAD outside viewport",
+                                            text = stringResource(R.string.ui_us_nexrad_outside_viewport),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = GeoSweepThemeTokens.colors.statusWarn,
                                             modifier = Modifier.weight(1f),
@@ -1599,7 +1590,7 @@ private fun GeoSweepPhoneRoot(
                                                     TemporalPlaybackLayer.OBSERVATIONS.name,
                                                 )
                                             },
-                                            label = { Text("Global Layer", maxLines = 1) },
+                                            label = { Text(stringResource(R.string.ui_global_layer), maxLines = 1) },
                                         )
                                     }
                                 }
@@ -1967,7 +1958,7 @@ private fun GeoSweepPhoneRoot(
     pendingDeepLinkEndpoint?.let { candidateEndpoint ->
         AlertDialog(
             onDismissRequest = { pendingDeepLinkEndpoint = null },
-            title = { Text("Connect to OGC endpoint?") },
+            title = { Text(stringResource(R.string.ui_connect_to_ogc_endpoint)) },
             text = {
                 Text(
                     "An external link requested switching your OGC endpoint to:\n\n$candidateEndpoint\n\n" +
@@ -1984,12 +1975,12 @@ private fun GeoSweepPhoneRoot(
                         pendingDeepLinkEndpoint = null
                     },
                 ) {
-                    Text("Connect")
+                    Text(stringResource(R.string.ui_connect))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeepLinkEndpoint = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.ui_cancel))
                 }
             },
         )
@@ -2192,114 +2183,6 @@ private class StyleTemporalLayerPort(
         runCatching { style.removeLayer(rasterLayerId) }
         runCatching { style.removeSource(sourceId) }
     }
-}
-
-private fun captureCurrentMapOfflineBounds(
-    map: MapLibreMap?,
-    fallbackLat: Double,
-    fallbackLon: Double,
-): OfflineBounds {
-    val projected = runCatching {
-        val b = map?.projection?.visibleRegion?.latLngBounds ?: return@runCatching null
-        if (b.latitudeSouth < b.latitudeNorth && b.longitudeWest < b.longitudeEast) {
-            OfflineBounds(
-                south = b.latitudeSouth.coerceIn(-85.0, 85.0),
-                west = b.longitudeWest.coerceIn(-180.0, 180.0),
-                north = b.latitudeNorth.coerceIn(-85.0, 85.0),
-                east = b.longitudeEast.coerceIn(-180.0, 180.0),
-            )
-        } else {
-            null
-        }
-    }.getOrNull()
-    if (projected != null) return projected
-
-    val safeLat = fallbackLat.takeIf { it.isFinite() }?.coerceIn(-80.0, 80.0) ?: 39.0707
-    val safeLon = fallbackLon.takeIf { it.isFinite() }?.coerceIn(-179.5, 179.5) ?: -75.5602
-    val latHalfSpan = 0.12
-    val lonHalfSpan = 0.15
-    return OfflineBounds(
-        south = (safeLat - latHalfSpan).coerceIn(-85.0, 85.0),
-        west = (safeLon - lonHalfSpan).coerceIn(-180.0, 180.0),
-        north = (safeLat + latHalfSpan).coerceIn(-85.0, 85.0),
-        east = (safeLon + lonHalfSpan).coerceIn(-180.0, 180.0),
-    )
-}
-
-private suspend fun createCurrentViewportOfflineRequest(
-    name: String,
-    explicitBounds: OfflineBounds?,
-    map: MapLibreMap?,
-    styleUrl: String,
-    minZoom: Double,
-    maxZoom: Double,
-    cacheableLayers: List<MapLayerConfig>,
-): OfflineRegionRequest? {
-    val resolvedBounds = explicitBounds ?: runCatching {
-        val b = map?.projection?.visibleRegion?.latLngBounds ?: return@runCatching null
-        OfflineBounds(
-            south = b.latitudeSouth.coerceIn(-85.0, 85.0),
-            west = b.longitudeWest.coerceIn(-180.0, 180.0),
-            north = b.latitudeNorth.coerceIn(-85.0, 85.0),
-            east = b.longitudeEast.coerceIn(-180.0, 180.0),
-        )
-    }.getOrNull() ?: return null
-
-    val styleJson = withContext(Dispatchers.IO) {
-        val call = AppServicesContainer.httpClient.newCall(
-            Request.Builder().url(styleUrl).header("Accept", "application/json").build(),
-        )
-        val response = suspendCancellableCoroutine<Response> { cont ->
-            cont.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (cont.isActive) cont.resumeWithException(e)
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    if (cont.isActive) {
-                        cont.resume(response)
-                    } else {
-                        response.close()
-                    }
-                }
-            })
-        }
-        response.use { res ->
-            check(res.isSuccessful) {
-                "Could not load map style for offline download: HTTP ${res.code}"
-            }
-            val body = res.body ?: error("Map style response was empty.")
-            val maxBytes = 2 * 1024 * 1024
-            val buffer = ByteArrayOutputStream()
-            val chunk = ByteArray(8 * 1024)
-            body.byteStream().use { input ->
-                var total = 0
-                while (true) {
-                    val read = input.read(chunk)
-                    if (read == -1) break
-                    total += read
-                    check(total <= maxBytes) {
-                        "Map style response exceeded 2 MiB size limit."
-                    }
-                    buffer.write(chunk, 0, read)
-                }
-            }
-            buffer.toString(StandardCharsets.UTF_8.name())
-        }
-    }
-
-    return OfflineRegionRequest(
-        name = name,
-        bounds = resolvedBounds,
-        baseStyleJson = styleJson,
-        baseStyleUrl = styleUrl,
-        cacheableLayers = cacheableLayers.filter {
-            it.enabled && it.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
-        },
-        minZoom = minZoom,
-        maxZoom = maxZoom,
-    )
 }
 
 @Suppress("unused")

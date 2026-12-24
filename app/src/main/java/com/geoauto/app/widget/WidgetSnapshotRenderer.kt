@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
+import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
 import com.geoauto.app.networking.CachePolicy
 import kotlinx.coroutines.CancellationException
@@ -192,7 +193,10 @@ object WidgetSnapshotRenderer {
                         zoom = zoom,
                         headingDegrees = liveState.fusedHeadingDegrees,
                         tileSizePx = TILE_SIZE,
-                        longitude = liveState.longitude
+                        longitude = liveState.longitude,
+                        unitSystem = if (AppServicesContainer.isInitialized) {
+                            AppServicesContainer.preferencesStore.unitSystem.value
+                        } else MeasurementSystem.IMPERIAL
                     )
                 }
             }
@@ -201,6 +205,7 @@ object WidgetSnapshotRenderer {
                 canvas = canvas,
                 width = width,
                 height = height,
+                context = context,
                 basemapTemplateUrl = viewport.basemapTileTemplateUrl
             )
 
@@ -417,6 +422,7 @@ object WidgetSnapshotRenderer {
         canvas: Canvas,
         width: Int,
         height: Int,
+        context: Context,
         basemapTemplateUrl: String
     ) {
         val isNarrow = width < 320
@@ -443,8 +449,7 @@ object WidgetSnapshotRenderer {
             typeface = Typeface.DEFAULT
         }
         val rawAttribution = WidgetViewportStore.basemapAttributionForTemplate(basemapTemplateUrl)
-        val maxAttrPillWidth = (availableWidth * 0.56f).coerceAtLeast(64f).coerceAtMost(availableWidth)
-        val maxAttrTextWidth = (maxAttrPillWidth - horizontalPad * 2f).coerceAtLeast(0f)
+        val maxAttrTextWidth = (availableWidth - horizontalPad * 2f).coerceAtLeast(0f)
         val attrText = ellipsizeToWidth(rawAttribution, attrTextPaint, maxAttrTextWidth)
         val attrTextWidth = attrTextPaint.measureText(attrText)
         val attrPillWidth = (attrTextWidth + horizontalPad * 2f).coerceAtMost(availableWidth)
@@ -475,8 +480,11 @@ object WidgetSnapshotRenderer {
         val dotRadius = if (isNarrow) 3f else 4f
         val dotSlot = dotRadius * 2f + 6f
         val now = Date()
-        val fullTime = SimpleDateFormat("MMM d • h:mm a", Locale.getDefault()).format(now)
-        val compactTime = SimpleDateFormat("h:mm a", Locale.getDefault()).format(now)
+        val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+        val fullPattern = if (is24Hour) "MMM d • HH:mm" else "MMM d • h:mm a"
+        val compactPattern = if (is24Hour) "HH:mm" else "h:mm a"
+        val fullTime = SimpleDateFormat(fullPattern, Locale.getDefault()).format(now)
+        val compactTime = SimpleDateFormat(compactPattern, Locale.getDefault()).format(now)
 
         val fullWithDotWidth = horizontalPad * 2f + dotSlot + timeTextPaint.measureText(fullTime)
         val fullNoDotWidth = horizontalPad * 2f + timeTextPaint.measureText(fullTime)

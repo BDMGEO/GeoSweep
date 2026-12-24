@@ -1,0 +1,19 @@
+<resources>
+    <string name="measurement_datetime_separator"> • </string>
+    <string name="widget_status_live">LIVE</string>
+    <string name="widget_status_offline_cached">Offline • Cached</string>
+    <string name="widget_status_live_time">LIVE %1$s</string>
+    <string name="widget_status_offline_time">Offline - %1$s</string>
+    <string name="widget_status_offline_cached_at">GeoSweep map, offline, cached at %1$s</string>
+    <string name="widget_status_offline_cached_unknown">GeoSweep map, offline, cached</string>
+    <string name="widget_status_live_at">GeoSweep map, live, updated at %1$s</string>
+    <string name="widget_status_live_unknown">GeoSweep map, live</string>
+    <string name="car_timeline_title">Six-hour timeline</string>
+    <string name="car_timeline_loading">loading</string>
+    <string name="car_timeline_live">live</string>
+    <string name="car_timeline_stale">stale</string>
+    <string name="car_timeline_offset_from_latest">%1$s from latest</string>
+    <string name="car_timeline_progress_description">%1$d percent</string>
+    <string name="wind_speed_mph">%1$d mph</string>
+    <string name="wind_speed_kmh">%1$d km/h</string>
+</resources>

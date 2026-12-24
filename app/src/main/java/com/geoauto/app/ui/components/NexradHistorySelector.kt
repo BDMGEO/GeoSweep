@@ -1,5 +1,7 @@
 package com.geoauto.app.ui.components
 
+import com.geoauto.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +54,7 @@ fun NexradHistorySelector(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "NEXRAD History",
+                    text = stringResource(R.string.ui_nexrad_history),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
                 )
@@ -75,12 +77,12 @@ fun NexradHistorySelector(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "NEXRAD Default History",
+                        text = stringResource(R.string.ui_nexrad_default_history),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "Default live radar loop window (5-minute UTC scans)",
+                        text = stringResource(R.string.ui_default_live_radar_loop_window_5_minute_utc),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="custom_ogc_credentials_not_exported">Credentials are never exported in plaintext.</string>
+    <string name="privacy_opaque_path_title">Review endpoint URL path</string>
+    <string name="privacy_opaque_path_body">This URL path contains a long opaque segment. Paths can contain access secrets. Review the full URL below and export it only if the path is safe to share.</string>
+    <string name="privacy_opaque_path_confirm">Export Reviewed Path</string>
+    <string name="privacy_opaque_path_cancel">Cancel</string>
+    <string name="privacy_export_success">Copied reviewed configuration to clipboard.</string>
+</resources>

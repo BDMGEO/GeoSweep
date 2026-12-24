@@ -22,6 +22,8 @@ import org.maplibre.android.geometry.LatLngBounds
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.net.Socket
+import java.net.SocketTimeoutException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URLDecoder
@@ -199,7 +201,10 @@ class OfflineCacheManager(
 
         var createdRegion: OfflineRegion? = null
         try {
-            OfflineStyleFileServer.start(stylesDir, legacyStylesDir(appContext))
+            check(OfflineStyleFileServer.start(stylesDir, legacyStylesDir(appContext))) {
+                OfflineStyleFileServer.lastStartError
+                    ?: "Offline style server could not bind 127.0.0.1:${OfflineStyleFileServer.PORT}."
+            }
             withContext(Dispatchers.Main.immediate) {
                 val manager = manager()
                 val existingRegions = listOfflineRegions(manager)
@@ -273,6 +278,7 @@ class OfflineCacheManager(
                         nativeRegions.remove(region.id)
                         observers.remove(region.id)
                         regionErrors.remove(region.id)
+                        if (listOfflineRegions(manager()).isEmpty()) OfflineStyleFileServer.stop()
                     }
                 } catch (cleanupError: Exception) {
                     deleteStyleFile = false
@@ -389,6 +395,7 @@ class OfflineCacheManager(
                 })
             }
             sweepOrphanedStyleFiles(emptySet())
+            OfflineStyleFileServer.stop()
             publish(emptyList())
         }
     }
@@ -428,12 +435,12 @@ class OfflineCacheManager(
                     allowedDirs = listOf(offlineStylesDir(appContext), legacyStylesDir(appContext))
                 )
             }
-            refreshOnMain(manager())
+            val remaining = refreshOnMain(manager())
+            if (remaining.isEmpty()) OfflineStyleFileServer.stop()
         }
     }
 
     private fun manager(): OfflineManager {
-        OfflineStyleFileServer.start(offlineStylesDir(appContext), legacyStylesDir(appContext))
         return offlineManager ?: OfflineManager.getInstance(appContext).also { offlineManager = it }
     }
 
@@ -444,6 +451,9 @@ class OfflineCacheManager(
             nativeRegions[region.id] = region
             installObserver(region)
             region
+        }
+        if (regions.isNotEmpty()) {
+            OfflineStyleFileServer.start(offlineStylesDir(appContext), legacyStylesDir(appContext))
         }
         val summaries = regions.map { region -> readSummary(region) }
         publish(summaries)
@@ -787,90 +797,146 @@ class OfflineCacheManager(
 
 /** MapLibre's Android request parser accepts HTTP(S), not app-private file: URLs. */
 internal object OfflineStyleFileServer {
+    private val logger = java.util.logging.Logger.getLogger("OfflineStyleFileServer")
     const val PORT = 8765
     internal const val MAX_REQUEST_LINE_BYTES = 2048
     internal const val MAX_HEADER_LINE_BYTES = 2048
     internal const val MAX_HEADER_LINES = 32
     internal const val MAX_STYLE_FILE_BYTES = 5 * 1024 * 1024L
+    internal const val MAX_CONCURRENT_CLIENTS = 2
+    internal const val MAX_QUEUED_CLIENTS = 8
     @Volatile private var server: ServerSocket? = null
+    @Volatile private var clientExecutor: java.util.concurrent.ThreadPoolExecutor? = null
+    private val activeClients = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.Socket>()
+    @Volatile var lastStartError: String? = null
+        private set
+
+    val isRunning: Boolean get() = server?.isClosed == false
+    val activeClientCount: Int get() = activeClients.size
 
     @Synchronized fun stop() {
-        val active = server ?: return
+        val active = server
         server = null
-        runCatching { active.close() }
+        active?.let { runCatching { it.close() } }
+        clientExecutor?.shutdownNow()
+        clientExecutor = null
+        activeClients.toList().forEach { runCatching { it.close() } }
+        activeClients.clear()
     }
 
-    @Synchronized fun start(directory: File, legacyDirectory: File? = null) {
-        if (server != null) return
+    @Synchronized fun start(directory: File, legacyDirectory: File? = null): Boolean {
+        if (server?.isClosed == false) return true
         val socket = try {
             ServerSocket(PORT, 16, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
         } catch (error: Exception) {
-            Log.e("OfflineStyleFileServer", "Could not bind loopback style server on 127.0.0.1:$PORT")
-            throw IllegalStateException("Offline style server could not bind 127.0.0.1:$PORT: ${error.message}", error)
+            lastStartError = "Offline style server could not bind 127.0.0.1:$PORT; saved regions remain available for management."
+            logger.log(java.util.logging.Level.WARNING, lastStartError, error)
+            return false
         }
+        val executor = java.util.concurrent.ThreadPoolExecutor(
+            MAX_CONCURRENT_CLIENTS,
+            MAX_CONCURRENT_CLIENTS,
+            0L,
+            java.util.concurrent.TimeUnit.MILLISECONDS,
+            java.util.concurrent.ArrayBlockingQueue(MAX_QUEUED_CLIENTS),
+            { runnable -> Thread(runnable, "offline-style-client").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy()
+        )
         server = socket
+        clientExecutor = executor
+        lastStartError = null
         Thread({
             try {
                 while (true) {
                     val client = socket.accept()
-                    try {
-                        client.use {
-                            it.soTimeout = 5000
-                            val parsedRequest = readBoundedHttpRequest(it.getInputStream())
-                            val output = it.getOutputStream()
-                            if (parsedRequest == null) {
-                                Log.w("OfflineStyleFileServer", "Rejected malformed or oversized style request")
-                                output.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
-                                output.flush()
-                                return@use
+                    synchronized(this) {
+                        if (server !== socket || socket.isClosed) {
+                            runCatching { client.close() }
+                        } else {
+                            activeClients.add(client)
+                            try {
+                                executor.execute { serveClient(client, directory, legacyDirectory) }
+                            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                                activeClients.remove(client)
+                                runCatching { client.close() }
                             }
-                            val (method, rawTarget) = parsedRequest
-                            val fileName = rawTarget
-                                .substringBefore('?')
-                                .substringAfterLast('/')
-                                .let { requested ->
-                                    runCatching { URLDecoder.decode(requested, Charsets.UTF_8.name()) }.getOrNull()
-                                }
-                            val validName = fileName?.takeIf { it.matches(Regex("[a-fA-F0-9-]+\\.json")) }
-                            val file = validName?.let { name ->
-                                listOfNotNull(directory, legacyDirectory)
-                                    .asSequence()
-                                    .map { dir -> File(dir, name) to dir }
-                                    .firstOrNull { (candidate, dir) ->
-                                        runCatching {
-                                            candidate.isFile && candidate.canonicalFile.parentFile == dir.canonicalFile
-                                        }.getOrDefault(false)
-                                    }
-                                    ?.first
-                            }
-                            val bytes = file
-                                ?.takeIf { it.length() in 0L..MAX_STYLE_FILE_BYTES }
-                                ?.readBytes()
-                            if (bytes == null) {
-                                Log.w("OfflineStyleFileServer", "Style request was not found or exceeded size limit")
-                            } else {
-                                Log.i("OfflineStyleFileServer", "Served offline style (${bytes.size} bytes)")
-                            }
-                            val isOk = method == "GET" && bytes != null
-                            val status = when {
-                                method != "GET" -> "405 Method Not Allowed"
-                                isOk -> "200 OK"
-                                else -> "404 Not Found"
-                            }
-                            val body = if (isOk) bytes!! else ByteArray(0)
-                            output.write("HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
-                            output.write(body)
-                            output.flush()
                         }
-                    } catch (error: Exception) {
-                        Log.w("OfflineStyleFileServer", "Ignoring failed style client request (${error.javaClass.simpleName})")
                     }
                 }
             } catch (error: Exception) {
-                Log.e("OfflineStyleFileServer", "Loopback style server stopped (${error.javaClass.simpleName})")
-                server = null
+                if (!socket.isClosed) {
+                    logger.severe("Loopback style server stopped (${error.javaClass.simpleName})")
+                }
+            } finally {
+                synchronized(this) {
+                    if (server === socket) {
+                        runCatching { socket.close() }
+                        server = null
+                        clientExecutor = null
+                        executor.shutdownNow()
+                        activeClients.toList().forEach { runCatching { it.close() } }
+                        activeClients.clear()
+                    }
+                }
             }
         }, "offline-style-http").apply { isDaemon = true }.start()
+        return true
+    }
+
+    private fun serveClient(client: java.net.Socket, directory: File, legacyDirectory: File?) {
+        try {
+            client.use {
+                val parsedRequest = readBoundedHttpRequest(it)
+                val output = it.getOutputStream()
+                if (parsedRequest == null) {
+                    logger.warning("Rejected malformed or oversized style request")
+                    output.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                    output.flush()
+                    return
+                }
+                val (method, rawTarget) = parsedRequest
+                val fileName = rawTarget
+                    .substringBefore('?')
+                    .substringAfterLast('/')
+                    .let { requested ->
+                        runCatching { URLDecoder.decode(requested, Charsets.UTF_8.name()) }.getOrNull()
+                    }
+                val validName = fileName?.takeIf { it.matches(Regex("[a-fA-F0-9-]+\\.json")) }
+                val file = validName?.let { name ->
+                    listOfNotNull(directory, legacyDirectory)
+                        .asSequence()
+                        .map { dir -> File(dir, name) to dir }
+                        .firstOrNull { (candidate, dir) ->
+                            runCatching {
+                                candidate.isFile && candidate.canonicalFile.parentFile == dir.canonicalFile
+                            }.getOrDefault(false)
+                        }
+                        ?.first
+                }
+                val bytes = file
+                    ?.takeIf { it.length() in 0L..MAX_STYLE_FILE_BYTES }
+                    ?.readBytes()
+                if (bytes == null) {
+                    logger.warning("Style request was not found or exceeded size limit")
+                } else {
+                    logger.fine("Served offline style (${bytes.size} bytes)")
+                }
+                val isOk = method == "GET" && bytes != null
+                val status = when {
+                    method != "GET" -> "405 Method Not Allowed"
+                    isOk -> "200 OK"
+                    else -> "404 Not Found"
+                }
+                val body = if (isOk) bytes!! else ByteArray(0)
+                output.write("HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                output.write(body)
+                output.flush()
+            }
+        } catch (error: Exception) {
+            logger.warning("Ignoring failed style client request (${error.javaClass.simpleName})")
+        } finally {
+            activeClients.remove(client)
+        }
     }
 
     internal fun readBoundedHttpRequest(input: InputStream): Pair<String, String>? {
@@ -886,6 +952,23 @@ internal object OfflineStyleFileServer {
         val parts = requestLine.split(' ')
         if (parts.size < 2) return null
         return parts[0] to parts[1]
+    }
+
+    private fun readBoundedHttpRequest(client: Socket): Pair<String, String>? {
+        val input = client.getInputStream()
+        val deadlineNanos = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(CLIENT_READ_TIMEOUT_MS.toLong())
+        val deadlineInput = object : InputStream() {
+            override fun read(): Int {
+                val remainingNanos = deadlineNanos - System.nanoTime()
+                if (remainingNanos <= 0L) throw SocketTimeoutException("Offline style request timed out.")
+                client.soTimeout = java.util.concurrent.TimeUnit.NANOSECONDS
+                    .toMillis(remainingNanos)
+                    .coerceIn(1L, Int.MAX_VALUE.toLong())
+                    .toInt()
+                return input.read()
+            }
+        }
+        return readBoundedHttpRequest(deadlineInput)
     }
 
     private fun readBoundedLine(input: InputStream, maxBytes: Int): String? {
@@ -906,4 +989,6 @@ internal object OfflineStyleFileServer {
             buffer.write(next)
         }
     }
+
+    private const val CLIENT_READ_TIMEOUT_MS = 5_000
 }

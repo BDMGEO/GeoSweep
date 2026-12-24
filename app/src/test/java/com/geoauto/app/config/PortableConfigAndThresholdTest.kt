@@ -2,6 +2,7 @@ package com.geoauto.app.config
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -99,6 +100,26 @@ class PortableConfigAndThresholdTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun portableConfigurationRequiresExplicitReviewForOpaquePathSegmentsWithoutChangingSchema() {
+        val url = "https://example.test/collections/opaqueSegmentThatLooksLikeSecret1234567890"
+        val config = PortableConfig(
+            endpoints = listOf(PortableOgcEndpoint("Private collection", url)),
+            layerPresets = emptyList(),
+            unitPreference = UnitPreference.METRIC
+        )
+
+        assertTrue(PortableConfigCodec.requiresPathConfirmation(url))
+        assertThrows(IllegalArgumentException::class.java) { PortableConfigCodec.encode(config) }
+        val encoded = PortableConfigCodec.encode(config, confirmedOpaquePathUrls = setOf(url))
+        assertEquals(config, PortableConfigCodec.decode(encoded))
+        assertEquals(
+            setOf("schemaVersion", "endpoints", "layerPresets", "unitPreference"),
+            JSONObject(encoded).keys().asSequence().toSet()
+        )
+        assertFalse(PortableConfigCodec.requiresPathConfirmation("https://example.test/collections/surface-weather"))
     }
 
     @Test

@@ -6,6 +6,8 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import java.nio.charset.StandardCharsets
@@ -21,12 +23,16 @@ import javax.crypto.spec.GCMParameterSpec
 private val Context.ogcMapConfigDataStore by preferencesDataStore(name = "ogc_map_configuration")
 
 /** Stores applied map settings as AES-GCM ciphertext in app-private DataStore. */
-class OgcMapConfigurationStore(context: Context) {
-    private val appContext = context.applicationContext
+class OgcMapConfigurationStore internal constructor(
+    private val dataStore: DataStore<Preferences>,
+    private val keyAlias: String
+) {
+    constructor(context: Context) : this(context.applicationContext.ogcMapConfigDataStore, KEY_ALIAS)
+
     private val key = stringPreferencesKey("encrypted_configuration")
 
     suspend fun load(): OgcMapConfiguration? {
-        val encoded = appContext.ogcMapConfigDataStore.data.first()[key] ?: return null
+        val encoded = dataStore.data.first()[key] ?: return null
         return try {
             val plaintext = synchronized(STORAGE_LOCK) {
                 decrypt(Base64.decode(encoded, Base64.NO_WRAP))
@@ -41,8 +47,8 @@ class OgcMapConfigurationStore(context: Context) {
                 runCatching {
                     synchronized(STORAGE_LOCK) {
                         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-                        if (store.containsAlias(KEY_ALIAS)) {
-                            store.deleteEntry(KEY_ALIAS)
+                        if (store.containsAlias(keyAlias)) {
+                            store.deleteEntry(keyAlias)
                         }
                     }
                 }
@@ -54,7 +60,7 @@ class OgcMapConfigurationStore(context: Context) {
 
     /** Removes the applied configuration so the app falls back to its defaults. */
     suspend fun clear() {
-        appContext.ogcMapConfigDataStore.edit { it.remove(key) }
+        dataStore.edit { it.remove(key) }
     }
 
     suspend fun save(configuration: OgcMapConfiguration) {
@@ -72,14 +78,14 @@ class OgcMapConfigurationStore(context: Context) {
         } finally {
             plaintext.fill(0)
         }
-        appContext.ogcMapConfigDataStore.edit { it[key] = encrypted }
+        dataStore.edit { it[key] = encrypted }
     }
 
     private fun deleteKeyAlias() {
         runCatching {
             val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-            if (store.containsAlias(KEY_ALIAS)) {
-                store.deleteEntry(KEY_ALIAS)
+            if (store.containsAlias(keyAlias)) {
+                store.deleteEntry(keyAlias)
             }
         }
     }
@@ -121,11 +127,11 @@ class OgcMapConfigurationStore(context: Context) {
 
     private fun getOrCreateKey(): SecretKey {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        (store.getKey(keyAlias, null) as? SecretKey)?.let { return it }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE).run {
             init(
                 KeyGenParameterSpec.Builder(
-                    KEY_ALIAS,
+                    keyAlias,
                     KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
                 ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)

@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import com.geoauto.app.config.MeasurementSystem
 import kotlin.math.PI
 import kotlin.math.asinh
 import kotlin.math.cos
@@ -32,7 +33,8 @@ object WidgetLocationAndRingsDrawer {
     internal fun buildRingDrawingInputs(
         latitude: Double,
         zoom: Int,
-        tileSizePx: Int = 256
+        tileSizePx: Int = 256,
+        unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL
     ): List<RingDrawingInput> {
         require(latitude.isFinite() && latitude in -90.0..90.0)
         require(tileSizePx > 0)
@@ -41,7 +43,7 @@ object WidgetLocationAndRingsDrawer {
         val metersPerPixel =
             (2.0 * PI * EARTH_EQUATORIAL_RADIUS_METERS * cos(latitudeRadians)) /
                 (tileSizePx.toDouble() * (1L shl boundedZoom))
-        return RangeRingGeometryBuilder.DEFAULT_RINGS.mapNotNull { ring ->
+        return RangeRingGeometryBuilder.ringsFor(unitSystem).mapNotNull { ring ->
             val radiusPx = (ring.meters / metersPerPixel).toFloat()
             if (radiusPx < MIN_VISIBLE_RING_RADIUS_PX) null
             else RingDrawingInput(ring.label, radiusPx)
@@ -127,7 +129,8 @@ object WidgetLocationAndRingsDrawer {
         zoom: Int,
         headingDegrees: Float,
         tileSizePx: Int = 256,
-        longitude: Double = 0.0
+        longitude: Double = 0.0,
+        unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL
     ) {
         require(latitude.isFinite() && latitude in -90.0..90.0)
         require(longitude.isFinite() && longitude in -180.0..180.0)
@@ -173,7 +176,10 @@ object WidgetLocationAndRingsDrawer {
             style = Paint.Style.FILL
         }
 
-        val projectedRings = buildProjectedRings(centerPxX, centerPxY, latitude, longitude, zoom, tileSizePx)
+        val projectedRings = buildProjectedRings(
+            centerPxX, centerPxY, latitude, longitude, zoom, tileSizePx,
+            rings = RangeRingGeometryBuilder.ringsFor(unitSystem)
+        )
         projectedRings.forEachIndexed { ringIdx, ring ->
             val ringPaint = ringPaints[ringIdx.coerceIn(0, ringPaints.lastIndex)]
             for (segment in ring.segments) {

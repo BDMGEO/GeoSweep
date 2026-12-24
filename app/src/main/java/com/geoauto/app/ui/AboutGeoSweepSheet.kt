@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -85,6 +86,27 @@ fun AboutGeoSweepSheet(
     var importJson by remember { mutableStateOf("") }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var importIsError by remember { mutableStateOf(false) }
+    var pendingOpaquePathConfig by remember { mutableStateOf<PortableConfig?>(null) }
+
+    fun exportPortableConfig(config: PortableConfig, reviewedUrls: Set<String> = emptySet()) {
+        runCatching {
+            val json = PortableConfigCodec.encode(config, confirmedOpaquePathUrls = reviewedUrls)
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                ?: error("Unable to access clipboard.")
+            val clip = ClipData.newPlainText("GeoSweep Portable Config", json).apply {
+                description.extras = PersistableBundle().apply {
+                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+                }
+            }
+            clipboard.setPrimaryClip(clip)
+        }.onSuccess {
+            exportIsError = false
+            exportStatus = "Copied reviewed configuration to clipboard."
+        }.onFailure { error ->
+            exportIsError = true
+            exportStatus = error.message ?: "Unable to export portable configuration."
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -255,20 +277,15 @@ fun AboutGeoSweepSheet(
                 Button(
                     onClick = {
                         runCatching {
-                            val config = buildSanitizedPortableConfig(activeEndpoint, activeLayers)
-                            val json = PortableConfigCodec.encode(config)
-                            val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                ?: error("Unable to access clipboard.")
-                            val clip = ClipData.newPlainText("GeoSweep Portable Config", json).apply {
-                                description.extras = PersistableBundle().apply {
-                                    putBoolean("android.content.extra.IS_SENSITIVE", true)
-                                }
-                            }
-                            clipboard.setPrimaryClip(clip)
-                            config
+                            buildSanitizedPortableConfig(activeEndpoint, activeLayers)
                         }.onSuccess { config ->
-                            exportIsError = false
-                            exportStatus = "Copied sanitized config JSON (${config.endpoints.size} endpoint, ${config.layerPresets.size} layer presets)."
+                            val opaqueUrls = config.endpoints.map { it.url }
+                                .filter(PortableConfigCodec::requiresPathConfirmation)
+                            if (opaqueUrls.isNotEmpty()) {
+                                pendingOpaquePathConfig = config
+                            } else {
+                                exportPortableConfig(config)
+                            }
                         }.onFailure { error ->
                             exportIsError = true
                             exportStatus = error.message ?: "Unable to export portable configuration."
@@ -386,6 +403,32 @@ fun AboutGeoSweepSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    pendingOpaquePathConfig?.let { config ->
+        val reviewedUrls = config.endpoints.map { it.url }
+            .filter(PortableConfigCodec::requiresPathConfirmation).toSet()
+        AlertDialog(
+            onDismissRequest = { pendingOpaquePathConfig = null },
+            title = { Text(stringResource(R.string.privacy_opaque_path_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.privacy_opaque_path_body))
+                    reviewedUrls.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingOpaquePathConfig = null
+                    exportPortableConfig(config, reviewedUrls)
+                }) { Text(stringResource(R.string.privacy_opaque_path_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingOpaquePathConfig = null }) {
+                    Text(stringResource(R.string.privacy_opaque_path_cancel))
+                }
+            }
+        )
     }
 }
 

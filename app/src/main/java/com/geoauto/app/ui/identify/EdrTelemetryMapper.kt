@@ -235,8 +235,12 @@ object EdrTelemetryMapper {
 
         return when (unitSystem) {
             MeasurementSystem.IMPERIAL -> {
-                val knots = (mps * METERS_PER_SECOND_TO_KNOTS).roundToInt()
-                "$knots kt"
+                val mph = UnitConverter.convert(
+                    mps,
+                    PhysicalUnit.METERS_PER_SECOND,
+                    PhysicalUnit.MILES_PER_HOUR,
+                ).roundToInt()
+                "$mph mph"
             }
             MeasurementSystem.METRIC -> {
                 val kmh = UnitConverter.convert(

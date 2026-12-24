@@ -19,9 +19,10 @@ object LocalNetworkGuard {
         val normalized = host.trim().trimStart('[').trimEnd(']').lowercase()
         if (normalized.isEmpty()) return false
         if (normalized == "localhost" || normalized.endsWith(".local")) return true
-        if (normalized == "::1" || normalized == "0:0:0:0:0:0:0:1") return true
+        if (normalized == "::1" || normalized == "0:0:0:0:0:0:0:1" ||
+            normalized == "::" || normalized == "0:0:0:0:0:0:0:0") return true
         if (normalized.contains(':') && (
-                normalized.startsWith("fe80:") ||
+                normalized.substringBefore(':').toIntOrNull(16) in 0xfe80..0xfebf ||
                     normalized.startsWith("fc") ||
                     normalized.startsWith("fd")
                 )

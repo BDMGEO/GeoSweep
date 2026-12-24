@@ -41,8 +41,11 @@ object PortableConfigCodec {
     const val MAX_NAME_LENGTH = 128
     private const val MAX_URL_LENGTH = 2_048
 
-    fun encode(config: PortableConfig): String {
-        validate(config)
+    fun encode(
+        config: PortableConfig,
+        confirmedOpaquePathUrls: Set<String> = emptySet()
+    ): String {
+        validate(config, requireOpaquePathReview = true, confirmedOpaquePathUrls = confirmedOpaquePathUrls)
         val endpoints = JSONArray()
         config.endpoints.forEach { endpoint ->
             endpoints.put(JSONObject().apply {
@@ -119,11 +122,26 @@ object PortableConfigCodec {
             layerPresets = presets,
             unitPreference = UnitPreference.valueOf(root.getString("unitPreference"))
         )
-        validate(config)
+        validate(config, requireOpaquePathReview = false)
         return config
     }
 
-    private fun validate(config: PortableConfig) {
+    /** Returns whether a URL path contains a long opaque segment that needs user review. */
+    fun requiresPathConfirmation(url: String): Boolean {
+        val path = runCatching { URI(url).path }.getOrNull() ?: return false
+        return path.split('/').any { segment ->
+            segment.length >= MIN_OPAQUE_PATH_SEGMENT_LENGTH &&
+                segment.all { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' || it == '~' } &&
+                segment.any(Char::isDigit) &&
+                segment.any(Char::isLetter)
+        }
+    }
+
+    private fun validate(
+        config: PortableConfig,
+        requireOpaquePathReview: Boolean,
+        confirmedOpaquePathUrls: Set<String> = emptySet()
+    ) {
         require(config.endpoints.size <= MAX_ENDPOINTS) {
             "Portable configuration exceeds maximum endpoint count"
         }
@@ -160,6 +178,9 @@ object PortableConfigCodec {
             ) {
                 "Collection ID must be non-blank and at most $MAX_NAME_LENGTH characters"
             }
+            require(!requireOpaquePathReview || !requiresPathConfirmation(endpoint.url) || endpoint.url in confirmedOpaquePathUrls) {
+                "Endpoint URL path requires explicit review before export"
+            }
         }
         config.layerPresets.forEach { preset ->
             require(preset.name.isNotBlank() && preset.name.length <= MAX_NAME_LENGTH) {
@@ -183,4 +204,5 @@ object PortableConfigCodec {
     private val SENSITIVE_ENCODED_QUERY_REGEX = Regex(
         "(?i)[?&](?:token|access_token|api[_-]?key|key|auth|secret|signature|sig|password|credential)="
     )
+    private const val MIN_OPAQUE_PATH_SEGMENT_LENGTH = 24
 }

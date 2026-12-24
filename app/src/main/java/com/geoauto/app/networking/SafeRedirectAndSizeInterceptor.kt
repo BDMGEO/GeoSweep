@@ -27,8 +27,9 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
             val location = response.header("Location")
             val target = location?.let { request.url.resolve(it) }
             if (target != null &&
-                !isLocalOrRestrictedTarget(request.url.host) &&
-                isLocalOrRestrictedTarget(target.host)
+                (target.host != request.url.host || target.port != request.url.port ||
+                    target.scheme != request.url.scheme) &&
+                LocalNetworkGuard.isLiteralLocalOrLanHost(target.host.trimEnd('.'))
             ) {
                 response.close()
                 throw IOException("Blocked unsafe redirect from ${request.url.host} to local/private target ${target.host}")

@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -292,12 +293,12 @@ fun SettingsAboutScreen(
         containerColor = colors.bgCanvas,
         topBar = {
             TopAppBar(
-                title = { Text("Settings & About") },
+                title = { Text(stringResource(R.string.ui_settings_about)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = ArrowBackIcon,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.ui_back),
                         )
                     }
                 },
@@ -320,7 +321,7 @@ fun SettingsAboutScreen(
             // Card 1: DISPLAY & UNITS
             item {
                 Text(
-                    text = "DISPLAY & UNITS",
+                    text = stringResource(R.string.ui_display_units),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                 )
@@ -338,7 +339,7 @@ fun SettingsAboutScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Theme",
+                                text = stringResource(R.string.ui_theme),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary,
                             )
@@ -356,7 +357,7 @@ fun SettingsAboutScreen(
                         HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Units",
+                                text = stringResource(R.string.ui_units),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary,
                             )
@@ -377,7 +378,7 @@ fun SettingsAboutScreen(
             // Card 2: RADAR PLAYBACK
             item {
                 Text(
-                    text = "RADAR PLAYBACK",
+                    text = stringResource(R.string.ui_radar_playback),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                 )
@@ -401,7 +402,7 @@ fun SettingsAboutScreen(
             // Card 3: LOCAL DRIVE-TRACK LOGGING
             item {
                 Text(
-                    text = "LOCAL DRIVE-TRACK LOGGING",
+                    text = stringResource(R.string.ui_local_drive_track_logging),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                 )
@@ -423,7 +424,7 @@ fun SettingsAboutScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Record RFC 8142 .geojsonl Tracks",
+                                text = stringResource(R.string.ui_record_rfc_8142_geojsonl_tracks),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary,
                                 modifier = Modifier
@@ -453,7 +454,7 @@ fun SettingsAboutScreen(
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
-                                text = "Stored on-device only — excluded from cloud backups",
+                                text = stringResource(R.string.ui_track_storage_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.statusLive,
                             )
@@ -483,7 +484,7 @@ fun SettingsAboutScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Export Tracks", color = colors.textPrimary)
+                                Text(stringResource(R.string.ui_export_tracks), color = colors.textPrimary)
                                 Icon(
                                     imageVector = DownloadTrayIcon,
                                     contentDescription = null,
@@ -535,7 +536,7 @@ fun SettingsAboutScreen(
             // Card 3: PRIVACY & ATTRIBUTION
             item {
                 Text(
-                    text = "PRIVACY & ATTRIBUTION",
+                    text = stringResource(R.string.ui_privacy_attribution),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                 )
@@ -570,7 +571,7 @@ fun SettingsAboutScreen(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = "Zero Ad SDKs • Zero Analytics • On-Device GPS",
+                                    text = stringResource(R.string.ui_zero_ad_sdks_zero_analytics_on_device_gps),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.statusLive,
                                 )
@@ -584,19 +585,19 @@ fun SettingsAboutScreen(
                         )
                         HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                         SettingsLinkRow(
-                            title = "Privacy Policy",
+                            title = stringResource(R.string.ui_privacy_policy),
                             painter = painterResource(R.drawable.ic_lock_keystore),
                             onClick = onOpenPrivacyPolicy,
                         )
                         HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                         SettingsLinkRow(
-                            title = "Safety Disclaimer",
+                            title = stringResource(R.string.ui_safety_disclaimer),
                             imageVector = InfoCircleIcon,
                             onClick = onOpenSafetyDisclaimer,
                         )
                         HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                         SettingsLinkRow(
-                            title = "Open-Source Licenses",
+                            title = stringResource(R.string.ui_open_source_licenses),
                             imageVector = OpenSourceBookIcon,
                             onClick = onOpenOssLicenses,
                         )
@@ -607,7 +608,7 @@ fun SettingsAboutScreen(
             if (onOpenOfflineBasemaps != null || onOpenDiagnostics != null) {
                 item {
                     Text(
-                        text = "TOOLS & DIAGNOSTICS",
+                        text = stringResource(R.string.ui_tools_diagnostics),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                     )
@@ -625,7 +626,7 @@ fun SettingsAboutScreen(
                         ) {
                             if (onOpenOfflineBasemaps != null) {
                                 SettingsLinkRow(
-                                    title = "Offline Basemaps",
+                                    title = stringResource(R.string.ui_offline_basemaps),
                                     painter = painterResource(R.drawable.ic_hud_offline),
                                     onClick = onOpenOfflineBasemaps,
                                 )
@@ -635,7 +636,7 @@ fun SettingsAboutScreen(
                             }
                             if (onOpenDiagnostics != null) {
                                 SettingsLinkRow(
-                                    title = "Network & Cache Diagnostics",
+                                    title = stringResource(R.string.ui_network_cache_diagnostics),
                                     painter = painterResource(R.drawable.ic_hud_diagnostics),
                                     onClick = onOpenDiagnostics,
                                 )
@@ -653,7 +654,7 @@ fun SettingsAboutScreen(
             containerColor = colors.surfaceGlass.copy(alpha = 0.98f),
             title = {
                 Text(
-                    text = "Delete All Drive Tracks?",
+                    text = stringResource(R.string.ui_delete_all_drive_tracks),
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.textPrimary,
                 )
@@ -676,12 +677,12 @@ fun SettingsAboutScreen(
                         contentColor = Color.White,
                     ),
                 ) {
-                    Text("Delete All")
+                    Text(stringResource(R.string.ui_delete_all))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.ui_cancel), color = colors.textSecondary)
                 }
             },
         )

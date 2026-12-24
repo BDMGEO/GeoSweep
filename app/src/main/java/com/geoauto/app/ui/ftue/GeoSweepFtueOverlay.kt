@@ -358,7 +358,7 @@ fun GpsOffBanner(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "GPS off — viewing map and radar",
+                text = stringResource(R.string.ui_gps_off_viewing_map_and_radar),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textPrimary,
                 maxLines = 2,

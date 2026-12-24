@@ -30,9 +30,15 @@ import javax.crypto.SecretKey
  * supplied as bare origins (for example, `https://ogc.example:8443`), without paths or user info.
  * The stored credential is applied only to requests with the same HTTPS scheme, host, and port.
  */
-class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProvider {
+class AndroidKeystoreOgcCredentialProvider internal constructor(
+    context: Context,
+    private val preferencesName: String,
+    private val keyAlias: String
+) : OgcCredentialProvider {
+    constructor(context: Context) : this(context, PREFERENCES_NAME, KEY_ALIAS)
+
     private val preferences = context.applicationContext.getSharedPreferences(
-        PREFERENCES_NAME,
+        preferencesName,
         Context.MODE_PRIVATE
     )
 
@@ -165,12 +171,12 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
     private fun keystoreKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
         keyStore.load(null)
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        (keyStore.getKey(keyAlias, null) as? SecretKey)?.let { return it }
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
+                keyAlias,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -252,8 +258,8 @@ class AndroidKeystoreOgcCredentialProvider(context: Context) : OgcCredentialProv
         runCatching {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
             keyStore.load(null)
-            if (keyStore.containsAlias(KEY_ALIAS)) {
-                keyStore.deleteEntry(KEY_ALIAS)
+            if (keyStore.containsAlias(keyAlias)) {
+                keyStore.deleteEntry(keyAlias)
             }
         }
     }

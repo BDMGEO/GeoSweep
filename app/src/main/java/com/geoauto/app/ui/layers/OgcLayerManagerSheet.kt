@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.layers
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -222,14 +223,14 @@ fun OgcLayerManagerContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Map Layers",
+                    text = stringResource(R.string.ui_map_layers),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.textPrimary,
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
-                        contentDescription = "Close map layers",
+                        contentDescription = stringResource(R.string.ui_close_map_layers),
                         tint = colors.textSecondary,
                         modifier = Modifier.size(20.dp),
                     )
@@ -270,8 +271,8 @@ fun OgcLayerManagerContent(
         // 1. US NEXRAD Card
         item {
             LayerControlCard(
-                title = "US NEXRAD",
-                subtitle = "Base Reflectivity",
+                title = stringResource(R.string.ui_us_nexrad),
+                subtitle = stringResource(R.string.ui_base_reflectivity),
                 enabled = nexradEnabled,
                 opacity = nexradOpacity,
                 onToggle = onToggleNexrad,
@@ -335,7 +336,7 @@ fun OgcLayerManagerContent(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         ) {
                             Text(
-                                text = "Remove",
+                                text = stringResource(R.string.ui_remove),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.statusError,
                             )
@@ -365,7 +366,7 @@ fun OgcLayerManagerContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Radar Palette",
+                    text = stringResource(R.string.ui_radar_palette),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
@@ -402,7 +403,7 @@ fun OgcLayerManagerContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Offline Basemaps",
+                            text = stringResource(R.string.ui_offline_basemaps),
                             style = MaterialTheme.typography.labelLarge,
                             color = colors.textPrimary,
                         )
@@ -437,7 +438,7 @@ fun OgcLayerManagerContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Advanced & Custom OGC Server",
+                        text = stringResource(R.string.ui_advanced_custom_ogc_server),
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.textPrimary,
                     )
@@ -520,7 +521,7 @@ private fun LayerControlCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Opacity",
+                    text = stringResource(R.string.ui_opacity),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
@@ -577,7 +578,7 @@ private fun CatalogPresetsCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Catalog presets",
+                    text = stringResource(R.string.ui_catalog_presets),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                     modifier = Modifier.weight(1f),
@@ -684,7 +685,7 @@ private fun CatalogPresetsCard(
                                     onClick = { onActivateTemporalPreset(catalogLayer) },
                                     modifier = Modifier.heightIn(min = 40.dp),
                                 ) {
-                                    Text("Activate")
+                                    Text(stringResource(R.string.ui_activate))
                                 }
                             }
                         }

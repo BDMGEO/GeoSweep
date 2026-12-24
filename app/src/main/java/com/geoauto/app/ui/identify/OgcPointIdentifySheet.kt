@@ -1,5 +1,7 @@
 package com.geoauto.app.ui.identify
 
+import com.geoauto.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -125,7 +127,7 @@ fun PointIdentifySheetContent(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "Point Identify",
+                text = stringResource(R.string.ui_point_identify),
                 style = MaterialTheme.typography.headlineSmall,
                 color = colors.textPrimary,
             )
@@ -184,7 +186,7 @@ fun PointIdentifySheetContent(
                             color = colors.accentRadar,
                         )
                         Text(
-                            text = "Querying OGC API - EDR…",
+                            text = stringResource(R.string.ui_querying_ogc_api_edr),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
                         )
@@ -206,7 +208,7 @@ fun PointIdentifySheetContent(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
-                            text = "Endpoint unavailable",
+                            text = stringResource(R.string.ui_endpoint_unavailable),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                         )
@@ -216,8 +218,8 @@ fun PointIdentifySheetContent(
                             color = colors.textSecondary,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(onClick = onRetry) { Text("Retry") }
-                            OutlinedButton(onClick = onSwitchServer) { Text("Switch Server") }
+                            Button(onClick = onRetry) { Text(stringResource(R.string.ui_retry)) }
+                            OutlinedButton(onClick = onSwitchServer) { Text(stringResource(R.string.ui_switch_server)) }
                         }
                     }
                 }

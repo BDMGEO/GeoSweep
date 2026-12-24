@@ -31,9 +31,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -140,6 +140,7 @@ fun CustomOgcServerScreen(
     var importDialogHint by remember { mutableStateOf<String?>(null) }
     var importError by remember { mutableStateOf<String?>(null) }
     var pendingDeepLinkConfirmation by remember { mutableStateOf<DeepLinkTarget?>(null) }
+    var pendingOpaquePathExport by remember { mutableStateOf<PortableConfig?>(null) }
     var portableStatusMessage by remember { mutableStateOf<String?>(null) }
     var portableStatusIsError by remember { mutableStateOf(false) }
 
@@ -228,6 +229,26 @@ fun CustomOgcServerScreen(
         }
 
         return context.getString(R.string.custom_ogc_import_unrecognized)
+    }
+
+    fun copyPortableConfig(config: PortableConfig, reviewedUrls: Set<String> = emptySet()) {
+        runCatching {
+            val encoded = PortableConfigCodec.encode(config, confirmedOpaquePathUrls = reviewedUrls)
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                ?: error(context.getString(R.string.custom_ogc_clipboard_unavailable))
+            val clip = ClipData.newPlainText("GeoSweep Portable Config", encoded).apply {
+                description.extras = PersistableBundle().apply {
+                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+                }
+            }
+            clipboard.setPrimaryClip(clip)
+        }.onSuccess {
+            portableStatusIsError = false
+            portableStatusMessage = context.getString(R.string.privacy_export_success)
+        }.onFailure {
+            portableStatusIsError = true
+            portableStatusMessage = context.getString(R.string.custom_ogc_export_failed)
+        }
     }
 
     val scannerIntentLauncher = rememberLauncherForActivityResult(
@@ -736,18 +757,16 @@ fun CustomOgcServerScreen(
                                             UnitPreference.IMPERIAL
                                         },
                                     )
-                                    val encoded = PortableConfigCodec.encode(config)
-                                    val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                        ?: error(context.getString(R.string.custom_ogc_clipboard_unavailable))
-                                    val clip = ClipData.newPlainText("GeoSweep Portable Config", encoded).apply {
-                                        description.extras = PersistableBundle().apply {
-                                            putBoolean("android.content.extra.IS_SENSITIVE", true)
-                                        }
-                                    }
-                                    clipboard.setPrimaryClip(clip)
+                                    config
                                 }.onSuccess {
-                                    portableStatusIsError = false
-                                    portableStatusMessage = context.getString(R.string.custom_ogc_export_success)
+                                    if (it.endpoints.any { endpoint ->
+                                            PortableConfigCodec.requiresPathConfirmation(endpoint.url)
+                                        }
+                                    ) {
+                                        pendingOpaquePathExport = it
+                                    } else {
+                                        copyPortableConfig(it)
+                                    }
                                 }.onFailure { err ->
                                     portableStatusIsError = true
                                     portableStatusMessage = context.getString(R.string.custom_ogc_export_failed)
@@ -894,6 +913,38 @@ fun CustomOgcServerScreen(
                 Text(stringResource(R.string.custom_ogc_review_form))
                 }
             },
+        )
+    }
+
+    pendingOpaquePathExport?.let { pending ->
+        val reviewedUrls = pending.endpoints
+            .filter { endpoint -> PortableConfigCodec.requiresPathConfirmation(endpoint.url) }
+            .map { it.url }
+            .toSet()
+        AlertDialog(
+            onDismissRequest = { pendingOpaquePathExport = null },
+            title = { Text(stringResource(R.string.privacy_opaque_path_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.privacy_opaque_path_body))
+                    reviewedUrls.forEach { url ->
+                        Text(text = url, style = GeoSweepMonoStyles.urlInput)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingOpaquePathExport = null
+                    copyPortableConfig(pending, reviewedUrls)
+                }) {
+                    Text(stringResource(R.string.privacy_opaque_path_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingOpaquePathExport = null }) {
+                    Text(stringResource(R.string.privacy_opaque_path_cancel))
+                }
+            }
         )
     }
 }

@@ -50,9 +50,8 @@ import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 /**
  * Responsive Jetpack Glance radar widget:
@@ -128,7 +127,8 @@ private fun WidgetMapContent(
 
     val statusLabel = formatWidgetDisplayStatusPill(
         offlineCached = viewport.offlineCached,
-        lastUpdatedMs = viewport.lastUpdatedMs
+        lastUpdatedMs = viewport.lastUpdatedMs,
+        clock = android.text.format.DateFormat.getTimeFormat(context)
     )
     val statusBackground = if (viewport.offlineCached) {
         Color(0xFFF59E0B)
@@ -334,16 +334,9 @@ private fun WidgetActionPill(
     }
 }
 
-internal fun formatWidgetStatusPill(offlineCached: Boolean, lastUpdatedMs: Long): String {
-    if (!offlineCached) return "LIVE"
-    if (lastUpdatedMs <= 0L) return "Offline • Cached"
-    val timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastUpdatedMs))
-    return "Offline • Cached $timeText"
-}
-
-internal fun formatWidgetDisplayStatusPill(offlineCached: Boolean, lastUpdatedMs: Long): String {
+internal fun formatWidgetDisplayStatusPill(offlineCached: Boolean, lastUpdatedMs: Long, clock: DateFormat): String {
     val timeText = if (lastUpdatedMs > 0L) {
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastUpdatedMs))
+        clock.format(Date(lastUpdatedMs))
     } else {
         null
     }

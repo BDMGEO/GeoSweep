@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,8 @@ fun SlimZoomPill(
     canZoomOut: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    val labelZoomIn = stringResource(R.string.hud_zoom_in)
+    val labelZoomOut = stringResource(R.string.hud_zoom_out)
     val colors = GeoSweepThemeTokens.colors
     val haptics = LocalHapticFeedback.current
 
@@ -54,7 +57,7 @@ fun SlimZoomPill(
             Box(
                 modifier = Modifier
                     .size(width = GeoSweepSpacing.minTouchTarget, height = GeoSweepSpacing.minTouchTarget)
-                    .semantics { contentDescription = "Zoom in" }
+                    .semantics { contentDescription = labelZoomIn }
                     .clickable(enabled = canZoomIn, role = Role.Button) {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onZoomIn()
@@ -74,7 +77,7 @@ fun SlimZoomPill(
             Box(
                 modifier = Modifier
                     .size(width = GeoSweepSpacing.minTouchTarget, height = GeoSweepSpacing.minTouchTarget)
-                    .semantics { contentDescription = "Zoom out" }
+                    .semantics { contentDescription = labelZoomOut }
                     .clickable(enabled = canZoomOut, role = Role.Button) {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onZoomOut()

@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.diagnostics
 
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -274,12 +275,12 @@ fun DiagnosticsSheetContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Diagnostics",
+                    text = stringResource(R.string.ui_diagnostics),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.textPrimary,
                 )
                 Text(
-                    text = "GEOSWEEP NETWORK & OGC",
+                    text = stringResource(R.string.ui_geosweep_network_ogc),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                 )
@@ -287,7 +288,7 @@ fun DiagnosticsSheetContent(
             IconButton(onClick = onDismiss) {
                 Icon(
                     painter = painterResource(R.drawable.ic_close),
-                    contentDescription = "Close diagnostics",
+                    contentDescription = stringResource(R.string.ui_close_diagnostics),
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp),
                 )
@@ -312,7 +313,7 @@ fun DiagnosticsSheetContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Network & Transport",
+                        text = stringResource(R.string.ui_network_transport),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary,
                     )
@@ -381,17 +382,17 @@ fun DiagnosticsSheetContent(
 
                 HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                 DiagKeyValueRow(
-                    label = "Requests / Failures:",
+                    label = stringResource(R.string.ui_requests_failures),
                     value = "${state.sessionRequests} / ${state.recentFailureCount}",
                     valueColor = if (state.recentFailureCount > 0) colors.statusWarn else colors.textPrimary,
                 )
                 DiagKeyValueRow(
-                    label = "Session Down / Up:",
+                    label = stringResource(R.string.ui_session_down_up),
                     value = "${formatMegabytes(state.sessionBytesDownloaded)} / ${formatMegabytes(state.sessionBytesUploaded)}",
                     valueColor = colors.textPrimary,
                 )
                 DiagKeyValueRow(
-                    label = "Link Bandwidth:",
+                    label = stringResource(R.string.ui_link_bandwidth),
                     value = formatBandwidth(state.downstreamKbps, state.upstreamKbps),
                     valueColor = colors.textPrimary,
                 )
@@ -415,7 +416,7 @@ fun DiagnosticsSheetContent(
                         border = BorderStroke(1.dp, colors.borderSubtle),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     ) {
-                        Text("Reset Network", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_reset_network), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = onResetCacheCounters,
@@ -426,7 +427,7 @@ fun DiagnosticsSheetContent(
                         border = BorderStroke(1.dp, colors.borderSubtle),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     ) {
-                        Text("Reset Counters", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_reset_counters), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -445,7 +446,7 @@ fun DiagnosticsSheetContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "OGC Catalog & Backoff",
+                    text = stringResource(R.string.ui_ogc_catalog_backoff),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
@@ -471,13 +472,13 @@ fun DiagnosticsSheetContent(
                 }
                 HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                 DiagKeyValueRow(
-                    label = "Basemap Active:",
+                    label = stringResource(R.string.ui_basemap_active),
                     value = state.activeBasemapLabel,
                     valueColor = colors.textPrimary,
                 )
                 HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                 DiagKeyValueRow(
-                    label = "Fair-Use Backoff:",
+                    label = stringResource(R.string.ui_fair_use_backoff),
                     value = state.backoffStatusLabel,
                     valueColor = if (state.isBackoffActive) colors.statusWarn else colors.statusLive,
                 )
@@ -497,7 +498,7 @@ fun DiagnosticsSheetContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Cache & Storage",
+                    text = stringResource(R.string.ui_cache_storage),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
@@ -517,7 +518,7 @@ fun DiagnosticsSheetContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "Ephemeral Radar Cache",
+                                text = stringResource(R.string.ui_ephemeral_radar_cache),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                             )
@@ -533,7 +534,7 @@ fun DiagnosticsSheetContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "Retained 6h Frames",
+                                text = stringResource(R.string.ui_retained_6h_frames),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                             )
@@ -549,7 +550,7 @@ fun DiagnosticsSheetContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "Persistent Basemaps",
+                                text = stringResource(R.string.ui_persistent_basemaps),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                             )
@@ -566,7 +567,7 @@ fun DiagnosticsSheetContent(
                         border = BorderStroke(1.dp, colors.borderSubtle),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        Text("Clear Cache", maxLines = 1)
+                        Text(stringResource(R.string.ui_clear_cache), maxLines = 1)
                     }
                 }
             }
@@ -585,13 +586,13 @@ fun DiagnosticsSheetContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Per-Layer Tile Cache",
+                    text = stringResource(R.string.ui_per_layer_tile_cache),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
                 if (state.layerCacheStats.isEmpty()) {
                     Text(
-                        text = "No cacheable tile layers registered yet.",
+                        text = stringResource(R.string.ui_no_cacheable_tile_layers_registered_yet),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
@@ -649,7 +650,7 @@ fun DiagnosticsSheetContent(
                                     border = BorderStroke(1.dp, colors.borderSubtle),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 ) {
-                                    Text("Clear", maxLines = 1)
+                                    Text(stringResource(R.string.ui_clear), maxLines = 1)
                                 }
                             }
                             LinearProgressIndicator(
@@ -697,7 +698,7 @@ fun DiagnosticsSheetContent(
                 border = BorderStroke(1.dp, colors.borderSubtle),
             ) {
                 Text(
-                    text = "Export Redacted Log",
+                    text = stringResource(R.string.ui_export_redacted_log),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

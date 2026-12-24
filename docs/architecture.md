@@ -159,6 +159,11 @@ without resource progress. A user can resume it. Widget renders serialize per
 widget, use separate temporary files, and follow the latest usable local
 position only when follow mode is enabled. They do not acquire background GPS.
 
+MapLibre persists the loopback style URL with each region. The server keeps
+`127.0.0.1:8765` stable across launches and reports a bind conflict without
+rewriting saved URLs. Two workers handle requests with up to eight more
+clients queued. Removing the last region closes the listener and its clients.
+
 ## Android Auto lifecycle
 
 [`GeoCarAppService`](../app/src/main/java/com/geoauto/app/car/GeoCarAppService.kt)
@@ -202,7 +207,12 @@ Auto host behavior remains unverified (see [implementation status](implementatio
   trusts system CAs only with a single cleartext `127.0.0.1` (`includeSubdomains="false"`) for the
   local offline style server; `10.0.2.2` and user CAs belong strictly in
   [`src/debug/res/xml/network_security_config.xml`](../app/src/debug/res/xml/network_security_config.xml).
-- Preserve credential confidentiality and origin scoping.
+- The shared HTTP client checks all addresses returned by each OkHttp DNS
+  lookup. A public hostname with any private address fails the whole lookup.
+  Configure LAN services with an explicit LAN address or a `.local` name.
+- Credentials stay scoped to their HTTPS origin. Both portable export screens
+  require confirmation for long, opaque path segments containing letters and
+  digits. This heuristic cannot identify every possible path secret.
 - Keep `namespace = "com.geoauto.app"` alongside `applicationId = "app.geosweep"` (`1.0.0`, `versionCode = 10000`,
   `compileSdk`/`targetSdk = 36`) and `useLegacyPackaging = false` with 16 KB-aligned native `.so` libraries.
 - The project-level test and runtime evidence, including known limitations, is

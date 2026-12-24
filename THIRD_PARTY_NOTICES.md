@@ -21,6 +21,10 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 | **Gson** | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |
 | **MapLibre Turf and GeoJSON** | `org.maplibre.gl:android-sdk-turf:6.0.1`, `org.maplibre.gl:android-sdk-geojson:6.0.1` | Apache License 2.0 | Geometry calculations and data models. |
 | **MapLibre Android Gestures** | `org.maplibre.gl:maplibre-android-gestures:0.0.3` | BSD | Map gesture recognition. |
+| **Guava** | `com.google.guava:guava:31.1-android`, `com.google.guava:failureaccess:1.0.1` | Apache License 2.0 | Collection utilities and asynchronous task support. |
+| **Timber** | `com.jakewharton.timber:timber:5.0.1` | Apache License 2.0 | Logging support for dependencies. |
+| **Java annotations** | `com.google.code.findbugs:jsr305:3.0.2`, `com.google.errorprone:error_prone_annotations:2.11.0`, `com.google.j2objc:j2objc-annotations:1.3`, `org.jspecify:jspecify:1.0.0` | Apache License 2.0 | Static analysis and nullability annotations. |
+| **Checker Framework qualifiers** | `org.checkerframework:checker-qual:3.12.0` | MIT | Type annotations used by dependencies. |
 | **Kotlin Coroutines** | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
 
 - **Kotlin Standard Library:** `org.jetbrains.kotlin:kotlin-stdlib:2.0.21` (Apache License 2.0) — Kotlin runtime compiled into the release APK.

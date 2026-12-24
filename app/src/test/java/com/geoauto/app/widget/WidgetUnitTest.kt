@@ -3,6 +3,7 @@ package com.geoauto.app.widget
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.work.ExistingWorkPolicy
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
+import com.geoauto.app.config.MeasurementSystem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,6 +71,14 @@ class WidgetUnitTest {
         assertTrue(inputs.all { it.radiusPx >= 10f })
         assertTrue(inputs[0].radiusPx < inputs[1].radiusPx)
         assertTrue(inputs[1].radiusPx < inputs[2].radiusPx)
+
+        val metricInputs = WidgetLocationAndRingsDrawer.buildRingDrawingInputs(
+            latitude = 47.0,
+            zoom = 10,
+            tileSizePx = 256,
+            unitSystem = MeasurementSystem.METRIC,
+        )
+        assertEquals(listOf("1.6 km", "4.0 km", "8.0 km"), metricInputs.map { it.ringLabel })
 
         val zoom0 = WidgetLocationAndRingsDrawer.buildRingDrawingInputs(
             latitude = 47.0,
@@ -189,7 +198,7 @@ class WidgetUnitTest {
         assertTrue(WidgetViewportStore.DEFAULT_USER_AGENT.startsWith("GeoSweep/"))
         assertTrue(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL.contains("versatiles.org"))
         assertEquals(
-            "© VersaTiles · © OSM",
+            "© VersaTiles · © OpenStreetMap",
             WidgetViewportStore.basemapAttributionForTemplate(WidgetViewportStore.DEFAULT_BASEMAP_TILE_TEMPLATE_URL)
         )
         assertEquals(
@@ -197,7 +206,7 @@ class WidgetUnitTest {
             WidgetViewportStore.basemapAttributionForTemplate("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
         )
         assertEquals(
-            "© OpenFreeMap · © OSM",
+            "© OpenFreeMap · © OpenStreetMap",
             WidgetViewportStore.basemapAttributionForTemplate("https://tiles.openfreemap.org/styles/dark")
         )
         assertEquals(
@@ -261,12 +270,14 @@ class WidgetUnitTest {
     @Test
     fun widgetWorkerUsesPerInstanceUniqueWorkNameAndOfflineBadgeFormatting() {
         assertEquals("geosweep_widget_42", WidgetSnapshotWorker.uniqueWorkName(42))
-        assertEquals("LIVE", formatWidgetStatusPill(offlineCached = false, lastUpdatedMs = 1_700_000_000_000L))
-        assertEquals("Offline • Cached", formatWidgetStatusPill(offlineCached = true, lastUpdatedMs = 0L))
-        assertTrue(
-            formatWidgetStatusPill(offlineCached = true, lastUpdatedMs = 1_700_000_000_000L)
-                .startsWith("Offline • Cached ")
-        )
+        val clock = java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }
+        assertEquals("LIVE", formatWidgetDisplayStatusPill(false, 0L, clock))
+        assertEquals("Offline - Cached", formatWidgetDisplayStatusPill(true, 0L, clock))
+        assertEquals("Offline - 1:00 PM", formatWidgetDisplayStatusPill(true, 46_800_000L, clock))
+        clock.applyPattern("HH:mm")
+        assertEquals("LIVE 13:00", formatWidgetDisplayStatusPill(false, 46_800_000L, clock))
     }
 
     @Test

@@ -43,6 +43,7 @@ object SharedOkHttpFactory {
             serverClockInterceptor.estimatedServerNow()
         }
         val builder = OkHttpClient.Builder()
+            .dns(OriginDns())
             .cache(cache)
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)

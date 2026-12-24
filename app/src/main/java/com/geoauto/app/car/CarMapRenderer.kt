@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.config.NexradHistoryWindow
+import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
@@ -564,7 +565,10 @@ internal class CarMapRenderer(
                 showRings = showRangeRings,
                 isDarkTheme = currentIsDarkMode,
                 isSignalLost = liveState.locationStale,
-                zoom = map?.cameraPosition?.zoom ?: carRingsFitZoom(latitude)
+                zoom = map?.cameraPosition?.zoom ?: carRingsFitZoom(latitude),
+                unitSystem = if (AppServicesContainer.isInitialized) {
+                    AppServicesContainer.preferencesStore.unitSystem.value
+                } else MeasurementSystem.IMPERIAL
             )
         }
     }
@@ -824,7 +828,10 @@ internal class CarMapRenderer(
         val usableWidthDp = ((stable?.width() ?: surfaceWidth).takeIf { it > 0 } ?: 800) / scale
         val usableHeightDp = ((stable?.height() ?: surfaceHeight).takeIf { it > 0 } ?: 420) / scale
         val minDp = minOf(usableWidthDp, usableHeightDp).coerceAtLeast(220.0)
-        val outerRadiusMeters = RangeRingGeometryBuilder.DEFAULT_RINGS.maxOf { it.meters }
+        val unitSystem = if (AppServicesContainer.isInitialized) {
+            AppServicesContainer.preferencesStore.unitSystem.value
+        } else MeasurementSystem.IMPERIAL
+        val outerRadiusMeters = RangeRingGeometryBuilder.ringsFor(unitSystem).maxOf { it.meters }
         val requiredMeters = outerRadiusMeters * 2.0 * 1.32
         val cosLat = cos(Math.toRadians(latitude.coerceIn(-85.0, 85.0)))
         val zoom = log2(EARTH_CIRCUMFERENCE_METERS * cosLat * minDp / (512.0 * requiredMeters))

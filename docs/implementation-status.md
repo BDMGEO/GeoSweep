@@ -1,6 +1,32 @@
 # Implementation status
 
-**Last Updated:** December 22, 2026
+**Last Updated:** December 23, 2026
+
+## December 23 hardening checks
+
+Play debug, sideload debug, and sideload release each passed 277 JVM tests
+with zero failures, errors, or skips. The controlled loopback HTTPS fixture
+checked an unauthenticated 401, an authenticated 200, a restricted 403, and
+rejection of a redirect to a second origin before it received a connection.
+This exercise used a temporary certificate and test credentials. A live
+provider and the Android trust store still require separate verification.
+
+Other regression checks covered mixed public and private DNS answers,
+portable export confirmation, a loopback port conflict, bounded concurrent
+style requests, and the widget's 12-hour and 24-hour status labels.
+
+Sideload release vital lint and assembly passed. The unsigned APK passed
+`zipalign -c -P 16 -v 4` and the strict 16 KB verifier for all six 64-bit
+native libraries. Signing and a 16 KB device launch remain unverified.
+
+On the read-only API 35 AVD (`emulator-5582`, network connected, no
+physical GPS), the first instrumentation process timed out during startup
+while the release build was running. Several system processes also timed
+out. After the build finished and Android compiled the debug package with
+`speed-profile`, the runner reported `OK (3 tests)` in 19.36 seconds.
+The tests dismissed the safety notice and checked HUD controls, then
+verified recovery after deleting isolated Android Keystore keys for the
+map configuration and credentials. The cause of the first timeout is unresolved.
 
 ## Release Assessment at `c0a902b`
 

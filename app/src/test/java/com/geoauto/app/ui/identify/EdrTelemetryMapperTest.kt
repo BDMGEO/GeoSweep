@@ -62,7 +62,7 @@ class EdrTelemetryMapperTest {
         assertEquals("demo.pygeoapi.io", imperial.attribution)
         assertTrue(imperial.readings.size <= 4)
         val imperialMap = imperial.readings.associate { it.label to it.value }
-        assertTrue(imperialMap["Wind"].orEmpty().contains("kt"))
+        assertTrue(imperialMap["Wind"].orEmpty().contains("mph"))
         assertEquals("1.00 in/hr", imperialMap["Precip"])
 
         val metric = EdrTelemetryMapper.map(

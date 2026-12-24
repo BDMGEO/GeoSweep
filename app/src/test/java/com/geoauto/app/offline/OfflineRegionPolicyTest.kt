@@ -9,6 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.net.URI
 import java.nio.file.Files
 
@@ -266,5 +269,66 @@ class OfflineRegionPolicyTest {
         assertNull(
             OfflineStyleFileServer.readBoundedHttpRequest(ByteArrayInputStream(tooManyHeaders.toByteArray(Charsets.US_ASCII)))
         )
+    }
+
+    @Test
+    fun offlineStyleServerKeepsPersistedPortWhenBindIsOccupied() {
+        OfflineStyleFileServer.stop()
+        val directory = Files.createTempDirectory("offline_style_port_conflict").toFile()
+        val persistedStyle = File(directory, "123e4567-e89b-12d3-a456-426614174000.json")
+            .apply { writeText("{}") }
+        val blocker = ServerSocket(
+            OfflineStyleFileServer.PORT,
+            1,
+            InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+        )
+        try {
+            assertFalse(OfflineStyleFileServer.start(directory))
+            assertFalse(OfflineStyleFileServer.isRunning)
+            assertTrue(OfflineStyleFileServer.lastStartError.orEmpty().contains("saved regions remain available"))
+            assertEquals(
+                OfflineStyleFileServer.PORT,
+                URI(OfflineCacheManager.localOfflineStyleUrl(persistedStyle.name)).port
+            )
+            assertTrue(persistedStyle.isFile)
+        } finally {
+            blocker.close()
+            OfflineStyleFileServer.stop()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun offlineStyleServerBoundsConcurrentClientsAndStopsCleanly() {
+        OfflineStyleFileServer.stop()
+        val directory = Files.createTempDirectory("offline_style_clients").toFile()
+        val clients = mutableListOf<Socket>()
+        try {
+            assertTrue(OfflineStyleFileServer.start(directory))
+            repeat(OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS + OfflineStyleFileServer.MAX_QUEUED_CLIENTS + 4) {
+                clients += Socket(
+                    InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)),
+                    OfflineStyleFileServer.PORT
+                )
+            }
+            var waitCount = 0
+            val expectedCapacity = OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS +
+                OfflineStyleFileServer.MAX_QUEUED_CLIENTS
+            while (OfflineStyleFileServer.activeClientCount < expectedCapacity && waitCount < 40) {
+                Thread.sleep(25L)
+                waitCount++
+            }
+            assertEquals(expectedCapacity, OfflineStyleFileServer.activeClientCount)
+        } finally {
+            clients.forEach { runCatching { it.close() } }
+            OfflineStyleFileServer.stop()
+            assertFalse(OfflineStyleFileServer.isRunning)
+            assertEquals(0, OfflineStyleFileServer.activeClientCount)
+            assertTrue(OfflineStyleFileServer.start(directory))
+            assertTrue(OfflineStyleFileServer.isRunning)
+            OfflineStyleFileServer.stop()
+            assertEquals(0, OfflineStyleFileServer.activeClientCount)
+            directory.deleteRecursively()
+        }
     }
 }

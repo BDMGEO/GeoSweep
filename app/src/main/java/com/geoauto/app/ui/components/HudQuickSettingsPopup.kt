@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,7 @@ fun HudQuickSettingsPopup(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             QuickPopupNavRow(
                 iconRes = R.drawable.ic_hud_offline,
-                label = "Offline Basemaps",
+                label = stringResource(R.string.ui_offline_basemaps),
                 onClick = onOpenOfflineBasemaps,
             )
 
@@ -85,7 +86,7 @@ fun HudQuickSettingsPopup(
 
             QuickPopupNavRow(
                 iconRes = R.drawable.ic_hud_settings,
-                label = "Settings",
+                label = stringResource(R.string.ui_settings),
                 onClick = onOpenSettings,
             )
 
@@ -102,7 +103,7 @@ fun HudQuickSettingsPopup(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Theme",
+                    text = stringResource(R.string.ui_theme),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
                     modifier = Modifier.width(46.dp),
@@ -123,7 +124,7 @@ fun HudQuickSettingsPopup(
 
             QuickPopupNavRow(
                 iconRes = R.drawable.ic_hud_diagnostics,
-                label = "Diagnostics",
+                label = stringResource(R.string.ui_diagnostics),
                 onClick = onOpenDiagnostics,
             )
         }

@@ -1,5 +1,6 @@
 package com.geoauto.app.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -151,14 +152,14 @@ fun SafeModeRecoveryScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Safe-Mode Recovery",
+                        text = stringResource(R.string.ui_safe_mode_recovery),
                         style = MaterialTheme.typography.headlineSmall,
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "GeoSweep detected repeated startup interruptions and paused live layers so you can recover safely.",
+                        text = stringResource(R.string.ui_recovery_message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center,
@@ -224,7 +225,7 @@ fun SafeModeRecoveryScreen(
                         ),
                     ) {
                         Text(
-                            text = "Restart GeoSweep",
+                            text = stringResource(R.string.ui_restart_geosweep),
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }

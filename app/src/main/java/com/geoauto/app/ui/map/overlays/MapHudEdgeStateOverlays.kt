@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.map.overlays
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +50,7 @@ fun RateLimitBackoffChip(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val labelDismissLimit = stringResource(R.string.hud_dismiss_limit)
     val colors = GeoSweepThemeTokens.colors
     Surface(
         modifier = modifier,
@@ -79,7 +81,7 @@ fun RateLimitBackoffChip(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .semantics { contentDescription = "Dismiss rate limit notice" }
+                    .semantics { contentDescription = labelDismissLimit }
                     .clickable(role = Role.Button, onClick = onDismiss),
                 contentAlignment = Alignment.Center,
             ) {
@@ -201,7 +203,7 @@ fun CudDbzLegendCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "CUD dBZ",
+                text = stringResource(R.string.ui_cud_dbz),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textPrimary,
             )
