@@ -73,7 +73,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&V
 | Live Rolling (Configurable) | -6hr, -5hr, -4hr, -3hr, -2hr, -1hr, or -30 min | 6–72 frames | 1-tap selectable in Quick Settings (before Theme) and Settings & About, synced across phone and Android Auto. |
 | Historical Archive | 1 hour | 12 frames | Selectable UTC date and time back to 2012-01-01T00:00:00Z. |
 | Historical Archive | 3 hours | 36 frames | Clamped safely at the January 2012 archive floor. |
-| Historical Archive | 6 hours | 72 frames | Full 6-hour archive sweep within the 73-frame radar ceiling. |
+| Historical Archive | 6 hours | 72 frames | Full 6-hour archive sweep within the 73-frame radar ceiling (73 inclusive endpoint timestamps: 0 through 360 min). |
 
             
           

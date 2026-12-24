@@ -344,9 +344,9 @@
   var copyBtnDesktop = document.getElementById("ogc-copy-btn-desktop");
   var copyFeedback = document.getElementById("ogc-copy-feedback");
   var ogcSnippets = {
-    both: "# OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)\nGET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}\n\n# OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)\nGET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602 39.0707)&f=json",
+    both: "# OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)\nGET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}\n\n# OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)\nGET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&f=json",
     tiles: "# OGC API - Tiles (WebMercatorQuad — {z}/{y}/{x} order)\nGET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/8/97/74?datetime={isoTimestamp}\n\n# Collection Discovery\nGET https://your-ogc-server.example/collections?f=json",
-    edr: "# OGC API - EDR Position Query (CRS84 — POINT(lon lat), f=json)\nGET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602 39.0707)&f=json\n\n# Expected Response: CoverageJSON surface observation payload"
+    edr: "# OGC API - EDR Position Query (CRS84 — POINT(lon lat), f=json)\nGET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&f=json\n\n# Expected Response: CoverageJSON surface observation payload"
   };
 
   function copyTextToClipboard(text, onSuccess, onFail) {

@@ -211,10 +211,10 @@
           <p class="hero-lead">
             Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings,
             and zero ad trackers. Built on MapLibre Native, <strong translate="no" class="notranslate">OGC API - Tiles</strong>, and
-            <strong translate="no" class="notranslate">OGC API - EDR</strong> so you can stream public NOAA/NASA feeds or your own self-hosted server.
+            <strong translate="no" class="notranslate">OGC API - EDR</strong> so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./beta.html">Install APK (v1.0.0)</a>
+            <a class="btn btn-primary" href="./beta.html">Install Guide (v1.0.0 Pending)</a>
             <a class="btn btn-secondary" href="./docs/ogc-setup.html">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
@@ -586,7 +586,7 @@
 GET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}
 
 # OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)
-GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602 39.0707)&amp;f=json</pre>
+GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&amp;f=json</pre>
         </div>
         <div class="hero-actions mt-lg-mb-0">
           <a class="btn btn-primary" href="./docs/ogc-setup.html">OGC Setup &amp; Examples</a>

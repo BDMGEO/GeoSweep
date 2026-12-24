@@ -122,12 +122,13 @@
               <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
               <li><a class="is-active" aria-current="page" href="./radar-playback.html">6-Hour Radar Playback</a></li>
               <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
-              <li><a href="./widget-and-hud.html">Widget, Rings &amp; HUD</a></li>
-              <li><a href="./self-hosting.html">Self-Hosting pygeoapi</a></li>
-              <li><a href="./diagnostics-and-recovery.html">Diagnostics &amp; Safe Mode</a></li>
-              <li><a href="./portable-config.html">Portable Config &amp; QR Auth</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
+              <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
+              <li><a href="../features.html#capability-matrix">Capability Matrix</a></li>
               <li><a href="../catalog.html">Public OGC Feeds Directory</a></li>
               <li><a href="../status.html">Live Feed Status</a></li>
             </ul>
@@ -203,7 +204,7 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
                   <tr><th scope="row">Live Rolling (Configurable)</th><td><code class="tnum">-6hr</code>, <code class="tnum">-5hr</code>, <code class="tnum">-4hr</code>, <code class="tnum">-3hr</code>, <code class="tnum">-2hr</code>, <code class="tnum">-1hr</code>, or <code class="tnum">-30 min</code></td><td><code class="tnum">6</code>&ndash;<code class="tnum">72</code> frames</td><td>1-tap selectable in Quick Settings (before Theme) and <strong>Settings &amp; About</strong>, synced across phone and Android Auto.</td></tr>
                   <tr><th scope="row">Historical Archive</th><td>1 hour</td><td><code class="tnum">12</code> frames</td><td>Selectable UTC date and time back to <code class="tnum notranslate" translate="no">2012-01-01T00:00:00Z</code>.</td></tr>
                   <tr><th scope="row">Historical Archive</th><td>3 hours</td><td><code class="tnum">36</code> frames</td><td>Clamped safely at the January 2012 archive floor.</td></tr>
-                  <tr><th scope="row">Historical Archive</th><td>6 hours</td><td><code class="tnum">72</code> frames</td><td>Full 6-hour archive sweep within the 73-frame radar ceiling.</td></tr>
+                  <tr><th scope="row">Historical Archive</th><td>6 hours</td><td><code class="tnum">72</code> frames</td><td>Full 6-hour archive sweep within the 73-frame radar ceiling (73 inclusive endpoint timestamps: 0 through 360 min).</td></tr>
                 </tbody>
               </table>
             </div>

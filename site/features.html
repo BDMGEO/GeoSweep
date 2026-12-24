@@ -197,8 +197,8 @@
           <article class="card">
             <h3>1 mi, 2.5 mi, and 5 mi Geodesic Rings</h3>
             <p>
-              <code class="tnum notranslate" translate="no">RangeRingGeometryBuilder</code> computes 72-vertex spherical-Earth geodesic rings at
-              <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum notranslate" translate="no">1,609.344 m/mi</code>, or Metric equivalents) in GeoJSON <code class="tnum notranslate" translate="no">[lon, lat]</code>
+              <code class="tnum notranslate" translate="no">RangeRingGeometryBuilder</code> computes 72-vertex spherical great-circle range rings (using mean-Earth radius approximation rather than ellipsoidal WGS84 geodesic math) at
+              <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum notranslate" translate="no">1,609.344 m/mi</code>, or <strong>2 km, 5 km, and 10 km</strong> in Metric mode) in GeoJSON <code class="tnum notranslate" translate="no">[lon, lat]</code>
               order, with high-contrast and distinct solid/dashed/dotted stroke options.
               <code class="tnum notranslate" translate="no">AntimeridianRingSplitter</code> cleanly splits rings crossing &plusmn;180&deg; longitude into <code class="tnum notranslate" translate="no">MultiLineString</code> segments.
             </p>
@@ -326,12 +326,12 @@
               </tr>
               <tr>
                 <td><strong>Glance Home-Screen Widget</strong><br /><span class="tnum">4&times;2 &amp; 2&times;2 Responsive</span></td>
-                <td><span class="status-pill badge-implemented">v1.0.0 Sideload</span></td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
                 <td>Offscreen tile compositing with per-widget <code class="tnum notranslate" translate="no">appWidgetId</code> state isolation, <code class="tnum notranslate" translate="no">NetworkType.CONNECTED</code> offline fallback, and deep-link handoff into the matching map viewport.</td>
               </tr>
               <tr>
                 <td><strong>Android Auto Coexistence</strong><br /><span class="tnum notranslate" translate="no">WEATHER / MapWithContentTemplate</span></td>
-                <td><span class="status-pill badge-implemented">v1.0.0 Sideload</span></td>
+                <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
                 <td>Dual-flavor source architecture (<code class="tnum notranslate" translate="no">sideload</code> distributed via GitHub Releases; <code class="tnum notranslate" translate="no">play</code> source-only), <code class="tnum notranslate" translate="no">CarMotionPlaybackGateTest</code>, <code class="tnum notranslate" translate="no">CarAccessibilityTest</code>, Coolwalk <code class="tnum notranslate" translate="no">stableArea</code> insets, Day/Night basemaps, and release host allowlist pass unit/lint checks; undergoing real-vehicle DHU and field validation.</td>
               </tr>
               <tr>

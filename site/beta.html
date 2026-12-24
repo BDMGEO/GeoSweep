@@ -104,7 +104,7 @@
           <span aria-hidden="true">&bull;</span>
           <span>Android 8.0+ (API 26&ndash;36)</span>
           <span aria-hidden="true">&bull;</span>
-          <span>Android Auto: Android 11+ Recommended</span>
+          <span>Android Auto: Android 11+ (API 30+)</span>
         </div>
       </div>
     </section>
@@ -154,7 +154,7 @@
           <article class="card">
             <h3>Android Auto Head Unit</h3>
             <ul>
-              <li>Android 11+ recommended for wireless and wired Android Auto projection.</li>
+              <li>Android 11+ (API 30+) required for wireless and wired Android Auto projection.</li>
               <li>Enable <span translate="no" class="notranslate">GeoSweep</span> under <strong>Android Auto &rarr; Customize launcher</strong>.</li>
               <li>For sideloaded builds: enable <strong>Android Auto Developer Settings &rarr; Unknown sources</strong>.</li>
               <li><strong>Build flavors:</strong> The official GitHub Releases <code class="tnum notranslate" translate="no">sideload</code> APK allows continuous 6-hour radar playback; the source tree also contains a non-distributed <code class="tnum notranslate" translate="no">play</code> flavor with a motion park gate.</li>
@@ -220,6 +220,9 @@ sha256sum -c SHA256SUMS.txt
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
 apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk</pre>
+        <div class="callout-info mt-md">
+          <strong>Android Developer Verification (2026&ndash;2027 Sideloading):</strong> Google&rsquo;s Android Developer Verification rollout began in September 2026 (Brazil, Indonesia, Singapore, and Thailand) and expands globally in 2027 on Play-certified devices. Package <code class="tnum notranslate" translate="no">app.geosweep</code> registration status will be noted on each release tag; unregistered APKs in enforced regions can still be installed via <code class="tnum notranslate" translate="no">adb install</code> or Android&rsquo;s advanced sideload flow.
+        </div>
         <div class="notice-box">
           <strong>Driving Safety Reminder:</strong> Always install, configure OGC servers, and download offline basemaps while parked. Never interact with your smartphone while driving.
         </div>

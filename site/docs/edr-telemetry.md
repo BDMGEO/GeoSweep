@@ -138,6 +138,6 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
 ## Current Scope & Roadmap Boundaries
 
             
-              Planned for v1.2+ (not in v1.0.0): Heading-projected OGC API - EDR `LINESTRING`
+              Planned for v1.1+ (not in v1.0.0): Heading-projected OGC API - EDR `LINESTRING`
               corridor queries and interactive vertical `z`-level pressure and altitude selectors remain
               roadmap items tracked on the Public Roadmap.

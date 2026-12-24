@@ -124,7 +124,7 @@
               <h3>US NEXRAD Base Reflectivity (IEM N0Q)</h3>
               <span class="status-pill badge-verified">Starter Default</span>
             </div>
-            <p>5-minute CONUS NEXRAD composite with 2-hour live rolling playback, 1h, 3h, and 6h windows, and 2012+ historical archive via Iowa Environmental Mesonet ZXY and WMS-T.</p>
+            <p>5-minute CONUS NEXRAD composite with <span class="tnum">-30 min</span> default live rolling playback (configurable up to 6 hours), plus <span class="tnum">1h, 3h, and 6h</span> historical archive windows (2012+) via Iowa Environmental Mesonet ZXY and WMS-T.</p>
             <pre class="code-panel tnum notranslate" translate="no">https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png</pre>
             <div class="tag-row">
               <span class="tag" translate="no">XYZ_TEMPORAL</span>
@@ -223,6 +223,10 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json</pre>
         </div>
 
         <div class="callout-info mt-xl">
+          <strong>Built-in <code class="tnum notranslate" translate="no">XYZ_TEMPORAL</code> Presets vs. Custom <code class="tnum notranslate" translate="no">OGC API - Tiles</code>:</strong>
+          IEM radar and GOES-East satellite presets above use slippy <code class="tnum notranslate" translate="no">{z}/{x}/{y}</code> ordering as built-in temporal presets and cannot be pasted directly into <strong>Custom OGC Tiles</strong>, which strictly requires OGC <code class="tnum notranslate" translate="no">WebMercatorQuad</code> <code class="tnum notranslate" translate="no">{z}/{y}/{x}</code> ordering.
+        </div>
+        <div class="callout-info mt-sm-md">
           <strong>Upstream Attribution &amp; Fair-Use Compliance:</strong> Basemap tiles require attribution to
           <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a> via
           <strong>OpenFreeMap</strong> and <strong>VersaTiles</strong>. Meteorological feeds are served directly from

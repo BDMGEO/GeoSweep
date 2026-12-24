@@ -91,7 +91,7 @@
           <p>Live probes execute directly from your browser using CORS-safe HTTP GET requests; planned endpoints remain skipped so unprovisioned routes never trigger false failure alerts.</p>
         </div>
         <noscript>
-          <p class="callout-info">Live browser reachability probes require JavaScript. You can verify any HTTPS probe URL directly from a terminal using <code translate="no" class="notranslate">curl -I</code>.</p>
+          <p class="callout-info">Live browser reachability probes require JavaScript. You can verify any HTTPS probe URL directly from a terminal using a GET request with an identifying User-Agent header, e.g. <code translate="no" class="notranslate">curl -sS -o /dev/null -w "%{http_code}\n" -A "GeoSweep-Status-Check/1.0" &lt;URL&gt;</code>.</p>
         </noscript>
         <div class="table-wrap" role="region" aria-label="Upstream Endpoint Status Table" tabindex="0">
           <table>
