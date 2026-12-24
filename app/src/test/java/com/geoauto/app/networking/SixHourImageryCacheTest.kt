@@ -476,4 +476,44 @@ class SixHourImageryCacheTest {
         assertEquals(1, clearedCallbacks)
         cache.close()
     }
+
+    @Test
+    fun cacheTrackingInterceptorCountsBytesWhenContentLengthIsUnknown() {
+        val cache = Cache(tempCacheDir, 1024L * 1024L)
+        val tracker = CacheStatsTracker(cacheProvider = { cache })
+        val payload = ByteArray(128 * 1024) { 1 } // 0.125 MiB
+        val client = OkHttpClient.Builder()
+            .addInterceptor(CacheTrackingInterceptor(tracker))
+            .addInterceptor { chain ->
+                val req = chain.request()
+                val unknownLengthBody = object : okhttp3.ResponseBody() {
+                    override fun contentType() = "image/png".toMediaType()
+                    override fun contentLength(): Long = -1L
+                    override fun source() = okio.Buffer().write(payload)
+                }
+                Response.Builder()
+                    .request(req)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Content-Type", "image/png")
+                    .body(unknownLengthBody)
+                    .build()
+            }
+            .build()
+
+        client.newCall(
+            Request.Builder()
+                .url("https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?REQUEST=GetMap&TIME=2026-12-14T05:55:00Z")
+                .build()
+        ).execute().use { response ->
+            val read = response.body!!.bytes()
+            assertEquals(payload.size, read.size)
+        }
+
+        val stats = tracker.state.value["temporal-iem-nexrad-n0q"]
+        assertEquals(1L, stats?.cachedTileCount)
+        assertEquals(0.125, stats?.diskSizeMb ?: 0.0, 0.0001)
+        cache.close()
+    }
 }

@@ -6,9 +6,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.Cache
 import okhttp3.Interceptor
+import okhttp3.MediaType
 import okhttp3.Response
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.buffer
 import java.util.Collections
 import java.util.LinkedHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 enum class CachePolicy {
     OFFLINE_CACHEABLE,
@@ -80,7 +87,8 @@ class CacheStatsTracker internal constructor(
     fun recordResponse(
         layerId: String,
         response: Response,
-        success: Boolean
+        success: Boolean,
+        bytesOverride: Long? = null
     ) {
         if (layerId.isBlank()) return
         synchronized(lock) {
@@ -90,11 +98,8 @@ class CacheStatsTracker internal constructor(
                 cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
             )
             val isHit = response.cacheResponse != null
-            val bytes = response.body?.contentLength()?.coerceAtLeast(0L) ?: 0L
-            if (isHit) {
-                perLayerBytes[layerId] = (perLayerBytes[layerId] ?: 0L) + bytes
-                perLayerTiles[layerId] = (perLayerTiles[layerId] ?: 0L) + 1L
-            } else if (success) {
+            val bytes = (bytesOverride ?: extractKnownContentLength(response) ?: 0L).coerceAtLeast(0L)
+            if (isHit || success) {
                 perLayerBytes[layerId] = (perLayerBytes[layerId] ?: 0L) + bytes
                 perLayerTiles[layerId] = (perLayerTiles[layerId] ?: 0L) + 1L
             }
@@ -103,6 +108,20 @@ class CacheStatsTracker internal constructor(
                 cachedTileCount = perLayerTiles[layerId] ?: 0L,
                 sessionHits = old.sessionHits + if (isHit) 1 else 0,
                 sessionNetworkFetches = old.sessionNetworkFetches + if (!isHit) 1 else 0,
+                lastUpdatedEpochMs = System.currentTimeMillis()
+            )
+            publishLocked()
+        }
+    }
+
+    fun addLayerBytes(layerId: String, bytes: Long) {
+        if (layerId.isBlank() || bytes <= 0L) return
+        synchronized(lock) {
+            val old = stats[layerId] ?: return
+            val updatedBytes = (perLayerBytes[layerId] ?: 0L) + bytes
+            perLayerBytes[layerId] = updatedBytes
+            stats[layerId] = old.copy(
+                diskSizeMb = updatedBytes / (1024.0 * 1024.0),
                 lastUpdatedEpochMs = System.currentTimeMillis()
             )
             publishLocked()
@@ -183,9 +202,35 @@ class CacheTrackingInterceptor(
                 inferLayerId(request, response)
             }
             if (layerId.isNotBlank()) {
-                tracker.recordResponse(layerId, response, response.isSuccessful)
+                val knownBytes = extractKnownContentLength(response)
+                val shouldCountBytes = response.cacheResponse != null || response.isSuccessful
+                val body = response.body
+                if (knownBytes != null || !shouldCountBytes || body == null) {
+                    tracker.recordResponse(
+                        layerId = layerId,
+                        response = response,
+                        success = response.isSuccessful,
+                        bytesOverride = knownBytes ?: 0L
+                    )
+                    response
+                } else {
+                    // OkHttp reports contentLength == -1 for gzipped, chunked, and many HTTP/2 responses.
+                    // Record tile/hit metadata immediately, then add exact bytes read when EOF/close occurs.
+                    tracker.recordResponse(
+                        layerId = layerId,
+                        response = response,
+                        success = response.isSuccessful,
+                        bytesOverride = 0L
+                    )
+                    response.newBuilder()
+                        .body(CountingResponseBody(body) { readBytes ->
+                            tracker.addLayerBytes(layerId, readBytes)
+                        })
+                        .build()
+                }
+            } else {
+                response
             }
-            response
         } catch (error: Exception) {
             throw error
         }
@@ -206,4 +251,47 @@ class CacheTrackingInterceptor(
         }
         return ""
     }
+
+    private class CountingResponseBody(
+        private val delegate: ResponseBody,
+        private val onComplete: (Long) -> Unit
+    ) : ResponseBody() {
+        private val reported = AtomicBoolean(false)
+        private var totalRead = 0L
+
+        private val countingSource: BufferedSource by lazy {
+            object : ForwardingSource(delegate.source()) {
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    val read = super.read(sink, byteCount)
+                    if (read > 0L) {
+                        totalRead += read
+                    } else if (read == -1L) {
+                        reportOnce()
+                    }
+                    return read
+                }
+            }.buffer()
+        }
+
+        override fun contentType(): MediaType? = delegate.contentType()
+        override fun contentLength(): Long = delegate.contentLength()
+        override fun source(): BufferedSource = countingSource
+
+        override fun close() {
+            reportOnce()
+            delegate.close()
+        }
+
+        private fun reportOnce() {
+            if (reported.compareAndSet(false, true) && totalRead > 0L) {
+                onComplete(totalRead)
+            }
+        }
+    }
 }
+
+private fun extractKnownContentLength(response: Response): Long? =
+    response.body?.contentLength()?.takeIf { it > 0L }
+        ?: response.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
+        ?: response.cacheResponse?.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
+        ?: response.networkResponse?.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }

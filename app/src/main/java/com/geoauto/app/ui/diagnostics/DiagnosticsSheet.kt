@@ -629,6 +629,7 @@ fun DiagnosticsSheetContent(
                                         text = policyLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = policyColor,
+                                        maxLines = 1,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                     )
                                 }
@@ -639,26 +640,47 @@ fun DiagnosticsSheetContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Disk: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB  •  Tiles: ${layer.cachedTileCount}  •  Hit: ${layer.hitRatePercent}%",
+                                    text = "Disk: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB",
                                     style = GeoSweepMonoStyles.coordinateBadge,
                                     color = colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                Text(
+                                    text = "Tiles: ${layer.cachedTileCount}",
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                Text(
+                                    text = "Hit: ${layer.hitRatePercent}%",
+                                    style = GeoSweepMonoStyles.coordinateBadge,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                LinearProgressIndicator(
+                                    progress = { hitRateFraction },
                                     modifier = Modifier.weight(1f),
+                                    color = colors.accentPrimary,
+                                    trackColor = colors.borderSubtle.copy(alpha = 0.4f),
                                 )
                                 OutlinedButton(
                                     onClick = { onClearLayerCache(layer.layerId) },
                                     shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(1.dp, colors.borderSubtle),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                 ) {
                                     Text(stringResource(R.string.ui_clear), maxLines = 1)
                                 }
                             }
-                            LinearProgressIndicator(
-                                progress = { hitRateFraction },
-                                modifier = Modifier.fillMaxWidth(),
-                                color = colors.accentPrimary,
-                                trackColor = colors.borderSubtle.copy(alpha = 0.4f),
-                            )
                         }
                     }
                 }
