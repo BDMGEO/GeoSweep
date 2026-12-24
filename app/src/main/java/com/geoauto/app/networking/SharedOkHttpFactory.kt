@@ -4,6 +4,7 @@ import android.content.Context
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
+import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import okhttp3.Cache
 import okhttp3.Interceptor
@@ -30,7 +31,8 @@ object SharedOkHttpFactory {
         context: Context,
         telemetry: NetworkTelemetryStore,
         cacheTracker: CacheStatsTracker? = null,
-        credentialProvider: OgcCredentialProvider = NoOgcCredentialProvider
+        credentialProvider: OgcCredentialProvider = NoOgcCredentialProvider,
+        diagnosticsLogger: DiagnosticsLogger? = null
     ): OkHttpClient {
         sharedClient?.let { return it }
 
@@ -65,6 +67,11 @@ object SharedOkHttpFactory {
             .addInterceptor(AuthenticatedRequestCacheBypassInterceptor(credentialProvider))
             .addInterceptor(UserAgentInterceptor())
             .addInterceptor(LocalNetworkGuard.GuardInterceptor())
+            .apply {
+                if (diagnosticsLogger != null) {
+                    addInterceptor(DiagnosticsHttpInterceptor(diagnosticsLogger))
+                }
+            }
             .addInterceptor(fairUseBackoffInterceptor)
             .addInterceptor(serverClockInterceptor)
             .addInterceptor(TelemetryInterceptor(telemetry))
@@ -106,6 +113,43 @@ object SharedOkHttpFactory {
                 .header("User-Agent", defaultUserAgent())
                 .build()
             return chain.proceed(updated)
+        }
+    }
+
+    internal class DiagnosticsHttpInterceptor(
+        private val diagnosticsLogger: DiagnosticsLogger
+    ) : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+            val request = chain.request()
+            val timestampMillis = System.currentTimeMillis()
+            val startedNanos = System.nanoTime()
+            return try {
+                val response = chain.proceed(request)
+                val durationMillis = (System.nanoTime() - startedNanos) / 1_000_000L
+                val fromCache = response.cacheResponse != null && response.networkResponse == null
+                val isLocalCooldown = response.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN) != null
+                diagnosticsLogger.record(
+                    timestampMillis = timestampMillis,
+                    method = request.method,
+                    url = request.url.toString(),
+                    statusCode = response.code,
+                    durationMillis = durationMillis,
+                    fromCache = fromCache,
+                    isLocalCooldown = isLocalCooldown
+                )
+                response
+            } catch (error: Exception) {
+                val durationMillis = (System.nanoTime() - startedNanos) / 1_000_000L
+                diagnosticsLogger.record(
+                    timestampMillis = timestampMillis,
+                    method = request.method,
+                    url = request.url.toString(),
+                    statusCode = null,
+                    durationMillis = durationMillis,
+                    errorClass = error::class.java.simpleName
+                )
+                throw error
+            }
         }
     }
 }

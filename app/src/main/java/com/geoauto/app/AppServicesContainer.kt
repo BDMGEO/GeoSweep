@@ -75,7 +75,8 @@ object AppServicesContainer {
             context = appContext,
             telemetry = networkTelemetry,
             cacheTracker = cacheStats,
-            credentialProvider = credentialProvider
+            credentialProvider = credentialProvider,
+            diagnosticsLogger = diagnosticsLogger
         )
         Thread({
             runCatching { temporalFrameCache.pruneExpired(Instant.now()) }

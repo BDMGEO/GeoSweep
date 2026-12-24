@@ -83,6 +83,7 @@ class FairUseBackoffInterceptor(
                 .code(429)
                 .message("GeoSweep local rate-limit cooldown active for $host")
                 .header("Retry-After", ((cooldownUntil - nowMs + 999L) / 1000L).toString())
+                .header(HEADER_LOCAL_COOLDOWN, "local")
                 .body("Rate limited".toResponseBody("text/plain".toMediaType()))
                 .build()
         } else if (cooldownUntil > 0L) {
@@ -182,6 +183,7 @@ class FairUseBackoffInterceptor(
         const val CONSECUTIVE_IO_FAILURE_THRESHOLD = 3
         const val DEFAULT_IO_FAILURE_COOLDOWN_SECONDS = 60L
         const val MAX_TRACKED_HOSTS = 256
+        const val HEADER_LOCAL_COOLDOWN = "X-GeoSweep-Cooldown"
     }
 }
 

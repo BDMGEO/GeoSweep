@@ -8,7 +8,10 @@ data class HttpDiagnosticEvent(
     val method: String,
     val url: String,
     val statusCode: Int?,
-    val durationMillis: Long
+    val durationMillis: Long,
+    val errorClass: String? = null,
+    val fromCache: Boolean = false,
+    val isLocalCooldown: Boolean = false
 )
 
 /**
@@ -28,15 +31,25 @@ class DiagnosticsLogger(private val capacity: Int = DEFAULT_CAPACITY) {
         method: String,
         url: String,
         statusCode: Int?,
-        durationMillis: Long
+        durationMillis: Long,
+        errorClass: String? = null,
+        fromCache: Boolean = false,
+        isLocalCooldown: Boolean = false
     ) {
+        val safeErrorClass = errorClass
+            ?.filter { it.isLetterOrDigit() || it == '_' || it == '$' || it == '.' }
+            ?.take(MAX_ERROR_CLASS_LENGTH)
+            ?.ifBlank { null }
         events.addLast(
             HttpDiagnosticEvent(
                 timestampMillis = timestampMillis,
                 method = method.filter { it.isLetter() }.take(MAX_METHOD_LENGTH),
                 url = redactUrl(url),
                 statusCode = statusCode,
-                durationMillis = durationMillis.coerceAtLeast(0)
+                durationMillis = durationMillis.coerceAtLeast(0),
+                errorClass = safeErrorClass,
+                fromCache = fromCache,
+                isLocalCooldown = isLocalCooldown
             )
         )
         while (events.size > capacity) events.removeFirst()
@@ -60,6 +73,7 @@ class DiagnosticsLogger(private val capacity: Int = DEFAULT_CAPACITY) {
     companion object {
         const val DEFAULT_CAPACITY = 50
         private const val MAX_METHOD_LENGTH = 12
+        private const val MAX_ERROR_CLASS_LENGTH = 64
         private const val REDACTED_URL = "[REDACTED URL]"
         private val AUTH_HEADER_REGEX = Regex("(?i)(Authorization\\s*:\\s*)?(Bearer|Basic|Digest|Token)\\s+[A-Za-z0-9._~+/=-]+")
         private val API_KEY_HEADER_REGEX = Regex("(?i)((?:X-API-Key|X-Auth-Token|Api-Key|Ocp-Apim-Subscription-Key|X-Access-Token|X-Token)\\s*:\\s*)\\S+")

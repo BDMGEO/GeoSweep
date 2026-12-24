@@ -93,7 +93,9 @@ data class DiagnosticsUiState(
     val catalogVersion: String = "bundled",
     val activeBasemapLabel: String = "OpenFreeMap Dark",
     val backoffStatusLabel: String = "Clear",
+    val backoffHost: String? = null,
     val isBackoffActive: Boolean = false,
+    val serverClockOffsetMs: Long = 0L,
     val ephemeralCacheMb: Int = 0,
     val retainedSixHourFrames: Int = 0,
     val persistentBasemapsMb: Int = 0,
@@ -163,6 +165,7 @@ fun DiagnosticsSheet(
         catalogVersion,
         activeBasemapLabel,
         resolvedBackoffSeconds,
+        activeBackoff?.host,
         ephemeralBytes,
         retainedSixHourFrames,
         persistentBytes,
@@ -176,6 +179,8 @@ fun DiagnosticsSheet(
             catalogVersion = catalogVersion,
             activeBasemapLabel = activeBasemapLabel,
             backoffCooldownSeconds = resolvedBackoffSeconds,
+            backoffHost = activeBackoff?.host,
+            serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
             ephemeralCacheBytes = ephemeralBytes,
             retainedSixHourFrames = retainedSixHourFrames,
             persistentBasemapsBytes = persistentBytes,
@@ -909,6 +914,8 @@ fun buildDiagnosticsUiState(
     catalogVersion: String = "bundled",
     activeBasemapLabel: String,
     backoffCooldownSeconds: Long = 0L,
+    backoffHost: String? = null,
+    serverClockOffsetMs: Long = 0L,
     ephemeralCacheBytes: Long = 0L,
     retainedSixHourFrames: Int = 0,
     persistentBasemapsBytes: Long = 0L,
@@ -925,7 +932,13 @@ fun buildDiagnosticsUiState(
     }
     val latency = networkStats.lastLatencyMs.takeIf { it > 0L }?.toInt()
     val backoffActive = backoffCooldownSeconds > 0L
-    val backoffLabel = if (backoffActive) "Cooldown ${backoffCooldownSeconds}s" else "Clear"
+    val sanitizedBackoffHost = backoffHost?.takeIf { it.isNotBlank() }
+    val backoffLabel = if (backoffActive) {
+        if (sanitizedBackoffHost != null) "Cooldown ${backoffCooldownSeconds}s ($sanitizedBackoffHost)"
+        else "Cooldown ${backoffCooldownSeconds}s"
+    } else {
+        "Clear"
+    }
     return DiagnosticsUiState(
         transportLabel = transportLabel,
         isOffline = networkStats.transport == NetworkTransport.OFFLINE,
@@ -942,7 +955,9 @@ fun buildDiagnosticsUiState(
         catalogVersion = catalogVersion.ifBlank { "bundled" },
         activeBasemapLabel = activeBasemapLabel.ifBlank { "OpenFreeMap Dark" },
         backoffStatusLabel = backoffLabel,
+        backoffHost = sanitizedBackoffHost,
         isBackoffActive = backoffActive,
+        serverClockOffsetMs = serverClockOffsetMs,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
         retainedSixHourFrames = retainedSixHourFrames.coerceAtLeast(0),
         persistentBasemapsMb = (persistentBasemapsBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
@@ -985,6 +1000,28 @@ internal fun kernelPageSizeLabel(): String =
         if (bytes > 0L) "$bytes bytes (${bytes / 1024L} KB)" else "unknown"
     }.getOrDefault("unknown")
 
+internal fun androidRuntimeLabel(): String =
+    runCatching {
+        val release = android.os.Build.VERSION.RELEASE?.takeIf { it.isNotBlank() } ?: "unknown"
+        val sdk = android.os.Build.VERSION.SDK_INT
+        val abis = android.os.Build.SUPPORTED_ABIS?.joinToString(",").orEmpty().ifBlank { "unknown" }
+        "API $sdk ($release), ABIs=$abis"
+    }.getOrDefault("unknown")
+
+internal fun formatHttpEventLine(event: com.geoauto.app.diagnostics.HttpDiagnosticEvent): String {
+    val statusPart = when {
+        event.statusCode != null -> "status=${event.statusCode}"
+        !event.errorClass.isNullOrBlank() -> "error=${event.errorClass}"
+        else -> "status=-"
+    }
+    val flags = buildList {
+        if (event.isLocalCooldown) add("local-cooldown")
+        if (event.fromCache) add("cache")
+    }
+    val flagSuffix = if (flags.isEmpty()) "" else " [${flags.joinToString(",")}]"
+    return "${event.timestampMillis} ${event.method} ${event.url} $statusPart$flagSuffix ${event.durationMillis}ms"
+}
+
 fun formatRedactedDiagnosticsLog(
     diagnosticsLogger: DiagnosticsLogger,
     state: DiagnosticsUiState,
@@ -993,9 +1030,14 @@ fun formatRedactedDiagnosticsLog(
         appendLine("GeoSweep Redacted Diagnostics (metadata only)")
         appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         appendLine("Flavor: ${BuildConfig.FLAVOR} (parkGate=${BuildConfig.ENFORCE_CAR_PARK_GATE})")
+        appendLine("Android: ${androidRuntimeLabel()}")
         appendLine("Kernel Page Size: ${kernelPageSizeLabel()}")
-        appendLine("Transport: ${state.transportLabel} (${if (state.isUnmetered) "Unmetered" else "Metered"})")
+        appendLine("Transport: ${state.transportLabel} (${if (state.isUnmetered) "Unmetered" else "Metered"}, offline=${state.isOffline})")
+        appendLine("Bandwidth (est): ${formatBandwidth(state.downstreamKbps, state.upstreamKbps)}")
         appendLine("Latency: ${state.latencyMs?.let { "$it ms" } ?: "—"}")
+        appendLine("Server Clock Offset: ${state.serverClockOffsetMs} ms")
+        appendLine("Session Requests: ${state.sessionRequests} (${state.recentFailureCount} failed)")
+        appendLine("Session Traffic: ↓${formatMegabytes(state.sessionBytesDownloaded)} / ↑${formatMegabytes(state.sessionBytesUploaded)}")
         appendLine("Catalog: ${if (state.catalogVerified) "Signed Catalog Verified (Ed25519)" else "Bundled Catalog Active"} (version=${state.catalogVersion})")
         appendLine("Basemap Active: ${state.activeBasemapLabel}")
         appendLine("Fair-Use Backoff: ${state.backoffStatusLabel}")
@@ -1005,10 +1047,38 @@ fun formatRedactedDiagnosticsLog(
         state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
             appendLine("Last Failure: $failure")
         }
+        if (state.layerCacheStats.isNotEmpty()) {
+            appendLine("Layer Cache (${state.layerCacheStats.size}):")
+            state.layerCacheStats.forEach { layer ->
+                appendLine(
+                    "  ${layer.layerId} policy=${layer.cachePolicy.name} " +
+                        "hits=${layer.sessionHits} net=${layer.sessionNetworkFetches} " +
+                        "hitRate=${layer.hitRatePercent}% tiles=${layer.cachedTileCount} " +
+                        "disk=${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)}MB"
+                )
+            }
+        }
+        if (state.renderPerfStats.isNotEmpty()) {
+            appendLine("Render Perf (${state.renderPerfStats.size}):")
+            state.renderPerfStats.forEach { perf ->
+                appendLine(
+                    "  ${perf.name} count=${perf.count} " +
+                        "avg=${"%.1f".format(java.util.Locale.US, perf.avgMs)}ms " +
+                        "max=${"%.1f".format(java.util.Locale.US, perf.maxMs)}ms"
+                )
+            }
+        }
         val events = diagnosticsLogger.recentEvents()
+        if (events.isNotEmpty()) {
+            val errors = events.count { !it.errorClass.isNullOrBlank() || (it.statusCode != null && it.statusCode >= 400) }
+            val timeouts = events.count { it.errorClass?.contains("Timeout", ignoreCase = true) == true }
+            val cooldowns = events.count { it.isLocalCooldown }
+            val cacheHits = events.count { it.fromCache }
+            appendLine("HTTP Event Summary: total=${events.size} errors=$errors timeouts=$timeouts cooldowns=$cooldowns cacheHits=$cacheHits")
+        }
         appendLine("Recent HTTP Events (${events.size}):")
         events.forEach { event ->
-            appendLine("${event.timestampMillis} ${event.method} ${event.url} status=${event.statusCode ?: "-"} ${event.durationMillis}ms")
+            appendLine(formatHttpEventLine(event))
         }
     }
 )
