@@ -140,6 +140,38 @@ class NexradHistoryWindowAndPreferencesTest {
         assertEquals(GeoSweepPreferencesStore.PLAYBACK_LAYER_RADAR_LIVE, reloaded.activePlaybackLayerName.value)
     }
 
+    @Test
+    fun preferencesStoreKeepsNexradAndTemporalOverlayMutuallyExclusive() {
+        val prefs = InMemorySharedPreferences()
+        val store = GeoSweepPreferencesStore(prefs)
+
+        assertEquals(true, store.nexradEnabled.value)
+        assertEquals(emptySet<String>(), store.activeTemporalOverlayIds.value)
+
+        // Enabling a temporal overlay disables NEXRAD
+        store.setActiveTemporalOverlayIds(setOf("iem-goes-east-ir"))
+        assertEquals(false, store.nexradEnabled.value)
+        assertEquals(setOf("iem-goes-east-ir"), store.activeTemporalOverlayIds.value)
+
+        // Re-enabling NEXRAD clears active temporal overlays
+        store.setNexradEnabled(true)
+        assertEquals(true, store.nexradEnabled.value)
+        assertEquals(emptySet<String>(), store.activeTemporalOverlayIds.value)
+
+        // Reloading a pre-existing conflicting state heals it by disabling NEXRAD
+        prefs.edit()
+            .putBoolean(GeoSweepPreferencesStore.KEY_NEXRAD_ENABLED, true)
+            .putStringSet(
+                GeoSweepPreferencesStore.KEY_ACTIVE_TEMPORAL_OVERLAY_IDS,
+                mutableSetOf("iem-goes-east-ir"),
+            )
+            .apply()
+        val healed = GeoSweepPreferencesStore(prefs)
+        assertEquals(false, healed.nexradEnabled.value)
+        assertEquals(setOf("iem-goes-east-ir"), healed.activeTemporalOverlayIds.value)
+        assertEquals(false, prefs.getBoolean(GeoSweepPreferencesStore.KEY_NEXRAD_ENABLED, true))
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val values = linkedMapOf<String, Any?>()
         private val listeners = linkedSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()

@@ -1380,6 +1380,11 @@ private fun GeoSweepPhoneRoot(
                         if (!nexradEnabled) {
                             nexradEnabled = true
                             preferencesStore.setNexradEnabled(true)
+                            preferencesStore.setActiveTemporalOverlayIds(emptySet())
+                            if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
+                                playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+                                preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
+                            }
                             pendingAutoPlay = true
                             return@MainMapHudScreen
                         }
@@ -1840,7 +1845,10 @@ private fun GeoSweepPhoneRoot(
                         radarPaletteRepo.saveMode(nextMode)
                     },
                     activeTemporalPresetIds = buildSet {
-                        if (nexradEnabled && playbackLayer != TemporalPlaybackLayer.OBSERVATIONS) {
+                        if (activeTemporalOverlayIds.isEmpty() &&
+                            nexradEnabled &&
+                            playbackLayer != TemporalPlaybackLayer.OBSERVATIONS
+                        ) {
                             add("iem-nexrad-n0q")
                         }
                         addAll(activeTemporalOverlayIds)
