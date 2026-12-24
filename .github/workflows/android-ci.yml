@@ -19,7 +19,7 @@ jobs:
     name: Validate site, Markdown links, and EDR worker syntax
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Validate static site and Markdown links
         run: python3 tools/validate_site.py
@@ -36,7 +36,7 @@ jobs:
     name: Unit tests, lint, release bundle & 16 KB check (JDK 17, SDK 36)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-java@v5
         with:
