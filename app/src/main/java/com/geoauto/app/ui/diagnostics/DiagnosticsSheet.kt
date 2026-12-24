@@ -795,7 +795,7 @@ fun DiagnosticsSheetContent(
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
-                                    text = "n=${entry.count}",
+                                    text = "${entry.count} ${if (entry.count == 1L) "sample" else "samples"}",
                                     style = GeoSweepMonoStyles.coordinateBadge,
                                     color = colors.textSecondary,
                                     maxLines = 1,
