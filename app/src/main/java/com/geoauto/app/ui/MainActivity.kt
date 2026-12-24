@@ -1551,7 +1551,7 @@ private fun GeoSweepPhoneRoot(
                                 longitude = state.longitude,
                                 unitSystem = unitSystem,
                                 isDarkTheme = useDarkTheme,
-                                cameraProjectionTick = cameraProjectionTick,
+                                cameraProjectionTick = { cameraProjectionTick },
                             )
                         }
                         }
@@ -2232,7 +2232,7 @@ private fun RangeRingLabelsOverlay(
     longitude: Double,
     unitSystem: MeasurementSystem,
     isDarkTheme: Boolean,
-    cameraProjectionTick: Long,
+    cameraProjectionTick: () -> Long,
 ) {
     if (!latitude.isFinite() || !longitude.isFinite()) return
     val rings = remember(unitSystem) { RangeRingGeometryBuilder.ringsFor(unitSystem) }
@@ -2246,7 +2246,7 @@ private fun RangeRingLabelsOverlay(
     Canvas(modifier = Modifier.fillMaxSize()) {
         // Read projection tick inside draw scope so pan/zoom updates screen coordinates without recomposition.
         @Suppress("UNUSED_VARIABLE")
-        val tick = cameraProjectionTick
+        val tick = cameraProjectionTick()
         val textSizePx = 13.sp.toPx()
         val haloWidthPx = 3.5.dp.toPx()
         val minRadiusPx = 24.dp.toPx()

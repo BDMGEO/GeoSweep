@@ -498,6 +498,37 @@ class TemporalPlaybackControllerTest {
         }
     }
 
+    @Test
+    fun sameWindowRefreshPreservesPendingHistoryWhenNewestScanFailed() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val history = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val newest = Instant.parse("2026-12-05T12:30:00Z")
+        val times = listOf(newest.minusSeconds(300), newest)
+        val layer = config().copy(wmsTimeParameter = true)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = RecordingLayerPort(),
+            preloader = TemporalFramePreloader { _, frame ->
+                if (frame.timestamp == newest) FrameAvailability.FAILED else {
+                    history.await()
+                    FrameAvailability.AVAILABLE
+                }
+            },
+            mapDispatcher = Dispatchers.Unconfined,
+            lazyRetryInitialDelayMs = 0L
+        )
+        try {
+            controller.loadTimeline(layer, observedTimestamps = times)
+            controller.refreshTimeline(layer, times)
+            history.complete(Unit)
+            assertEquals(1, controller.state.value.framesLoaded)
+            assertEquals(times.first(), controller.state.value.currentTimestamp)
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)

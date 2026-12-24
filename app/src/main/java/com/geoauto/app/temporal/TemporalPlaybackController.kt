@@ -410,7 +410,8 @@ class TemporalPlaybackController(
                         val status = availability[idx]
                         status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
                     }
-                    if (retryIndices.isEmpty()) {
+                    // Preserve workers still fetching history. Lazy retries handle gaps meanwhile.
+                    if (retryIndices.isEmpty() || preloadJob?.isActive == true) {
                         shouldReturnEarly = true
                     } else {
                         generation += 1
@@ -801,21 +802,6 @@ class TemporalPlaybackController(
                 recordedAnchor = lastTimelineAnchor
             }
         }
-        val frameToRecord = recordedFrame
-        val configToRecord = recordedConfig
-        val anchorToRecord = recordedAnchor
-        if (frameToRecord != null &&
-            configToRecord != null &&
-            anchorToRecord != null &&
-            !frameToRecord.timestamp.isBefore(anchorToRecord.minusSeconds(SIX_HOURS_SECONDS))
-        ) {
-            frameCacheIndex?.recordAvailable(
-                layerId = configToRecord.layerId,
-                tileUrlTemplate = configToRecord.tileUrlTemplate,
-                timestamp = frameToRecord.timestamp,
-                now = anchorToRecord
-            )
-        }
         val indexToActivate: Int?
         synchronized(lock) {
             if (generation != expectedGeneration || index !in frames.indices) return
@@ -875,6 +861,24 @@ class TemporalPlaybackController(
                 if (generation == expectedGeneration && frames.isNotEmpty()) {
                     publishPreloadStateLocked(activeTargetIndex.coerceIn(0, frames.lastIndex))
                 }
+            }
+        }
+        val frameToRecord = recordedFrame
+        val configToRecord = recordedConfig
+        val anchorToRecord = recordedAnchor
+        if (frameToRecord != null &&
+            configToRecord != null &&
+            anchorToRecord != null &&
+            !frameToRecord.timestamp.isBefore(anchorToRecord.minusSeconds(SIX_HOURS_SECONDS))
+        ) {
+            val cache = frameCacheIndex ?: return
+            withContext(Dispatchers.IO) {
+                cache.recordAvailable(
+                    layerId = configToRecord.layerId,
+                    tileUrlTemplate = configToRecord.tileUrlTemplate,
+                    timestamp = frameToRecord.timestamp,
+                    now = anchorToRecord
+                )
             }
         }
     }
@@ -958,7 +962,7 @@ class TemporalPlaybackController(
         withContext(mapDispatcher) {
             try {
                 synchronized(lock) {
-                    if (layer == config && frames === currentFrames) {
+                    if (layer == config && frames === currentFrames && activeTargetIndex == index) {
                         framePool.syncWindow(
                             frames = currentFrames,
                             activeIndex = index,
@@ -981,43 +985,34 @@ class TemporalPlaybackController(
     }
 
     private suspend fun activateIfAvailable(index: Int) {
-        val config: TemporalLayerConfig
-        val frame: TemporalFrame
-        val previous: TemporalFrame?
-        val currentFrames: List<TemporalFrame>
-        synchronized(lock) {
-            if (availability[index] != FrameAvailability.AVAILABLE) return
-            config = layer ?: return
-            currentFrames = frames
-            frame = currentFrames.getOrNull(index) ?: return
-            previous = visibleFrameIndex?.let { currentFrames.getOrNull(it) }
-            if (visibleFrameIndex == index && framePool.isMounted(frame.rasterLayerId)) return
-            visibleFrameIndex = index
-        }
         withContext(mapDispatcher) {
             try {
                 synchronized(lock) {
+                    if (activeTargetIndex != index || availability[index] != FrameAvailability.AVAILABLE) {
+                        return@withContext
+                    }
+                    val config = layer ?: return@withContext
+                    val frame = frames.getOrNull(index) ?: return@withContext
+                    val previous = visibleFrameIndex?.let(frames::getOrNull)
                     if (!framePool.isMounted(frame.rasterLayerId)) {
-                        val prevIdx = previous?.let { prev ->
-                            currentFrames.indexOfFirst { it.rasterLayerId == prev.rasterLayerId }.takeIf { it >= 0 }
-                        }
                         framePool.syncWindow(
-                            frames = currentFrames,
+                            frames = frames,
                             activeIndex = index,
                             tileSize = config.tileSize,
                             maxZoom = maxZoomFor(config),
-                            rasterFadeDurationMs = 0L,
-                            explicitWindowIndices = playableWindowIndicesLocked(index, currentFrames.size),
-                            protectedIndex = prevIdx
+                            explicitWindowIndices = playableWindowIndicesLocked(index, frames.size),
+                            protectedIndex = visibleFrameIndex
                         )
+                    } else if (visibleFrameIndex == index) {
+                        return@withContext
                     }
-                }
-                // Show the new frame before hiding the old one so swaps never flash empty.
-                com.geoauto.app.map.PerfTrace.section("geosweep.playback.activateFrame") {
-                    layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
-                    if (previous != null && previous.rasterLayerId != frame.rasterLayerId) {
-                        layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
+                    com.geoauto.app.map.PerfTrace.section("geosweep.playback.activateFrame") {
+                        layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
+                        if (previous != null && previous.rasterLayerId != frame.rasterLayerId) {
+                            layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
+                        }
                     }
+                    visibleFrameIndex = index
                 }
             } catch (error: Exception) {
                 _tileErrorMessage.value = error.message ?: "Unable to activate temporal tile layer"
