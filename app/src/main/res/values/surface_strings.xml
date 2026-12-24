@@ -1,5 +1,6 @@
 <resources>
     <string name="ui_activate">Activate</string>
+    <string name="ui_active">Active</string>
     <string name="ui_active_downloads">ACTIVE DOWNLOADS</string>
     <string name="ui_advanced_custom_ogc_server">Advanced &amp; Custom OGC Server</string>
     <string name="ui_back">Back</string>

@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -104,6 +105,7 @@ fun OgcLayerManagerSheet(
     onAddLayer: (MapLayerConfig) -> Unit,
     onRemoveLayer: (id: String) -> Unit = {},
     onSelectRadarPalette: (RadarColorMode) -> Unit,
+    activeTemporalPresetIds: Set<String> = emptySet(),
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
@@ -137,6 +139,7 @@ fun OgcLayerManagerSheet(
             onAddLayer = onAddLayer,
             onRemoveLayer = onRemoveLayer,
             onSelectRadarPalette = onSelectRadarPalette,
+            activeTemporalPresetIds = activeTemporalPresetIds,
             onActivateTemporalPreset = onActivateTemporalPreset,
             onOpenCustomOgcServer = {
                 onDismiss()
@@ -175,6 +178,7 @@ fun OgcLayerManagerContent(
     onAddLayer: (MapLayerConfig) -> Unit,
     onRemoveLayer: (id: String) -> Unit = {},
     onSelectRadarPalette: (RadarColorMode) -> Unit,
+    activeTemporalPresetIds: Set<String> = emptySet(),
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
@@ -353,6 +357,7 @@ fun OgcLayerManagerContent(
                     catalogResult = catalogResult,
                     catalogError = catalogError,
                     activeLayers = layers,
+                    activeTemporalPresetIds = activeTemporalPresetIds,
                     onAddPreset = onAddLayer,
                     onActivateTemporalPreset = onActivateTemporalPreset,
                 )
@@ -558,6 +563,7 @@ private fun CatalogPresetsCard(
     catalogResult: CatalogLoadResult?,
     catalogError: String?,
     activeLayers: List<MapLayerConfig>,
+    activeTemporalPresetIds: Set<String>,
     onAddPreset: (MapLayerConfig) -> Unit,
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)?,
 ) {
@@ -681,11 +687,24 @@ private fun CatalogPresetsCard(
                                     Text(if (alreadyActive) "Added" else "Add")
                                 }
                             } else if (isTemporal && onActivateTemporalPreset != null) {
+                                val isTemporalActive = catalogLayer.id in activeTemporalPresetIds
                                 FilledTonalButton(
                                     onClick = { onActivateTemporalPreset(catalogLayer) },
+                                    colors = if (isTemporalActive) {
+                                        ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = colors.statusLive,
+                                            contentColor = colors.bgCanvas,
+                                        )
+                                    } else {
+                                        ButtonDefaults.filledTonalButtonColors()
+                                    },
                                     modifier = Modifier.heightIn(min = 40.dp),
                                 ) {
-                                    Text(stringResource(R.string.ui_activate))
+                                    Text(
+                                        stringResource(
+                                            if (isTemporalActive) R.string.ui_active else R.string.ui_activate,
+                                        ),
+                                    )
                                 }
                             }
                         }

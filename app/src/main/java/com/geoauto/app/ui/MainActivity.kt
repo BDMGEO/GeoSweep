@@ -545,6 +545,9 @@ private fun GeoSweepPhoneRoot(
     var playbackRetryNonce by remember { mutableIntStateOf(0) }
     var catalogSource by remember { mutableStateOf<com.geoauto.app.catalog.CatalogSource?>(null) }
     var catalogVersion by remember { mutableStateOf("bundled") }
+    var catalogLayers by remember { mutableStateOf<List<com.geoauto.app.catalog.CatalogLayer>>(emptyList()) }
+    val activeTemporalOverlayIds by preferencesStore.activeTemporalOverlayIds.collectAsState()
+    var appliedTemporalOverlayIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var isCheckingEndpoints by remember { mutableStateOf(false) }
     var endpointCheckMessage by remember { mutableStateOf<String?>(null) }
     var currentZoom by remember { mutableStateOf(initialCameraPosition.zoom) }
@@ -599,6 +602,7 @@ private fun GeoSweepPhoneRoot(
         if (result != null) {
             catalogSource = result.source
             catalogVersion = result.catalog.catalogVersion
+            catalogLayers = result.catalog.layers
             if (result.updateRequired) {
                 updateAvailableBanner = true
             }
@@ -772,6 +776,59 @@ private fun GeoSweepPhoneRoot(
     LaunchedEffect(activeStyle, state.ogcLayers) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         ogcLayerStyleController.apply(style, state.ogcLayers)
+    }
+
+    LaunchedEffect(activeStyle) {
+        appliedTemporalOverlayIds = emptySet()
+    }
+
+    LaunchedEffect(activeStyle, activeTemporalOverlayIds, catalogLayers) {
+        val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
+        val desiredLayers = catalogLayers.filter { layer ->
+            layer.id != "iem-nexrad-n0q" &&
+                layer.id in activeTemporalOverlayIds &&
+                layer.protocol.equals("XYZ_TEMPORAL", ignoreCase = true) &&
+                layer.tileUrlTemplate?.startsWith("https://", ignoreCase = true) == true
+        }
+        val desiredIds = desiredLayers.map { it.id }.toSet()
+
+        (appliedTemporalOverlayIds - desiredIds).forEach { id ->
+            val layerId = "geoauto-catalog-temporal-$id-layer"
+            val sourceId = "geoauto-catalog-temporal-$id-source"
+            if (style.getLayer(layerId) != null) style.removeLayer(layerId)
+            if (style.getSource(sourceId) != null) style.removeSource(sourceId)
+        }
+
+        val anchorId = when {
+            style.getLayer("geoauto-range-rings-casing") != null -> "geoauto-range-rings-casing"
+            style.getLayer("geoauto-range-rings-line") != null -> "geoauto-range-rings-line"
+            else -> null
+        }
+
+        desiredLayers.forEach { preset ->
+            val template = preset.tileUrlTemplate ?: return@forEach
+            val layerId = "geoauto-catalog-temporal-${preset.id}-layer"
+            val sourceId = "geoauto-catalog-temporal-${preset.id}-source"
+            if (style.getSource(sourceId) == null) {
+                val tileSet = org.maplibre.android.style.sources.TileSet("2.2.0", template).apply {
+                    minZoom = 0f
+                    maxZoom = 12f
+                }
+                style.addSource(org.maplibre.android.style.sources.RasterSource(sourceId, tileSet, 256))
+            }
+            if (style.getLayer(layerId) == null) {
+                val rasterLayer = RasterLayer(layerId, sourceId).apply {
+                    setProperties(PropertyFactory.rasterOpacity(preset.defaultOpacity.coerceIn(0f, 1f)))
+                }
+                if (anchorId != null) {
+                    style.addLayerBelow(rasterLayer, anchorId)
+                } else {
+                    style.addLayer(rasterLayer)
+                }
+            }
+        }
+
+        appliedTemporalOverlayIds = desiredIds
     }
 
     val obsTemplateForPlayback = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
@@ -1775,12 +1832,37 @@ private fun GeoSweepPhoneRoot(
                         radarColorMode = nextMode
                         radarPaletteRepo.saveMode(nextMode)
                     },
-                    onActivateTemporalPreset = { _ ->
-                        nexradEnabled = true
-                        preferencesStore.setNexradEnabled(true)
-                        playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
-                        preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
-                        temporalPlaybackController?.play()
+                    activeTemporalPresetIds = buildSet {
+                        if (nexradEnabled && playbackLayer != TemporalPlaybackLayer.OBSERVATIONS) {
+                            add("iem-nexrad-n0q")
+                        }
+                        addAll(activeTemporalOverlayIds)
+                    },
+                    onActivateTemporalPreset = { preset ->
+                        if (preset.id == "iem-nexrad-n0q") {
+                            val currentlyActive = nexradEnabled && playbackLayer != TemporalPlaybackLayer.OBSERVATIONS
+                            if (currentlyActive) {
+                                nexradEnabled = false
+                                preferencesStore.setNexradEnabled(false)
+                                temporalPlaybackController?.pause()
+                            } else {
+                                nexradEnabled = true
+                                preferencesStore.setNexradEnabled(true)
+                                playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
+                                preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
+                                temporalPlaybackController?.play()
+                            }
+                        } else if (preset.tileUrlTemplate?.startsWith("https://", ignoreCase = true) == true) {
+                            if (catalogLayers.none { it.id == preset.id }) {
+                                catalogLayers = catalogLayers + preset
+                            }
+                            val nextIds = if (preset.id in activeTemporalOverlayIds) {
+                                activeTemporalOverlayIds - preset.id
+                            } else {
+                                activeTemporalOverlayIds + preset.id
+                            }
+                            preferencesStore.setActiveTemporalOverlayIds(nextIds)
+                        }
                     },
                     onOpenCustomOgcServer = onOpenCustomOgc,
                     onDismiss = { showOgcLayerManager = false },
