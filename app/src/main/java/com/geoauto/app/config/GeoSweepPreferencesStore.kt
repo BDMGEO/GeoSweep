@@ -47,6 +47,11 @@ class GeoSweepPreferencesStore(
     )
     val activeTemporalOverlayIds: StateFlow<Set<String>> = _activeTemporalOverlayIds.asStateFlow()
 
+    private val _temporalOverlayOpacity = MutableStateFlow(
+        readClampedOpacity(KEY_TEMPORAL_OVERLAY_OPACITY, DEFAULT_TEMPORAL_OVERLAY_OPACITY),
+    )
+    val temporalOverlayOpacity: StateFlow<Float> = _temporalOverlayOpacity.asStateFlow()
+
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _themeMode.value = mode
@@ -96,6 +101,12 @@ class GeoSweepPreferencesStore(
         _activeTemporalOverlayIds.value = snapshot
     }
 
+    fun setTemporalOverlayOpacity(opacity: Float) {
+        val clamped = clampOpacity(opacity, DEFAULT_TEMPORAL_OVERLAY_OPACITY)
+        prefs.edit().putFloat(KEY_TEMPORAL_OVERLAY_OPACITY, clamped).apply()
+        _temporalOverlayOpacity.value = clamped
+    }
+
     private fun readThemeMode(): ThemeMode {
         val raw = prefs.getString(KEY_THEME_MODE, null) ?: return ThemeMode.AUTO
         return ThemeMode.entries.firstOrNull { it.name == raw } ?: ThemeMode.AUTO
@@ -135,7 +146,9 @@ class GeoSweepPreferencesStore(
         const val KEY_BASEMAP_OPACITY = "basemap_opacity"
         const val KEY_ACTIVE_PLAYBACK_LAYER = "active_playback_layer"
         const val KEY_ACTIVE_TEMPORAL_OVERLAY_IDS = "active_temporal_overlay_ids"
+        const val KEY_TEMPORAL_OVERLAY_OPACITY = "temporal_overlay_opacity"
         const val DEFAULT_NEXRAD_OPACITY = 0.75f
+        const val DEFAULT_TEMPORAL_OVERLAY_OPACITY = 0.55f
         const val DEFAULT_BASEMAP_OPACITY = 1.0f
         const val PLAYBACK_LAYER_RADAR_LIVE = "RADAR_LIVE"
         const val PLAYBACK_LAYER_OBSERVATIONS = "OBSERVATIONS"

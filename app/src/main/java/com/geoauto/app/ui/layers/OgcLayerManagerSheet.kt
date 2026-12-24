@@ -106,6 +106,8 @@ fun OgcLayerManagerSheet(
     onRemoveLayer: (id: String) -> Unit = {},
     onSelectRadarPalette: (RadarColorMode) -> Unit,
     activeTemporalPresetIds: Set<String> = emptySet(),
+    activeCatalogOverlayOpacity: Float = 0.55f,
+    onChangeCatalogOverlayOpacity: (Float) -> Unit = {},
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
@@ -140,6 +142,8 @@ fun OgcLayerManagerSheet(
             onRemoveLayer = onRemoveLayer,
             onSelectRadarPalette = onSelectRadarPalette,
             activeTemporalPresetIds = activeTemporalPresetIds,
+            activeCatalogOverlayOpacity = activeCatalogOverlayOpacity,
+            onChangeCatalogOverlayOpacity = onChangeCatalogOverlayOpacity,
             onActivateTemporalPreset = onActivateTemporalPreset,
             onOpenCustomOgcServer = {
                 onDismiss()
@@ -179,6 +183,8 @@ fun OgcLayerManagerContent(
     onRemoveLayer: (id: String) -> Unit = {},
     onSelectRadarPalette: (RadarColorMode) -> Unit,
     activeTemporalPresetIds: Set<String> = emptySet(),
+    activeCatalogOverlayOpacity: Float = 0.55f,
+    onChangeCatalogOverlayOpacity: (Float) -> Unit = {},
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
@@ -203,6 +209,13 @@ fun OgcLayerManagerContent(
             catalogError = error.message ?: "Could not load catalog presets."
         }
     }
+
+    val activeNonNexradCatalogLayer = remember(catalogResult, activeTemporalPresetIds) {
+        catalogResult?.catalog?.layers?.firstOrNull { layer ->
+            layer.id != NEXRAD_CATALOG_ID && layer.id in activeTemporalPresetIds
+        }
+    }
+    val isNexradActive = nexradEnabled && activeNonNexradCatalogLayer == null
 
     val conusWarning = remember(viewportLat, viewportLon) {
         if (viewportLat != null && viewportLon != null) {
@@ -272,39 +285,80 @@ fun OgcLayerManagerContent(
             }
         }
 
-        // 1. US NEXRAD Card
+        // 1. Active Catalog Layer / US NEXRAD Card
         item {
-            LayerControlCard(
-                title = stringResource(R.string.ui_us_nexrad),
-                subtitle = stringResource(R.string.ui_base_reflectivity),
-                enabled = nexradEnabled,
-                opacity = nexradOpacity,
-                onToggle = onToggleNexrad,
-                onChangeOpacity = onChangeNexradOpacity,
-                footerContent = {
-                    val stops = RadarColorPalette.stopsFor(radarColorMode).map { it.toComposeColor() }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(104.dp)
-                                .height(10.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(Brush.horizontalGradient(stops))
-                                .border(0.75.dp, colors.borderSubtle, RoundedCornerShape(3.dp)),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "dBZ",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textSecondary,
-                        )
-                    }
-                },
-            )
+            val activeOverlay = activeNonNexradCatalogLayer
+            if (activeOverlay != null) {
+                val colorBar = resolveCatalogColorBar(activeOverlay)
+                LayerControlCard(
+                    title = activeOverlay.title,
+                    subtitle = activeOverlay.attribution.ifBlank { stringResource(R.string.ui_catalog_presets) },
+                    enabled = true,
+                    opacity = activeCatalogOverlayOpacity,
+                    onToggle = { enabled ->
+                        if (!enabled) {
+                            onActivateTemporalPreset?.invoke(activeOverlay)
+                        }
+                    },
+                    onChangeOpacity = onChangeCatalogOverlayOpacity,
+                    footerContent = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(104.dp)
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Brush.horizontalGradient(colorBar.colors))
+                                    .border(0.75.dp, colors.borderSubtle, RoundedCornerShape(3.dp)),
+                            )
+                            if (colorBar.label.isNotBlank()) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = colorBar.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary,
+                                )
+                            }
+                        }
+                    },
+                )
+            } else {
+                LayerControlCard(
+                    title = stringResource(R.string.ui_us_nexrad),
+                    subtitle = stringResource(R.string.ui_base_reflectivity),
+                    enabled = nexradEnabled,
+                    opacity = nexradOpacity,
+                    onToggle = onToggleNexrad,
+                    onChangeOpacity = onChangeNexradOpacity,
+                    footerContent = {
+                        val stops = RadarColorPalette.stopsFor(radarColorMode).map { it.toComposeColor() }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(104.dp)
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Brush.horizontalGradient(stops))
+                                    .border(0.75.dp, colors.borderSubtle, RoundedCornerShape(3.dp)),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "dBZ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary,
+                            )
+                        }
+                    },
+                )
+            }
         }
 
         // 3. Active Vector Basemap Card
@@ -364,26 +418,28 @@ fun OgcLayerManagerContent(
             }
         }
 
-        // 5. Radar Palette Segmented Control
-        item {
-            Column(
-                modifier = Modifier.padding(top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.ui_radar_palette),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                )
-                SegmentedOptionRow(
-                    options = listOf(
-                        RadarColorMode.STANDARD_NEXRAD to "Classic NEXRAD",
-                        RadarColorMode.CUD_COLORBLIND_SAFE to "Colorblind CUD",
-                    ),
-                    selectedOption = radarColorMode,
-                    onSelect = onSelectRadarPalette,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+        // 5. Radar Palette Segmented Control (visible only when NEXRAD is active)
+        if (isNexradActive) {
+            item {
+                Column(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.ui_radar_palette),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                    )
+                    SegmentedOptionRow(
+                        options = listOf(
+                            RadarColorMode.STANDARD_NEXRAD to "Classic NEXRAD",
+                            RadarColorMode.CUD_COLORBLIND_SAFE to "Colorblind CUD",
+                        ),
+                        selectedOption = radarColorMode,
+                        onSelect = onSelectRadarPalette,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
 
@@ -713,6 +769,53 @@ private fun CatalogPresetsCard(
             }
         }
     }
+}
+
+private const val NEXRAD_CATALOG_ID = "iem-nexrad-n0q"
+
+private data class LayerColorBar(
+    val colors: List<Color>,
+    val label: String,
+)
+
+private fun resolveCatalogColorBar(layer: CatalogLayer): LayerColorBar {
+    val legendStops = layer.legend?.stops.orEmpty().mapNotNull { stop ->
+        try {
+            Color(android.graphics.Color.parseColor(stop.color))
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+    if (legendStops.size >= 2) {
+        return LayerColorBar(
+            colors = legendStops,
+            label = layer.legend?.unit.orEmpty(),
+        )
+    }
+    val isInfrared = layer.id.contains("goes", ignoreCase = true) ||
+        layer.id.contains("ir", ignoreCase = true) ||
+        layer.title.contains("IR", ignoreCase = false)
+    if (isInfrared) {
+        return LayerColorBar(
+            colors = listOf(
+                Color(0xFF0F172A),
+                Color(0xFF475569),
+                Color(0xFF94A3B8),
+                Color(0xFFE2E8F0),
+                Color(0xFF38BDF8),
+            ),
+            label = "IR",
+        )
+    }
+    return LayerColorBar(
+        colors = listOf(
+            Color(0xFF1E293B),
+            Color(0xFF64748B),
+            Color(0xFFCBD5E1),
+            Color(0xFFF8FAFC),
+        ),
+        label = "",
+    )
 }
 
 private val ChevronRightIcon: ImageVector by lazy {

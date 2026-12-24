@@ -8,7 +8,7 @@
     <string name="ui_basemap_active">Basemap Active:</string>
     <string name="ui_cache_storage">Cache &amp; Storage</string>
     <string name="ui_cancel">Cancel</string>
-    <string name="ui_catalog_presets">Catalog presets</string>
+    <string name="ui_catalog_presets">Catalog</string>
     <string name="ui_clear">Clear</string>
     <string name="ui_clear_cache">Clear Cache</string>
     <string name="ui_close_diagnostics">Close diagnostics</string>

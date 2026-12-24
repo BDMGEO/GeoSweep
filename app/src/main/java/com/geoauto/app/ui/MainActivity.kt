@@ -548,6 +548,7 @@ private fun GeoSweepPhoneRoot(
     var catalogVersion by remember { mutableStateOf("bundled") }
     var catalogLayers by remember { mutableStateOf<List<com.geoauto.app.catalog.CatalogLayer>>(emptyList()) }
     val activeTemporalOverlayIds by preferencesStore.activeTemporalOverlayIds.collectAsState()
+    val temporalOverlayOpacity by preferencesStore.temporalOverlayOpacity.collectAsState()
     var appliedTemporalOverlayIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var isCheckingEndpoints by remember { mutableStateOf(false) }
     var endpointCheckMessage by remember { mutableStateOf<String?>(null) }
@@ -783,7 +784,7 @@ private fun GeoSweepPhoneRoot(
         appliedTemporalOverlayIds = emptySet()
     }
 
-    LaunchedEffect(activeStyle, activeTemporalOverlayIds, catalogLayers) {
+    LaunchedEffect(activeStyle, activeTemporalOverlayIds, catalogLayers, temporalOverlayOpacity) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         val desiredLayers = catalogLayers.filter { layer ->
             layer.id != "iem-nexrad-n0q" &&
@@ -810,6 +811,7 @@ private fun GeoSweepPhoneRoot(
             val template = preset.tileUrlTemplate ?: return@forEach
             val layerId = "geoauto-catalog-temporal-${preset.id}-layer"
             val sourceId = "geoauto-catalog-temporal-${preset.id}-source"
+            val effectiveOpacity = temporalOverlayOpacity.coerceIn(0f, 1f)
             if (style.getSource(sourceId) == null) {
                 val tileSet = org.maplibre.android.style.sources.TileSet("2.2.0", template).apply {
                     minZoom = 0f
@@ -817,15 +819,18 @@ private fun GeoSweepPhoneRoot(
                 }
                 style.addSource(org.maplibre.android.style.sources.RasterSource(sourceId, tileSet, 256))
             }
-            if (style.getLayer(layerId) == null) {
+            val existingLayer = style.getLayer(layerId) as? RasterLayer
+            if (existingLayer == null) {
                 val rasterLayer = RasterLayer(layerId, sourceId).apply {
-                    setProperties(PropertyFactory.rasterOpacity(preset.defaultOpacity.coerceIn(0f, 1f)))
+                    setProperties(PropertyFactory.rasterOpacity(effectiveOpacity))
                 }
                 if (anchorId != null) {
                     style.addLayerBelow(rasterLayer, anchorId)
                 } else {
                     style.addLayer(rasterLayer)
                 }
+            } else {
+                existingLayer.setProperties(PropertyFactory.rasterOpacity(effectiveOpacity))
             }
         }
 
@@ -1792,6 +1797,7 @@ private fun GeoSweepPhoneRoot(
                         nexradEnabled = enabled
                         preferencesStore.setNexradEnabled(enabled)
                         if (enabled) {
+                            preferencesStore.setActiveTemporalOverlayIds(emptySet())
                             playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
                             preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
                         }
@@ -1839,6 +1845,10 @@ private fun GeoSweepPhoneRoot(
                         }
                         addAll(activeTemporalOverlayIds)
                     },
+                    activeCatalogOverlayOpacity = temporalOverlayOpacity,
+                    onChangeCatalogOverlayOpacity = { opacity ->
+                        preferencesStore.setTemporalOverlayOpacity(opacity)
+                    },
                     onActivateTemporalPreset = { preset ->
                         if (preset.id == "iem-nexrad-n0q") {
                             val currentlyActive = nexradEnabled && playbackLayer != TemporalPlaybackLayer.OBSERVATIONS
@@ -1849,6 +1859,7 @@ private fun GeoSweepPhoneRoot(
                             } else {
                                 nexradEnabled = true
                                 preferencesStore.setNexradEnabled(true)
+                                preferencesStore.setActiveTemporalOverlayIds(emptySet())
                                 playbackLayer = TemporalPlaybackLayer.RADAR_LIVE
                                 preferencesStore.setActivePlaybackLayerName(TemporalPlaybackLayer.RADAR_LIVE.name)
                                 temporalPlaybackController?.play()
@@ -1857,12 +1868,15 @@ private fun GeoSweepPhoneRoot(
                             if (catalogLayers.none { it.id == preset.id }) {
                                 catalogLayers = catalogLayers + preset
                             }
-                            val nextIds = if (preset.id in activeTemporalOverlayIds) {
-                                activeTemporalOverlayIds - preset.id
+                            if (preset.id in activeTemporalOverlayIds) {
+                                preferencesStore.setActiveTemporalOverlayIds(emptySet())
                             } else {
-                                activeTemporalOverlayIds + preset.id
+                                nexradEnabled = false
+                                preferencesStore.setNexradEnabled(false)
+                                temporalPlaybackController?.pause()
+                                preferencesStore.setTemporalOverlayOpacity(preset.defaultOpacity.coerceIn(0f, 1f))
+                                preferencesStore.setActiveTemporalOverlayIds(setOf(preset.id))
                             }
-                            preferencesStore.setActiveTemporalOverlayIds(nextIds)
                         }
                     },
                     onOpenCustomOgcServer = onOpenCustomOgc,
