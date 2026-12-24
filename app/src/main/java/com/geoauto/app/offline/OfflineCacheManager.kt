@@ -855,12 +855,13 @@ internal object OfflineStyleFileServer {
             logger.log(java.util.logging.Level.WARNING, lastStartError, error)
             return false
         }
+        val maxTotalClients = MAX_CONCURRENT_CLIENTS + MAX_QUEUED_CLIENTS
         val executor = java.util.concurrent.ThreadPoolExecutor(
             MAX_CONCURRENT_CLIENTS,
             MAX_CONCURRENT_CLIENTS,
             0L,
             java.util.concurrent.TimeUnit.MILLISECONDS,
-            java.util.concurrent.ArrayBlockingQueue(MAX_QUEUED_CLIENTS),
+            java.util.concurrent.ArrayBlockingQueue(maxTotalClients),
             { runnable -> Thread(runnable, "offline-style-client").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy()
         )
@@ -872,7 +873,7 @@ internal object OfflineStyleFileServer {
                 while (true) {
                     val client = socket.accept()
                     synchronized(clientLock) {
-                        if (server !== socket || socket.isClosed) {
+                        if (server !== socket || socket.isClosed || activeClients.size >= maxTotalClients) {
                             runCatching { client.close() }
                         } else {
                             activeClients.add(client)
