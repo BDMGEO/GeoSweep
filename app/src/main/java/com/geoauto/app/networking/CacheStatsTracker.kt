@@ -300,10 +300,10 @@ internal fun formatLayerDisplayName(layerId: String): String {
     val trimmed = layerId.trim()
     return when (trimmed) {
         "temporal-iem-nexrad-n0q", "iem-nexrad-n0q" -> "NEXRAD Base Reflectivity"
-        "temporal-iem-goes-east-ir", "iem-goes-east-ir" -> "GOES-East Band 13 Clean IR"
-        "edr-identify" -> "Surface Weather Identify (EDR)"
-        "temporal-metadata" -> "Timeline Extent Metadata"
-        "active-imagery-tiles" -> "Active Imagery Tiles"
+        "temporal-iem-goes-east-ir", "iem-goes-east-ir" -> "GOES-East IR Satellite"
+        "edr-identify" -> "Surface Weather Identify"
+        "temporal-metadata" -> "Radar Timeline Metadata"
+        "active-imagery-tiles" -> "Active Map Imagery"
         "widget-basemap" -> "Widget Basemap"
         "widget-ogc-overlay" -> "Widget OGC Overlay"
         else -> {

@@ -393,7 +393,7 @@ fun NetworkCacheDiagnosticsSheet(
                     val policyText = if (isOfflineCacheable) {
                         "Offline cacheable"
                     } else {
-                        "Realtime network only"
+                        "Realtime only"
                     }
                     val policyColor = if (isOfflineCacheable) {
                         extendedColors.liveGreen

@@ -66,19 +66,19 @@ class DiagnosticsHelpersTest {
             formatLayerDisplayName("temporal-iem-nexrad-n0q")
         )
         assertEquals(
-            "GOES-East Band 13 Clean IR",
+            "GOES-East IR Satellite",
             formatLayerDisplayName("temporal-iem-goes-east-ir")
         )
         assertEquals(
-            "Surface Weather Identify (EDR)",
+            "Surface Weather Identify",
             formatLayerDisplayName("edr-identify")
         )
         assertEquals(
-            "Timeline Extent Metadata",
+            "Radar Timeline Metadata",
             formatLayerDisplayName("temporal-metadata")
         )
         assertEquals(
-            "Active Imagery Tiles",
+            "Active Map Imagery",
             formatLayerDisplayName("active-imagery-tiles")
         )
         assertEquals(
