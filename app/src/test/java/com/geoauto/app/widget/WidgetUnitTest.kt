@@ -462,4 +462,86 @@ class WidgetUnitTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun observeViewportStreamEmitsAtomicRenderOutcomesAndAppFallbackCenter() = runBlocking {
+        val dsDir = tempFolder.newFolder("ds_observe")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = scope,
+            produceFile = { File(dsDir, "widget_observe_test.preferences_pb") }
+        )
+        try {
+            WidgetViewportStore.recordAppFallbackCenterInDataStore(dataStore, 32.7767, -96.7970)
+            val fallback = WidgetViewportStore.getAppFallbackCenterFromDataStore(dataStore)
+            assertEquals(32.777, fallback!!.first, 0.0001)
+            assertEquals(-96.797, fallback.second, 0.0001)
+
+            val original = WidgetViewport(latitude = 39.0707, longitude = -75.5602, followGps = true)
+            val resolvedNoGps = WidgetSnapshotRenderer.resolveFollowGpsViewport(
+                viewport = original,
+                hasRecentLocation = false,
+                latitude = 39.0707,
+                longitude = -75.5602,
+                fallbackLatitude = fallback.first,
+                fallbackLongitude = fallback.second
+            )
+            assertEquals(32.777, resolvedNoGps.latitude, 0.0001)
+            assertEquals(-96.797, resolvedNoGps.longitude, 0.0001)
+
+            val resolvedWithGps = WidgetSnapshotRenderer.resolveFollowGpsViewport(
+                viewport = original,
+                hasRecentLocation = true,
+                latitude = 35.2226,
+                longitude = -97.4395,
+                fallbackLatitude = fallback.first,
+                fallbackLongitude = fallback.second
+            )
+            assertEquals(35.2226, resolvedWithGps.latitude, 0.0001)
+            assertEquals(-97.4395, resolvedWithGps.longitude, 0.0001)
+
+            WidgetViewportStore.recordRenderOutcomeInDataStore(
+                dataStore = dataStore,
+                appWidgetId = 77,
+                renderedEpochMs = 1_798_089_000_000L,
+                updatedEpochMs = 1_798_088_700_000L,
+                offlineCached = true
+            )
+            val observed = WidgetViewportStore.getFromDataStore(dataStore, 77)
+            assertEquals(1_798_089_000_000L, observed.lastRenderedEpochMs)
+            assertEquals(1_798_088_700_000L, observed.lastUpdatedMs)
+            assertTrue(observed.offlineCached)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun parseHttpTimestampPrefersLastModifiedAndFallsBackToDate() {
+        val req = okhttp3.Request.Builder().url("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/6/18/24.png").build()
+        val withLastModified = okhttp3.Response.Builder()
+            .request(req)
+            .protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .header("Date", "Thu, 24 Dec 2026 05:15:00 GMT")
+            .header("Last-Modified", "Thu, 24 Dec 2026 05:10:00 GMT")
+            .build()
+        assertEquals(
+            java.time.Instant.parse("2026-12-24T05:10:00Z"),
+            WidgetSnapshotRenderer.parseHttpTimestamp(withLastModified)
+        )
+
+        val withDateOnly = okhttp3.Response.Builder()
+            .request(req)
+            .protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .header("Date", "Thu, 24 Dec 2026 05:15:00 GMT")
+            .build()
+        assertEquals(
+            java.time.Instant.parse("2026-12-24T05:15:00Z"),
+            WidgetSnapshotRenderer.parseHttpTimestamp(withDateOnly)
+        )
+    }
 }

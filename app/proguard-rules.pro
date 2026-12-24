@@ -18,6 +18,10 @@
 
 -keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+    *;
+}
 -keep class * extends androidx.work.CoroutineWorker { *; }
 -keep class * extends androidx.work.Worker { *; }
 -keepclassmembers class * extends androidx.work.ListenableWorker {

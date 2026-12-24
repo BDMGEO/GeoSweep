@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -87,14 +89,22 @@ object WidgetViewportStore {
     private fun lastUpdatedMsKey(appWidgetId: Int) =
         longPreferencesKey("widget_${appWidgetId}_last_updated_ms")
 
+    private val appFallbackLatKey = doublePreferencesKey("widget_app_fallback_lat")
+    private val appFallbackLonKey = doublePreferencesKey("widget_app_fallback_lon")
+
     suspend fun get(context: Context, appWidgetId: Int = DEFAULT_APP_WIDGET_ID): WidgetViewport =
         getFromDataStore(context.widgetDataStore, appWidgetId)
 
-    internal suspend fun getFromDataStore(
+    fun observe(
+        context: Context,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID
+    ): Flow<WidgetViewport> = observeFromDataStore(context.widgetDataStore, appWidgetId)
+
+    internal fun observeFromDataStore(
         dataStore: DataStore<Preferences>,
         appWidgetId: Int
-    ): WidgetViewport {
-        return dataStore.data.map { prefs ->
+    ): Flow<WidgetViewport> =
+        dataStore.data.map { prefs ->
             WidgetViewport(
                 latitude = prefs[latKey(appWidgetId)] ?: 39.0707,
                 longitude = prefs[lonKey(appWidgetId)] ?: -75.5602,
@@ -109,8 +119,47 @@ object WidgetViewportStore {
                 offlineCached = prefs[offlineCachedKey(appWidgetId)] ?: false,
                 lastUpdatedMs = prefs[lastUpdatedMsKey(appWidgetId)] ?: 0L
             )
-        }.first()
+        }.distinctUntilChanged()
+
+    internal suspend fun getFromDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int
+    ): WidgetViewport = observeFromDataStore(dataStore, appWidgetId).first()
+
+    suspend fun recordAppFallbackCenter(context: Context, lat: Double, lon: Double) {
+        recordAppFallbackCenterInDataStore(context.widgetDataStore, lat, lon)
     }
+
+    internal suspend fun recordAppFallbackCenterInDataStore(
+        dataStore: DataStore<Preferences>,
+        lat: Double,
+        lon: Double
+    ) {
+        if (!lat.isFinite() || !lon.isFinite() || (lat == 0.0 && lon == 0.0)) return
+        val (boundedLat, boundedLon) = normalizeCenter(lat, lon)
+        val coarseLat = kotlin.math.round(boundedLat * 1_000.0) / 1_000.0
+        val coarseLon = kotlin.math.round(boundedLon * 1_000.0) / 1_000.0
+        dataStore.edit { prefs ->
+            prefs[appFallbackLatKey] = coarseLat
+            prefs[appFallbackLonKey] = coarseLon
+        }
+    }
+
+    suspend fun getAppFallbackCenter(context: Context): Pair<Double, Double>? =
+        getAppFallbackCenterFromDataStore(context.widgetDataStore)
+
+    internal suspend fun getAppFallbackCenterFromDataStore(
+        dataStore: DataStore<Preferences>
+    ): Pair<Double, Double>? =
+        dataStore.data.map { prefs ->
+            val lat = prefs[appFallbackLatKey]
+            val lon = prefs[appFallbackLonKey]
+            if (lat != null && lon != null && lat.isFinite() && lon.isFinite() && !(lat == 0.0 && lon == 0.0)) {
+                lat to lon
+            } else {
+                null
+            }
+        }.first()
 
     suspend fun updateCenter(
         context: Context,
@@ -256,10 +305,44 @@ object WidgetViewportStore {
         appWidgetId: Int,
         epochMs: Long
     ) {
+        recordRenderOutcomeInDataStore(
+            dataStore = dataStore,
+            appWidgetId = appWidgetId,
+            renderedEpochMs = epochMs,
+            updatedEpochMs = epochMs,
+            offlineCached = false
+        )
+    }
+
+    suspend fun recordRenderOutcome(
+        context: Context,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID,
+        renderedEpochMs: Long = System.currentTimeMillis(),
+        updatedEpochMs: Long? = renderedEpochMs,
+        offlineCached: Boolean = false
+    ) {
+        recordRenderOutcomeInDataStore(
+            dataStore = context.widgetDataStore,
+            appWidgetId = appWidgetId,
+            renderedEpochMs = renderedEpochMs,
+            updatedEpochMs = updatedEpochMs,
+            offlineCached = offlineCached
+        )
+    }
+
+    internal suspend fun recordRenderOutcomeInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        renderedEpochMs: Long,
+        updatedEpochMs: Long?,
+        offlineCached: Boolean
+    ) {
         dataStore.edit { prefs ->
-            prefs[lastRenderedKey(appWidgetId)] = epochMs
-            prefs[lastUpdatedMsKey(appWidgetId)] = epochMs
-            prefs[offlineCachedKey(appWidgetId)] = false
+            prefs[lastRenderedKey(appWidgetId)] = renderedEpochMs
+            if (updatedEpochMs != null && updatedEpochMs > 0L) {
+                prefs[lastUpdatedMsKey(appWidgetId)] = updatedEpochMs
+            }
+            prefs[offlineCachedKey(appWidgetId)] = offlineCached
         }
     }
 

@@ -387,4 +387,26 @@ class NetworkHardeningTest {
         assertTrue(ua.contains("https://geosweep.app"))
         assertTrue(ua.contains("support@geosweep.app"))
     }
+
+    @Test
+    fun originDnsPrioritizesIpv4BeforeIpv6WhileRetainingIpv6Fallback() {
+        val v6Primary = InetAddress.getByAddress(
+            "mesonet.agron.iastate.edu",
+            byteArrayOf(0x26, 0x10, 0x01, 0x30, 0x01, 0x08, 0x04, 0x80.toByte(), 0, 0, 0, 0, 0x81.toByte(), 0xba.toByte(), 0x5a, 0x01)
+        )
+        val v4Primary = InetAddress.getByAddress(
+            "mesonet.agron.iastate.edu",
+            byteArrayOf(129.toByte(), 186.toByte(), 90, 1)
+        )
+        val dns = OriginDns(object : okhttp3.Dns {
+            override fun lookup(hostname: String): List<InetAddress> = listOf(v6Primary, v4Primary)
+        })
+        val resolved = dns.lookup("mesonet.agron.iastate.edu")
+        assertEquals(listOf(v4Primary, v6Primary), resolved)
+
+        val v6OnlyDns = OriginDns(object : okhttp3.Dns {
+            override fun lookup(hostname: String): List<InetAddress> = listOf(v6Primary)
+        })
+        assertEquals(listOf(v6Primary), v6OnlyDns.lookup("ipv6-only.example.org"))
+    }
 }

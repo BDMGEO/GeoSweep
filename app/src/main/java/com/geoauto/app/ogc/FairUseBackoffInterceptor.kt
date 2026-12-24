@@ -88,6 +88,9 @@ class FairUseBackoffInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
+        if (request.cacheControl.onlyIfCached) {
+            return chain.proceed(request)
+        }
         val host = request.url.host
         val hostKey = "${host}:${request.url.port}"
         val nowMs = clockElapsedMs()

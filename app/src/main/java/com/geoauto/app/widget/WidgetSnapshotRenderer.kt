@@ -9,8 +9,13 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.geoauto.app.AppServicesContainer
-import com.geoauto.app.data.LiveGeoRepository
+import com.geoauto.app.config.GeoSweepPreferencesStore
 import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.config.OgcMapConfigurationStore
+import com.geoauto.app.offline.MapLayerType
+import com.geoauto.app.map.WidgetBoundaryOverlayDrawer
+import com.geoauto.app.data.LiveGeoRepository
+import com.geoauto.app.diagnostics.BootHealth
 import android.graphics.Rect
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
 import com.geoauto.app.networking.CachePolicy
@@ -18,6 +23,8 @@ import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.temporal.IemRadarTimeline
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -29,8 +36,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import okhttp3.Response
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -42,6 +51,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.asinh
 import kotlin.math.floor
@@ -54,7 +64,7 @@ data class SnapshotRenderResult(
 
 /**
  * Offscreen Web Mercator (EPSG:3857) tile compositor for the home-screen Glance widget.
- * Composites basemap tiles + OGC API - Tiles ({z}/{y}/{x}) overlays + GPS puck + timestamp
+ * Composites raster imagery, bundled boundaries, a GPS puck, and a timestamp
  * onto a per-instance PNG under filesDir/widget_frames without touching OpenGL / MapLibre contexts.
  */
 object WidgetSnapshotRenderer {
@@ -72,46 +82,85 @@ object WidgetSnapshotRenderer {
     internal const val MAX_TILES_PER_RENDER = 36
     private const val MAX_TILE_RESPONSE_BYTES = 1_048_576
     private const val MAX_TILE_DIMENSION_PX = 512
+    private const val FORCE_REFRESH_RADAR_MAX_AGE_SECONDS = 60
+    private const val STALE_CACHE_FALLBACK_HOURS = 6
+
+    private data class FetchedTile(
+        val bitmap: Bitmap,
+        val responseTimestamp: Instant?,
+        val fromStaleCache: Boolean
+    )
 
     suspend fun renderToCacheFile(
         context: Context,
-        appWidgetId: Int = WidgetViewportStore.DEFAULT_APP_WIDGET_ID
+        appWidgetId: Int = WidgetViewportStore.DEFAULT_APP_WIDGET_ID,
+        forceRefresh: Boolean = false
     ): SnapshotRenderResult = withRenderLock(appWidgetId) {
         withContext(Dispatchers.IO) {
-        AppServicesContainer.cacheStats.registerLayer(
-            layerId = "widget-basemap",
-            layerName = "Widget Basemap",
-            cachePolicy = CachePolicy.OFFLINE_CACHEABLE
-        )
+        val appContext = context.applicationContext
+        if (!AppServicesContainer.isInitialized && !BootHealth.isSafeModePersisted(appContext)) {
+            AppServicesContainer.initialize(appContext)
+        }
+        if (!AppServicesContainer.isInitialized || !WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
+            return@withContext SnapshotRenderResult(WidgetViewportStore.frameFile(appContext, appWidgetId, false), false)
+        }
         AppServicesContainer.cacheStats.registerLayer(
             layerId = "widget-ogc-overlay",
             layerName = "Widget OGC Overlay",
             cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
         )
-        if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
-            return@withContext SnapshotRenderResult(WidgetViewportStore.frameFile(context, appWidgetId, false), false)
-        }
         val liveState = LiveGeoRepository.state.value
-        // The widget always shows the latest NEXRAD radar snapshot. It no longer follows the
-        // in-app layer toggles (which disable NEXRAD when GOES/observation layers are active or
-        // when a custom OGC raster layer is enabled) because that left the widget without radar.
-        val overlayTemplate = DEFAULT_RADAR_TILE_TEMPLATE
-        val overlayTimestamp: Instant = IemRadarTimeline.liveEndFromDeviceClock(
+        val preferences = AppServicesContainer.preferencesStore
+        val activeCatalogIds = preferences.activeTemporalOverlayIds.value
+        val catalogLayer = if (activeCatalogIds.isNotEmpty()) {
+            runCatching { AppServicesContainer.catalogRepository.resolveCatalog().catalog.layers }
+                .getOrNull()?.firstOrNull {
+                    it.id in activeCatalogIds && it.protocol.equals("XYZ_TEMPORAL", ignoreCase = true) &&
+                        it.tileUrlTemplate?.startsWith("https://", ignoreCase = true) == true &&
+                        isSupportedTileTemplate(it.tileUrlTemplate)
+                }
+        } else null
+        val customLayer = OgcMapConfigurationStore(appContext).load()?.layers
+            ?.firstOrNull { it.enabled && it.type == MapLayerType.RASTER && isSupportedTileTemplate(it.urlTemplate) }
+        val overlayTemplate = catalogLayer?.tileUrlTemplate ?: customLayer?.urlTemplate
+            ?: if (preferences.nexradEnabled.value &&
+                preferences.activePlaybackLayerName.value != GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS
+            ) DEFAULT_RADAR_TILE_TEMPLATE else ""
+        val overlayAttribution = when {
+            catalogLayer != null -> catalogLayer.attribution
+            customLayer != null -> customLayer.attributionText
+            overlayTemplate.isNotEmpty() -> "NOAA/NWS via IEM"
+            else -> ""
+        }
+        val overlayOpacity = when {
+            catalogLayer != null -> preferences.temporalOverlayOpacity.value
+            customLayer != null -> customLayer.opacity
+            else -> widgetRadarOpacity(preferences.nexradOpacity.value)
+        }
+        val liveOverlayTimestamp: Instant = IemRadarTimeline.liveEndFromDeviceClock(
             Instant.now(),
             SharedOkHttpFactory.serverClockOffsetMs()
         )
-        val storedViewport = WidgetViewportStore.get(context, appWidgetId)
+        val storedViewport = WidgetViewportStore.get(appContext, appWidgetId)
+        val hasRecentLocation = (liveState.hasGpsFix || liveState.hasCachedLocation) && !liveState.locationStale
+        val appFallbackCenter = if (!hasRecentLocation && storedViewport.followGps) {
+            WidgetViewportStore.getAppFallbackCenter(appContext)
+        } else {
+            null
+        }
         val viewport = resolveFollowGpsViewport(
             viewport = storedViewport,
-            hasRecentLocation = (liveState.hasGpsFix || liveState.hasCachedLocation) && !liveState.locationStale,
+            hasRecentLocation = hasRecentLocation,
             latitude = liveState.latitude,
-            longitude = liveState.longitude
+            longitude = liveState.longitude,
+            fallbackLatitude = appFallbackCenter?.first,
+            fallbackLongitude = appFallbackCenter?.second
         )
         if (viewport.latitude != storedViewport.latitude || viewport.longitude != storedViewport.longitude) {
             withWidgetState(appWidgetId) {
-                if (WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+                if (WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
                     WidgetViewportStore.updateCenter(
-                        context = context,
+                        context = appContext,
                         lat = viewport.latitude,
                         lon = viewport.longitude,
                         followGps = true,
@@ -120,8 +169,7 @@ object WidgetSnapshotRenderer {
                 }
             }
         }
-        val outFile = WidgetViewportStore.frameFile(context, appWidgetId)
-
+        val outFile = WidgetViewportStore.frameFile(appContext, appWidgetId)
         val width = viewport.widthPx.coerceIn(240, 720)
         val height = viewport.heightPx.coerceIn(180, 540)
         val zoom = viewport.zoom.coerceIn(2, 17)
@@ -131,9 +179,10 @@ object WidgetSnapshotRenderer {
 
         data class TileImages(
             val destination: RectF,
-            val basemap: Bitmap?,
             val overlay: Bitmap?,
-            val overlayCrop: RectF?
+            val overlayCrop: RectF?,
+            val overlayTimestamp: Instant?,
+            val overlayFromStaleCache: Boolean
         )
 
         val tileRequests = buildTileRequestPlan(
@@ -142,9 +191,9 @@ object WidgetSnapshotRenderer {
             longitude = viewport.longitude,
             latitude = viewport.latitude,
             zoom = zoom,
-            basemapTemplate = viewport.basemapTileTemplateUrl,
+            basemapTemplate = "",
             overlayTemplate = overlayTemplate,
-            overlayMaxZoom = RADAR_MAX_ZOOM,
+            overlayMaxZoom = if (catalogLayer != null || customLayer == null) RADAR_MAX_ZOOM else customLayer.maxZoom.toInt(),
             overlayMinZoom = 2
         )
 
@@ -152,15 +201,15 @@ object WidgetSnapshotRenderer {
         val renderedTiles = coroutineScope {
             tileRequests.map { tile ->
                 async {
-                    val basemap = semaphore.withPermit {
-                        if (WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
-                            fetchTileBitmap(tile.basemapUrl, viewport.userAgent, "widget-basemap")
-                        } else null
-                    }
-                    val overlay = tile.overlayUrl?.let { url ->
+                    val overlayFetched = tile.overlayUrl?.let { url ->
                         semaphore.withPermit {
-                            if (WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
-                                fetchTileBitmap(url, viewport.userAgent, "widget-ogc-overlay")
+                            if (WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
+                                fetchTileImage(
+                                    url = url,
+                                    userAgent = viewport.userAgent,
+                                    layerId = "widget-ogc-overlay",
+                                    forceRefresh = forceRefresh
+                                )
                             } else null
                         }
                     }
@@ -170,48 +219,46 @@ object WidgetSnapshotRenderer {
                         tile.leftPx + TILE_SIZE,
                         tile.topPx + TILE_SIZE
                     )
-                    TileImages(destination, basemap, overlay, tile.overlayCrop)
+                    TileImages(
+                        destination = destination,
+                        overlay = overlayFetched?.bitmap,
+                        overlayCrop = tile.overlayCrop,
+                        overlayTimestamp = overlayFetched?.responseTimestamp,
+                        overlayFromStaleCache = overlayFetched?.fromStaleCache == true
+                    )
                 }
             }.awaitAll()
         }
 
-        val basemapSuccessCount = renderedTiles.count { it.basemap != null }
         val overlaySuccessCount = renderedTiles.count { it.overlay != null }
         val overlayRequestCount = tileRequests.count { it.overlayUrl != null }
         val radarUnavailable = overlayRequestCount > 0 && overlaySuccessCount == 0
-        val missingTiles = renderedTiles.any { it.basemap == null || (overlayTemplate.isNotBlank() && it.overlay == null) }
-        if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId) ||
-            shouldAbortSnapshotRender(
-                tileRequestCount = tileRequests.size,
-                basemapSuccessCount = basemapSuccessCount,
-                overlaySuccessCount = overlaySuccessCount,
-                missingTiles = missingTiles,
-                hasExistingFrame = outFile.isFile,
-                overlayRequestCount = overlayRequestCount
-            )
-        ) {
-            renderedTiles.forEach { tile ->
-                tile.basemap?.recycle()
-                tile.overlay?.recycle()
-            }
-            markFailedIfInstalled(context, appWidgetId)
-            return@withContext SnapshotRenderResult(
-                file = outFile,
-                offlineFallback = true
-            )
+        val usedStaleOverlayCache = renderedTiles.any { it.overlayFromStaleCache }
+        val missingTiles = renderedTiles.any { it.overlay == null && overlayTemplate.isNotBlank() }
+        val isOfflineFallback = missingTiles || usedStaleOverlayCache
+        val effectiveOverlayTimestamp: Instant = if (usedStaleOverlayCache) {
+            renderedTiles.mapNotNull { it.overlayTimestamp }
+                .maxOrNull()
+                ?.let { IemRadarTimeline.liveEnd(it) }
+                ?: liveOverlayTimestamp
+        } else {
+            liveOverlayTimestamp
+        }
+        if (!WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
+            renderedTiles.forEach { it.overlay?.recycle() }
+            return@withContext SnapshotRenderResult(file = outFile, offlineFallback = true)
         }
 
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(SWEEP_NAVY_950)
+        canvas.drawColor(Color.BLACK)
         val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-            alpha = (widgetRadarOpacity(AppServicesContainer.preferencesStore.nexradOpacity.value) * 255).toInt()
+            alpha = (overlayOpacity.coerceIn(0f, 1f) * 255).toInt()
         }
 
         try {
             // Draw in stable tile order so overlapping transparent overlay pixels compose consistently.
             renderedTiles.forEach { tile ->
-                tile.basemap?.let { canvas.drawBitmap(it, null, tile.destination, null) }
                 tile.overlay?.let { image ->
                     val crop = tile.overlayCrop?.let {
                         Rect((it.left * image.width).toInt(), (it.top * image.height).toInt(),
@@ -221,6 +268,12 @@ object WidgetSnapshotRenderer {
                     canvas.drawBitmap(image, crop, tile.destination, overlayPaint)
                 }
             }
+
+            WidgetBoundaryOverlayDrawer.drawBoundaries(
+                context = appContext, canvas = canvas, width = width, height = height,
+                centerLatitude = viewport.latitude, centerLongitude = viewport.longitude,
+                zoom = zoom, tileSizePx = TILE_SIZE
+            )
 
             if (liveState.hasGpsFix) {
                 val gpsTileX = lonToTileX(liveState.longitude, zoom)
@@ -256,10 +309,10 @@ object WidgetSnapshotRenderer {
                 canvas = canvas,
                 width = width,
                 height = height,
-                context = context,
-                basemapTemplateUrl = if (basemapSuccessCount > 0) viewport.basemapTileTemplateUrl else "",
-                overlayAttribution = if (radarUnavailable) "Radar unavailable" else "NOAA/NWS via IEM",
-                timestampDate = Date.from(overlayTimestamp)
+                context = appContext,
+                basemapTemplateUrl = "",
+                overlayAttribution = if (radarUnavailable) "Layer unavailable" else overlayAttribution,
+                timestampDate = Date.from(effectiveOverlayTimestamp)
             )
 
             val tmpFile = File(outFile.parentFile, "${outFile.name}.${UUID.randomUUID()}.tmp")
@@ -272,7 +325,7 @@ object WidgetSnapshotRenderer {
                 }
                 currentCoroutineContext().ensureActive()
                 withWidgetState(appWidgetId) {
-                    if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId)) {
+                    if (!WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
                         return@withWidgetState SnapshotRenderResult(outFile, false)
                     }
                     try {
@@ -281,16 +334,27 @@ object WidgetSnapshotRenderer {
                     } catch (_: AtomicMoveNotSupportedException) {
                         Files.move(tmpFile.toPath(), outFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
                     }
-                    WidgetViewportStore.markRendered(context, epochMs = System.currentTimeMillis(), appWidgetId = appWidgetId)
-                    if (missingTiles) WidgetViewportStore.markOfflineCached(context, appWidgetId, true)
-                    SnapshotRenderResult(file = outFile, offlineFallback = missingTiles)
+                    WidgetDecodedBitmapCache.invalidate(appWidgetId)
+                    val renderedAtMs = System.currentTimeMillis()
+                    val statusTimestampMs = when {
+                        radarUnavailable -> storedViewport.lastUpdatedMs.takeIf { it > 0L }
+                        usedStaleOverlayCache -> effectiveOverlayTimestamp.toEpochMilli()
+                        else -> renderedAtMs
+                    }
+                    WidgetViewportStore.recordRenderOutcome(
+                        context = appContext,
+                        appWidgetId = appWidgetId,
+                        renderedEpochMs = renderedAtMs,
+                        updatedEpochMs = statusTimestampMs,
+                        offlineCached = isOfflineFallback
+                    )
+                    SnapshotRenderResult(file = outFile, offlineFallback = isOfflineFallback)
                 }
             } finally {
                 tmpFile.delete()
             }
         } finally {
             renderedTiles.forEach { tile ->
-                tile.basemap?.recycle()
                 tile.overlay?.recycle()
             }
             bitmap.recycle()
@@ -299,6 +363,7 @@ object WidgetSnapshotRenderer {
     }
 
     suspend fun deleteWidget(context: Context, appWidgetId: Int) = withWidgetState(appWidgetId) {
+        WidgetDecodedBitmapCache.invalidate(appWidgetId)
         WidgetViewportStore.deleteWidgetState(context, appWidgetId)
     }
 
@@ -368,17 +433,23 @@ object WidgetSnapshotRenderer {
         viewport: WidgetViewport,
         hasRecentLocation: Boolean,
         latitude: Double,
-        longitude: Double
-    ): WidgetViewport = if (
-        viewport.followGps && hasRecentLocation &&
-        latitude.isFinite() && latitude in -90.0..90.0 &&
-        longitude.isFinite() && longitude in -180.0..180.0 &&
-        !(latitude == 0.0 && longitude == 0.0)
-    ) {
-        viewport.copy(latitude = latitude, longitude = longitude)
-    } else {
-        viewport
+        longitude: Double,
+        fallbackLatitude: Double? = null,
+        fallbackLongitude: Double? = null
+    ): WidgetViewport = when {
+        !viewport.followGps -> viewport
+        hasRecentLocation && isValidCenterCoordinate(latitude, longitude) ->
+            viewport.copy(latitude = latitude, longitude = longitude)
+        fallbackLatitude != null && fallbackLongitude != null &&
+            isValidCenterCoordinate(fallbackLatitude, fallbackLongitude) ->
+            viewport.copy(latitude = fallbackLatitude, longitude = fallbackLongitude)
+        else -> viewport
     }
+
+    private fun isValidCenterCoordinate(latitude: Double, longitude: Double): Boolean =
+        latitude.isFinite() && latitude in -90.0..90.0 &&
+            longitude.isFinite() && longitude in -180.0..180.0 &&
+            !(latitude == 0.0 && longitude == 0.0)
 
     internal data class TileRequest(
         val leftPx: Float,
@@ -455,48 +526,57 @@ object WidgetSnapshotRenderer {
         }.take(MAX_TILES_PER_RENDER)
     }
 
-    private suspend fun fetchTileBitmap(
+    private suspend fun fetchTileImage(
         url: String,
         userAgent: String,
-        layerId: String
-    ): Bitmap? {
+        layerId: String,
+        forceRefresh: Boolean
+    ): FetchedTile? {
+        val encodedUrl = encodeQueryParameters(url)
+        val primaryCacheControl = if (forceRefresh && layerId == "widget-ogc-overlay") {
+            CacheControl.Builder()
+                .maxAge(FORCE_REFRESH_RADAR_MAX_AGE_SECONDS, TimeUnit.SECONDS)
+                .build()
+        } else {
+            null
+        }
+        executeTileCall(encodedUrl, userAgent, layerId, primaryCacheControl, fromStaleCache = false)
+            ?.let { return it }
+
+        // Fall back to the last cached tile (up to 6 hours old) in ogc_shared_http_cache
+        // when offline, timed out, or upstream rate-limited.
+        val staleFallbackControl = CacheControl.Builder()
+            .onlyIfCached()
+            .maxStale(STALE_CACHE_FALLBACK_HOURS, TimeUnit.HOURS)
+            .build()
+        return executeTileCall(encodedUrl, userAgent, layerId, staleFallbackControl, fromStaleCache = true)
+    }
+
+    private suspend fun executeTileCall(
+        encodedUrl: String,
+        userAgent: String,
+        layerId: String,
+        cacheControl: CacheControl?,
+        fromStaleCache: Boolean
+    ): FetchedTile? {
         return try {
-            val encodedUrl = encodeQueryParameters(url)
-            val req = Request.Builder()
+            val reqBuilder = Request.Builder()
                 .url(encodedUrl)
                 .header("User-Agent", userAgent)
                 .header("Accept", "image/png, image/webp")
                 .header("X-GeoAuto-Layer-Id", layerId)
-                .build()
+            if (cacheControl != null) {
+                reqBuilder.cacheControl(cacheControl)
+            }
+            val req = reqBuilder.build()
             withContext(Dispatchers.IO) {
                 com.geoauto.app.data.OgcEdrClient.executeCancellable(AppServicesContainer.httpClient.newCall(req)).use { resp ->
-                    if (!resp.isSuccessful) return@withContext null
-                    val contentType = resp.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
-                    if (contentType.isNotBlank() && !contentType.startsWith("image/")) return@withContext null
-                    val body = resp.body ?: return@withContext null
-                    if (body.contentLength() > MAX_TILE_RESPONSE_BYTES) return@withContext null
-                    val bytes = body.byteStream().use { stream ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8_192)
-                        var totalBytes = 0
-                        while (true) {
-                            val count = stream.read(buffer)
-                            if (count < 0) break
-                            totalBytes += count
-                            if (totalBytes > MAX_TILE_RESPONSE_BYTES) return@withContext null
-                            output.write(buffer, 0, count)
-                        }
-                        output.toByteArray()
-                    }
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    if (
-                        bounds.outWidth !in 1..MAX_TILE_DIMENSION_PX ||
-                        bounds.outHeight !in 1..MAX_TILE_DIMENSION_PX
-                    ) {
-                        return@withContext null
-                    }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    val bitmap = decodeBoundedTileResponse(resp) ?: return@withContext null
+                    FetchedTile(
+                        bitmap = bitmap,
+                        responseTimestamp = parseHttpTimestamp(resp),
+                        fromStaleCache = fromStaleCache
+                    )
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -504,6 +584,46 @@ object WidgetSnapshotRenderer {
         } catch (_: Exception) {
             null
         }
+    }
+
+    internal fun decodeBoundedTileResponse(resp: Response): Bitmap? {
+        if (!resp.isSuccessful) return null
+        val contentType = resp.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+        if (contentType.isNotBlank() && !contentType.startsWith("image/")) return null
+        val body = resp.body ?: return null
+        if (body.contentLength() > MAX_TILE_RESPONSE_BYTES) return null
+        val bytes = body.byteStream().use { stream ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8_192)
+            var totalBytes = 0
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                totalBytes += count
+                if (totalBytes > MAX_TILE_RESPONSE_BYTES) return null
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (
+            bounds.outWidth !in 1..MAX_TILE_DIMENSION_PX ||
+            bounds.outHeight !in 1..MAX_TILE_DIMENSION_PX
+        ) {
+            return null
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
+
+    internal fun parseHttpTimestamp(resp: Response): Instant? {
+        val raw = resp.header("Last-Modified")
+            ?: resp.cacheResponse?.header("Date")
+            ?: resp.header("Date")
+            ?: return null
+        return runCatching {
+            ZonedDateTime.parse(raw.trim(), DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()
+        }.getOrNull()
     }
 
     private fun encodeQueryParameters(url: String): String {
@@ -673,7 +793,6 @@ object WidgetSnapshotRenderer {
         return if (count <= 0) ellipsis else text.substring(0, count).trimEnd() + ellipsis
     }
 
-    private const val SWEEP_NAVY_950 = 0xFF090F1A.toInt()
     private const val SWEEP_SLATE_900_TIME = 0xE40F172A.toInt()
     private const val SWEEP_SLATE_900_ATTR = 0xD70F172A.toInt()
     private const val SWEEP_BORDER = 0xFF334155.toInt()

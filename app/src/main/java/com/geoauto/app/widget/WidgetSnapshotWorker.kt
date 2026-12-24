@@ -4,7 +4,9 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -16,7 +18,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.geoauto.app.AppServicesContainer
+import com.geoauto.app.diagnostics.BootHealth
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
 
 class WidgetSnapshotWorker(
@@ -26,35 +34,17 @@ class WidgetSnapshotWorker(
 
     override suspend fun doWork(): Result {
         if (!AppServicesContainer.isInitialized) {
-            return Result.success()
+            if (BootHealth.isSafeModePersisted(applicationContext)) {
+                return Result.success()
+            }
+            AppServicesContainer.initialize(applicationContext)
         }
         val requestedWidgetId = inputData.getInt(KEY_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val installedIds = installedWidgetIds(applicationContext)
-        val targetIds = if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            installedIds.filter { it == requestedWidgetId }
-        } else installedIds.toList()
-
-        if (targetIds.isEmpty()) {
-            return Result.success()
-        }
-
-        var anyOfflineFallback = false
-        for (widgetId in targetIds) {
-            if (!isInstalled(applicationContext, widgetId)) continue
-            try {
-                val rendered = WidgetSnapshotRenderer.renderToCacheFile(applicationContext, widgetId)
-                if (rendered.offlineFallback) {
-                    anyOfflineFallback = true
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                WidgetSnapshotRenderer.markFailedIfInstalled(applicationContext, widgetId)
-                anyOfflineFallback = true
-            }
-        }
-
-        updateWidgets(requestedWidgetId)
+        val anyOfflineFallback = renderAndPublishWidgets(
+            context = applicationContext,
+            requestedWidgetId = requestedWidgetId,
+            forceRefresh = false
+        )
         return if (anyOfflineFallback && shouldRetryOfflineFallback(runAttemptCount)) {
             Result.retry()
         } else {
@@ -62,32 +52,92 @@ class WidgetSnapshotWorker(
         }
     }
 
-    private suspend fun updateWidgets(requestedWidgetId: Int) {
-        val widget = GeoMapAppWidget()
-        if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            val manager = GlanceAppWidgetManager(applicationContext)
-            val glanceId = manager.getGlanceIds(GeoMapAppWidget::class.java)
-                .firstOrNull { id ->
-                    runCatching { manager.getAppWidgetId(id) }.getOrNull() == requestedWidgetId
-                }
-            if (glanceId != null) {
-                widget.update(applicationContext, glanceId)
-                return
-            }
-        }
-        if (requestedWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) widget.updateAll(applicationContext)
-    }
-
     companion object {
         const val KEY_APP_WIDGET_ID = "app_widget_id"
         private const val UNIQUE_PERIODIC_WORK = "geoauto_widget_periodic_refresh"
+        private const val ACTION_RENDER_AWAIT_TIMEOUT_MS = 8_000L
+        private val immediateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         private fun installedWidgetIds(context: Context): IntArray =
             AppWidgetManager.getInstance(context)
                 .getAppWidgetIds(ComponentName(context, GeoMapAppWidgetReceiver::class.java))
 
+        fun hasInstalledWidgets(context: Context): Boolean =
+            installedWidgetIds(context).isNotEmpty()
+
         internal fun isInstalled(context: Context, appWidgetId: Int): Boolean =
             appWidgetId in installedWidgetIds(context)
+
+        internal suspend fun renderAndPublishWidgets(
+            context: Context,
+            requestedWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+            forceRefresh: Boolean = false
+        ): Boolean {
+            val appContext = context.applicationContext
+            val installedIds = installedWidgetIds(appContext)
+            val targetIds = if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                installedIds.filter { it == requestedWidgetId }
+            } else {
+                installedIds.toList()
+            }
+            if (targetIds.isEmpty()) return false
+
+            var anyOfflineFallback = false
+            for (widgetId in targetIds) {
+                if (!isInstalled(appContext, widgetId)) continue
+                try {
+                    val rendered = WidgetSnapshotRenderer.renderToCacheFile(
+                        context = appContext,
+                        appWidgetId = widgetId,
+                        forceRefresh = forceRefresh
+                    )
+                    if (rendered.offlineFallback) {
+                        anyOfflineFallback = true
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    WidgetSnapshotRenderer.markFailedIfInstalled(appContext, widgetId)
+                    anyOfflineFallback = true
+                }
+            }
+            publishWidgetUpdate(appContext, requestedWidgetId)
+            return anyOfflineFallback
+        }
+
+        internal suspend fun publishWidgetUpdate(
+            context: Context,
+            requestedWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+        ) {
+            val appContext = context.applicationContext
+            val widget = GeoMapAppWidget()
+            val manager = GlanceAppWidgetManager(appContext)
+            val allGlanceIds = runCatching { manager.getGlanceIds(GeoMapAppWidget::class.java) }.getOrDefault(emptyList())
+            val matchingIds = if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                allGlanceIds.filter { id ->
+                    runCatching { manager.getAppWidgetId(id) }.getOrNull() == requestedWidgetId
+                }
+            } else {
+                allGlanceIds
+            }
+            val nonce = System.currentTimeMillis()
+            if (matchingIds.isNotEmpty()) {
+                for (glanceId in matchingIds) {
+                    runCatching {
+                        updateAppWidgetState(appContext, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+                            prefs.toMutablePreferences().apply {
+                                this[WIDGET_SYNC_NONCE_KEY] = nonce
+                            }
+                        }
+                    }
+                    runCatching { widget.update(appContext, glanceId) }
+                }
+                return
+            }
+            if (requestedWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+                runCatching { widget.updateAll(appContext) }
+            }
+        }
 
         fun cancelWidget(context: Context, appWidgetId: Int) {
             WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName(appWidgetId))
@@ -118,6 +168,58 @@ class WidgetSnapshotWorker(
                 oneTimeWorkPolicy(),
                 request
             )
+        }
+
+        /**
+         * Renders and publishes the widget snapshot immediately in-process (bypassing
+         * JobScheduler latency and working offline from disk cache) while also enqueuing
+         * `NetworkType.CONNECTED` WorkManager recovery if offline fallback or process death occurs.
+         */
+        fun refreshNow(
+            context: Context,
+            appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+            forceRefresh: Boolean = false
+        ) {
+            val appContext = context.applicationContext
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(appContext, appWidgetId)) return
+            enqueueNow(appContext, appWidgetId)
+            immediateScope.launch {
+                val offlineFallback = runCatching {
+                    renderAndPublishWidgets(appContext, appWidgetId, forceRefresh)
+                }.getOrDefault(true)
+                if (offlineFallback) {
+                    enqueueNow(appContext, appWidgetId)
+                }
+            }
+        }
+
+        /**
+         * Executes an interactive widget action render immediately and awaits up to
+         * [ACTION_RENDER_AWAIT_TIMEOUT_MS] so active `AppWidgetSession` button taps update on screen
+         * right away without blocking forever if upstream tiles hang.
+         */
+        suspend fun refreshAndAwaitBounded(
+            context: Context,
+            appWidgetId: Int,
+            forceRefresh: Boolean = false
+        ) {
+            val appContext = context.applicationContext
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(appContext, appWidgetId)) return
+            val job = immediateScope.launch {
+                val offlineFallback = runCatching {
+                    renderAndPublishWidgets(appContext, appWidgetId, forceRefresh)
+                }.getOrDefault(true)
+                if (offlineFallback) {
+                    enqueueNow(appContext, appWidgetId)
+                }
+            }
+            val finishedInTime = withTimeoutOrNull(ACTION_RENDER_AWAIT_TIMEOUT_MS) {
+                job.join()
+                true
+            } ?: false
+            if (!finishedInTime) {
+                enqueueNow(appContext, appWidgetId)
+            }
         }
 
         fun schedulePeriodic(context: Context, intervalMinutes: Long = 15L) {

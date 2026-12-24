@@ -20,7 +20,7 @@ class GeoMapAppWidgetReceiver : GlanceAppWidgetReceiver() {
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         appWidgetIds.forEach { appWidgetId ->
-            WidgetSnapshotWorker.enqueueNow(context, appWidgetId)
+            WidgetSnapshotWorker.refreshNow(context, appWidgetId)
         }
     }
 

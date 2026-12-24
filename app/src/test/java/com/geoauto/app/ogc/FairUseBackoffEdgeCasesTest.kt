@@ -99,4 +99,46 @@ class FairUseBackoffEdgeCasesTest {
         nowMs += 121_000L
         assertNull(interceptor.remainingCooldownSeconds())
     }
+
+    @Test
+    fun onlyIfCachedDiskReadsBypassHostCooldown() {
+        val nowMs = 1_700_000_000_000L
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { nowMs }, clockElapsedMs = { nowMs })
+        var downstreamCalls = 0
+        val client = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .addInterceptor(Interceptor { chain ->
+                downstreamCalls++
+                val code = if (chain.request().cacheControl.onlyIfCached) 200 else 429
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(code)
+                    .message(if (code == 200) "OK" else "Too Many Requests")
+                    .header("Retry-After", "60")
+                    .body("tile".toResponseBody("text/plain".toMediaType()))
+                    .build()
+            })
+            .build()
+
+        client.newCall(Request.Builder().url("https://mesonet.agron.iastate.edu/tile.png").build()).execute().use {
+            assertEquals(429, it.code)
+        }
+        // Network call is blocked by local cooldown:
+        client.newCall(Request.Builder().url("https://mesonet.agron.iastate.edu/tile.png").build()).execute().use {
+            assertEquals(429, it.code)
+        }
+        assertEquals(1, downstreamCalls)
+
+        // Local disk-cache fallback (only-if-cached) is allowed through to OkHttp's CacheInterceptor:
+        client.newCall(
+            Request.Builder()
+                .url("https://mesonet.agron.iastate.edu/tile.png")
+                .cacheControl(okhttp3.CacheControl.FORCE_CACHE)
+                .build()
+        ).execute().use {
+            assertEquals(200, it.code)
+        }
+        assertEquals(2, downstreamCalls)
+    }
 }

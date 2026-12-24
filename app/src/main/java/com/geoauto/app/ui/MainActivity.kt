@@ -140,6 +140,8 @@ import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 import com.geoauto.app.widget.GeoMapAppWidgetReceiver
+import com.geoauto.app.widget.WidgetSnapshotWorker
+import com.geoauto.app.widget.WidgetViewportStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -702,11 +704,25 @@ private fun GeoSweepPhoneRoot(
                     temporalPlaybackController?.onMemoryOrThermalPressure(severe = true)
                 }
             }
+            val lastMapTarget = mapLibreMap?.cameraPosition?.target
+            val fallbackLat = lastMapTarget?.latitude ?: savedCameraLat
+            val fallbackLon = lastMapTarget?.longitude ?: savedCameraLon
             if (started) {
                 mapView.onStop()
                 started = false
             }
             LiveGeoRepository.releaseLocationUpdates(ownerToken)
+            val appCtx = context.applicationContext
+            if (WidgetSnapshotWorker.hasInstalledWidgets(appCtx)) {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
+                    if (fallbackLat != null && fallbackLon != null) {
+                        runCatching {
+                            WidgetViewportStore.recordAppFallbackCenter(appCtx, fallbackLat, fallbackLon)
+                        }
+                    }
+                    WidgetSnapshotWorker.refreshNow(appCtx)
+                }
+            }
         }
 
         val observer = LifecycleEventObserver { _, event ->
