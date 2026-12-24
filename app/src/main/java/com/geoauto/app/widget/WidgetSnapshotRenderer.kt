@@ -11,12 +11,10 @@ import android.graphics.Typeface
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.config.MeasurementSystem
-import com.geoauto.app.config.OgcMapConfigurationStore
 import android.graphics.Rect
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
 import com.geoauto.app.networking.CachePolicy
 import com.geoauto.app.networking.SharedOkHttpFactory
-import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.temporal.IemRadarTimeline
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -68,6 +66,8 @@ object WidgetSnapshotRenderer {
     private const val DEFAULT_RADAR_TILE_TEMPLATE =
         "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"
     internal const val TILE_SIZE = 256
+    private const val RADAR_MAX_ZOOM = 10
+    private const val MIN_WIDGET_RADAR_OPACITY = 0.5f
     private const val MAX_CONCURRENT_TILE_REQUESTS = 6
     internal const val MAX_TILES_PER_RENDER = 36
     private const val MAX_TILE_RESPONSE_BYTES = 1_048_576
@@ -92,22 +92,14 @@ object WidgetSnapshotRenderer {
             return@withContext SnapshotRenderResult(WidgetViewportStore.frameFile(context, appWidgetId, false), false)
         }
         val liveState = LiveGeoRepository.state.value
-        val layers = liveState.ogcLayers.ifEmpty {
-            OgcMapConfigurationStore(context).load()?.layers.orEmpty()
-        }
-        val customOverlay = layers.firstOrNull {
-            it.enabled && it.type == MapLayerType.RASTER && isSupportedTileTemplate(it.urlTemplate)
-        }
-        val showRadar = customOverlay == null && AppServicesContainer.preferencesStore.nexradEnabled.value
-        val overlayTemplate = customOverlay?.urlTemplate ?: if (showRadar) DEFAULT_RADAR_TILE_TEMPLATE else ""
-        val overlayTimestamp: Instant? = if (showRadar) {
-            IemRadarTimeline.liveEndFromDeviceClock(
-                Instant.now(),
-                SharedOkHttpFactory.serverClockOffsetMs()
-            )
-        } else {
-            null
-        }
+        // The widget always shows the latest NEXRAD radar snapshot. It no longer follows the
+        // in-app layer toggles (which disable NEXRAD when GOES/observation layers are active or
+        // when a custom OGC raster layer is enabled) because that left the widget without radar.
+        val overlayTemplate = DEFAULT_RADAR_TILE_TEMPLATE
+        val overlayTimestamp: Instant = IemRadarTimeline.liveEndFromDeviceClock(
+            Instant.now(),
+            SharedOkHttpFactory.serverClockOffsetMs()
+        )
         val storedViewport = WidgetViewportStore.get(context, appWidgetId)
         val viewport = resolveFollowGpsViewport(
             viewport = storedViewport,
@@ -152,8 +144,8 @@ object WidgetSnapshotRenderer {
             zoom = zoom,
             basemapTemplate = viewport.basemapTileTemplateUrl,
             overlayTemplate = overlayTemplate,
-            overlayMaxZoom = customOverlay?.maxZoom?.toInt() ?: if (showRadar) 10 else zoom,
-            overlayMinZoom = customOverlay?.minZoom?.toInt() ?: 2
+            overlayMaxZoom = RADAR_MAX_ZOOM,
+            overlayMinZoom = 2
         )
 
         val semaphore = Semaphore(MAX_CONCURRENT_TILE_REQUESTS)
@@ -185,6 +177,8 @@ object WidgetSnapshotRenderer {
 
         val basemapSuccessCount = renderedTiles.count { it.basemap != null }
         val overlaySuccessCount = renderedTiles.count { it.overlay != null }
+        val overlayRequestCount = tileRequests.count { it.overlayUrl != null }
+        val radarUnavailable = overlayRequestCount > 0 && overlaySuccessCount == 0
         val missingTiles = renderedTiles.any { it.basemap == null || (overlayTemplate.isNotBlank() && it.overlay == null) }
         if (!WidgetSnapshotWorker.isInstalled(context, appWidgetId) ||
             shouldAbortSnapshotRender(
@@ -192,7 +186,8 @@ object WidgetSnapshotRenderer {
                 basemapSuccessCount = basemapSuccessCount,
                 overlaySuccessCount = overlaySuccessCount,
                 missingTiles = missingTiles,
-                hasExistingFrame = outFile.isFile
+                hasExistingFrame = outFile.isFile,
+                overlayRequestCount = overlayRequestCount
             )
         ) {
             renderedTiles.forEach { tile ->
@@ -210,7 +205,7 @@ object WidgetSnapshotRenderer {
         val canvas = Canvas(bitmap)
         canvas.drawColor(SWEEP_NAVY_950)
         val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-            alpha = ((customOverlay?.opacity ?: AppServicesContainer.preferencesStore.nexradOpacity.value) * 255).toInt()
+            alpha = (widgetRadarOpacity(AppServicesContainer.preferencesStore.nexradOpacity.value) * 255).toInt()
         }
 
         try {
@@ -263,8 +258,8 @@ object WidgetSnapshotRenderer {
                 height = height,
                 context = context,
                 basemapTemplateUrl = if (basemapSuccessCount > 0) viewport.basemapTileTemplateUrl else "",
-                overlayAttribution = customOverlay?.attributionText ?: if (showRadar) "NOAA/NWS via IEM" else null,
-                timestampDate = overlayTimestamp?.let { Date.from(it) } ?: Date()
+                overlayAttribution = if (radarUnavailable) "Radar unavailable" else "NOAA/NWS via IEM",
+                timestampDate = Date.from(overlayTimestamp)
             )
 
             val tmpFile = File(outFile.parentFile, "${outFile.name}.${UUID.randomUUID()}.tmp")
@@ -342,14 +337,32 @@ object WidgetSnapshotRenderer {
         return hasXyz || hasOgc
     }
 
+    /**
+     * Decides whether to discard a render and keep the previous frame.
+     * - Nothing loaded: abort.
+     * - No previous frame: always publish something (a partial or radar-less frame beats the placeholder).
+     * - Previous frame exists and radar was requested: replace it whenever at least half of the radar
+     *   tiles loaded, so a few failed basemap tiles no longer pin the widget to a stale radar frame.
+     * - Previous frame exists and no radar requested: replace it when at least half of the basemap loaded.
+     */
     internal fun shouldAbortSnapshotRender(
         tileRequestCount: Int,
         basemapSuccessCount: Int,
         overlaySuccessCount: Int,
         missingTiles: Boolean,
-        hasExistingFrame: Boolean
-    ): Boolean = tileRequestCount > 0 &&
-        ((basemapSuccessCount == 0 && overlaySuccessCount == 0) || (missingTiles && hasExistingFrame))
+        hasExistingFrame: Boolean,
+        overlayRequestCount: Int = 0
+    ): Boolean {
+        if (tileRequestCount <= 0) return false
+        if (basemapSuccessCount == 0 && overlaySuccessCount == 0) return true
+        if (!hasExistingFrame || !missingTiles) return false
+        if (overlayRequestCount > 0) return overlaySuccessCount * 2 < overlayRequestCount
+        return basemapSuccessCount * 2 < tileRequestCount
+    }
+
+    /** Keeps the widget radar legible even if the in-app NEXRAD opacity is set very low. */
+    internal fun widgetRadarOpacity(appOpacity: Float): Float =
+        if (appOpacity.isFinite()) appOpacity.coerceIn(MIN_WIDGET_RADAR_OPACITY, 1f) else 0.75f
 
     internal fun resolveFollowGpsViewport(
         viewport: WidgetViewport,

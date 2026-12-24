@@ -304,6 +304,61 @@ class WidgetUnitTest {
     }
 
     @Test
+    fun snapshotRenderReplacesStaleFrameWhenRadarLoadsDespiteBasemapGaps() {
+        // A couple of failed basemap tiles must not pin the widget to an old radar frame.
+        assertFalse(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 12,
+                basemapSuccessCount = 10,
+                overlaySuccessCount = 12,
+                missingTiles = true,
+                hasExistingFrame = true,
+                overlayRequestCount = 12
+            )
+        )
+        // Mostly-failed radar keeps the previous frame instead of publishing a radar-less map.
+        assertTrue(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 12,
+                basemapSuccessCount = 12,
+                overlaySuccessCount = 0,
+                missingTiles = true,
+                hasExistingFrame = true,
+                overlayRequestCount = 12
+            )
+        )
+        assertTrue(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 12,
+                basemapSuccessCount = 12,
+                overlaySuccessCount = 5,
+                missingTiles = true,
+                hasExistingFrame = true,
+                overlayRequestCount = 12
+            )
+        )
+        // First render with radar failures still publishes a frame (labelled "Radar unavailable").
+        assertFalse(
+            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+                tileRequestCount = 12,
+                basemapSuccessCount = 12,
+                overlaySuccessCount = 0,
+                missingTiles = true,
+                hasExistingFrame = false,
+                overlayRequestCount = 12
+            )
+        )
+    }
+
+    @Test
+    fun widgetRadarOpacityStaysLegible() {
+        assertEquals(0.5f, WidgetSnapshotRenderer.widgetRadarOpacity(0f), 0.0001f)
+        assertEquals(0.75f, WidgetSnapshotRenderer.widgetRadarOpacity(0.75f), 0.0001f)
+        assertEquals(1f, WidgetSnapshotRenderer.widgetRadarOpacity(2f), 0.0001f)
+        assertEquals(0.75f, WidgetSnapshotRenderer.widgetRadarOpacity(Float.NaN), 0.0001f)
+    }
+
+    @Test
     fun perWidgetViewportIsolationAndDeletionPreserveSiblingInstances() = runBlocking {
         val dsDir = tempFolder.newFolder("ds")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
