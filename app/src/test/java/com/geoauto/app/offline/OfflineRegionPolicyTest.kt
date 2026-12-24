@@ -10,6 +10,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
@@ -277,11 +278,10 @@ class OfflineRegionPolicyTest {
         val directory = Files.createTempDirectory("offline_style_port_conflict").toFile()
         val persistedStyle = File(directory, "123e4567-e89b-12d3-a456-426614174000.json")
             .apply { writeText("{}") }
-        val blocker = ServerSocket(
-            OfflineStyleFileServer.PORT,
-            1,
-            InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
-        )
+        val blocker = ServerSocket().apply {
+            reuseAddress = true
+            bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), OfflineStyleFileServer.PORT), 1)
+        }
         try {
             assertFalse(OfflineStyleFileServer.start(directory))
             assertFalse(OfflineStyleFileServer.isRunning)
@@ -303,13 +303,26 @@ class OfflineRegionPolicyTest {
         OfflineStyleFileServer.stop()
         val directory = Files.createTempDirectory("offline_style_clients").toFile()
         val clients = mutableListOf<Socket>()
-        try {
-            assertTrue(OfflineStyleFileServer.start(directory))
-            repeat(OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS + OfflineStyleFileServer.MAX_QUEUED_CLIENTS + 4) {
-                clients += Socket(
-                    InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)),
-                    OfflineStyleFileServer.PORT
+        val style = File(directory, "123e4567-e89b-12d3-a456-426614174000.json").apply { writeText("{}") }
+        val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+        fun requestStyle() {
+            Socket(loopback, OfflineStyleFileServer.PORT).use { client ->
+                client.soTimeout = 5000
+                client.getOutputStream().write(
+                    "GET /offline_styles/${style.name} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n".toByteArray(Charsets.US_ASCII)
                 )
+                val response = client.getInputStream().bufferedReader().readText()
+                assertTrue(response.startsWith("HTTP/1.1 200 OK\r\n"))
+                assertTrue(response.endsWith("\r\n\r\n{}"))
+            }
+        }
+        try {
+            val started = OfflineStyleFileServer.start(directory)
+            assertTrue(OfflineStyleFileServer.lastStartError, started)
+            // A completed HTTP exchange leaves a server-side TCP connection in TIME_WAIT.
+            requestStyle()
+            repeat(OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS + OfflineStyleFileServer.MAX_QUEUED_CLIENTS + 4) {
+                clients += Socket(loopback, OfflineStyleFileServer.PORT)
             }
             var waitCount = 0
             val expectedCapacity = OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS +
@@ -319,13 +332,15 @@ class OfflineRegionPolicyTest {
                 waitCount++
             }
             assertEquals(expectedCapacity, OfflineStyleFileServer.activeClientCount)
-        } finally {
-            clients.forEach { runCatching { it.close() } }
             OfflineStyleFileServer.stop()
             assertFalse(OfflineStyleFileServer.isRunning)
             assertEquals(0, OfflineStyleFileServer.activeClientCount)
-            assertTrue(OfflineStyleFileServer.start(directory))
+            val restarted = OfflineStyleFileServer.start(directory)
+            assertTrue(OfflineStyleFileServer.lastStartError, restarted)
             assertTrue(OfflineStyleFileServer.isRunning)
+            requestStyle()
+        } finally {
+            clients.forEach { runCatching { it.close() } }
             OfflineStyleFileServer.stop()
             assertEquals(0, OfflineStyleFileServer.activeClientCount)
             directory.deleteRecursively()
