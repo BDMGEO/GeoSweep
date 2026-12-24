@@ -546,7 +546,9 @@ class TemporalPlaybackController(
             }
             jobToStart?.start()
         }
-        if (activeFrameToDrop != null) seekTo(timeline.lastIndex)
+        if (activeFrameToDrop != null) {
+            activateIfAvailable(nextCurrentIndex)
+        }
     }
 
     fun play() {

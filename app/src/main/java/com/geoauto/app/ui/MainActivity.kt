@@ -982,7 +982,6 @@ private fun GeoSweepPhoneRoot(
         )
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
-                delay(60 * 1_000L)
                 controller.refreshTimeline(
                     radarConfig,
                     IemRadarTimeline.range(
@@ -990,6 +989,7 @@ private fun GeoSweepPhoneRoot(
                         nexradHistoryWindow.duration,
                     ),
                 )
+                delay(60 * 1_000L)
             }
         }
     }

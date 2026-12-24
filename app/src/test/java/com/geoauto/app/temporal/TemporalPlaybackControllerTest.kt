@@ -390,6 +390,67 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
+    fun expandingAndShrinkingHistoryWindowPreservesCurrentTimestampAndActivatesLatestInWindow() = runBlocking {
+        val end = Instant.parse("2026-12-05T18:00:00Z")
+        val thirtyMin = IemRadarTimeline.range(end, Duration.ofMinutes(30)) // 6 frames
+        val twoHours = IemRadarTimeline.range(end, Duration.ofHours(2)) // 24 frames
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                if (frame.timestamp == end) FrameAvailability.MISSING else FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = Dispatchers.Unconfined
+        )
+        val radarConfig = TemporalLayerConfig(
+            layerId = "iem-nexrad-n0q",
+            layerName = "IEM N0Q",
+            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+            cadence = IemRadarTimeline.CADENCE,
+            maxFrames = 73,
+            wmsTimeParameter = true
+        )
+
+        try {
+            // Start on 30-min window with the newest slice missing so latest available is index 4 (17:55Z).
+            controller.loadTimeline(radarConfig, now = end, observedTimestamps = thirtyMin)
+            awaitCondition {
+                controller.state.value.framesLoaded == 5 &&
+                    controller.state.value.missingFrameIndices.contains(5)
+            }
+            val activeTsBeforeExpand = controller.state.value.currentTimestamp
+            assertEquals(thirtyMin[4], activeTsBeforeExpand)
+            awaitCondition { port.opacities[radarLayerId(thirtyMin[4])] == 1f }
+
+            // Expand to 2 hours: current timestamp and visible frame stay at 17:55Z (mapped index 22), never jumping to 0.
+            controller.refreshTimeline(radarConfig, twoHours)
+            assertEquals(24, controller.state.value.totalFrames)
+            assertEquals(activeTsBeforeExpand, controller.state.value.currentTimestamp)
+            assertEquals(22, controller.state.value.currentFrameIndex)
+            awaitCondition { controller.state.value.framesLoaded == 23 }
+            assertEquals(activeTsBeforeExpand, controller.state.value.currentTimestamp)
+            assertEquals(1f, port.opacities[radarLayerId(thirtyMin[4])] ?: 0f, 0f)
+
+            // Seek to an older frame outside the 30-min window, then shrink back to 30 min.
+            val oldTimestamp = twoHours[2]
+            controller.seekTo(2)
+            awaitCondition { port.opacities[radarLayerId(oldTimestamp)] == 1f }
+
+            controller.refreshTimeline(radarConfig, thirtyMin)
+            assertEquals(6, controller.state.value.totalFrames)
+            // Must land on latest AVAILABLE in-window frame (17:55Z, index 4), not the missing newest slice (index 5).
+            assertEquals(thirtyMin[4], controller.state.value.currentTimestamp)
+            assertEquals(4, controller.state.value.currentFrameIndex)
+            awaitCondition { port.opacities[radarLayerId(thirtyMin[4])] == 1f }
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun closeCancelsActivePreloadAndLeavesCleanEmptyState() = runBlocking {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 4L).map { start.plusSeconds(it * 300L) }
