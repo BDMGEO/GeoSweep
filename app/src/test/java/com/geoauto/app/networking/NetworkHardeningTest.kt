@@ -42,8 +42,12 @@ class NetworkHardeningTest {
                 while (!reader.readLine().isNullOrEmpty()) { /* consume request headers */ }
                 val out = socket.getOutputStream()
                 out.write("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nConnection: close\r\nContent-Length: ${payload.size}\r\n\r\n".toByteArray())
-                out.write(payload)
-                out.flush()
+                try {
+                    out.write(payload)
+                    out.flush()
+                } catch (_: IOException) {
+                    // Client may close the socket early once decoded bytes exceed the cap.
+                }
             }
         }
         Thread(serve).apply { isDaemon = true; start() }

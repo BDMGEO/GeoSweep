@@ -817,7 +817,10 @@ class TemporalPlaybackController(
             var nextCurrent = activeTargetIndex.coerceIn(0, frames.lastIndex)
             val selectedStatus = availability[nextCurrent]
             if (!_state.value.isPlaying && latestPlayable != null) {
-                if (selectedStatus == FrameAvailability.MISSING || selectedStatus == FrameAvailability.FAILED) {
+                if (
+                    nextCurrent == frames.lastIndex &&
+                    (selectedStatus == FrameAvailability.MISSING || selectedStatus == FrameAvailability.FAILED)
+                ) {
                     // Freeze on the last available image when the newest slice is missing/failed.
                     nextCurrent = latestPlayable
                 } else if (

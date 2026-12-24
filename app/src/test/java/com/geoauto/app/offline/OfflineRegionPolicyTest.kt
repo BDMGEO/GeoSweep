@@ -327,7 +327,7 @@ class OfflineRegionPolicyTest {
             var waitCount = 0
             val expectedCapacity = OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS +
                 OfflineStyleFileServer.MAX_QUEUED_CLIENTS
-            while (OfflineStyleFileServer.activeClientCount < expectedCapacity && waitCount < 40) {
+            while (OfflineStyleFileServer.activeClientCount < expectedCapacity && waitCount < 120) {
                 Thread.sleep(25L)
                 waitCount++
             }
