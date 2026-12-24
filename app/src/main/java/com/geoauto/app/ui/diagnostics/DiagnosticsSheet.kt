@@ -213,6 +213,10 @@ fun DiagnosticsSheet(
             val result = cacheStats.clearLayerCache(layerId)
             localFeedback = result.message
         },
+        onClearAllLayerCaches = {
+            val result = cacheStats.clearAllLayerCaches()
+            localFeedback = result.message
+        },
         onResetNetworkStats = {
             networkMonitor.resetSessionStats()
             localFeedback = "Network session stats reset."
@@ -259,6 +263,7 @@ fun DiagnosticsSheet(
     onDismiss: () -> Unit,
     onShareRedactedLog: () -> Unit = {},
     onClearLayerCache: (String) -> Unit = {},
+    onClearAllLayerCaches: () -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
     onResetRenderPerf: () -> Unit = {},
@@ -280,6 +285,7 @@ fun DiagnosticsSheet(
             onRunEndpointCheck = onRunEndpointCheck,
             onDismiss = onDismiss,
             onClearLayerCache = onClearLayerCache,
+            onClearAllLayerCaches = onClearAllLayerCaches,
             onResetNetworkStats = onResetNetworkStats,
             onResetCacheCounters = onResetCacheCounters,
             onResetRenderPerf = onResetRenderPerf,
@@ -297,6 +303,7 @@ fun DiagnosticsSheetContent(
     modifier: Modifier = Modifier,
     onShareRedactedLog: () -> Unit = {},
     onClearLayerCache: (String) -> Unit = {},
+    onClearAllLayerCaches: () -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
     onResetRenderPerf: () -> Unit = {},
@@ -546,77 +553,75 @@ fun DiagnosticsSheetContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.ui_cache_storage),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ui_ephemeral_radar_cache),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                            )
-                            Text(
-                                text = "${state.ephemeralCacheMb} MB",
-                                style = GeoSweepMonoStyles.coordinateBadge,
-                                color = colors.textPrimary,
-                            )
-                        }
-                        HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ui_retained_6h_frames),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                            )
-                            Text(
-                                text = "${state.retainedSixHourFrames}",
-                                style = GeoSweepMonoStyles.coordinateBadge,
-                                color = colors.textPrimary,
-                            )
-                        }
-                        HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ui_persistent_basemaps),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                            )
-                            Text(
-                                text = "${state.persistentBasemapsMb} MB",
-                                style = GeoSweepMonoStyles.coordinateBadge,
-                                color = colors.textPrimary,
-                            )
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.ui_cache_storage),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                    )
                     OutlinedButton(
                         onClick = onClearEphemeralCache,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, colors.borderSubtle),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Text(stringResource(R.string.ui_clear_cache), maxLines = 1)
+                    }
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_ephemeral_radar_cache),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                        Text(
+                            text = "${state.ephemeralCacheMb} MB",
+                            style = GeoSweepMonoStyles.coordinateBadge,
+                            color = colors.textPrimary,
+                        )
+                    }
+                    HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_retained_6h_frames),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                        Text(
+                            text = "${state.retainedSixHourFrames}",
+                            style = GeoSweepMonoStyles.coordinateBadge,
+                            color = colors.textPrimary,
+                        )
+                    }
+                    HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_persistent_basemaps),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                        Text(
+                            text = "${state.persistentBasemapsMb} MB",
+                            style = GeoSweepMonoStyles.coordinateBadge,
+                            color = colors.textPrimary,
+                        )
                     }
                 }
             }
@@ -634,11 +639,26 @@ fun DiagnosticsSheetContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.ui_per_layer_tile_cache),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.ui_per_layer_tile_cache),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                    )
+                    OutlinedButton(
+                        onClick = onClearAllLayerCaches,
+                        enabled = state.layerCacheStats.isNotEmpty(),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        Text(stringResource(R.string.ui_clear_cache), maxLines = 1)
+                    }
+                }
                 if (state.layerCacheStats.isEmpty()) {
                     Text(
                         text = stringResource(R.string.ui_no_cacheable_tile_layers_registered_yet),

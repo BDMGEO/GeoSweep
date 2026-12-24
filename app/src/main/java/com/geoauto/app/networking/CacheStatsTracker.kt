@@ -180,6 +180,34 @@ class CacheStatsTracker internal constructor(
         }
     }
 
+    fun clearAllLayerCaches(): CacheClearResult {
+        resetSessionCounters()
+        val cache: Cache = cacheProvider()
+        return try {
+            cache.evictAll()
+            onCacheCleared?.invoke()
+            synchronized(lock) {
+                perLayerBytes.clear()
+                perLayerTiles.clear()
+                val now = System.currentTimeMillis()
+                stats.replaceAll { _, value ->
+                    value.copy(
+                        diskSizeMb = 0.0,
+                        cachedTileCount = 0L,
+                        lastUpdatedEpochMs = now
+                    )
+                }
+                publishLocked()
+            }
+            CacheClearResult(
+                true,
+                "All layer tile caches cleared; saved MapLibre offline regions were preserved"
+            )
+        } catch (error: Exception) {
+            CacheClearResult(false, "Unable to evict HTTP cache: ${error::class.java.simpleName}")
+        }
+    }
+
     fun actualCacheSizeMb(cache: Cache): Double =
         cache.size().coerceAtLeast(0L) / (1024.0 * 1024.0)
 
