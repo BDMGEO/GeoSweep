@@ -486,6 +486,8 @@ private fun GeoSweepPhoneRoot(
     var mapListenersAttached by remember(mapView) { mutableStateOf(false) }
     var mapViewDisposed by remember(mapView) { mutableStateOf(false) }
     var styleLoadGeneration by remember(mapView) { mutableIntStateOf(0) }
+    var styleRetryNonce by remember(mapView) { mutableIntStateOf(0) }
+    var styleLoadRetries by remember(mapView) { mutableIntStateOf(0) }
     val locationOverlayManager = remember(mapView) { LocationAndRangeOverlayManager() }
     val ogcLayerStyleController = remember(mapView) { OgcLayerStyleController() }
 
@@ -739,13 +741,14 @@ private fun GeoSweepPhoneRoot(
         }
     }
 
-    LaunchedEffect(mapLibreMap, useDarkTheme, state.ogcTileTemplateUrl) {
+    LaunchedEffect(mapLibreMap, useDarkTheme, styleRetryNonce) {
         val map = mapLibreMap ?: return@LaunchedEffect
         val styleUri = if (useDarkTheme) DARK_STYLE_URI else LIGHT_STYLE_URI
         val requestGeneration = ++styleLoadGeneration
         activeStyle = null
         map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
             if (requestGeneration != styleLoadGeneration || mapViewDisposed) return@setStyle
+            styleLoadRetries = 0
             ogcLayerStyleController.reset()
             installMapOverlays(
                 style = style,
@@ -793,7 +796,26 @@ private fun GeoSweepPhoneRoot(
         val controller = TemporalPlaybackController(
             scope = compositionScope,
             layerPort = StyleTemporalLayerPort(style, radarColorMode),
-            preloader = OkHttpTemporalFramePreloader(AppServicesContainer.httpClient),
+            preloader = OkHttpTemporalFramePreloader(
+                httpClient = AppServicesContainer.httpClient,
+                probeBboxProvider = {
+                    val target = mapLibreMap?.cameraPosition?.target
+                    val lat = target?.latitude ?: latestState.value.latitude
+                    val lon = target?.longitude ?: latestState.value.longitude
+                    OkHttpTemporalFramePreloader.bboxForLatLon(lat, lon)
+                },
+                probeTileProvider = { layer ->
+                    val target = mapLibreMap?.cameraPosition?.target
+                    val lat = target?.latitude ?: latestState.value.latitude
+                    val lon = target?.longitude ?: latestState.value.longitude
+                    val zoom = (mapLibreMap?.cameraPosition?.zoom ?: 7.0).toInt().coerceIn(0, 12)
+                    if (layer.probeTile.z == 0 && layer.probeTile.x == 0 && layer.probeTile.y == 0) {
+                        OkHttpTemporalFramePreloader.tileForLatLon(lat, lon, zoom)
+                    } else {
+                        layer.probeTile
+                    }
+                },
+            ),
             frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null,
         )
         try {
@@ -1161,7 +1183,7 @@ private fun GeoSweepPhoneRoot(
             val activeFrameTs = temporalPlaybackState.currentTimestamp
             val latestAvailableTs = temporalPlaybackState.latestAvailableTimestamp
             val hasMissingLatestData = temporalPlaybackState.hasMissingLatestData
-            val latestFrameTs = latestAvailableTs ?: temporalPlaybackState.timestamps.lastOrNull()
+            val latestFrameTs = latestAvailableTs
             val freshnessDisplay = resolveHudFreshness(
                 isOffline = isOffline,
                 hasMissingLatestData = hasMissingLatestData,
@@ -1356,6 +1378,15 @@ private fun GeoSweepPhoneRoot(
                                         addOnDidFailLoadingMapListener { error ->
                                             if (!error.contains("fonts/", ignoreCase = true)) {
                                                 mapTileErrorBanner = error.ifBlank { "Map tile load degraded" }
+                                                if (activeStyle == null && styleLoadRetries < MAX_STYLE_LOAD_RETRIES) {
+                                                    val attempt = ++styleLoadRetries
+                                                    compositionScope.launch {
+                                                        delay(attempt * 2_000L)
+                                                        if (!mapViewDisposed && activeStyle == null) {
+                                                            styleRetryNonce += 1
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                         getMapAsync { map ->
@@ -2333,3 +2364,4 @@ private const val CAMERA_ANIMATION_MS = 480
 private const val DEFAULT_FOLLOW_ZOOM = 9.8
 private const val LIGHT_STYLE_URI = "https://tiles.openfreemap.org/styles/liberty"
 private const val DARK_STYLE_URI = "https://tiles.openfreemap.org/styles/dark"
+private const val MAX_STYLE_LOAD_RETRIES = 3

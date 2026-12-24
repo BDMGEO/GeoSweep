@@ -15,7 +15,11 @@ import com.geoauto.app.config.OgcMapConfigurationStore
 import android.graphics.Rect
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
 import com.geoauto.app.networking.CachePolicy
+import com.geoauto.app.networking.SharedOkHttpFactory
+import com.geoauto.app.offline.MapLayerType
+import com.geoauto.app.temporal.IemRadarTimeline
 import kotlinx.coroutines.CancellationException
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -91,9 +95,17 @@ object WidgetSnapshotRenderer {
         val layers = liveState.ogcLayers.ifEmpty {
             OgcMapConfigurationStore(context).load()?.layers.orEmpty()
         }
-        val customOverlay = layers.firstOrNull { it.enabled }
+        val customOverlay = layers.firstOrNull { it.enabled && it.type == MapLayerType.RASTER }
         val showRadar = customOverlay == null && AppServicesContainer.preferencesStore.nexradEnabled.value
         val overlayTemplate = customOverlay?.urlTemplate ?: if (showRadar) DEFAULT_RADAR_TILE_TEMPLATE else ""
+        val overlayTimestamp: Instant? = if (showRadar) {
+            IemRadarTimeline.liveEndFromDeviceClock(
+                Instant.now(),
+                SharedOkHttpFactory.serverClockOffsetMs()
+            )
+        } else {
+            null
+        }
         val storedViewport = WidgetViewportStore.get(context, appWidgetId)
         val viewport = resolveFollowGpsViewport(
             viewport = storedViewport,
@@ -138,7 +150,8 @@ object WidgetSnapshotRenderer {
             zoom = zoom,
             basemapTemplate = viewport.basemapTileTemplateUrl,
             overlayTemplate = overlayTemplate,
-            overlayMaxZoom = if (showRadar) 10 else zoom
+            overlayMaxZoom = customOverlay?.maxZoom?.toInt() ?: if (showRadar) 10 else zoom,
+            overlayMinZoom = customOverlay?.minZoom?.toInt() ?: 2
         )
 
         val semaphore = Semaphore(MAX_CONCURRENT_TILE_REQUESTS)
@@ -241,7 +254,8 @@ object WidgetSnapshotRenderer {
                 height = height,
                 context = context,
                 basemapTemplateUrl = viewport.basemapTileTemplateUrl,
-                overlayAttribution = customOverlay?.attributionText ?: if (showRadar) "NOAA/NWS via IEM" else null
+                overlayAttribution = customOverlay?.attributionText ?: if (showRadar) "NOAA/NWS via IEM" else null,
+                timestampDate = overlayTimestamp?.let { Date.from(it) } ?: Date()
             )
 
             val tmpFile = File(outFile.parentFile, "${outFile.name}.${UUID.randomUUID()}.tmp")
@@ -342,7 +356,8 @@ object WidgetSnapshotRenderer {
         zoom: Int,
         basemapTemplate: String,
         overlayTemplate: String,
-        overlayMaxZoom: Int = zoom
+        overlayMaxZoom: Int = zoom,
+        overlayMinZoom: Int = 2
     ): List<TileRequest> {
         val boundedZoom = zoom.coerceIn(2, 17)
         val boundedWidth = width.coerceIn(240, 720)
@@ -356,6 +371,7 @@ object WidgetSnapshotRenderer {
         val minTileY = floor(centerTileY - halfTilesY).toInt()
         val maxTileY = floor(centerTileY + halfTilesY).toInt()
         val maxIndex = (1 shl boundedZoom) - 1
+        val overlayEnabledAtZoom = overlayTemplate.isNotBlank() && boundedZoom >= overlayMinZoom
         val overlayZoom = overlayMaxZoom.coerceIn(2, boundedZoom)
         val overlayScale = 1 shl (boundedZoom - overlayZoom)
 
@@ -366,8 +382,10 @@ object WidgetSnapshotRenderer {
                     val wrappedX = ((tx % (maxIndex + 1)) + (maxIndex + 1)) % (maxIndex + 1)
                     val left = ((tx - centerTileX) * TILE_SIZE + boundedWidth / 2.0).toFloat()
                     val top = ((ty - centerTileY) * TILE_SIZE + boundedHeight / 2.0).toFloat()
-                    val overlayUrl = overlayTemplate.takeIf(String::isNotBlank)?.let {
-                        formatTileUrl(it, overlayZoom, wrappedX / overlayScale, ty / overlayScale)
+                    val overlayUrl = if (overlayEnabledAtZoom) {
+                        formatTileUrl(overlayTemplate, overlayZoom, wrappedX / overlayScale, ty / overlayScale)
+                    } else {
+                        null
                     }
                     add(
                         TileRequest(
@@ -380,7 +398,7 @@ object WidgetSnapshotRenderer {
                                 ty
                             ),
                             overlayUrl = overlayUrl,
-                            overlayCrop = if (overlayScale > 1) RectF(
+                            overlayCrop = if (overlayEnabledAtZoom && overlayScale > 1) RectF(
                                 (wrappedX % overlayScale).toFloat() / overlayScale,
                                 (ty % overlayScale).toFloat() / overlayScale,
                                 ((wrappedX % overlayScale) + 1f) / overlayScale,
@@ -486,7 +504,8 @@ object WidgetSnapshotRenderer {
         height: Int,
         context: Context,
         basemapTemplateUrl: String,
-        overlayAttribution: String?
+        overlayAttribution: String?,
+        timestampDate: Date = Date()
     ) {
         val isNarrow = width < 320
         val outerMargin = if (isNarrow) 10f else 14f
@@ -542,7 +561,7 @@ object WidgetSnapshotRenderer {
         }
         val dotRadius = if (isNarrow) 3f else 4f
         val dotSlot = dotRadius * 2f + 6f
-        val now = Date()
+        val now = timestampDate
         val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
         val fullPattern = if (is24Hour) "MMM d • HH:mm" else "MMM d • h:mm a"
         val compactPattern = if (is24Hour) "HH:mm" else "h:mm a"

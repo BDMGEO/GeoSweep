@@ -60,6 +60,37 @@ class WidgetUnitTest {
     }
 
     @Test
+    fun tileCompositionRespectsOverlayMinAndMaxZoom() {
+        val belowMin = WidgetSnapshotRenderer.buildTileRequestPlan(
+            width = 256,
+            height = 256,
+            longitude = -75.5602,
+            latitude = 39.0707,
+            zoom = 5,
+            basemapTemplate = "https://tiles.example/{z}/{x}/{y}.png",
+            overlayTemplate = "https://overlay.example/{z}/{y}/{x}.png",
+            overlayMaxZoom = 10,
+            overlayMinZoom = 8
+        )
+        assertTrue(belowMin.isNotEmpty())
+        assertTrue(belowMin.all { it.overlayUrl == null && it.overlayCrop == null })
+
+        val aboveMax = WidgetSnapshotRenderer.buildTileRequestPlan(
+            width = 256,
+            height = 256,
+            longitude = -75.5602,
+            latitude = 39.0707,
+            zoom = 12,
+            basemapTemplate = "https://tiles.example/{z}/{x}/{y}.png",
+            overlayTemplate = "https://overlay.example/{z}/{y}/{x}.png",
+            overlayMaxZoom = 10,
+            overlayMinZoom = 4
+        )
+        assertTrue(aboveMax.isNotEmpty())
+        assertTrue(aboveMax.all { it.overlayUrl!!.startsWith("https://overlay.example/10/") })
+    }
+
+    @Test
     fun ringDrawingInputsUseZoomLatitudeAndVisibilityThreshold() {
         val inputs = WidgetLocationAndRingsDrawer.buildRingDrawingInputs(
             latitude = 47.0,

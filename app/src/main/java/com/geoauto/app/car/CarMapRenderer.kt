@@ -145,6 +145,8 @@ internal class CarMapRenderer(
     private var mapViewStarted = false
     private var mapViewResumed = false
     private var generation = 0
+    private var styleLoadRetries = 0
+    private var styleRetryJob: Job? = null
     private var closed = false
 
     private var currentMaxFps = CarThermalFpsPolicy.BASE_MAX_FPS
@@ -464,6 +466,21 @@ internal class CarMapRenderer(
         view.onCreate(null)
 
         val mapGeneration = generation
+        view.addOnDidFailLoadingMapListener { error ->
+            if (closed || mapGeneration != generation || mapView !== view) return@addOnDidFailLoadingMapListener
+            if (activeStyle == null && styleLoadRetries < MAX_STYLE_LOAD_RETRIES && styleRetryJob?.isActive != true) {
+                val attempt = ++styleLoadRetries
+                styleRetryJob = rendererScope.launch {
+                    delay(attempt * 2_000L)
+                    if (!closed && mapGeneration == generation && activeStyle == null) {
+                        val loadedMap = map ?: return@launch
+                        applyMapStyle(loadedMap, view, mapGeneration, currentIsDarkMode, resetCamera = false)
+                    }
+                }
+            } else if (activeStyle == null) {
+                Log.w(TAG, "Car map style load failed: $error")
+            }
+        }
         view.getMapAsync { loadedMap ->
             if (closed || mapGeneration != generation || mapView !== view) return@getMapAsync
             map = loadedMap
@@ -482,6 +499,9 @@ internal class CarMapRenderer(
         appliedStyleIsDark = isDarkMode
         loadedMap.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
             if (closed || mapGeneration != generation || mapView !== view) return@setStyle
+            styleLoadRetries = 0
+            styleRetryJob?.cancel()
+            styleRetryJob = null
             activeStyle = style
             ogcLayerStyleController.reset()
             locationOverlayManager.installLayers(style)
@@ -611,6 +631,9 @@ internal class CarMapRenderer(
 
     private fun destroyDisplay() {
         generation += 1
+        styleRetryJob?.cancel()
+        styleRetryJob = null
+        styleLoadRetries = 0
         unregisterThermalListener()
         temporalController?.pause()
         disposeTemporalPlayback()
@@ -694,7 +717,26 @@ internal class CarMapRenderer(
         val controller = TemporalPlaybackController(
             scope = rendererScope,
             layerPort = StyleTemporalLayerPort(style),
-            preloader = OkHttpTemporalFramePreloader(httpClient),
+            preloader = OkHttpTemporalFramePreloader(
+                httpClient = httpClient,
+                probeBboxProvider = {
+                    val target = map?.cameraPosition?.target
+                    val lat = target?.latitude ?: state.latitude
+                    val lon = target?.longitude ?: state.longitude
+                    OkHttpTemporalFramePreloader.bboxForLatLon(lat, lon)
+                },
+                probeTileProvider = { layer ->
+                    val target = map?.cameraPosition?.target
+                    val lat = target?.latitude ?: state.latitude
+                    val lon = target?.longitude ?: state.longitude
+                    val zoom = (map?.cameraPosition?.zoom ?: DEFAULT_ZOOM).toInt().coerceIn(0, 12)
+                    if (layer.probeTile.z == 0 && layer.probeTile.x == 0 && layer.probeTile.y == 0) {
+                        OkHttpTemporalFramePreloader.tileForLatLon(lat, lon, zoom)
+                    } else {
+                        layer.probeTile
+                    }
+                }
+            ),
             isCarMode = true,
             frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null
         )
@@ -851,6 +893,7 @@ internal class CarMapRenderer(
 
     private companion object {
         const val TAG = "CarMapRenderer"
+        const val MAX_STYLE_LOAD_RETRIES = 3
         const val DARK_STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
         const val LIGHT_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
         const val DEFAULT_ZOOM = 9.8

@@ -21,25 +21,34 @@ class OgcLayerStyleController {
         val previousEnabled = appliedLayers.filter { it.enabled }
         val nextEnabled = layers.filter { it.enabled }
         val orderChanged = previousEnabled.map { it.id } != nextEnabled.map { it.id }
+        val nextById = nextEnabled.associateBy { it.id }
+        val previousById = previousEnabled.associateBy { it.id }
 
-        if (orderChanged) {
-            previousEnabled.forEach { removeLayer(style, it) }
-            nextEnabled.forEach { addLayer(style, it) }
-        } else {
-            val nextById = layers.associateBy { it.id }
-            previousEnabled.forEach { old ->
-                val next = nextById[old.id]
-                if (next == null || !next.enabled || !hasSameSource(old, next)) {
-                    removeLayer(style, old)
-                }
+        // Remove only layers that were disabled, deleted, or whose source config changed.
+        previousEnabled.forEach { old ->
+            val next = nextById[old.id]
+            if (next == null || !hasSameSource(old, next)) {
+                removeLayer(style, old)
             }
+        }
 
+        // Add new/changed layers and update opacity on unchanged ones.
+        nextEnabled.forEach { next ->
+            val old = previousById[next.id]
+            when {
+                old == null || !hasSameSource(old, next) -> addLayer(style, next)
+                old.opacity != next.opacity -> setOpacity(style, next)
+            }
+        }
+
+        // When order changed, re-insert existing unchanged layers below the anchor
+        // without removing their sources so MapLibre preserves cached/decoded tiles.
+        if (orderChanged) {
             nextEnabled.forEach { next ->
-                val old = appliedLayers.firstOrNull { it.id == next.id && it.enabled }
-                when {
-                    old == null || !hasSameSource(old, next) -> addLayer(style, next)
-                    old.opacity != next.opacity -> setOpacity(style, next)
-                }
+                val styleLayerId = layerId(next.id)
+                val layer = style.getLayer(styleLayerId) ?: return@forEach
+                style.removeLayer(styleLayerId)
+                addStyleLayer(style, layer)
             }
         }
 

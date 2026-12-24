@@ -103,6 +103,28 @@ class IemRadarTimelineTest {
     }
 
     @Test
+    fun viewportProbeHelpersComputeValidMercatorBboxAndTile() {
+        val bbox = OkHttpTemporalFramePreloader.bboxForLatLon(latitude = 39.7392, longitude = -104.9903)
+        val parts = bbox.split(",").map { it.toLong() }
+        assertEquals(4, parts.size)
+        assertTrue(parts[0] < parts[2])
+        assertTrue(parts[1] < parts[3])
+        // Denver should be around x ~ -11.68M, y ~ 4.83M (not Lake Michigan -9.8M).
+        assertTrue(parts[0] in -12_000_000L..-11_400_000L)
+        assertTrue(parts[1] in 4_600_000L..5_000_000L)
+
+        assertEquals(
+            OkHttpTemporalFramePreloader.DEFAULT_PROBE_BBOX_EPSG3857,
+            OkHttpTemporalFramePreloader.bboxForLatLon(Double.NaN, -104.0)
+        )
+
+        val tile = OkHttpTemporalFramePreloader.tileForLatLon(latitude = 39.7392, longitude = -104.9903, zoom = 6)
+        assertEquals(6, tile.z)
+        assertEquals(13, tile.x)
+        assertEquals(24, tile.y)
+    }
+
+    @Test
     fun liveRefreshAddsAndRemovesOnlyFramesOutsideTheWindow() = runBlocking {
         val firstWindow = (0L..2L).map { Instant.parse("2026-12-05T12:00:00Z").plusSeconds(it * 300) }
         val nextWindow = firstWindow.drop(1) + firstWindow.last().plusSeconds(300)

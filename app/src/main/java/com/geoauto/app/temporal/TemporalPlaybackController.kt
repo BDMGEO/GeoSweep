@@ -1246,17 +1246,21 @@ private fun parseInstant(value: String?): Instant? {
  */
 class OkHttpTemporalFramePreloader(
     private val httpClient: OkHttpClient,
-    private val probeBboxEpsg3857: String = "-9800000,4700000,-9700000,4800000"
+    private val probeBboxEpsg3857: String = DEFAULT_PROBE_BBOX_EPSG3857,
+    private val probeBboxProvider: (() -> String)? = null,
+    private val probeTileProvider: ((TemporalLayerConfig) -> TemporalTileCoordinate)? = null
 ) : TemporalFramePreloader {
     override suspend fun preload(
         layer: TemporalLayerConfig,
         frame: TemporalFrame
     ): FrameAvailability = withContext(Dispatchers.IO) {
+        val activeBbox = probeBboxProvider?.invoke()?.takeIf { it.isNotBlank() } ?: probeBboxEpsg3857
+        val activeTile = probeTileProvider?.invoke(layer) ?: layer.probeTile
         val baseProbeUrl = frame.tileUrlTemplate
-            .replace("{z}", layer.probeTile.z.toString())
-            .replace("{y}", layer.probeTile.y.toString())
-            .replace("{x}", layer.probeTile.x.toString())
-            .replace("{bbox-epsg-3857}", probeBboxEpsg3857)
+            .replace("{z}", activeTile.z.toString())
+            .replace("{y}", activeTile.y.toString())
+            .replace("{x}", activeTile.x.toString())
+            .replace("{bbox-epsg-3857}", activeBbox)
         val url = if (layer.wmsTimeParameter) {
             baseProbeUrl
                 .replace("WIDTH=256", "WIDTH=32")
@@ -1301,6 +1305,45 @@ class OkHttpTemporalFramePreloader(
             throw cancelled
         } catch (_: Exception) {
             FrameAvailability.FAILED
+        }
+    }
+
+    companion object {
+        const val DEFAULT_PROBE_BBOX_EPSG3857 = "-9800000,4700000,-9700000,4800000"
+        private const val HALF_WORLD_METERS = 20_037_508.342789244
+
+        /**
+         * Builds a compact EPSG:3857 bbox centered around `(latitude, longitude)` so WMS probes
+         * verify availability for the user's current viewport region rather than a fixed box.
+         */
+        fun bboxForLatLon(latitude: Double, longitude: Double, halfSpanMeters: Double = 50_000.0): String {
+            if (!latitude.isFinite() || !longitude.isFinite() || !halfSpanMeters.isFinite() || halfSpanMeters <= 0.0) {
+                return DEFAULT_PROBE_BBOX_EPSG3857
+            }
+            val clampedLat = latitude.coerceIn(-85.05112878, 85.05112878)
+            val clampedLon = longitude.coerceIn(-180.0, 180.0)
+            val x = clampedLon * HALF_WORLD_METERS / 180.0
+            val sinLat = kotlin.math.sin(Math.toRadians(clampedLat))
+            val y = kotlin.math.ln((1.0 + sinLat) / (1.0 - sinLat)) * (HALF_WORLD_METERS / (2.0 * Math.PI))
+            val minX = (x - halfSpanMeters).coerceIn(-HALF_WORLD_METERS, HALF_WORLD_METERS).toLong()
+            val maxX = (x + halfSpanMeters).coerceIn(-HALF_WORLD_METERS, HALF_WORLD_METERS).toLong()
+            val minY = (y - halfSpanMeters).coerceIn(-HALF_WORLD_METERS, HALF_WORLD_METERS).toLong()
+            val maxY = (y + halfSpanMeters).coerceIn(-HALF_WORLD_METERS, HALF_WORLD_METERS).toLong()
+            if (minX >= maxX || minY >= maxY) return DEFAULT_PROBE_BBOX_EPSG3857
+            return "$minX,$minY,$maxX,$maxY"
+        }
+
+        /** Converts `(latitude, longitude, zoom)` to a Web Mercator tile coordinate. */
+        fun tileForLatLon(latitude: Double, longitude: Double, zoom: Int): TemporalTileCoordinate {
+            val z = zoom.coerceIn(0, 18)
+            val n = 1 shl z
+            val clampedLat = latitude.coerceIn(-85.05112878, 85.05112878)
+            val clampedLon = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+            val x = (((clampedLon + 180.0) / 360.0) * n).toInt().coerceIn(0, n - 1)
+            val latRad = Math.toRadians(clampedLat)
+            val y = (((1.0 - kotlin.math.ln(kotlin.math.tan(latRad) + 1.0 / kotlin.math.cos(latRad)) / Math.PI) / 2.0) * n)
+                .toInt().coerceIn(0, n - 1)
+            return TemporalTileCoordinate(z = z, x = x, y = y)
         }
     }
 }

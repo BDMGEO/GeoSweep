@@ -181,4 +181,19 @@ class HudStateAndBackoffTest {
         assertEquals(RadarFreshnessStatus.STALE, over5mAt6m.status)
         assertEquals("-6m", over5mAt6m.timestampLabel)
     }
+
+    @Test
+    fun hudFreshnessDoesNotReportLiveWhenNoFrameHasLoadedYet() {
+        val now = Instant.parse("2026-12-07T02:00:00Z")
+        val display = resolveHudFreshness(
+            isOffline = false,
+            hasMissingLatestData = false,
+            activeFrameTs = now,
+            latestFrameTs = null,
+            serverClockOffsetMs = 0L,
+            now = now,
+            formatTime = { "time:$it" },
+        )
+        assertEquals(RadarFreshnessStatus.STALE, display.status)
+    }
 }
