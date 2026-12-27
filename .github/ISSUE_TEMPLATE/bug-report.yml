@@ -1,0 +1,101 @@
+name: "Bug Report"
+description: "Report a reproducible crash, radar, Android Auto, widget, or offline basemap bug in GeoSweep."
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Reminder:** **Never** paste Bearer tokens, API keys, `Authorization` headers, URL query tokens, IP addresses, email addresses, or raw `POINT(lon lat)` GPS coordinates into a public GitHub issue. Use the 100%-local scrubber at [https://geosweep.app/support.html](https://geosweep.app/support.html) before posting diagnostics.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: "Affected Surface"
+      options:
+        - "Phone HUD"
+        - "Android Auto"
+        - "Glance Widget"
+        - "Offline Basemaps"
+        - "Diagnostics / Safe Mode"
+        - "Build / Tooling"
+    validations:
+      required: true
+  - type: dropdown
+    id: flavor
+    attributes:
+      label: "Build Flavor"
+      options:
+        - "Official GitHub Releases APK (sideload)"
+        - "Self-built play flavor"
+        - "Debug / Emulator"
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: "Network Transport"
+      options:
+        - "Wi-Fi"
+        - "5G / Cellular"
+        - "Tailscale / VPN"
+        - "Offline"
+    validations:
+      required: true
+  - type: dropdown
+    id: location
+    attributes:
+      label: "Location Source"
+      options:
+        - "Physical GNSS"
+        - "Simulated / Mock"
+        - "Denied-GPS"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "App Version or Commit SHA"
+      placeholder: "e.g., v1.0.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: "Device Model"
+      placeholder: "e.g., Pixel 8, Galaxy S24, or desktop-head-unit"
+    validations:
+      required: true
+  - type: input
+    id: api_level
+    attributes:
+      label: "Android Version & API Level"
+      placeholder: "e.g., Android 16 (API 36) — GeoSweep supports API 26+"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to Reproduce"
+      placeholder: "1. Open GeoSweep...\n2. Tap..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected_observed
+    attributes:
+      label: "Expected vs. Observed Behavior"
+      placeholder: "Describe what you expected and what actually happened, including exact error text or HTTP status codes."
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: "Redacted Diagnostics / Logcat (Optional)"
+      description: "Paste only sanitized diagnostics or redacted log excerpts."
+      render: text
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: "Privacy & Secret Removal Confirmation"
+      options:
+        - label: "I confirm I removed Authorization headers, X-API-Key values, URL tokens, IPs, emails, and POINT(lon lat) coordinates."
+          required: true

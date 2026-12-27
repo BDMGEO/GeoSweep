@@ -1,11 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: GeoSweep Support & FAQ
-    url: https://bdmgeo.github.io/GeoSweep/support.html
-    about: Troubleshooting guides, OGC setup answers, and frequently asked questions.
-  - name: Documentation Hub
-    url: https://bdmgeo.github.io/GeoSweep/docs/index.html
-    about: Architecture, OGC API - Tiles / OGC API - EDR setup, Android Auto, and offline map documentation.
-  - name: Security Disclosures
-    url: mailto:support@geosweep.app
-    about: Read SECURITY.md and report vulnerabilities privately via email; never open public issues with credentials, tokens, or unredacted logs.
+  - name: "Questions & Self-Hosting Help (GitHub Discussions)"
+    url: "https://github.com/BDMGEO/GeoSweep/discussions"
+    about: "Ask setup questions, share pygeoapi recipes, or report Android Auto head-unit compatibility."
+  - name: "Scrub Diagnostic Logs Before Posting (100% Local)"
+    url: "https://geosweep.app/support.html"
+    about: "Use the in-browser scrubber to strip API keys, Bearer tokens, IPs, emails, and GPS coordinates before opening an issue."
+  - name: "Report a Security Vulnerability Privately"
+    url: "https://github.com/BDMGEO/GeoSweep/security/advisories/new"
+    about: "Never disclose vulnerabilities publicly. Submit privately via GitHub Advisories or email security@geosweep.app."
+  - name: "Commercial Licensing & IP Inquiries"
+    url: "https://geosweep.app/legal.html"
+    about: "Contact support@geosweep.app for commercial/enterprise licensing or naming inquiries."

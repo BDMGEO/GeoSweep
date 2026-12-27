@@ -1,39 +1,118 @@
 <p align="center">
-  <img src="./site/assets/geosweep-supercell-v2-animated-256x256.gif" width="128" height="128" alt="GeoSweep Supercell v2 Radar Emblem" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./site/assets/geosweep-lockup-horizontal-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./site/assets/geosweep-lockup-horizontal-light.svg" />
+    <img alt="GeoSweep — Live Radar, Cloud, and OGC Maps for Android and Android Auto" src="./site/assets/geosweep-lockup-horizontal-light.svg" width="440" />
+  </picture>
 </p>
 
-# GeoSweep
+<p align="center">
+  <a href="https://github.com/BDMGEO/GeoSweep/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/BDMGEO/GeoSweep?include_prereleases&amp;label=release&amp;color=0284C7" /></a>
+  <a href="./LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-0F172A" /></a>
+  <img alt="Platform: Android 8.0+ (API 26–36)" src="https://img.shields.io/badge/Android-8.0%2B%20%7C%20API%2026--36-10B981" />
+  <img alt="Android Auto: Car App 1.7.0 (WEATHER)" src="https://img.shields.io/badge/Android%20Auto-Car%20App%201.7.0-38BDF8" />
+  <img alt="Standards: OGC API - Tiles &amp; EDR" src="https://img.shields.io/badge/OGC%20API-Tiles%20%26%20EDR-0369A1" />
+  <a href="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml"><img alt="Android CI" src="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml/badge.svg" /></a>
+</p>
 
-**GeoSweep** is an Android geospatial situational-awareness application built with MapLibre Native, Jetpack Compose, Jetpack Glance, and the Android for Cars App Library. It brings configurable OGC API - Tiles layers, OGC API - Environmental Data Retrieval (OGC API - EDR) point queries, 6-hour temporal playback, geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), and offline map management across Android phones, home-screen widgets, and projected Android Auto displays.
+<p align="center">
+  <strong>Open-standards, source-available weather radar, satellite cloud, and OGC API (Tiles &amp; EDR) viewer for Android phones, Jetpack Glance widgets, and Android Auto.</strong><br />
+  Built on MapLibre Native with offline basemaps, zero ad SDKs, zero analytics SDKs, and on-device GPS.
+</p>
 
-- **Project website:** [https://geosweep.app/](https://geosweep.app/) (deployment setup in [GitHub Pages website guide](docs/components/github-pages-website.md))
-- **Press Kit & Support:** [Press Kit](https://geosweep.app/press-kit.html) • [Support & Troubleshooting](https://geosweep.app/support.html)
-- **Documentation index:** [docs/README.md](docs/README.md)
-- **Authoritative verification status:** [docs/implementation-status.md](docs/implementation-status.md)
-- **Build & Conda SDK setup:** [docs/development.md](docs/development.md)
-- **Launch & release readiness:** [docs/launch-and-release-readiness.md](docs/launch-and-release-readiness.md)
-- **Emulator quickstart:** [START-EMULATOR.md](START-EMULATOR.md)
-- **Post-handoff manual steps:** [docs/manual-steps.md](docs/manual-steps.md)
-- **Privacy, security & notices:** [PRIVACY.md](PRIVACY.md) • [SECURITY.md](SECURITY.md) • [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+<p align="center">
+  <a href="https://github.com/BDMGEO/GeoSweep/releases">Download APK</a> &bull;
+  <a href="https://geosweep.app/">Website</a> &bull;
+  <a href="https://geosweep.app/support.html">Support &amp; Log Scrubber</a> &bull;
+  <a href="https://github.com/BDMGEO/GeoSweep/discussions">Discussions</a> &bull;
+  <a href="docs/README.md">Documentation</a>
+</p>
 
-## Implemented surfaces and capabilities
+---
 
-GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 36`) as a single-module `:app` Gradle project:
+## Screenshots
 
-- **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native 11.8.0 map with live location puck, heading fusion, antimeridian-split geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), OGC layer discovery and management (`{z}/{y}/{x}` `WebMercatorQuad` tile templates), OGC API - EDR `CRS84` `POINT(lon lat)` identify requests (`f=json`), and 6-hour temporal playback (OGC observations and IEM N0Q radar) with 6-hour disk retention of downloaded radar and active imagery tiles across app restarts (isolated from persistent offline basemaps).
-- **Home-screen widget (`GeoMapAppWidget`):** Jetpack Glance 1.1.1 widget backed by WorkManager snapshots, persisted viewport state, basemap attribution, and heading/range-ring overlays.
-- **Android Auto (`GeoCarAppService`):** Projected Android for Cars App Library 1.7.0 experience with Day/Night `openfreemap` MapLibre styles, `CarTimelineStampView`, location/range-ring overlays, and release host allowlist validation.
-- **Offline, privacy, and resilience:** Offline region management UI and style composition, Android Keystore (AES-GCM) origin-scoped credential and configuration storage, API 33+ Ed25519 signed-catalog verification with bundled asset fallback, HTTP 429/503 fair-use backoff, 3-crash-in-10-seconds safe-mode recovery, and strictly opt-in local `.geojsonl` drive-track logging (off by default, excluded from backups, with one-tap deletion).
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="./site/assets/screenshots/01_hud_night_portrait.png" alt="GeoSweep Night HUD portrait view with live radar and geodesic range rings" width="220" /><br />
+      <sub><strong>Night HUD (Portrait)</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="./site/assets/screenshots/02_layers_sheet.png" alt="GeoSweep OGC Layer Manager sheet showing catalog presets and active layers" width="220" /><br />
+      <sub><strong>OGC Layer Manager</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="./site/assets/screenshots/03_point_identify.png" alt="GeoSweep explicit OGC API - EDR Point Identify sheet" width="220" /><br />
+      <sub><strong>OGC API - EDR Identify</strong></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="./site/assets/screenshots/05_offline_basemaps.png" alt="GeoSweep Offline Basemap Regions manager with quota bar" width="220" /><br />
+      <sub><strong>Offline Basemaps</strong></sub>
+    </td>
+  </tr>
+</table>
 
-### Verification boundaries
+<p align="center">
+  <img src="./site/assets/screenshots/09_hud_night_landscape.png" alt="GeoSweep Night HUD landscape view with 6-hour radar playback bar" width="760" /><br />
+  <sub><strong>Night HUD (Landscape)</strong> — 6-hour temporal radar playback, heading fusion, and antimeridian-split geodesic range rings.</sub>
+</p>
 
-See [docs/implementation-status.md](docs/implementation-status.md) for the authoritative boundary between **implemented**, **build/test verified**, and **runtime verified** features:
+---
+
+## Download, Install, and Verify APK
+
+GeoSweep (`app.geosweep`) is distributed directly via signed [GitHub Releases](https://github.com/BDMGEO/GeoSweep/releases) (not listed on Google Play or the Apple App Store; no iOS or Apple CarPlay build).
+
+- **Official distributed APK (`sideload` flavor):** Built with `BuildConfig.ENFORCE_CAR_PARK_GATE = false`, keeping 6-hour radar playback unlocked on Android Auto with driver safety warnings.
+- **Source-only `play` flavor:** Built with `BuildConfig.ENFORCE_CAR_PARK_GATE = true`, pausing Android Auto playback and snapping to the latest static frame at speeds `>= 0.5 m/s`. The `play` flavor is not published on Google Play or GitHub Releases.
+- **Automatic updates:** Users who want update notifications from GitHub Releases can track `https://github.com/BDMGEO/GeoSweep` using Obtainium.
+
+### Verify Checksum and Signing Certificate
+
+Download `geosweep-<version>-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/BDMGEO/GeoSweep/releases), then verify both the file digest and the APK signing certificate before installing:
+
+```bash
+sha256sum -c --ignore-missing SHA256SUMS.txt
+apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk
+```
+
+Confirm that the SHA-256 certificate digest printed by `apksigner` matches the fingerprint published in the release notes and at [`https://geosweep.app/.well-known/assetlinks.json`](https://geosweep.app/.well-known/assetlinks.json).
+
+### Enable Android Auto for Sideloaded APKs
+
+1. Open **Android Auto** settings on your Android phone.
+2. Scroll to **Version** and tap it **10 times** to unlock Developer Settings.
+3. Open **Developer Settings** (top-right menu) and enable **Unknown sources**.
+
+> **Android Developer Verification (2026–2027):** Each GitHub Release tag states the current verification registration status for `app.geosweep` on Play-certified Android devices ahead of Google's 2027 rollout.
+
+---
+
+## Capabilities and Architecture
+
+GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and **Android 11+ (API 30+)** for Android Auto (`minSdk = 26`, `targetSdk = 36`, `compileSdk = 36`) as a single-module `:app` Gradle project:
+
+- **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native `11.8.0` map with live location puck, heading fusion, antimeridian-split WGS84 geodesic range rings (`1 mi, 2.5 mi, and 5 mi` or metric `2 km, 5 km, and 10 km`), `OGC API - Tiles` (`WebMercatorQuad {z}/{y}/{x}`) layers, explicit-only `OGC API - EDR` (`CRS84 POINT(lon lat)`, `f=json` returning `CoverageJSON`) point queries, and 6-hour temporal playback (IEM N0Q 5-minute UTC cadence and `STALE >= 10 min` warning anchored to server HTTP `Date` headers). Default US Point Identify uses `api.weather.gov`; `workers/edr-bridge/` (`edr.geosweep.app`) is a planned/offline global `CoverageJSON` bridge.
+- **Home-screen widgets (`GeoMapAppWidget`):** Jetpack Glance `1.1.1` responsive widgets (`4x2` and `2x2`) backed by WorkManager snapshots, isolated per-`appWidgetId` viewport state, basemap attribution, and heading/range-ring overlays.
+- **Android Auto (`GeoCarAppService`):** Projected Android for Cars App Library `1.7.0` (`androidx.car.app.category.WEATHER` / `MapWithContentTemplate`) for passive coexistence alongside Google Maps and Waze, with Day/Night MapLibre styles, `CarTimelineStampView`, location/range-ring overlays, and release host allowlist validation.
+- **Offline, accessibility, privacy, and resilience:** Up to `8` saved offline regions (`256 MiB / 20,000 tiles` persistent cap with `+150 MiB` free-space guard, isolated from the `250 MiB` ephemeral tile cache), Colorblind-Safe (Okabe-Ito CUD) reflectivity palette paired with solid/dashed/dotted range rings, Android Keystore AES-GCM origin-scoped credential storage (secrets stripped from Portable Config exports), API 33+ Ed25519 signed-catalog verification with bundled fallback, HTTP `429`/`502`/`503` fair-use backoff, 3-crash-in-10-seconds safe-mode recovery, and opt-in local RFC 8142 `.geojsonl` drive-track logging (off by default, excluded from backups, with one-tap deletion).
+
+### Verification Boundaries
+
+See [docs/implementation-status.md](docs/implementation-status.md) for the authoritative boundary between **implemented**, **build/test verified**, and **runtime verified** features.
+
+- **Shipping v1.0.0 scope:** Phone HUD (Night and Daylight), Glance widgets, Android Auto `WEATHER` coexistence, 6-hour IEM N0Q playback (`STALE >= 10 min`), `OGC API - Tiles`, explicit `OGC API - EDR` Point Identify, offline basemaps (`127.0.0.1` loopback), Ed25519-signed catalogs, and Android Keystore AES-GCM credential storage.
+- **Planned v1.1+ roadmap (not in v1.0.0):** `PMTiles`, `GeoRecipe`, `OGC API - EDR /corridor`, vertical `z`-levels, and native `GeoJSON / OGC API - Features`.
+
+<details>
+<summary><strong>Detailed Build, Emulator, and Hardware Verification Matrix</strong></summary>
 
 | Surface / Path | Build & Unit Tests | Emulator (API 35) | Physical Hardware / DHU |
 | :--- | :--- | :--- | :--- |
 | Dual-flavor build (`play` / `sideload`), `targetSdk = 36`, 16 KB ELF alignment | Verified (`lintVitalPlayRelease`, `verify_16kb_elf_alignment.py`) | Verified (`app.geosweep.debug`, `GeoSweepSmokeTest`) | Pending 16 KB API 36 device cold launch |
 | Phone HUD, FTUE, Night/Daylight theme, CUD palette, Diagnostics | Verified (JUnit + Compose smoke test) | Verified visually | Pending 1.5x–2.0x TalkBack pass |
-| OGC API - EDR Point Identify | Verified (`EdrEndpointResolverAndFallbackTest`, `OgcAndTimelineRegressionTest`) | Verified error/retry UI & zero auto-500m egress | Pending live `edr.geosweep.app` / `api.weather.gov` pass |
+| `OGC API - EDR` Point Identify | Verified (`EdrEndpointResolverAndFallbackTest`, `OgcAndTimelineRegressionTest`) | Verified error/retry UI & zero auto-500m egress | Pending live `api.weather.gov` / controlled endpoint pass |
 | Offline region downloads (`127.0.0.1` loopback) | Verified (`OfflineRegionPolicyTest`, `OfflineStyleComposerTest`) | Verified download progression (`338 / 417 resources`) | Pending 100% download + Airplane Mode cutover |
 | 6-hour IEM N0Q radar playback & `STALE >= 10 min` | Verified (`TemporalPlaybackControllerTest`, `StaleDataPolicyTest`, `SixHourImageryCacheTest`, `TemporalFrameCachePersistenceTest`, and `NexradHistoryWindowAndPreferencesTest`) | Verified initial live radar tiles (`48` cached, `100%` hit); close/reopen cache retention not yet run | Pending close/reopen check & 10-min continuous VRAM/thermal soak |
 | Authenticated OGC endpoints (Keystore AES-GCM) | Verified (`OgcCredentialAesGcmTest`, `OgcCredentialOriginTest`) | Verified persistence across force-stop | Pending live authenticated HTTPS server pass |
@@ -41,14 +120,29 @@ See [docs/implementation-status.md](docs/implementation-status.md) for the autho
 | Android Auto (`WEATHER` + `MapWithContentTemplate`) | Verified across both `play` and `sideload` unit test suites | Emulator stub only (no head-unit server) | Pending live DHU (`desktop-head-unit.exe`) & vehicle test |
 | Glance Home-Screen Widget (`SizeMode.Responsive`) | Verified (`WidgetUnitTest` per-`appWidgetId` isolation) | Zero crashes in `logcat` | Pending Pixel Launcher & Samsung One UI resize test |
 
-## Driving safety and live data latency
+</details>
 
-GeoSweep displays third-party geospatial, weather radar, and environmental telemetry layers that depend on upstream provider cadence, HTTP caching, and network connectivity. Displayed timestamps (`UTC` and local) reflect source scan or model valid times rather than instantaneous ground-truth conditions. Never interact with phone configuration sheets while operating a vehicle, and treat phone, widget, and Android Auto overlays strictly as supplemental situational-awareness instruments rather than primary navigation or safety-critical alerting systems.
+---
 
-## License, Naming & Disambiguation
+## Building and Maintainer Docs
 
-**GeoSweep** (`app.geosweep`) is an independent, non-commercial, open-standards, source-available weather radar and OGC telemetry viewer for **Android (API 26+)** and **Android Auto (API 30+)** built on `OGC API - Tiles`, `OGC API - EDR`, `CRS84`, and `CoverageJSON`, distributed directly via signed [GitHub Releases](https://github.com/BDMGEO/GeoSweep/releases) (not listed on Google Play or the Apple App Store; no iOS or Apple CarPlay build).
+- **Documentation index:** [docs/README.md](docs/README.md)
+- **Build & Conda SDK setup:** [docs/development.md](docs/development.md)
+- **Authoritative verification status:** [docs/implementation-status.md](docs/implementation-status.md)
+- **Emulator quickstart:** [START-EMULATOR.md](START-EMULATOR.md)
+- **Launch & release readiness:** [docs/launch-and-release-readiness.md](docs/launch-and-release-readiness.md)
+- **Post-handoff manual steps:** [docs/manual-steps.md](docs/manual-steps.md)
+- **Privacy, security, accessibility, & notices:** [PRIVACY.md](PRIVACY.md) &bull; [SECURITY.md](SECURITY.md) &bull; [.github/ACCESSIBILITY.md](.github/ACCESSIBILITY.md) &bull; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-- **Source Code License:** Open-standards, source-available under the [PolyForm Noncommercial License 1.0.0](./LICENSE) (`https://polyformproject.org/licenses/noncommercial/1.0.0/`), permitting personal, educational, and noncommercial use while prohibiting commercial use without prior written permission (commercial licensing inquiries: `support@geosweep.app`).
-- **Brand Assets & Non-Affiliation:** The GeoSweep name, Supercell v2 emblem, and brand assets are **All Rights Reserved** for official `BDMGEO/GeoSweep` releases and may not be used to endorse or rebrand derivative builds without permission. No federal trademark registration is currently claimed. Naming due diligence was completed prior to release (December 2026) across mobile software storefronts and U.S. software classifications (Classes 9 and 42); this project is unaffiliated with similarly named third-party iOS utilities, gaming services, or industrial products.
-- **Full Notice & IP Contact:** See [`NOTICE`](./NOTICE), [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md), and the [Project Naming & Disambiguation Notice](https://geosweep.app/legal.html#naming-disambiguation), or contact `support@geosweep.app` (permissive open-source dependencies include MapLibre Native, AndroidX, Jetpack Compose, Material 3, Android for Cars App Library, Jetpack Glance, WorkManager, DataStore, OkHttp, and Kotlin Coroutines).
+## Driving Safety and Live Data Latency
+
+GeoSweep displays third-party geospatial, weather radar, and environmental telemetry layers that depend on upstream provider cadence, HTTP caching, and network connectivity. Displayed timestamps (`UTC` and local) reflect source scan or model valid times rather than instantaneous ground-truth conditions. Never interact with phone configuration sheets while operating a vehicle, and treat phone, widget, and Android Auto overlays strictly as supplemental situational-awareness instruments rather than primary navigation, official NOAA/NWS warnings, or life-safety alerting systems.
+
+## License, Naming, and Disambiguation
+
+**GeoSweep** (`app.geosweep`) is an independent, noncommercial, open-standards, source-available weather radar and OGC telemetry viewer for **Android (API 26+)** and **Android Auto (API 30+)** built on `OGC API - Tiles`, `OGC API - EDR`, `CRS84`, and `CoverageJSON`.
+
+- **Official Repository:** [`https://github.com/BDMGEO/GeoSweep`](https://github.com/BDMGEO/GeoSweep) is the **sole official GitHub repository** for GeoSweep (`app.geosweep`). This project is unaffiliated with any other similarly named GitHub accounts or organizations.
+- **Source Code License:** Open-standards, source-available under the [PolyForm Noncommercial License 1.0.0](./LICENSE) (`https://polyformproject.org/licenses/noncommercial/1.0.0/`), permitting personal, educational, research, and noncommercial use while prohibiting commercial use without prior written permission (commercial licensing inquiries: `support@geosweep.app`).
+- **Brand Assets & Non-Affiliation:** The GeoSweep name, Supercell v2 emblem, and brand assets are **All Rights Reserved** for official `BDMGEO/GeoSweep` releases and may not be used to endorse or rebrand derivative builds without permission. No federal trademark registration is currently claimed. Naming due diligence was completed prior to release (December 2026) across mobile software storefronts and U.S. software classifications (Classes 9 and 42); this project is unaffiliated with NOAA, NWS, NASA, or similarly named third-party iOS utilities, gaming services, or industrial products.
+- **Full Notice & IP Contact:** See [`NOTICE`](./NOTICE), [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md), and the [Project Naming & Disambiguation Notice](https://geosweep.app/legal.html#naming-disambiguation), or contact `support@geosweep.app`.

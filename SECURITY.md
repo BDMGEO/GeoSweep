@@ -2,7 +2,12 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security issue in GeoSweep, please report it privately by emailing **[support@geosweep.app](mailto:support@geosweep.app)** (alias: **[security@geosweep.app](mailto:security@geosweep.app)**). Machine-readable disclosure metadata is published at [`https://geosweep.app/.well-known/security.txt`](site/.well-known/security.txt). We aim to acknowledge reports within **72 hours**.
+If you discover a security issue in GeoSweep, please report it privately using **either** channel below:
+
+1. **GitHub Private Vulnerability Reporting (Preferred):** Open a private draft advisory at [`https://github.com/BDMGEO/GeoSweep/security/advisories/new`](https://github.com/BDMGEO/GeoSweep/security/advisories/new).
+2. **Email:** **[support@geosweep.app](mailto:support@geosweep.app)** (alias: **[security@geosweep.app](mailto:security@geosweep.app)**). Machine-readable disclosure metadata is published at [`https://geosweep.app/.well-known/security.txt`](site/.well-known/security.txt).
+
+We aim to acknowledge reports within **72 hours**.
 
 - **Do not open public GitHub issues** containing credentials, Bearer tokens, API keys, private server URLs, signing material, or unredacted device logs.
 - Include the affected surface (Phone, Glance Widget, Android Auto, or build/catalog tooling), Android version and API level, app version or commit SHA, and sanitized reproduction steps.

@@ -1,18 +1,24 @@
 ## Summary of Change
 Briefly describe what changed and why.
 
+## Flavor & Surface Impact
+- [ ] Phone HUD (`MainActivity` / Compose sheets)
+- [ ] Home-Screen Widget (`GeoMapAppWidget` / Jetpack Glance)
+- [ ] Android Auto (`GeoCarAppService` / `CarMapRenderer`)
+- [ ] Build flavor impact checked: `play` (`ENFORCE_CAR_PARK_GATE = true`) vs. `sideload` (`ENFORCE_CAR_PARK_GATE = false`)
+- [ ] Documentation / tooling / CI only
+
 ## Documentation Updated
 - [ ] [`docs/implementation-status.md`](docs/implementation-status.md) updated if feature status, verification evidence, or known gaps changed
 - [ ] [`docs/architecture.md`](docs/architecture.md) updated if shared services, lifecycle, or integration constraints changed
-- [ ] Static site under [`site/`](site/) updated if user-facing product, privacy, or setup guidance changed
 - [ ] Not applicable (explain why)
 
 ## Verification
 Report only checks actually run after the final edit, noting exact commands, target device/emulator, and any unverified gaps.
 
-### 1. Build & Unit Tests
-- [ ] `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug`
-- [ ] `./gradlew :app:lintVitalRelease`
+### 1. Build, Unit Tests, & 16 KB ELF Alignment
+- [ ] `./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease`
+- [ ] `python3 tools/verify_16kb_elf_alignment.py <apk-or-aab>` (required if touching native libraries, Gradle, or packaging)
 - **Observed Result:** (e.g., suites/tests passed, failures/skips)
 
 ### 2. Emulator / Device Runtime
@@ -21,11 +27,11 @@ Report only checks actually run after the final edit, noting exact commands, tar
 - **Observed Result & Unverified Boundaries:**
 
 ### 3. Static Site & Markdown Validator
-- [ ] `python tools/validate_site.py`
+- [ ] `python3 tools/validate_site.py`
 - **Observed Result:**
 
-## Security & Repo Hygiene Checklist
+## Security, Hygiene, & Licensing Checklist
 - [ ] Zero committed credentials, API keys, Bearer tokens, keystores (`*.jks`, `*.keystore`, `keystore.properties`), or signing keys (`*.pem`, `offline-keys/`)
 - [ ] `app/src/main/assets/default_ogc_catalog.json` remains UTF-8 **without** a BOM
-- [ ] No root-relative paths starting with `/` in `site/` HTML `href`/`src` attributes
-- [ ] Technical claims follow [`AGENTS.md`](AGENTS.md) and [`docs/AGENTS.md`](docs/AGENTS.md) (Android 8.0+ / API 26+, Android Keystore AES-GCM, `f=json` for demo EDR, `{z}/{y}/{x}` tile order, `POINT(lon lat)` in `CRS84`)
+- [ ] Technical claims follow [`AGENTS.md`](AGENTS.md) and [`docs/AGENTS.md`](docs/AGENTS.md) (Android 8.0+ / API 26+, Android Keystore AES-GCM, `STALE >= 10 min`, `{z}/{y}/{x}` tile order, `POINT(lon lat)` in `CRS84`)
+- [ ] **Contribution License Acknowledgment:** For external source-code PRs, I confirm I have prior maintainer approval and have signed (or am submitting alongside) the required CLA / dual-licensing grant described in [`CONTRIBUTING.md`](CONTRIBUTING.md)

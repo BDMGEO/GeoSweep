@@ -2,3 +2,7 @@
 *.svg text eol=lf
 *.json text eol=lf
 *.xml text eol=lf
+
+# Exclude static website and operator documentation from GitHub Linguist language stats
+site/** linguist-documentation
+docs/** linguist-documentation

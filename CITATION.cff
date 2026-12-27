@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use GeoSweep in research, teaching, or field observation, please cite it using the metadata below."
+type: software
+title: "GeoSweep"
+abstract: "Open-standards weather radar, satellite cloud, and OGC API (Tiles and EDR) telemetry viewer for Android, Jetpack Glance widgets, and Android Auto, built on MapLibre Native with local-first privacy."
+authors:
+  - family-names: "Macpherson"
+    given-names: "Bradley D."
+    orcid: "https://orcid.org/0009-0007-5638-8269"
+repository-code: "https://github.com/BDMGEO/GeoSweep"
+url: "https://geosweep.app/"
+license: "PolyForm-Noncommercial-1.0.0"
+version: "1.0.0"
+date-released: "2026-12-24"

@@ -1,0 +1,36 @@
+name: "Feature Request"
+description: "Propose a scoped enhancement for future GeoSweep releases with a concrete field use case."
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Planned v1.1+ Roadmap Note:** The following items are already tracked as future roadmap concepts (not shipping in v1.0.0): `PMTiles`, `GeoJSON / OGC API - Features`, `STAC / COG`, `OGC API - EDR /corridor`, vertical `z`-levels, and `GeoRecipe`. Please focus new requests on concrete field workflows and standards compliance.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: "Primary Surface"
+      options:
+        - "Phone HUD"
+        - "Android Auto"
+        - "Glance Widget"
+        - "Offline Basemaps"
+        - "OGC Standards / Catalog"
+        - "Accessibility / Diagnostics"
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: "Concrete Field Use Case"
+      placeholder: "What problem are you solving in the field, vehicle, or lab?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposed Behavior & Open Standards Alignment"
+      placeholder: "Describe the expected behavior and any relevant OGC or Android standards."
+    validations:
+      required: true

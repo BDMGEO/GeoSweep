@@ -1,0 +1,52 @@
+name: "OGC Preset Request"
+description: "Propose a public OGC API - Tiles or OGC API - EDR endpoint for GeoSweep catalog consideration."
+title: "[OGC Preset]: "
+labels: ["ogc-feed", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public catalog presets must use HTTPS, follow standard coordinate/tile ordering, and include attribution and license metadata required by GeoSweep's schema-v2 catalog validator. Do not include credentials or query tokens.
+  - type: input
+    id: endpoint_url
+    attributes:
+      label: "Public HTTPS Base URL"
+      placeholder: "https://example.org/collections/radar/tiles/WebMercatorQuad/{z}/{y}/{x}"
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: "OGC Protocol"
+      options:
+        - "OGC API - Tiles {z}/{y}/{x}"
+        - "OGC API - EDR CRS84"
+        - "WMS-T"
+    validations:
+      required: true
+  - type: input
+    id: coverage
+    attributes:
+      label: "Geographic Coverage"
+      placeholder: "e.g., CONUS, Global, Europe, Canada"
+    validations:
+      required: true
+  - type: textarea
+    id: attribution
+    attributes:
+      label: "Required Attribution Text & Data License URL"
+      placeholder: "Provider name, required attribution string, and license/terms URL."
+    validations:
+      required: true
+  - type: textarea
+    id: fair_use
+    attributes:
+      label: "Update Cadence & Upstream Fair-Use / Rate-Limit Terms"
+      placeholder: "e.g., 5-minute cadence, 10-minute typical lag, Retry-After / fair-use limits."
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Additional Context (Optional)"
+      description: "Supported formats (e.g., f=json, CoverageJSON, image/png), parameter names, or verified curl output."

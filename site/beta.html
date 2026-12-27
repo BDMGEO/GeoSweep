@@ -224,7 +224,11 @@
 sha256sum -c --ignore-missing SHA256SUMS.txt
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
-apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk</pre>
+apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk
+
+# Expected signer certificate SHA-256 (CN=Bradley Macpherson, OU=Android, O=GeoSweep)
+# 996598e84aaea449787cf3a13f824e8dcfc98c3837b75819f25937f25397b1c7
+# 99:65:98:E8:4A:AE:A4:49:78:7C:F3:A1:3F:82:4E:8D:CF:C9:8C:38:37:B7:58:19:F2:59:37:F2:53:97:B1:C7</pre>
         <div class="callout-info mt-md">
           <strong>Android Developer Verification (2026&ndash;2027 Sideloading):</strong> Google&rsquo;s Android Developer Verification rollout began in September 2026 (Brazil, Indonesia, Singapore, and Thailand) and expands globally in 2027 on Play-certified devices. Package <code class="tnum notranslate" translate="no">app.geosweep</code> registration status will be noted on each release tag; unregistered APKs in enforced regions can still be installed via <code class="tnum notranslate" translate="no">adb install</code> or Android&rsquo;s advanced sideload flow.
         </div>
