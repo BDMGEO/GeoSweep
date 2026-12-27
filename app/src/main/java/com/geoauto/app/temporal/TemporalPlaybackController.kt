@@ -806,20 +806,20 @@ class TemporalPlaybackController(
         var recordedFrame: TemporalFrame? = null
         var recordedConfig: TemporalLayerConfig? = null
         var recordedAnchor: Instant? = null
+        val indexToActivate: Int?
         synchronized(lock) {
             if (generation != expectedGeneration || index !in frames.indices) return
+            // Snapshot from availability before mutating so concurrent completions cannot
+            // observe stale _state.value while another worker is inside activateIfAvailable().
+            val prevLatestPlayable = latestAvailableIndexLocked()
+            val prevHadMissingLatest = hasMissingLatestDataLocked()
+
             availability[index] = result
             if (result == FrameAvailability.AVAILABLE) {
                 recordedFrame = frames[index]
                 recordedConfig = layer
                 recordedAnchor = lastTimelineAnchor
             }
-        }
-        val indexToActivate: Int?
-        synchronized(lock) {
-            if (generation != expectedGeneration || index !in frames.indices) return
-            val prevLatestPlayable = _state.value.latestPlayableFrameIndex
-            val prevHadMissingLatest = _state.value.hasMissingLatestData
             val latestPlayable = latestAvailableIndexLocked()
 
             var nextCurrent = activeTargetIndex.coerceIn(0, frames.lastIndex)

@@ -346,7 +346,10 @@ class TemporalPlaybackControllerTest {
             awaitCondition { port.opacities[frameLayerId(timestamps[5])] == 1f }
             controller.setLoopPause(0L)
             controller.play()
-            awaitCondition { controller.state.value.currentFrameIndex == 2 }
+            awaitCondition {
+                controller.state.value.currentFrameIndex == 2 &&
+                    port.opacities[frameLayerId(timestamps[2])] == 1f
+            }
             assertEquals(1f, port.opacities[frameLayerId(timestamps[2])] ?: 0f, 0f)
         } finally {
             controller.pause()
