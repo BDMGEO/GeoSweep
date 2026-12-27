@@ -18,8 +18,8 @@ Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator 
 
           
             Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.0 shipping capabilities
-            from v1.1+ roadmap proposals. Check the Capability Matrix
-            or Changelog & Roadmap for current release status.
+            from v1.1+ roadmap proposals. Check the [Capability Matrix](../features.html#capability-matrix)
+            or [Changelog & Roadmap](../changelog.html) for current release status.
           
 
           
@@ -31,7 +31,7 @@ Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator 
               
                 
 
-### OGC Setup & Data Feeds
+### [OGC Setup & Data Feeds](./ogc-setup.html)
 
                 
 
@@ -40,7 +40,7 @@ Configure OGC API - Tiles (`{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)` & `f=
               
                 
 
-### OGC API - EDR Telemetry
+### [OGC API - EDR Telemetry](./edr-telemetry.html)
 
                 
 
@@ -49,7 +49,7 @@ Query OGC API - EDR position endpoints in `CRS84`, parse `CoverageJSON` domains 
               
                 
 
-### 6-Hour Radar Playback
+### [6-Hour Radar Playback](./radar-playback.html)
 
                 
 
@@ -58,7 +58,7 @@ Preloaded MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UT
               
                 
 
-### Android Auto & Offline Maps
+### [Android Auto & Offline Maps](./android-auto-and-offline.html)
 
                 
 
@@ -67,7 +67,7 @@ Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0),
               
                 
 
-### Widget, Range Rings & HUD
+### [Widget, Range Rings & HUD](./widget-and-hud.html)
 
                 
 
@@ -76,7 +76,7 @@ Jetpack Glance `4×2` and `2×2` widgets, per-widget state isolation, `1 mi, 2.5
               
                 
 
-### Self-Hosting pygeoapi & Tailscale
+### [Self-Hosting pygeoapi & Tailscale](./self-hosting.html)
 
                 
 
@@ -85,7 +85,7 @@ Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Til
               
                 
 
-### Diagnostics, Backoff & Safe Mode
+### [Diagnostics, Backoff & Safe Mode](./diagnostics-and-recovery.html)
 
                 
 
@@ -94,7 +94,7 @@ Automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use 
               
                 
 
-### Portable Config & Keystore Auth
+### [Portable Config & Keystore Auth](./portable-config.html)
 
                 
 
@@ -103,7 +103,7 @@ Zero-secret `PortableConfig` v1 JSON and QR migration across devices with Androi
               
                 
 
-### Science & Geodesic Accuracy
+### [Science & Geodesic Accuracy](./science-and-accuracy.html)
 
                 
 
@@ -121,7 +121,7 @@ Server-anchored `≥ 10 min` `STALE` calibration, IEM N0Q dBZ reflectivity scale
               
                 
 
-### Privacy Policy
+### [Privacy Policy](../privacy.html)
 
                 
 
@@ -130,7 +130,7 @@ On-device GPS processing, zero ad or analytics SDKs, Keystore AES-GCM credential
               
                 
 
-### Security Architecture
+### [Security Architecture](../security.html)
 
                 
 
@@ -139,7 +139,7 @@ Origin-scoped credential injection, Ed25519 catalog verification, scoped network
               
                 
 
-### Open-Source Notices
+### [Open-Source Notices](../notices.html)
 
                 
 

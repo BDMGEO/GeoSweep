@@ -38,10 +38,31 @@ In-Vehicle & Offline Architecture
 
             
               
+                Comparison of GeoSweep sideload and play flavors on Android Auto
+                
+                  
+                    
+                    
+                    
+                  
+                
+                
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                
+              
 
-| Capability | GitHub Releases (sideload) | Source Build Flavor (play, not on Google Play) |
+| Capability | GitHub Releases (`sideload`) | Source Build Flavor (`play`, not on Google Play) |
 | --- | --- | --- |
-| Park Gate | ENFORCE_CAR_PARK_GATE = false (continuous 6h loop) | ENFORCE_CAR_PARK_GATE = true (pauses ≥ 0.5 m/s) |
+| Park Gate | `ENFORCE_CAR_PARK_GATE = false` (continuous 6h loop) | `ENFORCE_CAR_PARK_GATE = true` (pauses ≥ 0.5 m/s) |
 | Head-Unit Setup | Enable Android Auto Developer Settings → Unknown sources; verify APK SHA-256 & Android Developer Verification | Source build only (not published on Google Play) |
 
             
@@ -88,11 +109,32 @@ In-Vehicle & Offline Architecture
 
             
               
+                Offline caching behavior for static basemaps versus live weather telemetry
+                
+                  
+                    
+                    
+                    
+                  
+                
+                
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                
+              
 
 | Policy | Layer Types | Behavior in GeoSweep |
 | --- | --- | --- |
-| OFFLINE_CACHEABLE | Basemaps (OpenFreeMap and VersaTiles) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (127.0.0.1) and downloaded into isolated persistent regions (Z4–Z12). |
-| REALTIME_NETWORK_ONLY | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Excluded from permanent offline basemap region downloads, while downloaded radar (IEM NEXRAD N0Q WMS-T) and active imagery tiles (OGC API - Tiles) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (cacheDir/ogc_shared_http_cache and cacheDir/ogc_tiles/) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops. |
+| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap` and `VersaTiles`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (`Z4–Z12`). |
+| `REALTIME_NETWORK_ONLY` | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Excluded from permanent offline basemap region downloads, while downloaded radar (`IEM NEXRAD N0Q` WMS-T) and active imagery tiles (OGC API - Tiles) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (`cacheDir/ogc_shared_http_cache` and `cacheDir/ogc_tiles/`) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops. |
 
             
             
@@ -101,14 +143,26 @@ In-Vehicle & Offline Architecture
 
             
               
+                Offline region quotas and ephemeral disk cache caps
+                
+                  
+                
+                
+                  
+                  
+                  
+                  
+                  
+                
+              
 
 | Quota / Guard | v1.0 Limit | Enforcement Mechanism |
 | --- | --- | --- |
-| Maximum Saved Regions | 8 regions | OfflineCacheLimits |
-| Persistent Basemap Cap | 256 MiB / 20,000 tiles | filesDir/basemaps/ + mbgl-offline.db (excluded from backups) |
-| Pre-Flight Free Space Guard | Required + 150 MiB | StatFs pre-flight check before transfer |
-| Ephemeral Tile Disk Cache | 250 MiB (6h rolling) | Shared OkHttp cache in cacheDir/ogc_shared_http_cache + cacheDir/ogc_tiles/ retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather |
-| Background Transfer (API 34+) | User-Initiated Job | OfflineDownloadJobService (RUN_USER_INITIATED_JOBS) over 127.0.0.1 |
+| Maximum Saved Regions | 8 regions | `OfflineCacheLimits` |
+| Persistent Basemap Cap | 256 MiB / 20,000 tiles | `filesDir/basemaps/` + `mbgl-offline.db` (excluded from backups) |
+| Pre-Flight Free Space Guard | Required + 150 MiB | `StatFs` pre-flight check before transfer |
+| Ephemeral Tile Disk Cache | 250 MiB (6h rolling) | Shared OkHttp cache in `cacheDir/ogc_shared_http_cache` + `cacheDir/ogc_tiles/` retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather |
+| Background Transfer (API 34+) | User-Initiated Job | `OfflineDownloadJobService` (`RUN_USER_INITIATED_JOBS`) over `127.0.0.1` |
 
             
             

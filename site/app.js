@@ -566,6 +566,7 @@
     try {
       var parsed = new URL(candidate);
       if (parsed.protocol !== "https:") return { ok: false, error: "URL must use https://." };
+      if (parsed.username || parsed.password) return { ok: false, error: "URL must not include embedded credentials (user:pass@)." };
       return { ok: true, value: parsed.origin + parsed.pathname.replace(/\/+$/, ""), defaulted: false };
     } catch (e) {
       return { ok: false, error: "Enter a valid https:// server URL." };
@@ -600,23 +601,32 @@
     var activeTab = document.querySelector(".ogc-tab[aria-selected='true']");
     codeOutput.textContent = ogcSnippets[activeTab ? activeTab.getAttribute("data-ogc-tab") : "both"] || ogcSnippets.both;
   }
+  var ogcForm = document.getElementById("ogc-builder-form");
+  if (ogcForm) ogcForm.addEventListener("submit", function (e) { e.preventDefault(); });
+  function parseSafeCollectionId(raw) {
+    var val = (raw || "").trim() || "nexrad_n0q";
+    if (val.length > 128) return { ok: false, error: "Collection ID must be 128 characters or fewer." };
+    return { ok: true, value: val };
+  }
   [ogcBase, ogcColl, ogcCoords].forEach(function (el) { if (el) el.addEventListener("input", syncOgcBuilder); });
   if (ogcQrBtn && ogcQrOut && ogcBase && ogcColl) {
     ogcQrBtn.addEventListener("click", function () {
       var urlRes = parseSafeOgcUrl(ogcBase.value);
+      var collRes = parseSafeCollectionId(ogcColl.value);
       var coordRes = ogcCoords ? parseSafeCoords(ogcCoords.value) : { ok: true, value: "-75.5602 39.0707" };
       ogcBase.setAttribute("aria-invalid", String(!urlRes.ok));
+      ogcColl.setAttribute("aria-invalid", String(!collRes.ok));
       if (ogcCoords) ogcCoords.setAttribute("aria-invalid", String(!coordRes.ok));
       ogcQrOut.hidden = false;
       if (ogcQrOut.parentElement && ogcQrOut.parentElement.classList.contains("code-block-wrap")) {
         ogcQrOut.parentElement.hidden = false;
       }
-      if (!urlRes.ok || !coordRes.ok) {
-        ogcQrOut.textContent = "// Fix invalid input: " + (!urlRes.ok ? urlRes.error : coordRes.error);
+      if (!urlRes.ok || !collRes.ok || !coordRes.ok) {
+        ogcQrOut.textContent = "// Fix invalid input: " + (!urlRes.ok ? urlRes.error : (!collRes.ok ? collRes.error : coordRes.error));
         announceHud("Cannot generate PortableConfig JSON: invalid input.");
         return;
       }
-      var coll = (ogcColl.value || "nexrad_n0q").trim() || "nexrad_n0q";
+      var coll = collRes.value;
       var activeUnit = (document.documentElement.getAttribute("data-unit") || "imperial").toUpperCase();
       ogcQrOut.textContent = JSON.stringify({
         schemaVersion: 1,
@@ -700,7 +710,18 @@
       { title: "Self-Hosting pygeoapi", url: docPrefix + "self-hosting.html", tags: "pygeoapi docker tailscale magicdns android 16" },
       { title: "Diagnostics & Safe Mode", url: docPrefix + "diagnostics-and-recovery.html", tags: "safe mode 3-strike backoff 429 503 diagnostics" },
       { title: "Portable Config & QR Auth", url: docPrefix + "portable-config.html", tags: "portableconfig qr camera keystore aes-gcm" },
-      { title: "Science & Geodesic Accuracy", url: docPrefix + "science-and-accuracy.html", tags: "dbz antimeridian wgs84" }
+      { title: "Science & Geodesic Accuracy", url: docPrefix + "science-and-accuracy.html", tags: "dbz antimeridian wgs84" },
+      { title: "Features & Capability Matrix", url: "/features.html", tags: "features roadmap matrix" },
+      { title: "Public Data Feeds Catalog", url: "/catalog.html", tags: "feeds catalog nexrad goes geomet" },
+      { title: "Compare GeoSweep", url: "/compare.html", tags: "compare alternatives privacy" },
+      { title: "Install & Verify APK", url: "/beta.html", tags: "install sideload sha256 apksigner" },
+      { title: "Live Feed Status", url: "/status.html", tags: "status probe uptime cors" },
+      { title: "Changelog", url: "/changelog.html", tags: "changelog release history" },
+      { title: "Support & Log Scrubber", url: "/support.html", tags: "support scrubber diagnostics help" },
+      { title: "Security Architecture", url: "/security.html", tags: "security keystore ed25519 disclosure" },
+      { title: "Privacy Policy", url: "/privacy.html", tags: "privacy zero cookies" },
+      { title: "Terms & Driving Safety", url: "/terms.html", tags: "terms safety license" },
+      { title: "Open-Source & Data Notices", url: "/notices.html", tags: "notices licenses attribution" }
     ];
     var searchDialog = null;
     function openDocsSearch() {

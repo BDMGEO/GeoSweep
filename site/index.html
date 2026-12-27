@@ -544,7 +544,7 @@
           <h2>Built on open OGC geospatial standards</h2>
           <p>Point <span translate="no" class="notranslate">GeoSweep</span> at public CONUS and global feeds (NOAA/IEM NEXRAD, GOES-East, and MSC GeoMet), agency endpoints, or your own self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code> instance. EDR queries send <code class="tnum notranslate" translate="no">CRS84</code> <code class="tnum notranslate" translate="no">POINT(lon lat)</code> coordinates with <code class="tnum notranslate" translate="no">f=json</code> and parse the returned <code class="tnum notranslate" translate="no">CoverageJSON</code> payload.</p>
         </div>
-        <div class="ogc-builder">
+        <form id="ogc-builder-form" class="ogc-builder" novalidate>
           <div class="ogc-builder-grid" aria-label="Interactive OGC Query Builder">
             <div class="ogc-builder-field">
               <label for="ogc-builder-base">OGC Server Base URL</label>
@@ -552,7 +552,7 @@
             </div>
             <div class="ogc-builder-field">
               <label for="ogc-builder-collection">Collection ID</label>
-              <input id="ogc-builder-collection" class="tnum notranslate" translate="no" type="text" value="nexrad_n0q" />
+              <input id="ogc-builder-collection" class="tnum notranslate" translate="no" type="text" maxlength="128" value="nexrad_n0q" />
             </div>
             <div class="ogc-builder-field">
               <label for="ogc-builder-coords">EDR Coordinates (lon lat)</label>
@@ -560,9 +560,9 @@
             </div>
           </div>
           <div class="hero-actions mt-0-mb-md">
-            <button id="ogc-qr-btn" class="btn btn-secondary btn-sm" type="button">Generate PortableConfig v1 JSON</button>
+            <button id="ogc-qr-btn" class="btn btn-secondary btn-sm" type="submit">Generate PortableConfig v1 JSON</button>
           </div>
-        </div>
+        </form>
         <pre id="ogc-qr-output" class="code-panel tnum mb-md notranslate" translate="no" hidden></pre>
         <div class="ogc-toolbar">
           <div class="ogc-tabs" role="tablist" aria-label="OGC Endpoint Examples">

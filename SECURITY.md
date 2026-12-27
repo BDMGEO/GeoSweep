@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security issue in GeoSweep, please report it privately by emailing **[support@geosweep.app](mailto:support@geosweep.app)**.
+If you discover a security issue in GeoSweep, please report it privately by emailing **[support@geosweep.app](mailto:support@geosweep.app)** (alias: **[security@geosweep.app](mailto:security@geosweep.app)**). Machine-readable disclosure metadata is published at [`https://geosweep.app/.well-known/security.txt`](site/.well-known/security.txt). We aim to acknowledge reports within **72 hours**.
 
 - **Do not open public GitHub issues** containing credentials, Bearer tokens, API keys, private server URLs, signing material, or unredacted device logs.
 - Include the affected surface (Phone, Glance Widget, Android Auto, or build/catalog tooling), Android version and API level, app version or commit SHA, and sanitized reproduction steps.
@@ -43,6 +43,16 @@ GeoSweep targets **Android 8.0+ (API 26+)** (`minSdk = 26`, `targetSdk = 36`) an
 
 - Release APK signing reads from gitignored `keystore.properties` or `GEOSWEEP_*` environment variables ([`app/build.gradle.kts`](app/build.gradle.kts)).
 - [`.gitignore`](.gitignore) excludes `*.pem`, `offline-keys/`, `keystore.properties`, `*.jks`, and `*.keystore`.
+
+### 7. Email Authentication & Deliverability Runbook
+
+To prevent domain spoofing on `support@geosweep.app` and `security@geosweep.app`, operators verify SPF, DKIM, and DMARC DNS records quarterly:
+
+```sh
+dig +short TXT geosweep.app
+dig +short TXT _dmarc.geosweep.app
+dig +short TXT default._domainkey.geosweep.app
+```
 
 ---
 

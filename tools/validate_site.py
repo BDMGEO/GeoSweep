@@ -58,6 +58,7 @@ REQUIRED_SITE_FILES = (
     "apple-touch-icon-180x180.png",
     "icon-192x192.png",
     "icon-512x512.png",
+    "icon-512x512-maskable.png",
     "og-image-1200x630.png",
     "press-kit.zip",
     "assets/geosweep-lockup-horizontal-dark.svg",

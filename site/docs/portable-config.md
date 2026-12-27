@@ -17,7 +17,7 @@ Configuration Portability & Security
             
 
               `PortableConfigCodec` exports and imports your configuration in a strict, machine-validated schema
-              (view JSON Schema). During export, GeoSweep strips all credentials,
+              ([view JSON Schema](../schemas/portable-config.v1.schema.json)). During export, GeoSweep strips all credentials,
               URL `userInfo`, query strings, and fragments; on import, unsafe or non-HTTPS URLs are rejected.
             
             

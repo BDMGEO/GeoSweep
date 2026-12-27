@@ -108,19 +108,19 @@ server:
 
             
               
-- 
+1. 
                 Open Map Layers → Add Custom OGC Server
                 Paste your HTTPS base URL (`https://ogc-box.your-tailnet.ts.net`) and verify the
                 `/collections` preflight check returns HTTP `200`.
               
               
-- 
+2. 
                 Attach Optional Bearer Token or API Key
                 If your reverse proxy enforces auth, enter your token in the credential field. GeoSweep encrypts it
                 locally via Android Keystore (AES-GCM) and injects it strictly for your matching origin.
               
               
-- 
+3. 
                 Export a Sanitized PortableConfig JSON
                 Share your endpoint and layer presets across devices from Settings & About—secrets
                 are automatically stripped from exported JSON.

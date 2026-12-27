@@ -44,10 +44,31 @@ In-Vehicle & Offline Architecture
 
             
               
+                Comparison of GeoSweep sideload and play flavors on Android Auto
+                
+                  
+                    
+                    
+                    
+                  
+                
+                
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                
+              
 
-| Capability | GitHub Releases (sideload) | Source Build Flavor (play, not on Google Play) |
+| Capability | GitHub Releases (`sideload`) | Source Build Flavor (`play`, not on Google Play) |
 | --- | --- | --- |
-| Park Gate | ENFORCE_CAR_PARK_GATE = false (continuous 6h loop) | ENFORCE_CAR_PARK_GATE = true (pauses ≥ 0.5 m/s) |
+| Park Gate | `ENFORCE_CAR_PARK_GATE = false` (continuous 6h loop) | `ENFORCE_CAR_PARK_GATE = true` (pauses ≥ 0.5 m/s) |
 | Head-Unit Setup | Enable Android Auto Developer Settings → Unknown sources; verify APK SHA-256 & Android Developer Verification | Source build only (not published on Google Play) |
 
             
@@ -94,11 +115,32 @@ In-Vehicle & Offline Architecture
 
             
               
+                Offline caching behavior for static basemaps versus live weather telemetry
+                
+                  
+                    
+                    
+                    
+                  
+                
+                
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                
+              
 
 | Policy | Layer Types | Behavior in GeoSweep |
 | --- | --- | --- |
-| OFFLINE_CACHEABLE | Basemaps (OpenFreeMap and VersaTiles) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (127.0.0.1) and downloaded into isolated persistent regions (Z4–Z12). |
-| REALTIME_NETWORK_ONLY | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Excluded from permanent offline basemap region downloads, while downloaded radar (IEM NEXRAD N0Q WMS-T) and active imagery tiles (OGC API - Tiles) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (cacheDir/ogc_shared_http_cache and cacheDir/ogc_tiles/) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops. |
+| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap` and `VersaTiles`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (`Z4–Z12`). |
+| `REALTIME_NETWORK_ONLY` | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Excluded from permanent offline basemap region downloads, while downloaded radar (`IEM NEXRAD N0Q` WMS-T) and active imagery tiles (OGC API - Tiles) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (`cacheDir/ogc_shared_http_cache` and `cacheDir/ogc_tiles/`) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops. |
 
             
             
@@ -107,14 +149,26 @@ In-Vehicle & Offline Architecture
 
             
               
+                Offline region quotas and ephemeral disk cache caps
+                
+                  
+                
+                
+                  
+                  
+                  
+                  
+                  
+                
+              
 
 | Quota / Guard | v1.0 Limit | Enforcement Mechanism |
 | --- | --- | --- |
-| Maximum Saved Regions | 8 regions | OfflineCacheLimits |
-| Persistent Basemap Cap | 256 MiB / 20,000 tiles | filesDir/basemaps/ + mbgl-offline.db (excluded from backups) |
-| Pre-Flight Free Space Guard | Required + 150 MiB | StatFs pre-flight check before transfer |
-| Ephemeral Tile Disk Cache | 250 MiB (6h rolling) | Shared OkHttp cache in cacheDir/ogc_shared_http_cache + cacheDir/ogc_tiles/ retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather |
-| Background Transfer (API 34+) | User-Initiated Job | OfflineDownloadJobService (RUN_USER_INITIATED_JOBS) over 127.0.0.1 |
+| Maximum Saved Regions | 8 regions | `OfflineCacheLimits` |
+| Persistent Basemap Cap | 256 MiB / 20,000 tiles | `filesDir/basemaps/` + `mbgl-offline.db` (excluded from backups) |
+| Pre-Flight Free Space Guard | Required + 150 MiB | `StatFs` pre-flight check before transfer |
+| Ephemeral Tile Disk Cache | 250 MiB (6h rolling) | Shared OkHttp cache in `cacheDir/ogc_shared_http_cache` + `cacheDir/ogc_tiles/` retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather |
+| Background Transfer (API 34+) | User-Initiated Job | `OfflineDownloadJobService` (`RUN_USER_INITIATED_JOBS`) over `127.0.0.1` |
 
             
             
@@ -271,12 +325,38 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
 
             
               
+                How GeoSweep parses CoverageJSON domain, parameters, and ranges objects
+                
+                  
+                    
+                    
+                    
+                  
+                
+                
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                
+              
 
 | Section | Parsed Fields | GeoSweep Handling |
 | --- | --- | --- |
-| domain | type and named axes (x, y, and t) | Reads each axis's values array; maps null, "NaN", -999, -9999, and non-finite numbers to CoverageValue.Missing. |
-| parameters | id, description, unit.symbol, and unit.label | Supports both string units and structured CoverageJSON unit objects (symbol.value and label.en). |
-| ranges | parameterId, axisNames, shape, and values | Pairs each range value with its first axis coordinate (such as timestamp) and formats missing readings as --. |
+| `domain` | `type` and named `axes` (`x`, `y`, and `t`) | Reads each axis's `values` array; maps `null`, `"NaN"`, `-999`, `-9999`, and non-finite numbers to `CoverageValue.Missing`. |
+| `parameters` | `id`, `description`, `unit.symbol`, and `unit.label` | Supports both string units and structured `CoverageJSON` unit objects (`symbol.value` and `label.en`). |
+| `ranges` | `parameterId`, `axisNames`, `shape`, and `values` | Pairs each range value with its first axis coordinate (such as timestamp) and formats missing readings as `--`. |
 
             
             
@@ -349,7 +429,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
             
               Planned for v1.1+ (not in v1.0.0): Heading-projected OGC API - EDR `LINESTRING`
               corridor queries and interactive vertical `z`-level pressure and altitude selectors remain
-              roadmap items tracked on the Public Roadmap.
+              roadmap items tracked on the [Public Roadmap](../changelog.html#roadmap).
 
 
 ---
@@ -375,8 +455,8 @@ Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator 
 
           
             Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.0 shipping capabilities
-            from v1.1+ roadmap proposals. Check the Capability Matrix
-            or Changelog & Roadmap for current release status.
+            from v1.1+ roadmap proposals. Check the [Capability Matrix](../features.html#capability-matrix)
+            or [Changelog & Roadmap](../changelog.html) for current release status.
           
 
           
@@ -388,7 +468,7 @@ Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator 
               
                 
 
-### OGC Setup & Data Feeds
+### [OGC Setup & Data Feeds](./ogc-setup.html)
 
                 
 
@@ -397,7 +477,7 @@ Configure OGC API - Tiles (`{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)` & `f=
               
                 
 
-### OGC API - EDR Telemetry
+### [OGC API - EDR Telemetry](./edr-telemetry.html)
 
                 
 
@@ -406,7 +486,7 @@ Query OGC API - EDR position endpoints in `CRS84`, parse `CoverageJSON` domains 
               
                 
 
-### 6-Hour Radar Playback
+### [6-Hour Radar Playback](./radar-playback.html)
 
                 
 
@@ -415,7 +495,7 @@ Preloaded MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UT
               
                 
 
-### Android Auto & Offline Maps
+### [Android Auto & Offline Maps](./android-auto-and-offline.html)
 
                 
 
@@ -424,7 +504,7 @@ Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0),
               
                 
 
-### Widget, Range Rings & HUD
+### [Widget, Range Rings & HUD](./widget-and-hud.html)
 
                 
 
@@ -433,7 +513,7 @@ Jetpack Glance `4×2` and `2×2` widgets, per-widget state isolation, `1 mi, 2.5
               
                 
 
-### Self-Hosting pygeoapi & Tailscale
+### [Self-Hosting pygeoapi & Tailscale](./self-hosting.html)
 
                 
 
@@ -442,7 +522,7 @@ Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Til
               
                 
 
-### Diagnostics, Backoff & Safe Mode
+### [Diagnostics, Backoff & Safe Mode](./diagnostics-and-recovery.html)
 
                 
 
@@ -451,7 +531,7 @@ Automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use 
               
                 
 
-### Portable Config & Keystore Auth
+### [Portable Config & Keystore Auth](./portable-config.html)
 
                 
 
@@ -460,7 +540,7 @@ Zero-secret `PortableConfig` v1 JSON and QR migration across devices with Androi
               
                 
 
-### Science & Geodesic Accuracy
+### [Science & Geodesic Accuracy](./science-and-accuracy.html)
 
                 
 
@@ -478,7 +558,7 @@ Server-anchored `≥ 10 min` `STALE` calibration, IEM N0Q dBZ reflectivity scale
               
                 
 
-### Privacy Policy
+### [Privacy Policy](../privacy.html)
 
                 
 
@@ -487,7 +567,7 @@ On-device GPS processing, zero ad or analytics SDKs, Keystore AES-GCM credential
               
                 
 
-### Security Architecture
+### [Security Architecture](../security.html)
 
                 
 
@@ -496,7 +576,7 @@ Origin-scoped credential injection, Ed25519 catalog verification, scoped network
               
                 
 
-### Open-Source Notices
+### [Open-Source Notices](../notices.html)
 
                 
 
@@ -570,7 +650,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
 
             
 
-See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion details.
+See [OGC API - EDR Telemetry](./edr-telemetry.html) for full `CoverageJSON` parsing and unit conversion details.
           
 
           
@@ -603,7 +683,7 @@ See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion 
 
               Point GeoSweep at your own `pygeoapi` instance over HTTPS or a Tailscale VPN mesh.
               Optional API keys and Bearer tokens are encrypted locally via Android Keystore (AES-GCM)
-              and injected strictly for matching origins. Follow the full Self-Hosting pygeoapi Guide for Docker Compose, TLS, and CORS templates.
+              and injected strictly for matching origins. Follow the full [Self-Hosting pygeoapi Guide](./self-hosting.html) for Docker Compose, TLS, and CORS templates.
             
           
 
@@ -665,7 +745,7 @@ Configuration Portability & Security
             
 
               `PortableConfigCodec` exports and imports your configuration in a strict, machine-validated schema
-              (view JSON Schema). During export, GeoSweep strips all credentials,
+              ([view JSON Schema](../schemas/portable-config.v1.schema.json)). During export, GeoSweep strips all credentials,
               URL `userInfo`, query strings, and fragments; on import, unsafe or non-HTTPS URLs are rejected.
             
             
@@ -791,14 +871,31 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&V
 
             
               
+                Live rolling and historical archive radar playback window spans
+                
+                  
+                    
+                    
+                    
+                    
+                  
+                
+                
+                  
+                  
+                  
+                  
+                  
+                
+              
 
 | Mode | Window Span | Frame Count (5-Min Cadence) | Behavior |
 | --- | --- | --- | --- |
-| Live Rolling (Default) | 30 minutes (-30 min) | 6 frames | Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers. |
-| Live Rolling (Configurable) | -6hr, -5hr, -4hr, -3hr, -2hr, -1hr, or -30 min | 6–72 frames | 1-tap selectable in Quick Settings (before Theme) and Settings & About, synced across phone and Android Auto. |
-| Historical Archive | 1 hour | 12 frames | Selectable UTC date and time back to 2012-01-01T00:00:00Z. |
-| Historical Archive | 3 hours | 36 frames | Clamped safely at the January 2012 archive floor. |
-| Historical Archive | 6 hours | 72 frames | Full 6-hour archive sweep within the 73-frame radar ceiling (73 inclusive endpoint timestamps: 0 through 360 min). |
+| Live Rolling (Default) | 30 minutes (`-30 min`) | `6` frames | Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers. |
+| Live Rolling (Configurable) | `-6hr`, `-5hr`, `-4hr`, `-3hr`, `-2hr`, `-1hr`, or `-30 min` | `6`–`72` frames | 1-tap selectable in Quick Settings (before Theme) and Settings & About, synced across phone and Android Auto. |
+| Historical Archive | 1 hour | `12` frames | Selectable UTC date and time back to `2012-01-01T00:00:00Z`. |
+| Historical Archive | 3 hours | `36` frames | Clamped safely at the January 2012 archive floor. |
+| Historical Archive | 6 hours | `72` frames | Full 6-hour archive sweep within the 73-frame radar ceiling (73 inclusive endpoint timestamps: 0 through 360 min). |
 
             
           
@@ -825,7 +922,7 @@ Displays local and explicit UTC timestamps alongside relative age (`LIVE` or `-X
 
                 
 
-Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.
+Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See [Science & Geodesic Accuracy](./science-and-accuracy.html) for dBZ ramp and scan-vs-wall lag details.
               
             
           
@@ -1016,19 +1113,19 @@ server:
 
             
               
-- 
+1. 
                 Open Map Layers → Add Custom OGC Server
                 Paste your HTTPS base URL (`https://ogc-box.your-tailnet.ts.net`) and verify the
                 `/collections` preflight check returns HTTP `200`.
               
               
-- 
+2. 
                 Attach Optional Bearer Token or API Key
                 If your reverse proxy enforces auth, enter your token in the credential field. GeoSweep encrypts it
                 locally via Android Keystore (AES-GCM) and injects it strictly for your matching origin.
               
               
-- 
+3. 
                 Export a Sanitized PortableConfig JSON
                 Share your endpoint and layer presets across devices from Settings & About—secrets
                 are automatically stripped from exported JSON.
@@ -1140,7 +1237,7 @@ Strips inline buttons to prevent clipping on tight launcher grids—tapping the 
               GeoSweep reaches a 5-second healthy startup mark, `SafeModeRecoveryScreen` opens
               automatically and pauses live layers. From there you can Reset Catalog to Defaults,
               Clear Ephemeral Tile Cache (leaving offline basemaps intact), Export Crash Diagnostics,
-              and Restart GeoSweep. See Diagnostics & Safe Mode for full details.
+              and Restart GeoSweep. See [Diagnostics & Safe Mode](./diagnostics-and-recovery.html) for full details.
             
           
 
@@ -1156,3 +1253,1765 @@ Strips inline buttons to prevent clipping on tight launcher grids—tapping the 
 - Non-blocking Denied-GPS fallback: Denying location permission shows a dismissible banner while keeping pan and zoom, 6-hour radar playback, and tap-to-identify OGC API - EDR fully functional.
               
 - Opt-in RFC 8142 `.geojsonl` drive tracks: Local drive-track logging is off by default. When explicitly enabled in Settings & About, tracks are written only to app-private storage, excluded from cloud and device backups, and erasable in one tap via Delete All Tracks.
+
+
+---
+Source: https://geosweep.app/index.html
+
+JavaScript is disabled. All technical specifications, screenshots, and operator documentation remain readable; interactive radar timeline playback, the WebGL live preview, and the OGC query builder require JavaScript.
+      
+    
+    
+      
+        
+          Open-Standards Earth Observation • v1.0.0
+          
+
+# Live weather radar and storm distance rings—on your phone, home screen, and car dash.
+
+          
+
+            Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi great-circle range rings,
+            and zero ad trackers. Built on MapLibre Native, OGC API - Tiles, and
+            OGC API - EDR so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
+          
+          
+            [Install Guide (v1.0.0 Pending)](./beta.html)
+            [Connect an OGC Server](./docs/ogc-setup.html)
+          
+          
+            Android 8.0+ (API 26–36)
+            Android Auto Coexistence
+            Zero Ad SDKs
+          
+        
+
+        
+          
+            
+            
+            
+          
+          
+            
+              Phone • Portrait & Landscape
+              MapLibre Native 11.8.0
+            
+            
+              
+                Navigation Focus
+                Google Maps • 0.8 mi
+                Active route retained
+              
+              
+                
+                
+                
+                  
+                  
+                
+              
+            
+            
+            
+              Rings: 1 / 2.5 / 5 mi
+              39.0707° N, 75.5602° W
+              5G • Cached
+            
+          
+          
+            
+              NOW • FRAME 72/72
+              LIVE
+            
+            
+              
+              Scrub 6-hour radar timeline
+              
+              
+            
+            
+              -6h
+              -3h
+              Now
+            
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## Built like a scientific instrument, tuned for the road
+
+          
+
+Every layer, timeline readout, and range ring is engineered for immediate legibility across compact phones, large displays, and vehicle head units.
+        
+        
+          
+            
+
+### 6-Hour Temporal Playback
+
+            
+
+Animate weather radar and satellite cloud properties over the past 6-hour window using a bounded MapLibre raster frame pool, a bottom -6h  Now timeline, 6-hour disk cache retention for downloaded radar and active imagery tiles across app restarts, and automatic STALE feed-lag warnings.
+            1x / 2x / 4x6h Cache Retention
+          
+          
+            
+
+### Geodesic 1 mi, 2.5 mi, and 5 mi Range Rings
+
+            
+
+Judge storm proximity accurately at any zoom level with spherical-Earth (mean-radius) great-circle concentric rings (with antimeridian splitting) and a hybrid heading arrow fusing device compass with GPS course-over-ground.
+            Great-Circle RingsHeading Fusion
+          
+          
+            
+
+### OGC API - EDR Point Identify
+
+            
+
+Tap anywhere on the map—or press Identify on Android Auto—to query NOAA/NWS (`api.weather.gov`) or custom `CoverageJSON` observations in Imperial or Metric units.
+            CRS84 POINT(lon lat)CoverageJSON
+          
+          
+            
+
+### Offline Basemap & Static Caching
+
+            
+
+Download MapLibre basemaps and static OGC reference layers by viewport and zoom range with a Wi-Fi / unmetered-network guard so regional dead zones stay backed by local tiles.
+            OfflineManagerMetered Guard
+          
+          
+            
+
+### Network, Backoff, & Cache Diagnostics
+
+            
+
+Inspect active transport (5G, Wi-Fi, VPN / Tailscale, Offline), HTTP latency, session data usage, fair-use HTTP 429/503 cooldowns, and opt-in `.geojsonl` drive track logs (off by default).
+            Tailscale ReadyHit-Rate Telemetry
+          
+          
+            
+
+### Portable Config & Encrypted Auth
+
+            
+
+Export and import your OGC server URLs, layer presets, and unit preferences as portable JSON. Optional API keys and Bearer tokens stay encrypted locally via Android Keystore (AES-GCM).
+            JSON ExportAndroid Keystore AES-GCM
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## One geospatial engine across three Android surfaces
+
+          
+
+Your OGC layers, location puck, and range rings stay synchronized across your phone, home screen, and car dashboard.
+        
+        
+          
+            
+
+### Android Smartphone
+
+            
+
+Full Jetpack Compose and MapLibre Native 11.8.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.
+          
+          
+            
+
+### Android Auto Dashboard
+
+            
+
+Passive `WEATHER` viewer (`MapWithContentTemplate`, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual `play`/`sideload` radar playback gating.
+          
+          
+            
+
+### Resizable Glance Widget
+
+            
+
+Pin a Jetpack Glance 1.1.1 map widget (4×2 or 2×2) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, and 1-tap OGC API - EDR point identify.
+          
+        
+
+        
+          
+            
+
+### Coolwalk Split-Screen Coexistence
+
+            
+
+GeoSweep registers under `androidx.car.app.category.WEATHER` so Google Maps or Waze retains turn-by-turn navigation focus while live radar stays visible beside it.
+            
+          
+
+          
+            
+
+### Classic NEXRAD vs. Colorblind (CUD) Palette
+
+            
+
+Toggle between standard NWS reflectivity and GeoSweep's Color Universal Design (Okabe-Ito) ramp paired with solid, dashed, and dotted range rings.
+            
+              
+                
+                  Classic NEXRAD
+                  20–65+ dBZ
+                
+                
+                  
+                  
+                  
+                  
+                  
+                  
+                
+              
+              
+                
+                  Okabe-Ito CUD
+                  Solid / Dashed / Dotted Rings
+                
+                
+                  
+                  
+                  
+                  
+                  
+                  
+                
+              
+            
+            
+              
+            
+            
+
+Active: Classic 6-band NEXRAD reflectivity ramp (light green, radar green, yellow, orange, red, and crimson) + concentric range rings.
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## Inside the Android app
+
+          
+
+Captured from GeoSweep running on Android—click any screenshot to expand, or switch between Night HUD and Daylight using the header theme toggle.
+        
+        
+          
+            
+              
+                
+                
+              
+            
+            
+              HUD Portrait & Playback
+              Live status pill, concentric geodesic range rings, directional puck, and bottom timeline scrubber.
+            
+          
+          
+            
+              
+                
+                
+              
+            
+            
+              HUD Landscape
+              Wide-aspect map layout with edge-aligned zoom, layer, and timeline controls for dash mounts.
+            
+          
+          
+            
+              
+                
+                
+              
+            
+            
+              OGC Layer Manager
+              Toggle US NEXRAD, custom OGC overlays, and OpenFreeMap basemaps with per-layer opacity sliders and catalog presets.
+            
+          
+          
+            
+              
+                
+                
+              
+            
+            
+              OGC API - EDR Point Identify
+              Tap anywhere on the map—or query My GPS—to inspect point telemetry within 1 mi, 2.5 mi, and 5 mi rings.
+            
+          
+          
+            
+              
+                
+                
+              
+            
+            
+              Quick Menu & Theme Switcher
+              One-tap access to Offline Basemaps, Settings, Auto/Day/Night theme, and Diagnostics.
+            
+          
+          
+            
+              
+                
+                
+              
+            
+            
+              Offline Basemap Regions
+              Frame a viewport, inspect storage usage, and manage saved offline regions with Wi-Fi / unmetered guards.
+            
+          
+          
+            
+              
+                
+                
+              
+            
+            
+              Settings & About
+              Configure Imperial/Metric units, opt-in local .geojsonl drive tracks (off by default), and privacy/safety info.
+            
+          
+          
+            
+              
+                
+                
+              
+            
+            
+              Network & Cache Diagnostics
+              Inspect active transport, latency, fair-use backoff state, tile cache hit rates, and redacted log export.
+            
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## Built on open OGC geospatial standards
+
+          
+
+Point GeoSweep at public CONUS and global feeds (NOAA/IEM NEXRAD, GOES-East, and MSC GeoMet), agency endpoints, or your own self-hosted `pygeoapi` instance. EDR queries send `CRS84` `POINT(lon lat)` coordinates with `f=json` and parse the returned `CoverageJSON` payload.
+        
+        
+          
+            
+              OGC Server Base URL
+              
+            
+            
+              Collection ID
+              
+            
+            
+              EDR Coordinates (lon lat)
+              
+            
+          
+          
+            
+          
+        
+        
+
+```text
+
+```
+
+        
+          
+            
+            
+            
+          
+          
+            
+            
+          
+        
+        
+          
+
+```text
+# OGC API - Tiles (WebMercatorQuad — tileMatrix / tileRow / tileCol)
+GET https://your-ogc-server.example/collections/nexrad_n0q/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}
+
+# OGC API - EDR Position Query (CRS84 — longitude first, f=json returning CoverageJSON)
+GET https://your-ogc-server.example/collections/surface_obs/position?coords=POINT(-75.5602%2039.0707)&f=json
+```
+
+        
+        
+          [OGC Setup & Examples](./docs/ogc-setup.html)
+          [Self-Host pygeoapi Guide](./docs/self-hosting.html)
+          [Browse Public Feeds](./catalog.html)
+        
+      
+    
+
+    
+      
+        
+          
+
+## Frequently Asked Questions
+
+        
+        
+          
+            Does GeoSweep cancel active navigation in Google Maps or Waze on Android Auto?
+            
+
+No. GeoSweep operates as a passive geospatial overlay viewer and intentionally does not claim turn-by-turn navigation ownership, so your active route in Google Maps or Waze continues uninterrupted.
+          
+          
+            What driving safety and radar latency limits should I know before using GeoSweep?
+            
+
+Never configure servers, download offline maps, or interact with GeoSweep on your phone while driving. Weather radar, satellite composites, and OGC API - EDR observations come from external servers and can experience transmission delays, missing frames, or upstream outages even when a LIVE badge is shown—always rely on official NWS/NOAA alerts for life-safety decisions.
+          
+          
+            What geospatial standards does GeoSweep support?
+            
+
+GeoSweep connects to OGC API - Tiles endpoints using `WebMercatorQuad` (`{z}/{y}/{x}`) and OGC API - EDR position endpoints using `CRS84` `POINT(lon lat)` coordinates with `f=json` to parse `CoverageJSON` responses. Compatibility depends on the target server and collection configuration.
+          
+          
+            Does GeoSweep track my location, and can it work offline?
+            
+
+GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to OGC or tile servers you configure or query via Point Identify. Optional `.geojsonl` drive track logging is off by default in Settings & About and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.
+          
+          
+            How is GeoSweep different from RadarScope, MyRadar, Weather & Radar, or QField?
+            
+
+GeoSweep is built on open OGC API - Tiles and OGC API - EDR standards with zero advertising or analytics trackers. Unlike proprietary weather apps, you can connect GeoSweep to public agency feeds or your own self-hosted `pygeoapi` server; unlike full mobile GIS editors, it is purpose-built for glanceable situational awareness across your phone, home-screen widget, and passive Android Auto overlay. See the full [Comparison Matrix](./compare.html).
+
+
+---
+Source: https://geosweep.app/features.html
+
+Instrument Architecture & Capabilities
+        
+
+# Three Android surfaces, one OGC geospatial engine
+
+        
+
+          GeoSweep targets Android 8.0+ (API 26–36) on top of MapLibre Native 11.8.0, OGC API - Tiles,
+          and OGC API - Environmental Data Retrieval (EDR). Below is a technical breakdown of each surface,
+          geospatial calculation, resilience guard, and shipping vs. roadmap scope.
+        
+        
+          Protocol & Capability Matrix
+          [Operator Documentation](./docs/)
+          [Changelog & Roadmap](./changelog.html)
+        
+      
+    
+
+    
+      
+        
+          
+
+## Three Synchronized Android Surfaces
+
+          
+
+Shared repository state in `LiveGeoRepository` and `AppServicesContainer` drives phone, dashboard, and home-screen surfaces without duplicate polling.
+        
+        
+          
+            
+
+### Smartphone Compose HUD
+
+            
+
+              Built with Jetpack Compose, Material 3 (`GeoSweepTheme`), and edge-to-edge MapLibre Native 11.8.0 rendering.
+              Supports Portrait and Landscape layouts, Colorblind-Safe (CUD) radar palettes, bounded expandable EDR `CoverageJSON`
+              summaries, and sheets for OGC Layers, Offline Basemaps, Network & Cache Diagnostics, and Settings & About.
+            
+            
+              Jetpack Compose
+              Tabular Numerals
+              Night & Daylight
+            
+          
+
+          
+            
+
+### Android Auto Dashboard
+
+            
+
+              Implemented with Android for Cars App Library 1.7.0 under `androidx.car.app.category.WEATHER` via `GeoCarAppService`, `GeoWeatherCarScreen` (`MapWithContentTemplate`), and `CarMapRenderer`.
+              Coexists passively alongside Google Maps and Waze without cancelling active turn-by-turn routes, adapts to Coolwalk
+              `stableArea` insets and Day/Night headlight modes, enforces dual `play`/`sideload` radar playback gating (`CarMotionPlaybackGate`), and applies a release host allowlist.
+            
+            
+              Car App 1.7.0
+              WEATHER / MapWithContentTemplate
+              Play / Sideload Gating
+            
+            
+          
+
+          
+            
+
+### Resizable Jetpack Glance Widget
+
+            
+
+              Built on Jetpack Glance 1.1.1, WorkManager 2.9.1, and DataStore 1.1.1 with per-widget `appWidgetId` state isolation.
+              Adapts across `4×2` and `2×2` layouts, composites bounded tiles offscreen,
+              overlays heading and range rings, and provides pan, zoom, GPS, identify, and refresh actions that deep-link into the matching map viewport.
+            
+            
+              Glance 1.1.1
+              4×2 & 2×2
+              Offline Fallback
+            
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## 6-Hour Temporal Playback & IEM N0Q Radar
+
+          
+
+Smooth opacity-swapped frame animation across OGC observation timelines and Iowa Environmental Mesonet (IEM) N0Q WMS-T weather radar.
+        
+        
+          
+            
+
+### Sliding Raster Frame Pool
+
+            
+
+              `TemporalPlaybackController` uses `SlidingRasterFramePool`
+              (≤ 6 mounted MapLibre `RasterSource`/`RasterLayer` slots on phone,
+              ≤ 3 in car mode or thermal/memory pressure, `maxZoom = 10`, `rasterFadeDuration = 0`)
+              and animates by updating `raster-opacity` at `1x`, `2x`,
+              or `4x` speed. Missing historical scans skip cleanly, controllers release deterministically when map styles switch,
+              and `FileTemporalFrameCacheIndex` records successful frame probes across phone and Android Auto restarts while `GeoSweepPreferencesStore` persists active layer visibility, opacity, and playback mode.
+            
+            
+              Opacity Swaps
+              1x / 2x / 4x
+              Scan Gap Skip
+            
+          
+
+          
+            
+
+### IEM N0Q WMS-T & Feed-Lag Telemetry
+
+            
+
+              Radar mode aligns requests to 5-minute UTC boundaries with a 3-minute live safety offset,
+              maintains a configurable rolling live window (-30 min default, selectable in steps from -6hr to -30 min
+              in Quick Settings or Settings & About while retaining overlapping sources across refreshes), and supports a
+              selectable 1-hour, 3-hour, or 6-hour archive window (up to 73 five-minute frames) from the 2012 archive start.
+              Downloaded radar and active imagery tiles are retained on disk across app restarts within the rolling 6-hour window (`SixHourImageryCachePolicy` in the `250 MiB` `ogc_shared_http_cache`) and expire automatically past 6 hours, while server-anchored freshness checks drive the LIVE or
+              STALE UTC/local readout.
+            
+            
+              5-Min UTC Cadence
+              6h Restart Cache
+              -6hr to -30 min Live
+            
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## WGS84 Geodesic Range Rings & Heading Fusion
+
+          
+
+Accurate distance estimation at every latitude and zoom level, paired with seamless stationary-to-driving heading transitions.
+        
+        
+          
+            
+
+### 1 mi, 2.5 mi, and 5 mi Geodesic Rings
+
+            
+
+              `RangeRingGeometryBuilder` computes 72-vertex spherical great-circle range rings (using mean-Earth radius approximation rather than ellipsoidal WGS84 geodesic math) at
+              1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or 2 km, 5 km, and 10 km in Metric mode) in GeoJSON `[lon, lat]`
+              order, with high-contrast and distinct solid/dashed/dotted stroke options.
+              `AntimeridianRingSplitter` cleanly splits rings crossing ±180° longitude into `MultiLineString` segments.
+            
+            
+              1 / 2.5 / 5 mi
+              ±180° MultiLineString
+              Imperial & Metric
+            
+          
+
+          
+            
+
+### Compass & GPS Course-Over-Ground Fusion
+
+            
+
+              `HeadingSensorFusion` / `HeadingFusionState` switches cleanly between
+              magnetometer compass (stationary, with geomagnetic declination correction) and GPS course-over-ground using
+              dual-threshold speed hysteresis (`≥ 2.2 m/s` to engage GPS course;
+              `≤ 1.2 m/s` to return to compass) with a `3,000 ms` freshness window
+              and angular smoothing (`α = 0.25`). Operators can also lock `GPS_ONLY` or
+              `COMPASS_ONLY`.
+            
+            
+              AUTO / GPS / Compass
+              Foreground Service
+              Non-Blocking Denied GPS
+            
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## Resilience, Security & Configuration Portability
+
+          
+
+Production safeguards engineered for unstable rural networks, strict upstream rate limits, and privacy-respecting field use.
+        
+        
+          
+            
+
+### Safe Mode Recovery Guard
+
+            
+
+              `BootHealth` and `CrashLoopSafeModeGuard` open
+              `SafeModeRecoveryScreen` after 3 rapid crashes within 10 seconds before a 5-second healthy mark,
+              offering Clear Ephemeral Tile Cache, Reset Catalog to Defaults, Export Crash Diagnostics, and Restart GeoSweep.
+            
+          
+          
+            
+
+### HTTP 429 / 502 / 503 Per-Host Backoff
+
+            
+
+              `FairUseBackoffInterceptor` honors `Retry-After` headers
+              (clamped 1–300 s, default 10 s) and synthesizes local cooldown responses so repeated taps emit zero extra upstream traffic.
+            
+          
+          
+            
+
+### Opt-In .geojsonl Drive Tracks
+
+            
+
+              Off by default. Enabling Record RFC 8142 .geojsonl Tracks in Settings & About writes logs
+              strictly to app-private storage with immediate Export Tracks and Delete All Tracks controls and cloud/device backup exclusions.
+            
+          
+          
+            
+
+### Android Keystore AES-GCM Auth
+
+            
+
+              OGC API keys and Bearer tokens are encrypted locally via Android Keystore AES-GCM, injected strictly per matching origin,
+              and excluded from cloud and device-transfer backups. See [Security Architecture](./security.html).
+            
+          
+          
+            
+
+### PortableConfig JSON Export / Import
+
+            
+
+              `PortableConfigCodec` (schema v1) exports and imports endpoints, layer presets, and Metric/Imperial
+              preferences as JSON while stripping and rejecting credentials, URL userinfo, query strings, and fragments.
+            
+          
+          
+            
+
+### Signed Ed25519 Catalog Presets
+
+            
+
+              `CatalogRepository` verifies detached Ed25519 signatures on Android 13+ (API 33+) with
+              ETag caching and a 512 KiB cap, failing closed to the bundled schema-v2 catalog when offline or unconfigured.
+            
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## Protocol & Capability Matrix
+
+          
+
+Transparent separation of v1.0 shipping capabilities and v1.1+ roadmap proposals. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
+        
+        
+          
+            
+              
+                
+                
+                
+              
+            
+            
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+            
+          
+
+| Protocol / Capability | Release Track | Details & Operational Scope |
+| --- | --- | --- |
+| OGC API - TilesWebMercatorQuad {z}/{y}/{x} | v1.0 Supported | Strict `{z}/{y}/{x}` tile matrix ordering for raster and vector tile layers, including agency raster/vector feeds and self-hosted `pygeoapi` endpoints. |
+| OGC API - EDR PositionCRS84 POINT(lon lat), f=json | v1.0 Supported | Explicit user-triggered position queries in longitude-first CRS84 formatting with `CoverageJSON` parsing, Imperial/Metric conversion, and bounded HUD summaries. Availability depends on the configured upstream EDR server. |
+| IEM N0Q WMS-T Radar & 6-Hour Playback | v1.0 Supported | 5-minute UTC cadence, 3-minute safety offset, configurable -6hr to -30 min live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, 6-hour disk cache retention across app restarts, and `LIVE` / `STALE` lag detection. |
+| Location, Heading Fusion & 1 / 2.5 / 5 mi Rings | v1.0 Supported | 72-vertex WGS84 geodesic rings with ±180° antimeridian splitting, stationary-to-driving compass/GPS heading fusion, and non-blocking denied-GPS browsing. |
+| Offline Basemaps & Static Caching | v1.0 Supported | Viewport-framed MapLibre offline regions (`Z4–Z12`) over numeric loopback (`127.0.0.1`) with Wi-Fi / unmetered guards and strict isolation from ephemeral radar caches. |
+| Glance Home-Screen Widget4×2 & 2×2 Responsive | v1.0 Supported | Offscreen tile compositing with per-widget `appWidgetId` state isolation, `NetworkType.CONNECTED` offline fallback, and deep-link handoff into the matching map viewport. |
+| Android Auto CoexistenceWEATHER / MapWithContentTemplate | v1.0 Supported | Dual-flavor source architecture (`sideload` distributed via GitHub Releases; `play` source-only), `CarMotionPlaybackGateTest`, `CarAccessibilityTest`, Coolwalk `stableArea` insets, Day/Night basemaps, and release host allowlist pass unit/lint checks; undergoing real-vehicle DHU and field validation. |
+| Safe Mode, 429 Backoff, .geojsonl & Keystore AES-GCM | v1.0 Supported | 3-strike crash recovery, per-host `Retry-After` cooldowns, opt-in local drive tracks in Settings & About, and Keystore-encrypted credentials excluded from cloud backups. |
+| PMTiles Direct Archive Reader | v1.1+ Roadmap | Planned single-file vector/raster basemap archive support via MapLibre `pmtiles://` once storage and range-request budgets are finalized. |
+| GeoJSON / OGC API - Features Ingestion | v1.1+ Roadmap | Planned user-imported vector overlays and local hazard polygon geofencing. |
+| STAC API, COG / TiTiler & FlatGeobuf | v1.1+ Roadmap | Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers. |
+| GeoRecipe Deep Links & EDR Corridor / 4D | v1.1+ Roadmap | Planned shareable multi-layer recipe links, heading-projected `LINESTRING` corridor queries, and vertical `z`-level selectors. |
+
+
+---
+Source: https://geosweep.app/catalog.html
+
+Open Geospatial Feeds Directory
+        
+
+# Public Weather, Satellite, & OGC Feeds
+
+        
+
+          GeoSweep ships with a curated starter catalog and lets you add any compliant OGC API - Tiles
+          or OGC API - EDR endpoint. Respect upstream fair-use policies and required data attributions.
+        
+        
+          [How to Add Custom Feeds](./docs/ogc-setup.html)
+          [Self-Host pygeoapi](./docs/self-hosting.html)
+          [Check Live Feed Status](./status.html)
+        
+      
+    
+
+    
+      
+        
+          
+
+## Verified Starter Presets & Compatible Public Endpoints
+
+          
+
+Filter starter radar, satellite, environmental telemetry, coverage discovery, and vector basemap feeds by category.
+        
+
+        
+          
+
+Interactive category filters require JavaScript; all curated public feed presets are displayed below.
+        
+
+        
+          
+            
+            
+            
+            
+            
+            
+          
+          All URLs follow strict HTTPS & attribution rules
+        
+
+        
+          
+            
+              
+
+### US NEXRAD Base Reflectivity (IEM N0Q)
+
+              Starter Default
+            
+            
+
+5-minute CONUS NEXRAD composite with -30 min default live rolling playback (configurable up to 6 hours), plus 1h, 3h, and 6h historical archive windows (2012+) via Iowa Environmental Mesonet ZXY and WMS-T.
+            
+
+```text
+https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png
+```
+
+            
+              XYZ_TEMPORAL
+              REALTIME_NETWORK_ONLY
+              Max Zoom 10
+              NOAA/NWS • IEM ISU
+            
+          
+
+          
+            
+              
+
+### NOAA GOES-East Band 13 Clean IR
+
+              Bundled Preset
+            
+            
+
+Longwave infrared cloud-top temperature mosaic (10-minute cadence, up to 6-hour playback) useful for overnight storm tracking and deep convection identification.
+            
+
+```text
+https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/{z}/{x}/{y}.png
+```
+
+            
+              XYZ_TEMPORAL
+              REALTIME_NETWORK_ONLY
+              NOAA GOES-East • IEM
+            
+          
+
+          
+            
+              
+
+### NOAA / NWS Point Telemetry & Global EDR Bridge
+
+              Planned Bridge (Offline)
+            
+            
+
+US Point Identify queries live NOAA/NWS (`api.weather.gov`) directly today. The hosted global GeoSweep OGC API - EDR 1.0 CoverageJSON bridge (`edr.geosweep.app`) is configured as the default non-US endpoint and US fallback. Deployment and upstream availability determine whether it responds; users can configure regional or self-hosted `OGC API - EDR` endpoints today.
+            
+
+```text
+https://api.weather.gov/points/{lat},{lon}
+# Planned global bridge (offline pending Worker deployment):
+# https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&f=json
+```
+
+            
+              CoverageJSON
+              NOAA / NWS Live
+              Global Bridge Planned
+            
+          
+
+          
+            
+              
+
+### Regional EU & Global OGC Presets (Custom Server)
+
+              Non-CONUS Compatible
+            
+            
+
+Outside North America, GeoSweep supports global VersaTiles and OpenFreeMap basemaps, NOAA GOES-East IR, ECCC MSC GeoMet, and any regional `OGC API - Tiles` (`{z}/{y}/{x}`) or `OGC API - EDR` (`pygeoapi` or meteorological agency) endpoint configured in Custom OGC Server.
+            
+
+```text
+https://your-regional-ogc.example/collections/{collection}/tiles/WebMercatorQuad/{z}/{y}/{x}
+```
+
+            
+              OGC API - Tiles
+              OGC API - EDR
+              EU / Global
+            
+          
+
+          
+            
+              
+
+### MSC GeoMet OGC API (Canada / North America)
+
+              OGC Coverages / Discovery
+            
+            
+
+Environment and Climate Change Canada's open OGC API service providing meteorological collections, RDPA 10 km precipitation coverages, and `/collections` discovery (RDPA is an OGC Coverages collection, not an EDR `/position` endpoint).
+            
+
+```text
+https://api.weather.gc.ca/collections/weather:rdpa:10km:24f
+https://api.weather.gc.ca/collections?f=json
+```
+
+            
+              OGC Coverages
+              /collections Discovery
+              ECCC MSC GeoMet
+            
+          
+
+          
+            
+              
+
+### OpenFreeMap Vector Basemaps (Dark & Liberty)
+
+              Primary Basemap
+            
+            
+
+Donation-funded, zero-API-key OpenMapTiles vector basemaps used for GeoSweep's Night HUD (Dark) and Daylight (Liberty) modes.
+            
+
+```text
+https://tiles.openfreemap.org/styles/dark
+https://tiles.openfreemap.org/styles/liberty
+```
+
+            
+              OFFLINE_CACHEABLE
+              © OpenFreeMap • OSM
+            
+          
+
+          
+            
+              
+
+### VersaTiles Vector Failover Basemaps
+
+              Automatic Failover
+            
+            
+
+Open vector tile infrastructure serving as automatic fallback if primary basemap endpoints return HTTP 5xx or timeouts.
+            
+
+```text
+https://tiles.versatiles.org/assets/styles/colorful-dark/style.json
+https://tiles.versatiles.org/assets/styles/colorful/style.json
+```
+
+            
+              OFFLINE_CACHEABLE
+              © VersaTiles • OSM
+            
+          
+        
+
+        
+          Built-in `XYZ_TEMPORAL` Presets vs. Custom `OGC API - Tiles`:
+          IEM radar and GOES-East satellite presets above use slippy `{z}/{x}/{y}` ordering as built-in temporal presets and cannot be pasted directly into Custom OGC Tiles, which strictly requires OGC `WebMercatorQuad` `{z}/{y}/{x}` ordering.
+        
+        
+          Upstream Attribution & Fair-Use Compliance: Basemap tiles require attribution to
+          [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via
+          OpenFreeMap and VersaTiles. Meteorological feeds are served directly from
+          Iowa Environmental Mesonet (IEM), NOAA / NWS,
+          and ECCC MSC GeoMet under their respective public fair-use policies (GeoSweep honors HTTP `429`, `502`, and `503` cooldowns, including `Retry-After`, and trips a cooldown after 3 consecutive network failures). See [Open-Source & Data Notices](./notices.html).
+        
+        
+          Have a public agency OGC endpoint to recommend? Open a preset request on
+          [GitHub Issues](https://github.com/BDMGEO/GeoSweep/issues/new/choose) with the `/collections?f=json` URL,
+          required attribution string, and fair-use rate limits.
+
+
+---
+Source: https://geosweep.app/beta.html
+
+GitHub Releases Sideload • v1.0.0 Available
+        
+
+# Install GeoSweep for Android & Android Auto
+
+        
+
+          GeoSweep v1.0.0 is distributed exclusively as signed APK releases via GitHub Releases (`sideload` flavor,
+          continuous 6-hour radar playback) with SHA-256 checksum verification, zero ad SDKs, and zero account sign-up walls.
+          GeoSweep is not listed on Google Play or the Apple App Store, and there is no iOS build.
+        
+        
+          [Download v1.0.0 APK (GitHub Releases)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0)
+          Verify SHA-256 & apksigner
+          [Report an Issue](https://github.com/BDMGEO/GeoSweep/issues/new/choose)
+          [View Release Notes](./changelog.html)
+        
+        
+          v1.0.0 Published: Download `geosweep-v1.0.0-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.0)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0), then verify the SHA-256 checksum and signature below before installing. Subscribe to the [Atom Release Feed](./changelog.xml) for future updates.
+        
+        
+          Testing Outside CONUS? US NEXRAD (IEM N0Q) covers North America; international testers can validate GOES-East IR, ECCC MSC GeoMet, and self-hosted `pygeoapi` endpoints in the [Public Feeds Directory](./catalog.html).
+        
+        
+          Package: app.geosweep
+          Android 8.0+ (API 26–36)
+          Android Auto: Android 11+ (API 30+)
+        
+      
+    
+
+    
+      
+        
+          
+
+## How to Install via GitHub Releases in 4 Steps
+
+          
+
+Download `geosweep-v1.0.0-sideload-release.apk` and `SHA256SUMS.txt` directly from GitHub Releases, verify the signature, and enable Android Auto Unknown sources.
+        
+        
+          
+1. 
+            Download APK & Checksums
+            Fetch `geosweep-v1.0.0-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.0)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0).
+          
+          
+2. 
+            Verify Checksum & Signature
+            Confirm the SHA-256 digest and APK Signature Scheme v3 certificate before installing `app.geosweep` on your Android phone.
+          
+          
+3. 
+            Unlock Android Auto Unknown Sources
+            To run a sideloaded APK on Android Auto, open Android Auto settings on your phone, tap Version 10 times to unlock Developer Settings, and enable Unknown sources.
+          
+          
+4. 
+            Share Redacted Diagnostics
+            If you encounter a feed error, layout clip, or head-unit issue, open Diagnostics → Export Redacted Log and file a report on [GitHub Issues](https://github.com/BDMGEO/GeoSweep/issues/new/choose) or email [support@geosweep.app](mailto:support@geosweep.app). Never include private API keys or Bearer tokens.
+          
+        
+
+      
+    
+
+    
+      
+        
+          
+
+## System Requirements & Android Auto Notes
+
+        
+        
+          
+            
+
+### Android Smartphone
+
+            
+              
+- Android 8.0 Oreo (`API 26`) or newer; targets Android 16 (`API 36`).
+              
+- OpenGL ES 3.0+ GPU for MapLibre Native 11.8.0 vector and raster rendering.
+              
+- 16 KB ELF page-aligned native libraries for modern ARM64 devices.
+              
+- Location permission is optional; denied-GPS fallback keeps browsing active.
+            
+
+          
+          
+            
+
+### Android Auto Head Unit
+
+            
+              
+- Android 11+ (API 30+) required for wireless and wired Android Auto projection.
+              
+- Enable GeoSweep under Android Auto → Customize launcher.
+              
+- For sideloaded builds: enable Android Auto Developer Settings → Unknown sources.
+              
+- Build flavors: The official GitHub Releases `sideload` APK allows continuous 6-hour radar playback; the source tree also contains a non-distributed `play` flavor with a motion park gate.
+            
+
+          
+          
+            
+
+### Scan on Your Phone
+
+            
+              
+            
+            
+
+Scan to open `https://geosweep.app/` on your Android device.
+          
+        
+      
+    
+
+    
+      
+        
+          
+
+## Source Build Flavors: `sideload` (Distributed) vs. `play` (Source-Only)
+
+          
+
+Both Gradle flavors share the same MapLibre Native 11.8.0 engine and passive Android Auto `WEATHER` coexistence, differing only in motion-gated radar animation. Only the `sideload` APK is distributed via GitHub Releases.
+        
+        
+          
+            Comparison of GeoSweep sideload and play Gradle build flavors
+            
+              
+                
+                
+                
+              
+            
+            
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+              
+                
+                
+                
+              
+            
+          
+
+| Capability | Official GitHub Releases APK (`sideload`) | Source Build Flavor (`play` — not on Google Play) |
+| --- | --- | --- |
+| Android Auto Category | `WEATHER` (`MapWithContentTemplate`) | `WEATHER` (`MapWithContentTemplate`) |
+| 6-Hour Radar Playback in Motion | `ENFORCE_CAR_PARK_GATE = false` — continuous 6-hour playback (requires AA Unknown sources) | `ENFORCE_CAR_PARK_GATE = true` — pauses at ≥ 0.5 m/s and snaps to live static frame |
+| Distribution & Verification | Signed APK via GitHub Releases + SHA-256 checksum & `apksigner` verification | Build from source only; not published on Google Play |
+
+        
+      
+    
+
+    
+          
+
+## Android Developer Verification (2026–2027)
+
+          
+
+Google is rolling out Android Developer Verification on certified Android devices, starting in 2026 in Brazil, Indonesia, Singapore, and Thailand, with wider expansion planned for 2027. Where it is enforced, installing a sideloaded APK may require the developer to register the package name (`app.geosweep`) and signing key with Google. If a device blocks the install, use the advanced flow in Android settings or install over ADB. Rollout dates are set by Google and may change.
+    
+
+    
+      
+        
+          
+
+## Release APK Verification
+
+          
+
+Before installing a GitHub Release APK, compare its SHA-256 checksum against the published `SHA256SUMS.txt` digest and inspect the signing certificate.
+        
+        
+
+```text
+# Verify a downloaded GeoSweep release APK against SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt
+
+# Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
+apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk
+```
+
+        
+          Android Developer Verification (2026–2027 Sideloading): Google’s Android Developer Verification rollout began in September 2026 (Brazil, Indonesia, Singapore, and Thailand) and expands globally in 2027 on Play-certified devices. Package `app.geosweep` registration status will be noted on each release tag; unregistered APKs in enforced regions can still be installed via `adb install` or Android’s advanced sideload flow.
+        
+        
+          Driving Safety Reminder: Always install, configure OGC servers, and download offline basemaps while parked. Never interact with your smartphone while driving.
+
+
+---
+Source: https://geosweep.app/privacy.html
+
+# GeoSweep Privacy Policy
+
+      
+
+Effective Date: December 23, 2026 • Canonical Privacy URL: [https://geosweep.app/privacy.html](https://geosweep.app/privacy.html) • Website: [https://geosweep.app/](https://geosweep.app/) • Contact: [support@geosweep.app](mailto:support@geosweep.app)
+      
+
+GeoSweep ("the App", package ID `app.geosweep`) is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. GeoSweep is designed to keep your location and configuration under your control—with zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles.
+
+      
+        Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates are used locally for map positioning. Point coordinates are sent to OGC API - Environmental Data Retrieval (EDR) endpoints only on an explicit Point Identify request. Tile requests may reveal the viewed map area.
+      
+
+      
+
+## 1. Information the App Accesses
+
+      
+        
+- Precise & Approximate Location (GPS): Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, and 5 mi), and—only on an explicit user Identify tap or explicit opt-in—query your configured OGC API - EDR endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration may send the selected point to `edr.geosweep.app` for non-US requests or as a fallback for NOAA/NWS. The bridge implementation forwards the point to upstream weather providers and disables caching of point responses. Availability depends on deployment and upstream service availability; hosting and provider request logs are subject to their respective retention policies.
+        
+- Device Sensors (Rotation Vector / Compass): Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.
+        
+- Configuration & Optional Private Credentials: Saved OGC API - Tiles and OGC API - EDR endpoints, layer presets, unit preferences, and offline regions stay locally on your device. Applied endpoint and layer configurations, along with optional private OGC credentials (API keys or Bearer tokens), are encrypted locally using Android Keystore (AES-GCM). Credentials are transmitted only to the matching HTTPS origin you configured.
+        
+- Sanitized Portable Config Export: When you export configuration via Settings & About or Android's Storage Access Framework, the generated `PortableConfig` JSON strips stored credentials, authorization headers, and URL query parameters or fragments. Exported data is written only to your clipboard or the destination you explicitly choose.
+        
+- Diagnostics & Optional Drive Track Logging: In-app HTTP and OGC API - EDR diagnostics stay in volatile memory unless you explicitly choose Export Redacted Log in Diagnostics. Optional local `.geojsonl` drive-track logging is off by default; if you opt in from Settings & About → Local Drive-Track Logging, track files are written only to app-private storage on your device, can be exported or erased at any time in-app via Delete All Tracks, and are excluded from Android cloud and device-transfer backups (`backup_rules.xml` and `data_extraction_rules.xml`) alongside encrypted credentials and OGC configuration stores.
+        
+- QR Configuration Import (No Camera Permission): GeoSweep does not declare or request `android.permission.CAMERA`. If you tap the QR scan button on Custom OGC Server, GeoSweep attempts to launch an installed external QR scanner app (with a manual paste fallback). GeoSweep never accesses, captures, stores, or transmits camera frames or photos.
+      
+
+      
+
+## 2. Data Safety Alignment
+
+      
+        
+          Summary of GeoSweep mobile app data handling and encryption
+          
+            
+              
+              
+              
+              
+              
+              
+            
+          
+          
+            
+              
+              
+              
+              
+              
+              
+            
+            
+            
+          
+        
+
+| Data Type | Collected (Sent Off-Device) | Shared (Brokers / Ads) | Encrypted in Transit | Optional | Purpose |
+| --- | --- | --- | --- | --- | --- |
+| Precise Location | Yes — ephemeral; sent off-device only on explicit user Identify tap or opt-in (automatic background driving EDR polling is disabled by default; optional local `.geojsonl` drive tracks are off by default) | No (sent to selected OGC and tile providers, including the configured default EDR bridge when requested; zero ad or analytics brokers) | Yes (HTTPS TLS; `cleartextTrafficPermitted="false"` for external hosts) | Yes (non-blocking denied-GPS fallback) | App functionality: map centering, heading fusion, 1 mi, 2.5 mi, and 5 mi range rings, and user-triggered OGC API - EDR queries |
+| Personal Info / Contacts / Photos | No | No | N/A | N/A | Not accessed |
+| Analytics / Advertising IDs | No | No | N/A | N/A | Zero ad, analytics, or tracking SDKs included |
+
+      
+
+      
+
+## 3. Data Retention & Deletion
+
+      
+
+GeoSweep does not operate cloud user accounts or store location history on GeoSweep-operated servers. You can remove optional local `.geojsonl` drive tracks directly inside the app under Settings & About → Delete All Tracks, delete downloaded offline map regions in Offline Basemaps, or remove all local data—including tile caches, saved servers, and Keystore-encrypted credentials and configurations—at any time by clearing app storage in Android Settings or uninstalling GeoSweep.
+
+      
+
+## 4. Third-Party & User-Configured Servers
+
+      
+
+When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, VersaTiles, OpenStreetMap contributors, NOAA/NWS, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy.
+
+      
+
+## 5. Website Privacy & Zero-Cookie Analytics (geosweep.app)
+
+      
+
+The public documentation website at [https://geosweep.app/](https://geosweep.app/) sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click Run Live Endpoint Check on [Feed Status](./status.html) or Launch Live Radar Preview on the homepage, your browser loads the MapLibre GL JS library from unpkg.com and connects directly to third-party providers (OpenFreeMap, VersaTiles, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies.
+
+      
+
+## 6. Children's Privacy & Contact
+
+      
+
+GeoSweep is a general-audience geospatial utility and does not knowingly collect personal information from children under 13. The canonical Privacy Policy URL for in-app links is [https://geosweep.app/privacy.html](https://geosweep.app/privacy.html) (also reachable at [https://geosweep.app/privacy](https://geosweep.app/privacy)). Questions about this Privacy Policy may be directed to [support@geosweep.app](mailto:support@geosweep.app).
+
+
+---
+Source: https://geosweep.app/security.html
+
+Security & Trust
+      
+
+# GeoSweep Security Architecture
+
+      
+
+Last updated: December 23, 2026 • Canonical Security Policy: [https://geosweep.app/security.html](https://geosweep.app/security.html) • RFC 9116: [/.well-known/security.txt](https://geosweep.app/.well-known/security.txt) • Contact: [support@geosweep.app](mailto:support@geosweep.app) (alias: [security@geosweep.app](mailto:security@geosweep.app))
+
+      
+
+GeoSweep handles GPS coordinates and optional credentials for private self-hosted OGC servers. Its security architecture minimizes attack surface by running local-first with zero third-party advertising or analytics SDKs.
+
+      
+
+## 1. Credential & Configuration Encryption
+
+      
+        
+- Android Keystore (AES-GCM): Optional API keys, Bearer tokens, and applied endpoint configurations are encrypted locally via Android Keystore hardware-backed keys (AES-256-GCM) rather than plaintext preferences.
+        
+- Origin-Scoped Injection: `OgcCredentialInterceptor` attaches stored Authorization or API-key headers strictly to requests matching the exact configured HTTPS origin, preventing accidental token leakage across hosts or redirects.
+        
+- Zero-Secret Portable Exports: `PortableConfigCodec` strips all credentials, URL `userInfo`, query strings, and fragments during export and rejects unsafe URLs on import.
+      
+
+      
+
+## 2. Network & Transport Controls
+
+      
+        
+- HTTPS-Only External Traffic: `network_security_config.xml` sets `cleartextTrafficPermitted="false"` globally for external hosts. The only production cleartext exception is strictly scoped to numeric loopback (`127.0.0.1`, `includeSubdomains="false"`) for MapLibre's local offline style server.
+        
+- Fair-Use Backoff, SSRF Redirect Blocking & Response Caps: `SafeRedirectAndSizeInterceptor` blocks redirects from non-local origins to loopback, RFC 1918 private, link-local, ULA IPv6, `.local`, and unspecified targets while enforcing `512 KiB` EDR and `5 MiB` tile caps. `FairUseBackoffInterceptor` honors `Retry-After` on HTTP 429/502/503 responses (with a cooldown after 3 consecutive network failures).
+        
+- Deep-Link & Clipboard Hardening: `DeepLinkParser` rejects cleartext `http://`, loopback, and private/LAN OGC endpoints and requires explicit user confirmation before applying imported configs. Diagnostics, portable configs, and opt-in drive-track clipboard copies are sanitized, size-bounded, and flagged `ClipDescription.EXTRA_IS_SENSITIVE`.
+      
+
+      
+
+## 3. Cryptographic Catalog Verification
+
+      
+
+On Android 13+ (`API 33+`), `Ed25519CatalogSignatureVerifier` validates remote OGC catalog updates against detached Base64 `.sig` files using the pinned Ed25519 public key and a 512 KiB size cap. If signature verification fails, connectivity is unavailable, or no remote key is configured, GeoSweep fails closed to the bundled schema-v2 catalog.
+
+      
+
+## 4. Cloud Backup & Device Transfer Exclusions
+
+      
+
+Both `backup_rules.xml` and `data_extraction_rules.xml` explicitly exclude Keystore-encrypted credential files (`ogc_credentials.xml`), persisted OGC and widget viewport DataStores (`datastore/ogc_map_configuration.preferences_pb`, `datastore/geoauto_widget_viewport.preferences_pb`), cached last-known location (`geosweep_last_location.xml`), optional local `.geojsonl` drive tracks (`drive_tracks/`, `geoauto_drive_track_prefs.xml`), widget frames (`widget_frames/`), boot health (`geoauto_boot_health.xml`), ephemeral caches (`cache/`), offline basemaps (`basemaps/`), and MapLibre offline databases (`mbgl-offline.db*`) from cloud backups and device-to-device transfers.
+
+      
+
+## 5. Responsible Vulnerability Disclosure
+
+      
+
+If you discover a security vulnerability in the GeoSweep Android app, Android Auto integration, or `geosweep.app`, please report it privately to [support@geosweep.app](mailto:support@geosweep.app) (or [security@geosweep.app](mailto:security@geosweep.app)) before public disclosure. Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.
+
+      
+
+## 6. Email Authentication & Deliverability Runbook
+
+      
+
+To prevent domain spoofing on `support@geosweep.app` and `security@geosweep.app`, operators verify SPF, DKIM, and DMARC DNS records quarterly:
+      
+
+```text
+dig +short TXT geosweep.app
+dig +short TXT _dmarc.geosweep.app
+dig +short TXT default._domainkey.geosweep.app
+```
+
+
+---
+Source: https://geosweep.app/terms.html
+
+# Terms of Use & Safety Disclaimer
+
+      
+
+Effective Date: December 23, 2026 • Website: [https://geosweep.app/](https://geosweep.app/) • Contact: [support@geosweep.app](mailto:support@geosweep.app)
+
+      
+        Important Safety Notice: Never interact with your smartphone while driving. Weather radar, satellite cloud properties, and OGC environmental feeds may lag real-time conditions and are not a substitute for official government emergency warnings.
+      
+
+      
+        Independent Application & Non-Affiliation Disclaimer: GeoSweep is an independent geospatial visualization app and is not affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS), NASA, OpenStreetMap, or any government agency.
+      
+
+      
+
+## 1. Driving Safety
+
+      
+        
+- Never configure OGC servers, manage layers, download offline maps, or interact with GeoSweep on your smartphone while operating a vehicle.
+        
+- When using GeoSweep on Android Auto, obey all local traffic laws, keep your attention on the road, and use only brief, glanceable interactions when safe to do so. Source-only `play` builds (not published on Google Play) park-gate animated radar playback at `≥ 0.5 m/s`, whereas direct GitHub Releases personal `sideload` builds (`ENFORCE_CAR_PARK_GATE=false`) allow continuous 6-hour playback with driver safety warnings.
+        
+- GeoSweep is a passive geospatial visualization tool designed to coexist alongside active navigation apps without claiming turn-by-turn routing ownership, and it is not a certified aviation, marine, or emergency navigation instrument.
+      
+
+      
+
+## 2. Meteorological & Earth Observation Data Latency
+
+      
+
+Real-time radar reflectivity, satellite composites, and OGC API - Environmental Data Retrieval (EDR) observations originate from third-party public, agency, or user-configured servers. Upstream feeds may experience transmission delays, missing temporal frames during 6-hour playback, server downtime, HTTP rate limiting, or spatial and temporal inaccuracies—even when a `LIVE` status indicator is shown. Never use GeoSweep as your sole source for life-safety decisions during severe weather; always rely on official National Weather Service (NWS / NOAA) or local emergency alerts.
+
+      
+
+## 3. User-Configured Servers & Attribution
+
+      
+
+You are responsible for complying with the terms of service, rate limits, authentication rules, and attribution requirements of any OGC API - Tiles, OGC API - EDR, or basemap tile servers you add to GeoSweep. Client-side rate-limit cooldowns and optional catalog signature checks do not alter or replace upstream server terms.
+
+      
+
+## 4. Warranty Disclaimer
+
+      
+
+GeoSweep is provided on an "as is" and "as available" basis without warranties of any kind, express or implied, regarding uptime, data completeness, scientific accuracy, or fitness for a particular purpose.
+
+      
+
+## 5. Software License & Brand Rights
+
+      
+
+GeoSweep is an open-standards, source-available application. GeoSweep's application source code is governed by the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) (see the root `LICENSE` file in the repository), which permits personal, educational, and noncommercial use while prohibiting commercial use without permission. For commercial, enterprise, or workplace licensing inquiries, contact [support@geosweep.app](mailto:support@geosweep.app). Third-party open-source library licenses are listed in [Open-Source Notices](./notices.html). The GeoSweep name, Supercell v2 emblem, and brand assets are All Rights Reserved and may not be used to endorse or rebrand derivative builds without permission.
+
+      
+        In-App Notice: GeoSweep presents a matching Safety & Live Data Notice inside the app and in the Settings & About screen. Questions regarding these terms may be sent to [support@geosweep.app](mailto:support@geosweep.app).
+
+
+---
+Source: https://geosweep.app/notices.html
+
+# Open-Source Notices & Data Attributions
+
+      
+
+Last updated: December 23, 2026 • Verified against `app/build.gradle.kts` • Website: [https://geosweep.app/](https://geosweep.app/) • Contact: [support@geosweep.app](mailto:support@geosweep.app)
+      
+
+GeoSweep is built on open OGC geospatial standards and open-source software libraries. The notices below list the runtime libraries compiled into the Android application and the data attributions that apply to supported basemap and environmental feeds.
+
+      
+        Notice Scope: Individual third-party open-source library licenses listed below apply strictly to their respective components. GeoSweep's own application source code is source-available under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) (commercial licensing inquiries: [support@geosweep.app](mailto:support@geosweep.app)), and GeoSweep brand assets are All Rights Reserved.
+      
+
+      
+
+## 1. Software Dependencies & Licenses
+
+      
+        
+          
+            
+          
+          
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+            
+              
+              
+              
+              
+            
+          
+        
+
+| Library / Component | Artifact & Version | License / Terms | Purpose in GeoSweep |
+| --- | --- | --- | --- |
+| MapLibre Native for Android | `org.maplibre.gl:android-sdk:11.8.0` | BSD-2-Clause | Native OpenGL map rendering, vector/raster tile layers, geodesic GeoJSON overlays, 16 KB page alignment, and offline region caching. |
+| AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle | Compose BOM `2024.10.01`, `activity-compose:1.9.3`, `lifecycle-runtime-ktx:2.8.7`, `lifecycle-viewmodel-compose:2.8.7` | Apache License 2.0 | Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets. |
+| Android for Cars App Library | `androidx.car.app:app:1.7.0`, `androidx.car.app:app-projected:1.7.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category, `MapWithContentTemplate`, `SurfaceCallback`, Coolwalk insets, and `ActionStrip` integration. |
+| Jetpack Glance | `androidx.glance:glance-appwidget:1.1.1`, `androidx.glance:glance-material3:1.1.1` | Apache License 2.0 | Resizable interactive Android home-screen `AppWidget` (`4×2` and `2×2`). |
+| AndroidX WorkManager & DataStore Preferences | `androidx.work:work-runtime-ktx:2.9.1`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
+| Google Play Services Location | `com.google.android.gms:play-services-location:21.3.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
+| OkHttp | `com.squareup.okhttp3:okhttp:4.12.0` | Apache License 2.0 | Shared HTTP/2 client, tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
+| Okio | `com.squareup.okio:okio-jvm:3.6.0` | Apache License 2.0 | Buffered I/O for networking and storage. |
+| Gson | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |
+| MapLibre Turf and GeoJSON | `org.maplibre.gl:android-sdk-turf:6.0.1`, `org.maplibre.gl:android-sdk-geojson:6.0.1` | Apache License 2.0 | Geometry calculations and data models. |
+| MapLibre Android Gestures | `org.maplibre.gl:maplibre-android-gestures:0.0.3` | BSD | Map gesture recognition. |
+| Guava | `com.google.guava:guava:31.1-android`, `com.google.guava:failureaccess:1.0.1` | Apache License 2.0 | Collection utilities and asynchronous task support. |
+| Timber | `com.jakewharton.timber:timber:5.0.1` | Apache License 2.0 | Logging support for dependencies. |
+| Java annotations | `com.google.code.findbugs:jsr305:3.0.2`, `com.google.errorprone:error_prone_annotations:2.11.0`, `com.google.j2objc:j2objc-annotations:1.3`, `org.jspecify:jspecify:1.0.0` | Apache License 2.0 | Static analysis and nullability annotations. |
+| Checker Framework qualifiers | `org.checkerframework:checker-qual:3.12.0` | MIT | Type annotations used by dependencies. |
+| Kotlin Coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
+| Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib:2.0.21` | Apache License 2.0 | Kotlin standard runtime compiled into `sideloadReleaseRuntimeClasspath` (no third-party QR or analytics SDKs). |
+
+      
+
+      
+
+## 2. Open Geospatial Standards
+
+      
+        
+- OGC API - Tiles: Supports `WebMercatorQuad` tile matrix sets with `{z}/{y}/{x}` URL template ordering.
+        
+- OGC API - Environmental Data Retrieval (EDR): Supports `CoverageJSON` position queries in `CRS84` using longitude-first `POINT(lon lat)` coordinates.
+      
+
+      
+
+## 3. Basemap & Environmental Feed Attributions
+
+      
+
+Specific attributions apply depending on the basemap style, preset, or user-configured server active in GeoSweep:
+      
+        
+- Basemap Tiles: `© OpenFreeMap` • `© VersaTiles` • `© OpenStreetMap contributors` (ODbL), or your configured MapLibre style provider.
+        
+- Meteorological & Earth Observation Feeds: NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), Open-Meteo Global Surface Model (via the configured GeoSweep OGC API - EDR Bridge, subject to deployment and provider availability), and user-hosted `pygeoapi` or agency OGC services.

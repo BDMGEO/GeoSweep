@@ -62,7 +62,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
 
             
 
-See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion details.
+See [OGC API - EDR Telemetry](./edr-telemetry.html) for full `CoverageJSON` parsing and unit conversion details.
           
 
           
@@ -95,7 +95,7 @@ See OGC API - EDR Telemetry for full `CoverageJSON` parsing and unit conversion 
 
               Point GeoSweep at your own `pygeoapi` instance over HTTPS or a Tailscale VPN mesh.
               Optional API keys and Bearer tokens are encrypted locally via Android Keystore (AES-GCM)
-              and injected strictly for matching origins. Follow the full Self-Hosting pygeoapi Guide for Docker Compose, TLS, and CORS templates.
+              and injected strictly for matching origins. Follow the full [Self-Hosting pygeoapi Guide](./self-hosting.html) for Docker Compose, TLS, and CORS templates.
             
           
 

@@ -62,12 +62,38 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
 
             
               
+                How GeoSweep parses CoverageJSON domain, parameters, and ranges objects
+                
+                  
+                    
+                    
+                    
+                  
+                
+                
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                  
+                    
+                    
+                    
+                  
+                
+              
 
 | Section | Parsed Fields | GeoSweep Handling |
 | --- | --- | --- |
-| domain | type and named axes (x, y, and t) | Reads each axis's values array; maps null, "NaN", -999, -9999, and non-finite numbers to CoverageValue.Missing. |
-| parameters | id, description, unit.symbol, and unit.label | Supports both string units and structured CoverageJSON unit objects (symbol.value and label.en). |
-| ranges | parameterId, axisNames, shape, and values | Pairs each range value with its first axis coordinate (such as timestamp) and formats missing readings as --. |
+| `domain` | `type` and named `axes` (`x`, `y`, and `t`) | Reads each axis's `values` array; maps `null`, `"NaN"`, `-999`, `-9999`, and non-finite numbers to `CoverageValue.Missing`. |
+| `parameters` | `id`, `description`, `unit.symbol`, and `unit.label` | Supports both string units and structured `CoverageJSON` unit objects (`symbol.value` and `label.en`). |
+| `ranges` | `parameterId`, `axisNames`, `shape`, and `values` | Pairs each range value with its first axis coordinate (such as timestamp) and formats missing readings as `--`. |
 
             
             
@@ -140,4 +166,4 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
             
               Planned for v1.1+ (not in v1.0.0): Heading-projected OGC API - EDR `LINESTRING`
               corridor queries and interactive vertical `z`-level pressure and altitude selectors remain
-              roadmap items tracked on the Public Roadmap.
+              roadmap items tracked on the [Public Roadmap](../changelog.html#roadmap).

@@ -66,14 +66,31 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&V
 
             
               
+                Live rolling and historical archive radar playback window spans
+                
+                  
+                    
+                    
+                    
+                    
+                  
+                
+                
+                  
+                  
+                  
+                  
+                  
+                
+              
 
 | Mode | Window Span | Frame Count (5-Min Cadence) | Behavior |
 | --- | --- | --- | --- |
-| Live Rolling (Default) | 30 minutes (-30 min) | 6 frames | Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers. |
-| Live Rolling (Configurable) | -6hr, -5hr, -4hr, -3hr, -2hr, -1hr, or -30 min | 6–72 frames | 1-tap selectable in Quick Settings (before Theme) and Settings & About, synced across phone and Android Auto. |
-| Historical Archive | 1 hour | 12 frames | Selectable UTC date and time back to 2012-01-01T00:00:00Z. |
-| Historical Archive | 3 hours | 36 frames | Clamped safely at the January 2012 archive floor. |
-| Historical Archive | 6 hours | 72 frames | Full 6-hour archive sweep within the 73-frame radar ceiling (73 inclusive endpoint timestamps: 0 through 360 min). |
+| Live Rolling (Default) | 30 minutes (`-30 min`) | `6` frames | Default lookback on launch; refreshes incrementally while retaining overlapping mounted layers. |
+| Live Rolling (Configurable) | `-6hr`, `-5hr`, `-4hr`, `-3hr`, `-2hr`, `-1hr`, or `-30 min` | `6`–`72` frames | 1-tap selectable in Quick Settings (before Theme) and Settings & About, synced across phone and Android Auto. |
+| Historical Archive | 1 hour | `12` frames | Selectable UTC date and time back to `2012-01-01T00:00:00Z`. |
+| Historical Archive | 3 hours | `36` frames | Clamped safely at the January 2012 archive floor. |
+| Historical Archive | 6 hours | `72` frames | Full 6-hour archive sweep within the 73-frame radar ceiling (73 inclusive endpoint timestamps: 0 through 360 min). |
 
             
           
@@ -100,7 +117,7 @@ Displays local and explicit UTC timestamps alongside relative age (`LIVE` or `-X
 
                 
 
-Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See Science & Geodesic Accuracy for dBZ ramp and scan-vs-wall lag details.
+Freshness is anchored against HTTP `Date` response headers so local clock skew cannot mask delayed feeds. By default, 5-minute NEXRAD radar switches from LIVE to STALE when the latest frame lags at or beyond 10 minutes (`≥ 10 min`, configurable per catalog layer—for example, 60–90 minutes for hourly satellite or regional OGC feeds). See [Science & Geodesic Accuracy](./science-and-accuracy.html) for dBZ ramp and scan-vs-wall lag details.
               
             
           

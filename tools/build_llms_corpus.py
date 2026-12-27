@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Fixed GeoSweep LLM Corpus & Markdown Mirror Generator (Fixes TR-044).
-- Properly converts HTML <table>/<thead>/<tbody>/<tr>/<th>/<td> into clean GitHub-Flavored Markdown tables.
-- Strips embedded 'Edit this page on GitHub' / 'Report a docs issue' nav-bar clutter from mid-article output.
-- Emits site/docs/*.md mirrors and site/llms-full.txt cleanly.
+GeoSweep LLM Corpus & Markdown Mirror Generator (AUD-30).
+- Converts HTML tables into GFM tables while preserving inline <code> backticks and <a href> links.
+- Preserves ordered lists (<ol> -> 1., 2., ...), unordered lists (<ul> -> - ), and headings h1-h6.
+- Strips embedded GitHub edit/issue chrome including 'View this page on GitHub'.
+- Emits site/docs/*.md mirrors and site/llms-full.txt (including core trust pages).
 """
 from html.parser import HTMLParser
 from pathlib import Path
@@ -12,11 +13,28 @@ import re
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = REPO_ROOT / "site"
 DOCS_DIR = SITE_DIR / "docs"
+CORE_TRUST_PAGES = (
+    "index.html",
+    "features.html",
+    "catalog.html",
+    "beta.html",
+    "privacy.html",
+    "security.html",
+    "terms.html",
+    "notices.html",
+)
+STRIP_CHROME = {
+    "Edit this page on GitHub",
+    "View this page on GitHub",
+    "Report a docs issue",
+    "Report a documentation issue",
+}
 
 
 class CleanArticleMarkdownExtractor(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, target_mode: str = "doc") -> None:
         super().__init__(convert_charrefs=True)
+        self.target_mode = target_mode
         self.in_article = False
         self.depth = 0
         self.skip_depth = 0
@@ -25,6 +43,16 @@ class CleanArticleMarkdownExtractor(HTMLParser):
         self.table_rows: list[list[str]] = []
         self.cur_row: list[str] | None = None
         self.cur_cell: list[str] | None = None
+        self.list_stack: list[list] = []  # [tag, counter]
+        self.link_stack: list[tuple[str, list[str]]] = []
+
+    def _emit(self, text: str) -> None:
+        if self.link_stack:
+            self.link_stack[-1][1].append(text)
+        elif self.in_table and self.cur_cell is not None:
+            self.cur_cell.append(text)
+        else:
+            self.chunks.append(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
@@ -32,7 +60,10 @@ class CleanArticleMarkdownExtractor(HTMLParser):
         cls = attr_map.get("class", "")
 
         if not self.in_article:
-            if tag == "article" and "doc-article" in cls:
+            if self.target_mode == "doc" and tag == "article" and "doc-article" in cls:
+                self.in_article = True
+                self.depth = 1
+            elif self.target_mode == "main" and (tag == "main" or (tag == "article" and "legal-shell" in cls)):
                 self.in_article = True
                 self.depth = 1
             return
@@ -42,9 +73,15 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             self.skip_depth += 1
             return
 
-        # Skip embedded GitHub edit / issue footer bars or script/style nodes
-        if tag in ("script", "style", "nav") or any(k in cls for k in ("doc-edit-bar", "edit-bar", "doc-actions", "copy-btn")):
+        if tag in ("script", "style", "nav", "svg", "button") or any(
+            k in cls for k in ("doc-edit-bar", "edit-bar", "doc-actions", "copy-btn")
+        ):
             self.skip_depth = 1
+            return
+
+        if tag == "a":
+            href = attr_map.get("href", "").strip()
+            self.link_stack.append((href, []))
             return
 
         if tag == "table":
@@ -56,18 +93,26 @@ class CleanArticleMarkdownExtractor(HTMLParser):
                 self.cur_row = []
             elif tag in ("th", "td"):
                 self.cur_cell = []
+            elif tag == "code":
+                self._emit("`")
             return
 
-        if tag in ("h1", "h2", "h3", "h4"):
-            self.chunks.append("\n\n" + "#" * int(tag[1]) + " ")
+        if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+            self._emit("\n\n" + "#" * int(tag[1]) + " ")
+        elif tag in ("ul", "ol"):
+            self.list_stack.append([tag, 0])
         elif tag == "li":
-            self.chunks.append("\n- ")
+            if self.list_stack and self.list_stack[-1][0] == "ol":
+                self.list_stack[-1][1] += 1
+                self._emit(f"\n{self.list_stack[-1][1]}. ")
+            else:
+                self._emit("\n- ")
         elif tag == "pre":
-            self.chunks.append("\n\n```text\n")
+            self._emit("\n\n```text\n")
         elif tag == "code":
-            self.chunks.append("`")
+            self._emit("`")
         elif tag == "p":
-            self.chunks.append("\n\n")
+            self._emit("\n\n")
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
@@ -81,8 +126,22 @@ class CleanArticleMarkdownExtractor(HTMLParser):
                 self.in_article = False
             return
 
+        if tag == "a" and self.link_stack:
+            href, buf = self.link_stack.pop()
+            label = re.sub(r"\s+", " ", "".join(buf)).strip()
+            if href and label and not href.startswith("#") and not href.startswith("javascript:"):
+                self._emit(f"[{label}]({href})")
+            elif label:
+                self._emit(label)
+            self.depth -= 1
+            if self.depth <= 0:
+                self.in_article = False
+            return
+
         if self.in_table:
-            if tag in ("th", "td") and self.cur_cell is not None and self.cur_row is not None:
+            if tag == "code":
+                self._emit("`")
+            elif tag in ("th", "td") and self.cur_cell is not None and self.cur_row is not None:
                 text = re.sub(r"\s+", " ", "".join(self.cur_cell)).strip().replace("|", "\\|")
                 self.cur_row.append(text)
                 self.cur_cell = None
@@ -107,11 +166,15 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             return
 
         if tag == "pre":
-            self.chunks.append("\n```\n\n")
+            self._emit("\n```\n\n")
         elif tag == "code":
-            self.chunks.append("`")
-        elif tag in ("h1", "h2", "h3", "h4", "ul", "ol"):
-            self.chunks.append("\n")
+            self._emit("`")
+        elif tag in ("ul", "ol"):
+            if self.list_stack:
+                self.list_stack.pop()
+            self._emit("\n")
+        elif tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+            self._emit("\n")
 
         self.depth -= 1
         if self.depth <= 0:
@@ -120,15 +183,17 @@ class CleanArticleMarkdownExtractor(HTMLParser):
     def handle_data(self, data: str) -> None:
         if not self.in_article or self.skip_depth > 0:
             return
-        # Strip stray inline GitHub edit chrome if not wrapped in a named class
-        stripped = data.strip()
-        if stripped in ("Edit this page on GitHub", "Report a docs issue", "Report a documentation issue"):
+        if data.strip() in STRIP_CHROME:
             return
-        if self.in_table:
-            if self.cur_cell is not None:
-                self.cur_cell.append(data)
-            return
-        self.chunks.append(data)
+        self._emit(data)
+
+
+def extract_markdown(html_path: Path, target_mode: str = "doc") -> str:
+    parser = CleanArticleMarkdownExtractor(target_mode=target_mode)
+    parser.feed(html_path.read_text(encoding="utf-8"))
+    raw = "".join(parser.chunks)
+    raw = re.sub(r"\n\s*[•·]\s*\n", "\n", raw)
+    return re.sub(r"\n{3,}", "\n\n", raw).strip() + "\n"
 
 
 def main() -> None:
@@ -138,18 +203,22 @@ def main() -> None:
     if not html_files:
         raise SystemExit(f"ERROR: No docs HTML files found under {DOCS_DIR}")
     for html_file in html_files:
-        parser = CleanArticleMarkdownExtractor()
-        parser.feed(html_file.read_text(encoding="utf-8"))
-        raw = "".join(parser.chunks)
-        # Clean stray bullet separators left behind by stripped edit bars
-        raw = re.sub(r"\n\s*[•·]\s*\n", "\n", raw)
-        md_text = re.sub(r"\n{3,}", "\n\n", raw).strip() + "\n"
+        md_text = extract_markdown(html_file, target_mode="doc")
         html_file.with_suffix(".md").write_text(md_text, encoding="utf-8")
         full_sections.append(f"\n---\nSource: https://geosweep.app/docs/{html_file.name}\n\n{md_text}")
         count += 1
 
+    core_count = 0
+    for name in CORE_TRUST_PAGES:
+        page = SITE_DIR / name
+        if page.exists():
+            md_text = extract_markdown(page, target_mode="main")
+            if md_text.strip():
+                full_sections.append(f"\n---\nSource: https://geosweep.app/{name}\n\n{md_text}")
+                core_count += 1
+
     (SITE_DIR / "llms-full.txt").write_text("\n".join(full_sections), encoding="utf-8")
-    print(f"Generated clean llms-full.txt and {count} Markdown mirrors with GFM tables.")
+    print(f"Generated clean llms-full.txt ({count} docs + {core_count} core pages) and {count} Markdown mirrors with GFM tables.")
 
 
 if __name__ == "__main__":

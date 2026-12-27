@@ -101,7 +101,7 @@ Strips inline buttons to prevent clipping on tight launcher grids—tapping the 
               GeoSweep reaches a 5-second healthy startup mark, `SafeModeRecoveryScreen` opens
               automatically and pauses live layers. From there you can Reset Catalog to Defaults,
               Clear Ephemeral Tile Cache (leaving offline basemaps intact), Export Crash Diagnostics,
-              and Restart GeoSweep. See Diagnostics & Safe Mode for full details.
+              and Restart GeoSweep. See [Diagnostics & Safe Mode](./diagnostics-and-recovery.html) for full details.
             
           
 
