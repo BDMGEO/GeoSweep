@@ -127,6 +127,61 @@ internal fun resolveHudFreshness(
     return HudFreshnessDisplay(status = status, timestampLabel = timestampLabel)
 }
 
+/**
+ * Maps a playback frame index onto a normalized `0f..1f` scrubber position.
+ *
+ * When [anchorEnd] and [windowDuration] are provided (live real-time modes), the axis spans
+ * `[anchorEnd - windowDuration, anchorEnd]` so delayed or stale frames sit at their true
+ * offset left of `Now` rather than being pinned to `1f`.
+ *
+ * When [anchorEnd] is null (historical archive mode), falls back to `[0, totalFrames - 1]`.
+ */
+internal fun resolveTimelinePosition(
+    timestamps: List<Instant>,
+    frameIndex: Int,
+    anchorEnd: Instant?,
+    windowDuration: Duration?,
+): Float {
+    val count = timestamps.size
+    if (count == 0) return 0f
+    if (anchorEnd != null && windowDuration != null && !windowDuration.isZero && !windowDuration.isNegative) {
+        val ts = timestamps.getOrNull(frameIndex.coerceIn(0, count - 1)) ?: return 1f
+        val windowStart = anchorEnd.minus(windowDuration)
+        val totalMs = windowDuration.toMillis().toDouble()
+        val elapsedMs = Duration.between(windowStart, ts).toMillis().toDouble()
+        return (elapsedMs / totalMs).toFloat().coerceIn(0f, 1f)
+    }
+    if (count == 1) return 1f
+    return (frameIndex.toFloat() / (count - 1)).coerceIn(0f, 1f)
+}
+
+/**
+ * Inverse of [resolveTimelinePosition]: maps a normalized `0f..1f` scrubber position back to
+ * the closest frame index at or after [minPlayableIndex].
+ */
+internal fun resolveFrameIndexForTimelinePosition(
+    position: Float,
+    timestamps: List<Instant>,
+    minPlayableIndex: Int,
+    anchorEnd: Instant?,
+    windowDuration: Duration?,
+): Int {
+    val count = timestamps.size
+    if (count <= 0) return 0
+    val safeMin = minPlayableIndex.coerceIn(0, count - 1)
+    val clampedPos = position.coerceIn(0f, 1f)
+    if (anchorEnd != null && windowDuration != null && !windowDuration.isZero && !windowDuration.isNegative) {
+        val windowStart = anchorEnd.minus(windowDuration)
+        val offsetMs = (clampedPos * windowDuration.toMillis().toDouble()).toLong()
+        val target = windowStart.plusMillis(offsetMs)
+        return (safeMin until count).minByOrNull { idx ->
+            kotlin.math.abs(Duration.between(timestamps[idx], target).toMillis())
+        } ?: (count - 1)
+    }
+    if (count == 1) return 0
+    return (clampedPos * (count - 1)).roundToInt().coerceIn(safeMin, count - 1)
+}
+
 data class MainMapHudUiState(
     val freshnessStatus: RadarFreshnessStatus = RadarFreshnessStatus.LIVE,
     val timestampLabel: String = "7:55 PM",

@@ -131,7 +131,9 @@ import com.geoauto.app.ui.identify.OgcPointIdentifySheet
 import com.geoauto.app.ui.layers.OgcLayerManagerSheet
 import com.geoauto.app.ui.map.MainMapHudScreen
 import com.geoauto.app.ui.map.MainMapHudUiState
+import com.geoauto.app.ui.map.resolveFrameIndexForTimelinePosition
 import com.geoauto.app.ui.map.resolveHudFreshness
+import com.geoauto.app.ui.map.resolveTimelinePosition
 import com.geoauto.app.ui.navigation.GeoSweepNavHost
 import com.geoauto.app.ui.offline.OfflineBasemapsScreen
 import com.geoauto.app.ui.ogc.CustomOgcServerScreen
@@ -1247,18 +1249,46 @@ private fun GeoSweepPhoneRoot(
                 }
             }
 
+            val serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs()
+            val timelineAnchorNow = Instant.now().plusMillis(serverClockOffsetMs)
+            val timelineAnchorEnd: Instant? = when (playbackLayer) {
+                TemporalPlaybackLayer.RADAR_LIVE,
+                TemporalPlaybackLayer.OBSERVATIONS -> timelineAnchorNow
+                TemporalPlaybackLayer.RADAR_HISTORICAL -> null
+            }
+            val timelineWindowDuration: Duration? = when (playbackLayer) {
+                TemporalPlaybackLayer.RADAR_LIVE -> nexradHistoryWindow.duration
+                TemporalPlaybackLayer.OBSERVATIONS -> {
+                    val ts = temporalPlaybackState.timestamps
+                    if (ts.size >= 2) {
+                        Duration.between(ts.first(), ts.last()).coerceAtLeast(Duration.ofMinutes(15))
+                    } else {
+                        Duration.ofHours(6)
+                    }
+                }
+                TemporalPlaybackLayer.RADAR_HISTORICAL -> null
+            }
             val totalFrames = temporalPlaybackState.timestamps.size
             val minPlayablePosition = if (totalFrames <= 1) {
                 0f
             } else {
                 val firstPlayable = temporalPlaybackState.firstPlayableFrameIndex ?: (totalFrames - 1)
-                (firstPlayable.toFloat() / (totalFrames - 1)).coerceIn(0f, 1f)
+                resolveTimelinePosition(
+                    timestamps = temporalPlaybackState.timestamps,
+                    frameIndex = firstPlayable,
+                    anchorEnd = timelineAnchorEnd,
+                    windowDuration = timelineWindowDuration,
+                )
             }
-            val timelinePosition = if (totalFrames <= 1) {
+            val timelinePosition = if (totalFrames == 0) {
                 1f
             } else {
-                (temporalPlaybackState.currentFrameIndex.toFloat() / (totalFrames - 1))
-                    .coerceIn(minPlayablePosition, 1f)
+                resolveTimelinePosition(
+                    timestamps = temporalPlaybackState.timestamps,
+                    frameIndex = temporalPlaybackState.currentFrameIndex,
+                    anchorEnd = timelineAnchorEnd,
+                    windowDuration = timelineWindowDuration,
+                ).coerceIn(minPlayablePosition, 1f)
             }
             val activeFrameTs = temporalPlaybackState.currentTimestamp
             val latestAvailableTs = temporalPlaybackState.latestAvailableTimestamp
@@ -1269,7 +1299,7 @@ private fun GeoSweepPhoneRoot(
                 hasMissingLatestData = hasMissingLatestData,
                 activeFrameTs = activeFrameTs,
                 latestFrameTs = latestFrameTs,
-                serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
+                serverClockOffsetMs = serverClockOffsetMs,
                 formatTime = { ts -> formatLocalHourMinute(context, ts) },
             )
             val freshnessStatus = freshnessDisplay.status
@@ -1411,13 +1441,19 @@ private fun GeoSweepPhoneRoot(
                         }
                     },
                     onScrubTimeline = { pos ->
-                        val count = temporalPlaybackState.timestamps.size
-                        if (count > 0) {
+                        val timestamps = temporalPlaybackState.timestamps
+                        if (timestamps.isNotEmpty()) {
                             if (temporalPlaybackState.isPlaying) {
                                 temporalPlaybackController?.pause()
                             }
                             val firstIdx = temporalPlaybackState.firstPlayableFrameIndex ?: 0
-                            val idx = (pos * (count - 1)).roundToInt().coerceIn(firstIdx, count - 1)
+                            val idx = resolveFrameIndexForTimelinePosition(
+                                position = pos,
+                                timestamps = timestamps,
+                                minPlayableIndex = firstIdx,
+                                anchorEnd = timelineAnchorEnd,
+                                windowDuration = timelineWindowDuration,
+                            )
                             temporalPlaybackController?.seekTo(idx)
                         }
                     },

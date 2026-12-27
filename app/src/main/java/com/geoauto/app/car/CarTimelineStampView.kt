@@ -443,10 +443,20 @@ internal class CarTimelineStampView(context: Context) : View(context) {
     }
 
     private fun timelineProgress(): Float {
-        val count = playbackState.timestamps.size
-        if (count < 2) return if (count == 1) 1f else 0f
-        return (playbackState.currentFrameIndex.toFloat() / (count - 1))
-            .coerceIn(0f, 1f)
+        val timestamps = playbackState.timestamps
+        if (timestamps.isEmpty()) return 0f
+        val active = playbackState.currentTimestamp ?: return 0f
+        if (timestamps.size < 2) return 1f
+        val span = Duration.between(timestamps.first(), timestamps.last())
+        if (span.isZero || span.isNegative) {
+            return (playbackState.currentFrameIndex.toFloat() / (timestamps.size - 1))
+                .coerceIn(0f, 1f)
+        }
+        val anchoredNow = Instant.now()
+            .plusMillis(com.geoauto.app.networking.SharedOkHttpFactory.serverClockOffsetMs())
+        val windowStart = anchoredNow.minus(span)
+        val elapsedMs = Duration.between(windowStart, active).toMillis().toDouble()
+        return (elapsedMs / span.toMillis().toDouble()).toFloat().coerceIn(0f, 1f)
     }
 
     private fun relativeOffset(): String {

@@ -196,4 +196,85 @@ class HudStateAndBackoffTest {
         )
         assertEquals(RadarFreshnessStatus.STALE, display.status)
     }
+
+    @Test
+    fun timelinePositionReflectsTrueAgeWhenDataIsOutOfDate() {
+        val now = Instant.parse("2026-12-07T02:00:00Z")
+        val window = java.time.Duration.ofMinutes(30)
+        // Latest frame is 15 minutes old (stale relative to Now)
+        val timestamps = listOf(
+            Instant.parse("2026-12-07T01:20:00Z"),
+            Instant.parse("2026-12-07T01:25:00Z"),
+            Instant.parse("2026-12-07T01:30:00Z"),
+            Instant.parse("2026-12-07T01:35:00Z"),
+            Instant.parse("2026-12-07T01:40:00Z"),
+            Instant.parse("2026-12-07T01:45:00Z"),
+        )
+
+        val latestPos = resolveTimelinePosition(
+            timestamps = timestamps,
+            frameIndex = timestamps.lastIndex,
+            anchorEnd = now,
+            windowDuration = window,
+        )
+        assertEquals(0.5f, latestPos, 0.001f)
+
+        // Frame older than the 30m window clamps to 0f rather than sitting at 1f ("Now")
+        val olderThanWindowPos = resolveTimelinePosition(
+            timestamps = timestamps,
+            frameIndex = 0,
+            anchorEnd = now,
+            windowDuration = window,
+        )
+        assertEquals(0f, olderThanWindowPos, 0.001f)
+
+        // Scrubbing back to 0.5f selects the 15-minute-old latest frame
+        assertEquals(
+            timestamps.lastIndex,
+            resolveFrameIndexForTimelinePosition(
+                position = 0.5f,
+                timestamps = timestamps,
+                minPlayableIndex = 0,
+                anchorEnd = now,
+                windowDuration = window,
+            ),
+        )
+    }
+
+    @Test
+    fun timelinePositionFallsBackToFrameIndexForHistoricalArchive() {
+        val timestamps = listOf(
+            Instant.parse("2026-12-01T00:00:00Z"),
+            Instant.parse("2026-12-01T00:05:00Z"),
+            Instant.parse("2026-12-01T00:10:00Z"),
+            Instant.parse("2026-12-01T00:15:00Z"),
+            Instant.parse("2026-12-01T00:20:00Z"),
+        )
+
+        val lastPos = resolveTimelinePosition(
+            timestamps = timestamps,
+            frameIndex = timestamps.lastIndex,
+            anchorEnd = null,
+            windowDuration = null,
+        )
+        val midPos = resolveTimelinePosition(
+            timestamps = timestamps,
+            frameIndex = 2,
+            anchorEnd = null,
+            windowDuration = null,
+        )
+
+        assertEquals(1f, lastPos, 0.001f)
+        assertEquals(0.5f, midPos, 0.001f)
+        assertEquals(
+            3,
+            resolveFrameIndexForTimelinePosition(
+                position = 0.5f,
+                timestamps = timestamps,
+                minPlayableIndex = 3,
+                anchorEnd = null,
+                windowDuration = null,
+            ),
+        )
+    }
 }

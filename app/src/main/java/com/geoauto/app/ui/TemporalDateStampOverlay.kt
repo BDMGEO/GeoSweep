@@ -93,14 +93,15 @@ fun TemporalDateStampOverlay(
     }
 
     val now = remember(clockTick) { Instant.now() }
+    val anchoredNow = remember(now, serverClockOffsetMs) { now.plusMillis(serverClockOffsetMs) }
     val latestIsLive = !StaleDataPolicy.isStale(
         dataTimestamp = latestTimestamp,
         deviceNow = now,
         serverClockOffsetMs = serverClockOffsetMs,
         threshold = staleAfter
     )
-    val progress = remember(timestamps, validFrameIndex) {
-        timelineProgress(timestamps, validFrameIndex)
+    val progress = remember(timestamps, validFrameIndex, anchoredNow) {
+        timelineProgress(timestamps, validFrameIndex, anchoredNow)
     }
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -140,7 +141,7 @@ fun TemporalDateStampOverlay(
             latestIsLive = latestIsLive,
             animatedProgress = animatedProgress,
             timestamps = timestamps,
-            latestTimestamp = latestTimestamp,
+            anchorEnd = anchoredNow,
             onFrameSelected = onFrameSelected,
             modifier = cardModifier
         )
@@ -165,7 +166,7 @@ private fun TemporalStampCard(
     latestIsLive: Boolean,
     animatedProgress: Float,
     timestamps: List<Instant>,
-    latestTimestamp: Instant,
+    anchorEnd: Instant,
     onFrameSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -227,7 +228,7 @@ private fun TemporalStampCard(
             TimelineChart(
                 progress = animatedProgress,
                 timestamps = timestamps,
-                latestTimestamp = latestTimestamp,
+                anchorEnd = anchorEnd,
                 relativeLabel = relativeLabel,
                 onFrameSelected = onFrameSelected
             )
@@ -250,7 +251,7 @@ private fun FreshnessBadge(isLive: Boolean) {
 private fun TimelineChart(
     progress: Float,
     timestamps: List<Instant>,
-    latestTimestamp: Instant,
+    anchorEnd: Instant,
     relativeLabel: String,
     onFrameSelected: (Int) -> Unit
 ) {
@@ -277,22 +278,22 @@ private fun TimelineChart(
                     stateDescription = relativeLabel
                     progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
                     setProgress { requestedProgress ->
-                        onFrameSelected(frameIndexAt(requestedProgress, timestamps, latestTimestamp))
+                        onFrameSelected(frameIndexAt(requestedProgress, timestamps, anchorEnd))
                         true
                     }
                 }
-                .pointerInput(timestamps, latestTimestamp) {
+                .pointerInput(timestamps, anchorEnd) {
                     detectTapGestures { point ->
                         onFrameSelected(
-                            frameIndexAt(point.x / size.width, timestamps, latestTimestamp)
+                            frameIndexAt(point.x / size.width, timestamps, anchorEnd)
                         )
                     }
                 }
-                .pointerInput(timestamps, latestTimestamp) {
+                .pointerInput(timestamps, anchorEnd) {
                     detectDragGestures { change, _ ->
                         change.consume()
                         onFrameSelected(
-                            frameIndexAt(change.position.x / size.width, timestamps, latestTimestamp)
+                            frameIndexAt(change.position.x / size.width, timestamps, anchorEnd)
                         )
                     }
                 }
@@ -370,12 +371,12 @@ private fun TimelineChart(
 
 private fun timelineProgress(
     timestamps: List<Instant>,
-    currentFrameIndex: Int?
+    currentFrameIndex: Int?,
+    anchorEnd: Instant
 ): Float {
-    if (timestamps.size < 2 || currentFrameIndex == null) return 1f
-    val active = timestamps[currentFrameIndex]
-    val latest = timestamps.last()
-    val windowStart = latest.minus(Duration.ofHours(6))
+    if (timestamps.isEmpty() || currentFrameIndex == null) return 1f
+    val active = timestamps.getOrNull(currentFrameIndex) ?: return 1f
+    val windowStart = anchorEnd.minus(Duration.ofHours(6))
     val totalWindowMillis = Duration.ofHours(6).toMillis().toDouble()
     val elapsedMillis = Duration.between(windowStart, active).toMillis().toDouble()
     return (elapsedMillis / totalWindowMillis).toFloat().coerceIn(0f, 1f)
@@ -384,11 +385,11 @@ private fun timelineProgress(
 private fun frameIndexAt(
     requestedProgress: Float,
     timestamps: List<Instant>,
-    latestTimestamp: Instant
+    anchorEnd: Instant
 ): Int {
     if (timestamps.isEmpty()) return -1
     if (timestamps.size == 1) return 0
-    val target = latestTimestamp.minus(Duration.ofHours(6)).plusMillis(
+    val target = anchorEnd.minus(Duration.ofHours(6)).plusMillis(
         (requestedProgress.coerceIn(0f, 1f) * Duration.ofHours(6).toMillis()).toLong()
     )
     return timestamps.indices.minByOrNull { index ->
