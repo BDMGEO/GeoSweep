@@ -70,6 +70,10 @@ import com.geoauto.app.networking.NetworkStats
 import com.geoauto.app.networking.NetworkTransport
 import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.offline.OfflineCacheManager
+import com.geoauto.app.temporal.TimeSliceDiagnostic
+import com.geoauto.app.temporal.TimeSliceHealthTracker
+import com.geoauto.app.temporal.TimeSliceHealthUiState
+import com.geoauto.app.temporal.TimeSliceRetryCoordinator
 import com.geoauto.app.ui.theme.GeoSweepIcons
 import com.geoauto.app.ui.theme.GeoSweepMonoStyles
 import com.geoauto.app.ui.theme.GeoSweepShapes
@@ -104,6 +108,7 @@ data class DiagnosticsUiState(
     val persistentBasemapsMb: Int = 0,
     val layerCacheStats: List<LayerCacheStats> = emptyList(),
     val renderPerfStats: List<PerfSectionStats> = emptyList(),
+    val timeSliceHealth: TimeSliceHealthUiState = TimeSliceHealthUiState(),
     val isCheckingEndpoints: Boolean = false,
     val feedbackMessage: String? = null,
 )
@@ -121,6 +126,12 @@ fun DiagnosticsSheet(
     backoffCooldownSeconds: Long? = null,
     isCheckingEndpoints: Boolean = false,
     endpointCheckMessage: String? = null,
+    timeSliceHealthTracker: TimeSliceHealthTracker? = if (AppServicesContainer.isInitialized) {
+        AppServicesContainer.timeSliceHealthTracker
+    } else {
+        null
+    },
+    timeSliceRetryCoordinator: TimeSliceRetryCoordinator? = null,
     onRunEndpointCheck: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -128,6 +139,9 @@ fun DiagnosticsSheet(
     val networkStats by networkMonitor.state.collectAsState()
     val layerCacheStats by cacheStats.state.collectAsState()
     val renderPerfStats by PerfTrace.stats.collectAsState()
+    val timeSliceHealthState by (timeSliceHealthTracker?.state ?: remember {
+        kotlinx.coroutines.flow.MutableStateFlow(TimeSliceHealthUiState())
+    }).collectAsState()
     LaunchedEffect(Unit) {
         PerfTrace.refresh()
     }
@@ -172,6 +186,7 @@ fun DiagnosticsSheet(
         networkStats,
         layerCacheStats,
         renderPerfStats,
+        timeSliceHealthState,
         catalogSource,
         catalogVersion,
         activeBasemapLabel,
@@ -200,13 +215,17 @@ fun DiagnosticsSheet(
             layerCacheStats = layerCacheStats,
             isCheckingEndpoints = isCheckingEndpoints,
             feedbackMessage = endpointCheckMessage ?: localFeedback,
-        ).copy(renderPerfStats = renderPerfStats)
+        ).copy(
+            renderPerfStats = renderPerfStats,
+            timeSliceHealth = timeSliceHealthState,
+        )
     }
 
     DiagnosticsSheet(
         state = uiState,
         onClearEphemeralCache = {
             val result = clearEphemeralCaches(context, cacheStats)
+            timeSliceHealthTracker?.onResetStats()
             localFeedback = result
         },
         onClearLayerCache = { layerId ->
@@ -223,7 +242,28 @@ fun DiagnosticsSheet(
         },
         onResetCacheCounters = {
             cacheStats.resetSessionCounters()
+            timeSliceHealthTracker?.onResetStats()
             localFeedback = "Tile cache hit/miss counters reset."
+        },
+        onRetryTimeSlice = { slice ->
+            if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) {
+                localFeedback = "Retry paused during HTTP 429 fair-use backoff cooldown."
+            } else {
+                timeSliceHealthTracker?.onSliceRetryRequested(slice.epochMillis)
+                timeSliceRetryCoordinator?.retrySlice(slice.epochMillis)
+                localFeedback = "Retrying radar slice ${slice.relativeLabel}…"
+            }
+        },
+        onRetryAllTimeSliceGaps = {
+            if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) {
+                localFeedback = "Retry paused during HTTP 429 fair-use backoff cooldown."
+            } else {
+                val retried = timeSliceHealthTracker?.onRetryAllGapsRequested().orEmpty()
+                if (retried.isNotEmpty()) {
+                    timeSliceRetryCoordinator?.retryAllGaps(retried)
+                    localFeedback = "Retrying ${retried.size} gap slice(s)…"
+                }
+            }
         },
         onResetRenderPerf = {
             PerfTrace.reset()
@@ -267,6 +307,8 @@ fun DiagnosticsSheet(
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
     onResetRenderPerf: () -> Unit = {},
+    onRetryTimeSlice: (TimeSliceDiagnostic) -> Unit = {},
+    onRetryAllTimeSliceGaps: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -289,6 +331,8 @@ fun DiagnosticsSheet(
             onResetNetworkStats = onResetNetworkStats,
             onResetCacheCounters = onResetCacheCounters,
             onResetRenderPerf = onResetRenderPerf,
+            onRetryTimeSlice = onRetryTimeSlice,
+            onRetryAllTimeSliceGaps = onRetryAllTimeSliceGaps,
         )
     }
 }
@@ -307,6 +351,8 @@ fun DiagnosticsSheetContent(
     onResetNetworkStats: () -> Unit = {},
     onResetCacheCounters: () -> Unit = {},
     onResetRenderPerf: () -> Unit = {},
+    onRetryTimeSlice: (TimeSliceDiagnostic) -> Unit = {},
+    onRetryAllTimeSliceGaps: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val transportDotColor = when {
@@ -350,6 +396,13 @@ fun DiagnosticsSheetContent(
                 )
             }
         }
+
+        // Card 0: Radar Time-Slice Health (top-level directly above Network & Transport)
+        TimeSliceHealthCard(
+            state = state.timeSliceHealth,
+            onRetrySlice = onRetryTimeSlice,
+            onRetryAllGaps = onRetryAllTimeSliceGaps,
+        )
 
         // Card 1: Network & Transport (strictly ONE Unmetered/Metered badge)
         Surface(
@@ -1133,6 +1186,9 @@ fun formatRedactedDiagnosticsLog(
         appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
         appendLine("Probed Scans (6h): ${state.retainedSixHourFrames}")
         appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
+        if (state.timeSliceHealth.hasTemporalData) {
+            appendLine(state.timeSliceHealth.toSanitizedDiagnosticSummary())
+        }
         state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
             val hintSuffix = networkErrorHint(failure)?.let { " [hint=$it]" }.orEmpty()
             appendLine("Last Failure: $failure$hintSuffix")

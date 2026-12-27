@@ -112,16 +112,21 @@ import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.IemRadarTimeline
 import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
+import com.geoauto.app.temporal.FrameAvailability
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
 import com.geoauto.app.temporal.PlaybackSpeed
 import com.geoauto.app.temporal.PlaybackState
+import com.geoauto.app.temporal.SliceErrorCategory
 import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.temporal.TemporalCollectionExtentClient
+import com.geoauto.app.temporal.TemporalFramePreloader
 import com.geoauto.app.temporal.TemporalLayerConfig
 import com.geoauto.app.temporal.SlidingRasterFramePool
 import com.geoauto.app.temporal.TemporalPlaybackController
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
+import com.geoauto.app.temporal.TimeSliceHealthTracker
+import com.geoauto.app.temporal.TimeSliceRetryCoordinator
 import com.geoauto.app.ui.components.HudGlassCard
 import com.geoauto.app.ui.components.RadarFreshnessStatus
 import com.geoauto.app.ui.diagnostics.DiagnosticsSheet
@@ -879,29 +884,42 @@ private fun GeoSweepPhoneRoot(
         nexradEnabled,
     ) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
+        val basePreloader = OkHttpTemporalFramePreloader(
+            httpClient = AppServicesContainer.httpClient,
+            probeBboxProvider = {
+                val target = mapLibreMap?.cameraPosition?.target
+                val lat = target?.latitude ?: latestState.value.latitude
+                val lon = target?.longitude ?: latestState.value.longitude
+                OkHttpTemporalFramePreloader.bboxForLatLon(lat, lon)
+            },
+            probeTileProvider = { layer ->
+                val target = mapLibreMap?.cameraPosition?.target
+                val lat = target?.latitude ?: latestState.value.latitude
+                val lon = target?.longitude ?: latestState.value.longitude
+                val zoom = (mapLibreMap?.cameraPosition?.zoom ?: 7.0).toInt().coerceIn(0, 12)
+                if (layer.probeTile.z == 0 && layer.probeTile.x == 0 && layer.probeTile.y == 0) {
+                    OkHttpTemporalFramePreloader.tileForLatLon(lat, lon, zoom)
+                } else {
+                    layer.probeTile
+                }
+            },
+        )
         val controller = TemporalPlaybackController(
             scope = compositionScope,
             layerPort = StyleTemporalLayerPort(style, radarColorMode),
-            preloader = OkHttpTemporalFramePreloader(
-                httpClient = AppServicesContainer.httpClient,
-                probeBboxProvider = {
-                    val target = mapLibreMap?.cameraPosition?.target
-                    val lat = target?.latitude ?: latestState.value.latitude
-                    val lon = target?.longitude ?: latestState.value.longitude
-                    OkHttpTemporalFramePreloader.bboxForLatLon(lat, lon)
-                },
-                probeTileProvider = { layer ->
-                    val target = mapLibreMap?.cameraPosition?.target
-                    val lat = target?.latitude ?: latestState.value.latitude
-                    val lon = target?.longitude ?: latestState.value.longitude
-                    val zoom = (mapLibreMap?.cameraPosition?.zoom ?: 7.0).toInt().coerceIn(0, 12)
-                    if (layer.probeTile.z == 0 && layer.probeTile.x == 0 && layer.probeTile.y == 0) {
-                        OkHttpTemporalFramePreloader.tileForLatLon(lat, lon, zoom)
-                    } else {
-                        layer.probeTile
+            preloader = TemporalFramePreloader { layer, frame ->
+                val availability = basePreloader.preload(layer, frame)
+                if (AppServicesContainer.isInitialized) {
+                    when (availability) {
+                        FrameAvailability.MISSING -> AppServicesContainer.timeSliceHealthTracker
+                            .onSlicePreflightUnavailable(frame.timestamp.toEpochMilli(), SliceErrorCategory.MISSING_SCAN)
+                        FrameAvailability.FAILED -> AppServicesContainer.timeSliceHealthTracker
+                            .onSlicePreflightUnavailable(frame.timestamp.toEpochMilli(), SliceErrorCategory.IO_EXCEPTION)
+                        FrameAvailability.AVAILABLE -> Unit
                     }
-                },
-            ),
+                }
+                availability
+            },
             frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null,
         )
         try {
@@ -938,6 +956,26 @@ private fun GeoSweepPhoneRoot(
                     Duration.ofHours(radarHistoryHours.toLong().coerceIn(1L, 6L))
                 }
                 val timestamps = IemRadarTimeline.range(end, window)
+                if (AppServicesContainer.isInitialized && timestamps.isNotEmpty()) {
+                    val latestEpoch = timestamps.last().toEpochMilli()
+                    val activeEpochs = timestamps.map { it.toEpochMilli() }
+                    val historyEpochs = TimeSliceHealthTracker.generateAlignedEpochs(
+                        latestAlignedEpochMillis = latestEpoch,
+                        sliceCount = (6 * 60) / 5,
+                        cadenceMinutes = 5,
+                    )
+                    AppServicesContainer.timeSliceHealthTracker.configureTimeline(
+                        layerTitle = if (playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL) {
+                            "NEXRAD Archive (${radarHistoryHours}h)"
+                        } else {
+                            "NEXRAD Base Reflectivity"
+                        },
+                        cadenceMinutes = 5,
+                        history6hEpochsUtc = historyEpochs,
+                        activeWindowEpochsUtc = activeEpochs,
+                        activePlaybackEpochUtc = latestEpoch,
+                    )
+                }
                 controller.loadTimeline(
                     config = TemporalLayerConfig(
                         layerId = "iem-nexrad-n0q",
@@ -996,10 +1034,66 @@ private fun GeoSweepPhoneRoot(
     }
 
     LaunchedEffect(temporalPlaybackState.currentFrameIndex, temporalPlaybackState.timestamps) {
-        val currentIso = temporalPlaybackState.currentTimestamp?.toString()
-        if (currentIso != null) {
-            mainViewModel.updateSelectedTimestampIso(currentIso)
+        val currentTs = temporalPlaybackState.currentTimestamp
+        if (currentTs != null) {
+            mainViewModel.updateSelectedTimestampIso(currentTs.toString())
+            if (AppServicesContainer.isInitialized) {
+                AppServicesContainer.timeSliceHealthTracker.updateActivePlaybackFrame(currentTs.toEpochMilli())
+            }
         }
+    }
+
+    LaunchedEffect(
+        temporalPlaybackState.timestamps,
+        playbackLayer,
+        nexradEnabled,
+        nexradHistoryWindow,
+        radarHistoryEnd,
+        radarHistoryHours,
+    ) {
+        if (!AppServicesContainer.isInitialized) return@LaunchedEffect
+        val tracker = AppServicesContainer.timeSliceHealthTracker
+        val isTemporalActive = nexradEnabled || playbackLayer == TemporalPlaybackLayer.OBSERVATIONS
+        val activeTimestamps = temporalPlaybackState.timestamps
+        if (!isTemporalActive || activeTimestamps.isEmpty()) {
+            tracker.configureTimeline(
+                layerTitle = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
+                    "Observations"
+                } else {
+                    "NEXRAD Base Reflectivity"
+                },
+                cadenceMinutes = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) 10 else 5,
+                history6hEpochsUtc = emptyList(),
+                activeWindowEpochsUtc = emptyList(),
+                activePlaybackEpochUtc = null,
+            )
+            return@LaunchedEffect
+        }
+        val cadenceMinutes = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) 10 else 5
+        val layerTitle = when (playbackLayer) {
+            TemporalPlaybackLayer.OBSERVATIONS -> "OGC Observations"
+            TemporalPlaybackLayer.RADAR_HISTORICAL -> "NEXRAD Archive (${radarHistoryHours}h)"
+            TemporalPlaybackLayer.RADAR_LIVE -> "NEXRAD Base Reflectivity"
+        }
+        val latestEpoch = activeTimestamps.last().toEpochMilli()
+        val activeEpochs = activeTimestamps.map { it.toEpochMilli() }
+        val historyEpochs = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
+            activeEpochs
+        } else {
+            val archiveCount = (6 * 60) / cadenceMinutes // 72 five-minute slices
+            TimeSliceHealthTracker.generateAlignedEpochs(
+                latestAlignedEpochMillis = latestEpoch,
+                sliceCount = archiveCount,
+                cadenceMinutes = cadenceMinutes,
+            )
+        }
+        tracker.configureTimeline(
+            layerTitle = layerTitle,
+            cadenceMinutes = cadenceMinutes,
+            history6hEpochsUtc = historyEpochs,
+            activeWindowEpochsUtc = activeEpochs,
+            activePlaybackEpochUtc = temporalPlaybackState.currentTimestamp?.toEpochMilli() ?: latestEpoch,
+        )
     }
 
     LaunchedEffect(activeStyle, radarColorMode, temporalPlaybackState.timestamps) {
@@ -1319,6 +1413,26 @@ private fun GeoSweepPhoneRoot(
             )
             val freshnessStatus = freshnessDisplay.status
             val timestampLabel = freshnessDisplay.timestampLabel
+            LaunchedEffect(freshnessStatus, timestampLabel) {
+                if (!AppServicesContainer.isInitialized) return@LaunchedEffect
+                val isStale = freshnessStatus != RadarFreshnessStatus.LIVE
+                val badgeLabel = when (freshnessStatus) {
+                    RadarFreshnessStatus.LIVE -> "LIVE"
+                    RadarFreshnessStatus.OFFLINE -> "OFFLINE"
+                    RadarFreshnessStatus.STALE -> {
+                        val trimmed = timestampLabel.trim()
+                        if (trimmed.isNotEmpty() && !trimmed.equals("LIVE", ignoreCase = true)) {
+                            "STALE $trimmed"
+                        } else {
+                            "STALE"
+                        }
+                    }
+                }
+                AppServicesContainer.timeSliceHealthTracker.updateFreshness(
+                    statusPillLabel = badgeLabel,
+                    isStale = isStale,
+                )
+            }
 
             val timelineTicks = when {
                 playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> nexradHistoryWindow.timelineTicks()
@@ -1976,6 +2090,24 @@ private fun GeoSweepPhoneRoot(
             }
 
             if (showNetworkDiagnostics) {
+                val retryCoordinator = remember(temporalPlaybackController, playbackLayer, nexradEnabled) {
+                    object : TimeSliceRetryCoordinator {
+                        override fun retrySlice(epochMillis: Long) {
+                            if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) return
+                            temporalPlaybackController?.clearTileError()
+                            mapTileErrorBanner = null
+                            playbackRetryNonce += 1
+                        }
+
+                        override fun retryAllGaps(epochsMillis: List<Long>) {
+                            if (epochsMillis.isEmpty()) return
+                            if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) return
+                            temporalPlaybackController?.clearTileError()
+                            mapTileErrorBanner = null
+                            playbackRetryNonce += 1
+                        }
+                    }
+                }
                 DiagnosticsSheet(
                     networkMonitor = AppServicesContainer.networkMonitor,
                     cacheStats = AppServicesContainer.cacheStats,
@@ -1987,6 +2119,8 @@ private fun GeoSweepPhoneRoot(
                     backoffCooldownSeconds = rateLimitRetrySeconds?.toLong(),
                     isCheckingEndpoints = isCheckingEndpoints,
                     endpointCheckMessage = endpointCheckMessage,
+                    timeSliceHealthTracker = AppServicesContainer.timeSliceHealthTracker,
+                    timeSliceRetryCoordinator = retryCoordinator,
                     onRunEndpointCheck = {
                         if (isCheckingEndpoints) return@DiagnosticsSheet
                         isCheckingEndpoints = true

@@ -1,6 +1,32 @@
 # Implementation status
 
-**Last Updated:** December 23, 2026
+**Last Updated:** December 27, 2026
+
+## December 27 Radar Time-Slice Health Diagnostics card
+
+Integrated the top-level **Radar Time-Slice Health** card (`TimeSliceHealthCard`,
+`TimeSlicePixelGraph`, `TimeSliceHealthTheme`, `TimeSliceHealthCardPreviews`) at the top of
+`DiagnosticsSheet` directly above `Network & Transport`, backed by a shared
+`TimeSliceHealthTracker` in `AppServicesContainer` and `TimeSliceTelemetryInterceptor` in
+`SharedOkHttpFactory` (placed before `FairUseBackoffInterceptor` so both upstream HTTP 429s and
+local cooldowns are recorded accurately without bypassing SSRF/size limits or backoff).
+
+Deep-review hardening fixes applied:
+- Adapted `TimeSliceTileUrlMatcher` to GeoSweep's live WMS 1.1.1 `GetMap` URLs (`TIME=`/`BBOX=`,
+  skipping `32x32` preflight probes) and decoded `datetime=` / `time=` query parameters.
+- Added `onTileRequestCanceled(...)` in `TimeSliceHealthTracker` and guarded
+  `chain.call().isCanceled()` in `TimeSliceTelemetryInterceptor` so canceled OkHttp calls during
+  rapid panning/scrubbing do not stick in `LOADING` or record false `IOException` gaps.
+- Called `configureTimeline(...)` synchronously before `controller.loadTimeline(...)` in
+  `MainActivity` (and added `radarHistoryHours` to the sync effect keys) to prevent cold-start
+  race drops of early preflight/tile events.
+- Appended sanitized `toSanitizedDiagnosticSummary()` output (zero raw URLs/tokens) to redacted
+  diagnostics exports, and wired `Reset Cache Stats` / `Clear Cache` to `onResetStats()`.
+
+Build and unit tests pass locally for both `play` and `sideload` debug variants plus
+`lintVitalPlayRelease`. Device/emulator visual QA (Night HUD, Daylight, `1.5x–2.0x` font scale,
+tap/drag scrubbing across the 72-slice history strip, RTL LTR-lock, and live 429 cooldown retry)
+remains outstanding.
 
 ## December 23 follow-up audit
 

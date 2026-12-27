@@ -145,4 +145,31 @@
     <string name="ui_rendering_performance">Rendering Performance</string>
     <string name="ui_no_render_samples_yet">No render timing samples recorded yet.</string>
     <string name="ui_reset_render_perf">Reset</string>
+
+    <!-- Radar Time-Slice Health Diagnostics Card -->
+    <string name="diag_time_slice_title">Radar Time-Slice Health</string>
+    <string name="diag_time_slice_subtitle_format">%1$s · %2$dm scans</string>
+    <string name="diag_time_slice_kpi_coverage">Coverage</string>
+    <string name="diag_time_slice_kpi_ready_gaps">Ready / Gaps</string>
+    <string name="diag_time_slice_kpi_avg_load">Avg Load</string>
+    <string name="diag_time_slice_active_window_format">Active Window (%1$s → Now)</string>
+    <string name="diag_time_slice_history_header_format">6h Scan History (%1$d slices)</string>
+    <string name="diag_time_slice_selected_format">Selected: %1$s (%2$s)</string>
+    <string name="diag_time_slice_tiles_format">%1$d / %2$d Tiles</string>
+    <string name="diag_time_slice_loaded_format">%1$d%% Loaded</string>
+    <string name="diag_time_slice_cached_format">%1$d%% Cached</string>
+    <string name="diag_time_slice_status_prefix">Status: %1$s</string>
+    <string name="diag_time_slice_status_ready_cached">All tiles cached on device</string>
+    <string name="diag_time_slice_status_ready_live">All viewport tiles loaded</string>
+    <string name="diag_time_slice_status_loading">Fetching viewport tiles…</string>
+    <string name="diag_time_slice_status_queued">Not yet requested for current viewport</string>
+    <string name="diag_time_slice_retry">Retry</string>
+    <string name="diag_time_slice_retry_gaps_format">Retry Gaps (%1$d)</string>
+    <string name="diag_time_slice_legend_ready">Ready</string>
+    <string name="diag_time_slice_legend_loading">Loading</string>
+    <string name="diag_time_slice_legend_partial">Partial</string>
+    <string name="diag_time_slice_legend_gap">Gap</string>
+    <string name="diag_time_slice_empty_layer">No active temporal radar layer</string>
+    <string name="diag_time_slice_a11y_strip_summary">%1$s: %2$d slices, %3$d ready, %4$d loading, %5$d gaps</string>
+    <string name="diag_time_slice_a11y_retry_slice">Retry failed tiles for %1$s</string>
 </resources>

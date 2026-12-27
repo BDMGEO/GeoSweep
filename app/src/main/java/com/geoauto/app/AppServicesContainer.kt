@@ -16,6 +16,7 @@ import com.geoauto.app.networking.NetworkTelemetryStore
 import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.FileTemporalFrameCacheIndex
+import com.geoauto.app.temporal.TimeSliceHealthTracker
 import okhttp3.OkHttpClient
 import java.io.File
 import java.time.Instant
@@ -50,6 +51,7 @@ object AppServicesContainer {
     val renderSurfaceArbiter: RenderSurfaceArbiter
         get() = RenderSurfaceArbiter.Default
     val diagnosticsLogger = DiagnosticsLogger()
+    val timeSliceHealthTracker = TimeSliceHealthTracker()
 
     @Synchronized
     fun initialize(context: Context) {
@@ -76,7 +78,8 @@ object AppServicesContainer {
             telemetry = networkTelemetry,
             cacheTracker = cacheStats,
             credentialProvider = credentialProvider,
-            diagnosticsLogger = diagnosticsLogger
+            diagnosticsLogger = diagnosticsLogger,
+            timeSliceHealthTracker = timeSliceHealthTracker
         )
         Thread({
             runCatching { temporalFrameCache.pruneExpired(Instant.now()) }

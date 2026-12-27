@@ -21,7 +21,7 @@ The main packages are:
 | `networking/` | Shared OkHttp setup (`SixHourImageryRequestInterceptor`, `SixHourImageryResponseInterceptor`, `SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, and `LocalNetworkGuard`), `250 MiB` `ogc_shared_http_cache`, connectivity telemetry + pool eviction, `CacheStatsTracker`, and Keystore credentials |
 | `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff (`BackoffCooldownState`), rotating `.geojsonl` writer |
 | `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService`), style composition |
-| `temporal/` | Configurable rolling NEXRAD timeline (up to 6 hours), bounded `SlidingRasterFramePool`, persistent 6-hour frame index (`TemporalFrameCacheIndex` / `FileTemporalFrameCacheIndex`), and `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
+| `temporal/` | Configurable rolling NEXRAD timeline (up to 6 hours), bounded `SlidingRasterFramePool`, persistent 6-hour frame index (`TemporalFrameCacheIndex` / `FileTemporalFrameCacheIndex`), per-slice telemetry (`TimeSliceHealthTracker` / `TimeSliceTelemetryInterceptor` / `TimeSliceTileUrlMatcher`), and `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
 | `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion |
 | `car/` | Android Auto `WEATHER` service (`GeoCarAppService`, `GeoCarSession`, `GeoWeatherCarScreen` using `MapWithContentTemplate`, `GeoCarMapRendererBridge`, `ParkedPhoneSetupScreen`, `CarMotionPlaybackGate` + `CarPlaybackPolicy` dual-flavor `play`/`sideload` gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled `CarMapRenderer`, glanceable `>= 24sp` `CarTimelineStampView` |
 | `widget/` | Per-`appWidgetId` isolated Glance UI (`SizeMode.Responsive` compact & 4-pill layouts), `NetworkType.CONNECTED` background refresh, tile snapshot rendering |
@@ -43,10 +43,12 @@ initializes `BootHealth` and MapLibre first, then
 [`AppServicesContainer`](../app/src/main/java/com/geoauto/app/AppServicesContainer.kt)
 constructs the shared HTTP client via [`SharedOkHttpFactory`](../app/src/main/java/com/geoauto/app/networking/SharedOkHttpFactory.kt)
 (with [`SixHourImageryRequestInterceptor`](../app/src/main/java/com/geoauto/app/networking/SixHourImageryCacheInterceptor.kt),
-`FairUseBackoffInterceptor`, `LocalNetworkGuard`, `ServerClockInterceptor`,
+`TimeSliceTelemetryInterceptor`, `FairUseBackoffInterceptor`, `LocalNetworkGuard`, `ServerClockInterceptor`,
 `SafeRedirectAndSizeInterceptor`, `OgcCredentialInterceptor`,
 `SixHourImageryResponseInterceptor`, `CacheTrackingInterceptor`, and `GeoSweep` `User-Agent`
 backed by the `250 MiB` `cacheDir/ogc_shared_http_cache`),
+shared `timeSliceHealthTracker` ([`TimeSliceHealthTracker`](../app/src/main/java/com/geoauto/app/temporal/TimeSliceHealthTracker.kt)
+backing the top-level **Radar Time-Slice Health** card in `DiagnosticsSheet`),
 telemetry/cache services (`cacheStats` triggering `temporalFrameCache.clear()` on eviction),
 credential provider, network monitor (registering `httpClient` so transport/VPN changes evict stale connections),
 offline cache manager, `temporalFrameCache` ([`FileTemporalFrameCacheIndex`](../app/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)
@@ -139,7 +141,13 @@ and `mbgl-offline.db`):
    Probe history does not establish whether viewport imagery is retained.
    [`DiagnosticsSheet`](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt)
    reports the count as `"Probed Scans (6h)"` (`retainedSixHourFrames`) in Card 3 and in
-   redacted diagnostics exports.
+   redacted diagnostics exports. It also renders [`TimeSliceHealthCard`](../app/src/main/java/com/geoauto/app/ui/diagnostics/TimeSliceHealthCard.kt)
+   as the first card above `Network & Transport`, backed by `TimeSliceHealthTracker` and
+   `TimeSliceTelemetryInterceptor` (placed before `FairUseBackoffInterceptor` so local 429
+   cooldowns, cache hits, and canceled OkHttp requests are tracked accurately without storing raw
+   URLs/tokens or counting `32x32` preflight probes as viewport tiles). `TimeSliceTileUrlMatcher`
+   supports WMS 1.1.1 `GetMap` (`TIME=`/`BBOX=`), URL-encoded `datetime=`/`time=` query parameters,
+   ISO-8601 path tokens, compact 12-digit UTC tokens, and IEM relative/live NEXRAD layers.
 3. **Active radar and imagery preferences ([`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt)):**
    `MainActivity` and `CarMapRenderer` restore `nexradEnabled`, `nexradOpacity`,
    `basemapEnabled`, `basemapOpacity`, and `activePlaybackLayerName` (`RADAR_LIVE` /

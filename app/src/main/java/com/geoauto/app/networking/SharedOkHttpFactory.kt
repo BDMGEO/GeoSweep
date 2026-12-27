@@ -6,6 +6,9 @@ import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.ogc.FairUseBackoffInterceptor
+import com.geoauto.app.temporal.TimeSliceHealthTracker
+import com.geoauto.app.temporal.TimeSliceTelemetryInterceptor
+import com.geoauto.app.temporal.TimeSliceTileUrlMatcher
 import okhttp3.Cache
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -32,7 +35,8 @@ object SharedOkHttpFactory {
         telemetry: NetworkTelemetryStore,
         cacheTracker: CacheStatsTracker? = null,
         credentialProvider: OgcCredentialProvider = NoOgcCredentialProvider,
-        diagnosticsLogger: DiagnosticsLogger? = null
+        diagnosticsLogger: DiagnosticsLogger? = null,
+        timeSliceHealthTracker: TimeSliceHealthTracker? = null
     ): OkHttpClient {
         sharedClient?.let { return it }
 
@@ -55,6 +59,16 @@ object SharedOkHttpFactory {
             .apply {
                 if (diagnosticsLogger != null) {
                     addInterceptor(DiagnosticsHttpInterceptor(diagnosticsLogger))
+                }
+                if (timeSliceHealthTracker != null) {
+                    addInterceptor(
+                        TimeSliceTelemetryInterceptor(
+                            tracker = timeSliceHealthTracker,
+                            urlMatcher = TimeSliceTileUrlMatcher(
+                                latestScanEpochProvider = { timeSliceHealthTracker.latestEpochMillis() }
+                            )
+                        )
+                    )
                 }
             }
             .addInterceptor(fairUseBackoffInterceptor)
