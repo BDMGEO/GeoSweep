@@ -146,7 +146,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     // MapLibre Native for Android
-    implementation("org.maplibre.gl:android-sdk:11.8.0")
+    implementation("org.maplibre.gl:android-sdk:13.8.1")
 
     // Android for Cars App Library (Android Auto)
     implementation("androidx.car.app:app:1.7.0")
