@@ -29,6 +29,16 @@
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="./changelog.xml" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://geosweep.app/" },
+      { "@type": "ListItem", "position": 2, "name": "Privacy Policy", "item": "https://geosweep.app/privacy.html" }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -111,7 +121,7 @@
       <p>When <span translate="no" class="notranslate">GeoSweep</span> fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, VersaTiles, OpenStreetMap contributors, NOAA/NWS, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as <code translate="no" class="notranslate">pygeoapi</code>), those direct HTTP requests are governed by the respective server operator's privacy policy.</p>
 
       <h2>5. Website Privacy &amp; Zero-Cookie Analytics (<span translate="no" class="notranslate">geosweep.app</span>)</h2>
-      <p>The public documentation website at <a href="https://geosweep.app/">https://geosweep.app/</a> sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click <strong>Run Live Endpoint Check</strong> on <a href="./status.html">Feed Status</a> or <strong>Launch Live Radar Preview</strong> on the homepage, your browser connects directly to third-party providers (OpenFreeMap, VersaTiles, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies.</p>
+      <p>The public documentation website at <a href="https://geosweep.app/">https://geosweep.app/</a> sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click <strong>Run Live Endpoint Check</strong> on <a href="./status.html">Feed Status</a> or <strong>Launch Live Radar Preview</strong> on the homepage, your browser loads the MapLibre GL JS library from unpkg.com and connects directly to third-party providers (OpenFreeMap, VersaTiles, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies.</p>
 
       <h2>6. Children's Privacy &amp; Contact</h2>
       <p><span translate="no" class="notranslate">GeoSweep</span> is a general-audience geospatial utility and does not knowingly collect personal information from children under 13. The canonical Privacy Policy URL for in-app links is <a href="https://geosweep.app/privacy.html">https://geosweep.app/privacy.html</a> (also reachable at <a href="https://geosweep.app/privacy">https://geosweep.app/privacy</a>). Questions about this Privacy Policy may be directed to <a href="mailto:support@geosweep.app">support@geosweep.app</a>.</p>

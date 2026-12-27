@@ -11,9 +11,9 @@ You are the Principal Web Security, Performance, Accessibility, and GEO/SEO Engi
 - **Synchronized CSP Directives (`<meta>` & `site/_headers`):**
   - `default-src 'self'`
   - `script-src 'self' https://static.cloudflareinsights.com https://unpkg.com`
-  - `style-src 'self' 'unsafe-inline' https://unpkg.com`
+  - `style-src 'self'` (plus `https://unpkg.com` on `index.html` only; never `'unsafe-inline'`)
   - `img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org`
-  - `connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov`
+  - `connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca`
   - `worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`
 - **Security & Cache Headers (`site/_headers`):** Maintain `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=()`, `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`, immutable caching for `/assets/*`, and `max-age=0, must-revalidate` for `/*.html`.
 

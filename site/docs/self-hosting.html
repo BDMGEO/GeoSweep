@@ -180,7 +180,7 @@
             <pre class="code-panel tnum notranslate" translate="no"># docker-compose.yml
 services:
   pygeoapi:
-    image: geopython/pygeoapi:latest
+    image: geopython/pygeoapi:0.25.0
     container_name: geosweep-pygeoapi
     restart: unless-stopped
     ports:
@@ -191,6 +191,7 @@ services:
     environment:
       - PYGEOAPI_CONFIG=/pygeoapi/local.config.yml
       - PYGEOAPI_OPENAPI=/pygeoapi/local.openapi.yml</pre>
+            <p class="legal-meta">Note: The official <code class="tnum notranslate" translate="no">geopython/pygeoapi:0.25.0</code> container entrypoint automatically generates <code class="tnum notranslate" translate="no">/pygeoapi/local.openapi.yml</code> from <code class="tnum notranslate" translate="no">local.config.yml</code> at startup. To supply a pre-generated schema, bind-mount <code class="tnum notranslate" translate="no">./local.openapi.yml:/pygeoapi/local.openapi.yml:ro</code>.</p>
           </section>
 
           <section id="tailscale-tls">

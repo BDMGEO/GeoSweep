@@ -40,10 +40,22 @@
     fallback +
     ";end";
 
+  var isAndroid = /Android/i.test(navigator.userAgent || "");
+  var dropped = [];
+  ["lat", "lon", "zoom", "preset"].forEach(function (k) {
+    if (params.has(k) && !clean.has(k)) dropped.push(k);
+  });
+  params.forEach(function (_v, k) {
+    if (["lat", "lon", "zoom", "preset"].indexOf(k) === -1 && dropped.indexOf(k) === -1) dropped.push(k);
+  });
+
   var openBtn = document.getElementById("open-in-app-btn");
   var statusEl = document.getElementById("deep-link-status");
-  if (openBtn) openBtn.setAttribute("href", intentUri);
-  if (statusEl && qs) {
-    statusEl.textContent = "Validated deep-link parameters: " + qs;
+  if (openBtn && isAndroid) openBtn.setAttribute("href", intentUri);
+  if (statusEl) {
+    var msg = qs ? "Validated deep-link parameters: " + qs + ". " : "";
+    if (dropped.length) msg += "Ignored invalid or unsupported parameters: " + dropped.join(", ") + ". ";
+    if (!isAndroid) msg += "Open this link on an Android device with GeoSweep installed.";
+    statusEl.textContent = msg.trim();
   }
 })();

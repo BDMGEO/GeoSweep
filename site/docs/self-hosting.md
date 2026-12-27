@@ -27,7 +27,7 @@ Self-Hoster Recipe
 # docker-compose.yml
 services:
   pygeoapi:
-    image: geopython/pygeoapi:latest
+    image: geopython/pygeoapi:0.25.0
     container_name: geosweep-pygeoapi
     restart: unless-stopped
     ports:
@@ -40,6 +40,9 @@ services:
       - PYGEOAPI_OPENAPI=/pygeoapi/local.openapi.yml
 ```
 
+            
+
+Note: The official `geopython/pygeoapi:0.25.0` container entrypoint automatically generates `/pygeoapi/local.openapi.yml` from `local.config.yml` at startup. To supply a pre-generated schema, bind-mount `./local.openapi.yml:/pygeoapi/local.openapi.yml:ro`.
           
 
           

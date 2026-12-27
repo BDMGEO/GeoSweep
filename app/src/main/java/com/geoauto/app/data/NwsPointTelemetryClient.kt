@@ -27,7 +27,8 @@ internal class NwsPointTelemetryClient(
     private val httpClient: OkHttpClient,
     private val pointsBaseUrl: String = EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
     private val fallbackEdrBaseUrl: String = "https://edr.geosweep.app",
-    private val fallbackCollectionId: String = "surface-weather"
+    private val fallbackCollectionId: String = "surface-weather",
+    private val nowProvider: () -> java.time.Instant = { java.time.Instant.now() }
 ) {
 
     suspend fun queryPoint(lon: Double, lat: Double): PointTelemetryResponse = withContext(Dispatchers.IO) {
@@ -117,10 +118,15 @@ internal class NwsPointTelemetryClient(
             val tempC = readQuantitativeCelsius(obsProps.optJSONObject("temperature"))
             val dewC = readQuantitativeCelsius(obsProps.optJSONObject("dewpoint"))
             val windMps = readQuantitativeMps(obsProps.optJSONObject("windSpeed"))
-            val windDirDeg = readQuantitativeNumber(obsProps.optJSONObject("windDirection"))
-            val rhPct = readQuantitativeNumber(obsProps.optJSONObject("relativeHumidity"))
+            val windDirDeg = readQuantitativeNumber(obsProps.optJSONObject("windDirection")).inRange(0.0, 360.0)
+            val rhPct = readQuantitativeNumber(obsProps.optJSONObject("relativeHumidity")).inRange(0.0, 100.0)
             val precipMm = readQuantitativeMillimeters(obsProps.optJSONObject("precipitationLastHour"))
             val timestamp = obsProps.optString("timestamp").takeIf { it.isNotBlank() }
+            if (timestamp != null) {
+                val observed = runCatching { java.time.OffsetDateTime.parse(timestamp).toInstant() }.getOrNull()
+                    ?: continue
+                if (java.time.Duration.between(observed, nowProvider()).seconds > MAX_OBSERVATION_AGE_SECONDS) continue
+            }
 
             if (tempC == null && windMps == null && dewC == null && rhPct == null) continue
 
@@ -356,8 +362,14 @@ internal class NwsPointTelemetryClient(
 
     private fun readQuantitativeNumber(obj: JSONObject?): Double? {
         if (obj == null || obj.isNull("value")) return null
-        return obj.optDouble("value").takeIf { it.isFinite() }
+        val v = obj.optDouble("value").takeIf { it.isFinite() } ?: return null
+        // Legacy missing-data sentinels.
+        if (v == -999.0 || v == -9999.0 || v == 9999.0) return null
+        return v
     }
+
+    private fun Double?.inRange(min: Double, max: Double): Double? =
+        this?.takeIf { it in min..max }
 
     private fun readQuantitativeCelsius(obj: JSONObject?): Double? {
         val raw = readQuantitativeNumber(obj) ?: return null
@@ -366,7 +378,7 @@ internal class NwsPointTelemetryClient(
             unit.endsWith("degf") || unit.endsWith("fahrenheit") -> (raw - 32.0) * 5.0 / 9.0
             unit.endsWith("k") || unit.endsWith("kelvin") -> raw - 273.15
             else -> raw
-        }
+        }.inRange(-90.0, 60.0)
     }
 
     private fun readQuantitativeMps(obj: JSONObject?): Double? {
@@ -377,7 +389,7 @@ internal class NwsPointTelemetryClient(
             "mi_h-1" in unit || "mph" in unit -> raw * 0.44704
             "kt" in unit || "kn" in unit -> raw * 0.514444
             else -> raw
-        }
+        }.inRange(0.0, 120.0)
     }
 
     private fun readQuantitativeMillimeters(obj: JSONObject?): Double? {
@@ -387,7 +399,7 @@ internal class NwsPointTelemetryClient(
             unit.endsWith(":m") -> raw * 1_000.0
             unit.endsWith(":cm") -> raw * 10.0
             else -> raw
-        }
+        }.inRange(0.0, 2_000.0)
     }
 
     private fun parseForecastWindMps(text: String): Double? {
@@ -426,6 +438,7 @@ internal class NwsPointTelemetryClient(
     }
 
     companion object {
+        const val MAX_OBSERVATION_AGE_SECONDS = 2L * 60L * 60L
         const val NWS_ATTRIBUTION = "NOAA / NWS Live Observation"
         const val GEO_EDR_BRIDGE_ATTRIBUTION = "GeoSweep OGC API - EDR"
     }

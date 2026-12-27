@@ -8,8 +8,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Persists user UI preferences (`ThemeMode`, `MeasurementSystem`, and `NexradHistoryWindow`) in SharedPreferences
- * (`"geosweep_ui_prefs"`) and exposes reactive `StateFlow` streams for the HUD and settings UI.
+ * Persists user UI preferences in SharedPreferences (`"geosweep_ui_prefs"`) and exposes reactive
+ * `StateFlow` streams for the HUD and settings UI. Persisted keys:
+ * - `theme_mode` (`ThemeMode`), `unit_system` (`MeasurementSystem`)
+ * - `nexrad_history_window` (`NexradHistoryWindow`), `nexrad_enabled`, `nexrad_opacity` (default 0.72)
+ * - `basemap_enabled`, `basemap_opacity` (default 1.0)
+ * - `active_playback_layer` (`RADAR_LIVE` or `OBSERVATIONS`)
+ * - `active_temporal_overlay_ids` (string set), `temporal_overlay_opacity` (default 0.55)
  */
 class GeoSweepPreferencesStore(
     private val prefs: SharedPreferences,
@@ -163,7 +168,7 @@ class GeoSweepPreferencesStore(
         const val KEY_ACTIVE_PLAYBACK_LAYER = "active_playback_layer"
         const val KEY_ACTIVE_TEMPORAL_OVERLAY_IDS = "active_temporal_overlay_ids"
         const val KEY_TEMPORAL_OVERLAY_OPACITY = "temporal_overlay_opacity"
-        const val DEFAULT_NEXRAD_OPACITY = 0.75f
+        const val DEFAULT_NEXRAD_OPACITY = 0.72f
         const val DEFAULT_TEMPORAL_OVERLAY_OPACITY = 0.55f
         const val DEFAULT_BASEMAP_OPACITY = 1.0f
         const val PLAYBACK_LAYER_RADAR_LIVE = "RADAR_LIVE"

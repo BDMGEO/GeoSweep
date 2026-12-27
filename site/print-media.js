@@ -85,19 +85,25 @@
   document.querySelectorAll("[data-copy]").forEach(function (el) {
     el.addEventListener("click", function () {
       var val = el.getAttribute("data-copy");
+      if (!el.hasAttribute("data-orig-label")) el.setAttribute("data-orig-label", el.textContent);
+      var orig = el.getAttribute("data-orig-label");
+      var isBtn = el.classList.contains("copy-mini-btn") || el.classList.contains("code-copy-btn");
+      function report(ok) {
+        if (isBtn) {
+          el.textContent = ok ? "Copied" : "Copy failed";
+          if (el._copyTimer) clearTimeout(el._copyTimer);
+          el._copyTimer = setTimeout(function () { el.textContent = orig; el._copyTimer = null; }, 1400);
+        }
+        if (toast) {
+          toast.textContent = ok
+            ? "Copied to clipboard: " + (val.length > 52 ? val.slice(0, 52) + "..." : val)
+            : "Copy unavailable in this browser.";
+        }
+      }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(val).catch(function () {});
-      }
-      var orig = el.textContent;
-      if (el.classList.contains("copy-mini-btn") || el.classList.contains("code-copy-btn")) {
-        el.textContent = "Copied";
-        setTimeout(function () {
-          el.textContent = orig;
-        }, 1400);
-      }
-      if (toast) {
-        toast.textContent =
-          "Copied to clipboard: " + (val.length > 52 ? val.slice(0, 52) + "..." : val);
+        navigator.clipboard.writeText(val).then(function () { report(true); }, function () { report(false); });
+      } else {
+        report(false);
       }
     });
   });

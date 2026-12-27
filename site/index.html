@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>GeoSweep — Live Radar &amp; OGC Maps for Android Auto</title>
   <meta name="description" content="GeoSweep (app.geosweep) is an open-standards, source-available, non-commercial Android and Android Auto weather radar viewer built on MapLibre Native, OGC API - Tiles, and OGC API - EDR. Distributed directly via GitHub Releases." />
   <meta name="author" content="Bradley D. Macpherson" />
@@ -67,7 +67,7 @@
         "featureList": [
           "MapLibre Native vector and raster radar viewer",
           "OGC API - Tiles (WebMercatorQuad) and OGC API - EDR (CoverageJSON) client",
-          "WGS84 geodesic 1 mi, 2.5 mi, and 5 mi storm-distance range rings",
+          "Spherical-Earth great-circle 1 mi, 2.5 mi, and 5 mi storm-distance range rings",
           "Passive Android Auto WEATHER coexistence",
           "Resizable Jetpack Glance home-screen radar widget",
           "Offline MapLibre basemap and static layer caching",
@@ -209,7 +209,7 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open-Standards Earth Observation &bull; <span class="tnum notranslate" translate="no">v1.0.0</span></div>
           <h1>Live weather radar and storm distance rings—on your phone, home screen, and car dash.</h1>
           <p class="hero-lead">
-            Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings,
+            Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi great-circle range rings,
             and zero ad trackers. Built on MapLibre Native, <strong translate="no" class="notranslate">OGC API - Tiles</strong>, and
             <strong translate="no" class="notranslate">OGC API - EDR</strong> so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
           </p>
@@ -319,8 +319,8 @@
           </article>
           <article class="card">
             <h3>Geodesic 1 mi, 2.5 mi, and 5 mi Range Rings</h3>
-            <p>Judge storm proximity accurately at any zoom level with true WGS84 geodesic concentric rings (with antimeridian splitting) and a hybrid heading arrow fusing device compass with GPS course-over-ground.</p>
-            <div class="tag-row"><span class="tag">WGS84 Geodesic</span><span class="tag">Heading Fusion</span></div>
+            <p>Judge storm proximity accurately at any zoom level with spherical-Earth (mean-radius) great-circle concentric rings (with antimeridian splitting) and a hybrid heading arrow fusing device compass with GPS course-over-ground.</p>
+            <div class="tag-row"><span class="tag">Great-Circle Rings</span><span class="tag">Heading Fusion</span></div>
           </article>
           <article class="card">
             <h3>OGC API - EDR Point Identify</h3>

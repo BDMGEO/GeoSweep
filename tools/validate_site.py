@@ -38,6 +38,14 @@ REQUIRED_SITE_FILES = (
     "hero-map.js",
     "status.js",
     "sw.js",
+    "print-media.js",
+    "redirect.js",
+    "privacy/index.html",
+    "terms/index.html",
+    "open/index.html",
+    "open/open-intent-deeplink.js",
+    "assets/icons.svg",
+    "og-docs-1200x630.png",
     "site.webmanifest",
     "robots.txt",
     "sitemap.xml",
@@ -339,6 +347,13 @@ def check_cloudflare_headers(site_dir: Path, errors: list[str]) -> None:
 
 
 def check_required_files(site_dir: Path, errors: list[str]) -> None:
+    four_oh_four = site_dir / "404.html"
+    if four_oh_four.exists():
+        f_txt = four_oh_four.read_text(encoding="utf-8")
+        if re.search(r'(?:href|src)="\./(?:assets/|styles\.css|app\.js)', f_txt):
+            errors.append("404.html must use root-relative / paths instead of ./ (404_REL_ASSET)")
+    if (site_dir / "CNAME").exists() and (site_dir / "_headers").exists():
+        print("WARN: site/_headers is ignored by GitHub Pages; verify live headers with python tools/check_live_headers.py (AUD-01).")
     for rel in REQUIRED_SITE_FILES:
         path = site_dir / rel
         if not path.is_file():

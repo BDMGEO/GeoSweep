@@ -118,7 +118,7 @@ Freshness is anchored against HTTP `Date` response headers so local clock skew c
             
             
               
-- 6-hour HTTP cache normalization: `SixHourImageryCacheInterceptor` (`SixHourImageryCachePolicy`, `SixHourImageryRequestInterceptor`, and `SixHourImageryResponseInterceptor` in `SharedOkHttpFactory`) normalizes cache headers for eligible HTTP `200` `image/*` tiles in the `250 MiB` `cacheDir/ogc_shared_http_cache`—retaining timestamped scans for their remaining 6-hour window (up to `21,600` seconds) and non-timestamped active imagery tiles for 6 hours while preserving longer `≥ 7-day` upstream floors and keeping authenticated requests `private`.
+- 6-hour HTTP cache normalization: `SixHourImageryCacheInterceptor` (`SixHourImageryCachePolicy`, `SixHourImageryRequestInterceptor`, and `SixHourImageryResponseInterceptor` in `SharedOkHttpFactory`) normalizes cache headers for eligible HTTP `200` `image/*` tiles in the `250 MiB` `cacheDir/ogc_shared_http_cache`—retaining timestamped scans for their remaining 6-hour window (up to `21,600` seconds) and non-timestamped active imagery tiles for 6 hours while capping retention at the rolling 6-hour window and keeping authenticated requests `private`.
               
 - Cross-restart frame probe history: `FileTemporalFrameCacheIndex` (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) records successful endpoint probe timestamps across restarts. On relaunch, the controller checks each probe through the shared HTTP cache. Viewport tiles are loaded separately and may be evicted independently. Probe entries expire after 6 hours.
               

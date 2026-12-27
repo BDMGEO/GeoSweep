@@ -25,6 +25,7 @@
   var currentUnit = "imperial";
   var usingFallback = false;
   var tileErrors = 0;
+  var radarErrors = 0;
 
   function loadAsset(tag, attrs) {
     if (tag === "link" && attrs.href && document.querySelector('link[href="' + attrs.href + '"]')) {
@@ -33,11 +34,18 @@
     if (tag === "script" && attrs.src && window.maplibregl && document.querySelector('script[src="' + attrs.src + '"]')) {
       return Promise.resolve();
     }
+    if (tag === "script" && attrs.src) {
+      var stale = document.querySelector('script[src="' + attrs.src + '"]');
+      if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+    }
     return new Promise(function (resolve, reject) {
       var el = document.createElement(tag);
       Object.keys(attrs).forEach(function (k) { el[k] = attrs[k]; });
       el.onload = resolve;
-      el.onerror = reject;
+      el.onerror = function (err) {
+        if (el.parentNode) el.parentNode.removeChild(el);
+        reject(err);
+      };
       document.head.appendChild(el);
     });
   }
@@ -139,8 +147,12 @@
     mountBtn.disabled = true;
     mountBtn.textContent = "Loading Live Radar…";
     tileErrors = 0;
+    radarErrors = 0;
+    usingFallback = false;
+    var loadTimer = null;
 
     function showFallbackState(msg) {
+      clearTimeout(loadTimer);
       if (mapInstance) {
         try { mapInstance.remove(); } catch (ignore) {}
         mapInstance = null;
@@ -181,7 +193,7 @@
 
       container.hidden = false;
       var styleLoaded = false;
-      var loadTimer = setTimeout(function () {
+      loadTimer = setTimeout(function () {
         if (!styleLoaded) {
           showFallbackState("Live radar timed out connecting to map tiles; showing simulated radar.");
         }
@@ -209,7 +221,21 @@
       mapInstance.on("error", function (e) {
         var srcId = e && e.sourceId ? String(e.sourceId) : "";
         var status = e && e.error && e.error.status ? e.error.status : 0;
-        if (!usingFallback && srcId !== "iem-nexrad") {
+        if (srcId === "iem-nexrad") {
+          /* Radar overlay errors must not tear down a working basemap. */
+          if (++radarErrors >= 5 || status === 429) {
+            try {
+              if (mapInstance.getLayer("iem-nexrad-layer")) mapInstance.removeLayer("iem-nexrad-layer");
+              if (mapInstance.getSource("iem-nexrad")) mapInstance.removeSource("iem-nexrad");
+            } catch (ignore) {}
+            var radarStatus = document.getElementById("hero-map-status");
+            if (radarStatus) radarStatus.textContent = status === 429
+              ? "Radar overlay paused (upstream HTTP 429 rate limit)."
+              : "Radar overlay paused after repeated tile errors.";
+          }
+          return;
+        }
+        if (!usingFallback) {
           usingFallback = true;
           mapInstance.setStyle(currentStyleUrl());
           return;

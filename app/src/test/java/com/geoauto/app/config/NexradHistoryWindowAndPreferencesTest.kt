@@ -110,7 +110,7 @@ class NexradHistoryWindowAndPreferencesTest {
         val store = GeoSweepPreferencesStore(prefs)
 
         assertEquals(true, store.nexradEnabled.value)
-        assertEquals(0.75f, store.nexradOpacity.value, 0.0001f)
+        assertEquals(0.72f, store.nexradOpacity.value, 0.0001f)
         assertEquals(true, store.basemapEnabled.value)
         assertEquals(1.0f, store.basemapOpacity.value, 0.0001f)
         assertEquals(GeoSweepPreferencesStore.PLAYBACK_LAYER_RADAR_LIVE, store.activePlaybackLayerName.value)

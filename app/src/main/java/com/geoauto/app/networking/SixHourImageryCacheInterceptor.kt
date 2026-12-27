@@ -45,10 +45,7 @@ class SixHourImageryCachePolicy(
             path.contains("/styles/", ignoreCase = true) ||
             path.endsWith("/sprite.png", ignoreCase = true) ||
             path.endsWith("/sprite@2x.png", ignoreCase = true) ||
-            path.endsWith("/sprite.json", ignoreCase = true) ||
-            path.equals("sprite.png", ignoreCase = true) ||
-            path.equals("sprite@2x.png", ignoreCase = true) ||
-            path.equals("sprite.json", ignoreCase = true)
+            path.endsWith("/sprite.json", ignoreCase = true)
         ) {
             return true
         }

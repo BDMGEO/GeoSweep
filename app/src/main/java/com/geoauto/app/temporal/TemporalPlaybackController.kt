@@ -203,7 +203,7 @@ class TemporalPlaybackController(
         get() = synchronized(lock) { framePool.mountedCount }
 
     fun clearTileError() {
-        _tileErrorMessage.value = null
+        synchronized(lock) { _tileErrorMessage.value = null }
     }
 
     suspend fun onMemoryOrThermalPressure(severe: Boolean) {
@@ -279,6 +279,19 @@ class TemporalPlaybackController(
                 serverExtent = serverExtent,
                 observedTimestamps = observedTimestamps
             )
+        }
+        if (timeline.isEmpty()) {
+            synchronized(lock) {
+                if (nextGeneration != generation) return
+                layer = config
+                frames = emptyList()
+                visibleFrameIndex = null
+                activeTargetIndex = 0
+                availability.clear()
+                _tileErrorMessage.value = null
+                _state.value = PlaybackState()
+            }
+            return
         }
         val installedFrames = timeline.map { timestamp -> createFrame(config, timestamp) }
         // The persisted index records successful endpoint probes, not viewport coverage.
@@ -596,12 +609,12 @@ class TemporalPlaybackController(
     }
 
     fun setPlaybackSpeed(speed: PlaybackSpeed) {
-        _state.update { it.copy(playbackSpeed = speed) }
+        synchronized(lock) { _state.update { it.copy(playbackSpeed = speed) } }
     }
 
     fun setLoopPause(loopPauseMs: Long) {
         val clamped = loopPauseMs.coerceAtLeast(0L)
-        _state.update { it.copy(loopPauseMs = clamped) }
+        synchronized(lock) { _state.update { it.copy(loopPauseMs = clamped) } }
     }
 
     fun setOpacity(opacity: Float) {
@@ -660,7 +673,7 @@ class TemporalPlaybackController(
                 nextPlayableIndex(current.currentFrameIndex, currentFrames.size)
             }
             if (nextIndex == null) {
-                _state.update { it.copy(isBuffering = true) }
+                synchronized(lock) { _state.update { it.copy(isBuffering = true) } }
                 delay(100L)
                 continue
             }
@@ -720,7 +733,7 @@ class TemporalPlaybackController(
             if (framePool.isCarMode || framePool.severePressure) {
                 SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED
             } else {
-                4
+                SlidingRasterFramePool.MAX_MOUNTED_PHONE
             }
         )
         val center = activeIndex.coerceIn(0, totalFrames - 1)

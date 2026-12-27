@@ -33,7 +33,7 @@
           "url": {
             "type": "string",
             "format": "uri",
-            "pattern": "^https?://[^@?#]+$"
+            "pattern": "^https://[^@?#\\s]+$"
           },
           "collectionId": {
             "type": "string",

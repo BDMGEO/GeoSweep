@@ -843,7 +843,7 @@ Freshness is anchored against HTTP `Date` response headers so local clock skew c
             
             
               
-- 6-hour HTTP cache normalization: `SixHourImageryCacheInterceptor` (`SixHourImageryCachePolicy`, `SixHourImageryRequestInterceptor`, and `SixHourImageryResponseInterceptor` in `SharedOkHttpFactory`) normalizes cache headers for eligible HTTP `200` `image/*` tiles in the `250 MiB` `cacheDir/ogc_shared_http_cache`—retaining timestamped scans for their remaining 6-hour window (up to `21,600` seconds) and non-timestamped active imagery tiles for 6 hours while preserving longer `≥ 7-day` upstream floors and keeping authenticated requests `private`.
+- 6-hour HTTP cache normalization: `SixHourImageryCacheInterceptor` (`SixHourImageryCachePolicy`, `SixHourImageryRequestInterceptor`, and `SixHourImageryResponseInterceptor` in `SharedOkHttpFactory`) normalizes cache headers for eligible HTTP `200` `image/*` tiles in the `250 MiB` `cacheDir/ogc_shared_http_cache`—retaining timestamped scans for their remaining 6-hour window (up to `21,600` seconds) and non-timestamped active imagery tiles for 6 hours while capping retention at the rolling 6-hour window and keeping authenticated requests `private`.
               
 - Cross-restart frame probe history: `FileTemporalFrameCacheIndex` (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) records successful endpoint probe timestamps across restarts. On relaunch, the controller checks each probe through the shared HTTP cache. Viewport tiles are loaded separately and may be evicted independently. Probe entries expire after 6 hours.
               
@@ -900,7 +900,7 @@ Geodesy & Atmospheric Data
             
 
               Planar Web Mercator (`EPSG:3857`) circles inflate distance errors by `sec(latitude)`—at 45° N, a naive pixel circle is over 40% off in real-world miles.
-              `RangeRingGeometryBuilder` computes 72-vertex geodesic rings at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `2 km, 5 km, and 10 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
+              `RangeRingGeometryBuilder` computes 72-vertex great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, within 0.5% of the WGS84 ellipsoid) at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `2 km, 5 km, and 10 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
 
 
 ---
@@ -935,7 +935,7 @@ Self-Hoster Recipe
 # docker-compose.yml
 services:
   pygeoapi:
-    image: geopython/pygeoapi:latest
+    image: geopython/pygeoapi:0.25.0
     container_name: geosweep-pygeoapi
     restart: unless-stopped
     ports:
@@ -948,6 +948,9 @@ services:
       - PYGEOAPI_OPENAPI=/pygeoapi/local.openapi.yml
 ```
 
+            
+
+Note: The official `geopython/pygeoapi:0.25.0` container entrypoint automatically generates `/pygeoapi/local.openapi.yml` from `local.config.yml` at startup. To supply a pre-generated schema, bind-mount `./local.openapi.yml:/pygeoapi/local.openapi.yml:ro`.
           
 
           

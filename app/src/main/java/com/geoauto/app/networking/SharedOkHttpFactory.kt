@@ -36,22 +36,7 @@ object SharedOkHttpFactory {
     ): OkHttpClient {
         sharedClient?.let { return it }
 
-        val cache = Cache(
-            File(context.applicationContext.cacheDir, "ogc_shared_http_cache"),
-            HTTP_CACHE_MAX_BYTES
-        )
-        // Earlier versions could cache Identify and redirect-authenticated responses.
-        val migration = context.applicationContext.getSharedPreferences("network_cache_policy", Context.MODE_PRIVATE)
-        val safeCache = if (migration.getBoolean("private_response_purge_v1", false)) cache else {
-            runCatching {
-                cache.evictAll()
-                com.geoauto.app.offline.OfflineCacheManager.ephemeralTileCacheDir(context)
-                    .resolve("temporal_frame_cache_v1.json").delete()
-                migration.edit().putBoolean("private_response_purge_v1", true).apply()
-                cache
-            }.getOrNull()
-        }
-        sharedCache = safeCache
+        val safeCache = sharedCache(context)
         val sixHourImageryCachePolicy = SixHourImageryCachePolicy {
             serverClockInterceptor.estimatedServerNow()
         }
@@ -91,11 +76,30 @@ object SharedOkHttpFactory {
     }
 
     @Synchronized
-    fun sharedCache(context: Context): Cache =
-        sharedCache ?: Cache(
+    fun sharedCache(context: Context): Cache {
+        sharedCache?.let { return it }
+        val cache = Cache(
             File(context.applicationContext.cacheDir, "ogc_shared_http_cache"),
             HTTP_CACHE_MAX_BYTES
-        ).also { sharedCache = it }
+        )
+        // Earlier versions could cache Identify and redirect-authenticated responses.
+        val migration = context.applicationContext.getSharedPreferences("network_cache_policy", Context.MODE_PRIVATE)
+        if (!migration.getBoolean("private_response_purge_v1", false)) {
+            try {
+                cache.evictAll()
+                com.geoauto.app.offline.OfflineCacheManager.ephemeralTileCacheDir(context)
+                    .resolve("temporal_frame_cache_v1.json").delete()
+                migration.edit().putBoolean("private_response_purge_v1", true).apply()
+            } catch (error: Exception) {
+                // Keep the cache; the purge is retried on next process start.
+                runCatching {
+                    android.util.Log.w("SharedOkHttpFactory", "private_response_purge_v1 failed: ${error::class.java.simpleName}")
+                }
+            }
+        }
+        sharedCache = cache
+        return cache
+    }
 
     @Synchronized
     fun resetForTests(context: Context) {

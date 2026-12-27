@@ -3,6 +3,7 @@
   "short_name": "GeoSweep",
   "description": "Real-time weather radar, satellite cloud properties, and open OGC environmental telemetry for Android, home-screen widgets, and Android Auto.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#090F1A",
   "theme_color": "#090F1A",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Security Architecture &amp; Disclosure — GeoSweep</title>
   <meta name="description" content="GeoSweep security: Android Keystore AES-GCM credentials, Ed25519 signed catalogs, scoped network config, backup exclusions, and disclosure." />
   <link rel="canonical" href="https://geosweep.app/security.html" />
@@ -83,7 +83,7 @@
       <h2>2. Network &amp; Transport Controls</h2>
       <ul>
         <li><strong>HTTPS-Only External Traffic:</strong> <code class="tnum notranslate" translate="no">network_security_config.xml</code> sets <code class="tnum notranslate" translate="no">cleartextTrafficPermitted="false"</code> globally for external hosts. The only production cleartext exception is strictly scoped to numeric loopback (<code class="tnum notranslate" translate="no">127.0.0.1</code>, <code class="tnum notranslate" translate="no">includeSubdomains="false"</code>) for MapLibre's local offline style server.</li>
-        <li><strong>Fair-Use Backoff &amp; Response Caps:</strong> <code class="tnum notranslate" translate="no">FairUseBackoffInterceptor</code> honors <code class="tnum notranslate" translate="no">Retry-After</code> on HTTP 429/503 responses, and catalog/EDR parsers enforce payload size caps to guard against malformed upstream responses.</li>
+        <li><strong>Fair-Use Backoff &amp; Response Caps:</strong> <code class="tnum notranslate" translate="no">FairUseBackoffInterceptor</code> honors <code class="tnum notranslate" translate="no">Retry-After</code> on HTTP 429/502/503 responses (with a cooldown after 3 consecutive network failures), and catalog/EDR parsers enforce payload size caps to guard against malformed upstream responses.</li>
         <li><strong>Redacted Diagnostics:</strong> User-initiated diagnostic exports scrub authorization headers, tokens, and sensitive query parameters before copying or sharing.</li>
       </ul>
 

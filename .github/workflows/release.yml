@@ -76,21 +76,50 @@ jobs:
           python3 tools/verify_16kb_elf_alignment.py app/build/outputs/apk/play/release/app-play-release.apk
           python3 tools/verify_16kb_elf_alignment.py app/build/outputs/apk/sideload/release/app-sideload-release.apk
 
+      - name: Verify assetlinks.json fingerprint matches release keystore
+        env:
+          STORE_PASSWORD: ${{ secrets.GEOSWEEP_KEYSTORE_PASSWORD || secrets.GEOSWEEP_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GEOSWEEP_KEY_ALIAS }}
+        run: |
+          if [[ ! -f site/.well-known/assetlinks.json ]]; then
+            echo "::warning::site/.well-known/assetlinks.json not found; skipping fingerprint check."
+            exit 0
+          fi
+          cert_sha256="$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD | sed -n 's/.*SHA256: \([0-9A-F:]*\).*/\1/p' | head -n 1)"
+          if [[ -z "$cert_sha256" ]]; then
+            echo "::error::Could not extract SHA-256 fingerprint from release keystore."
+            exit 1
+          fi
+          if ! grep -qiF "$cert_sha256" site/.well-known/assetlinks.json; then
+            echo "::error::Release keystore SHA-256 ($cert_sha256) is missing from site/.well-known/assetlinks.json."
+            exit 1
+          fi
+          echo "Verified release keystore SHA-256 matches site/.well-known/assetlinks.json."
+
       - name: Generate SHA-256 checksums
         run: |
-          mkdir -p release-artifacts
+          mkdir -p release-artifacts play-artifacts
           release_tag="$GITHUB_REF_NAME"
           if [[ "$GITHUB_REF_TYPE" != tag ]]; then release_tag="v$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"; fi
-          cp app/build/outputs/bundle/playRelease/app-play-release.aab "release-artifacts/geosweep-$release_tag-play-release.aab"
-          cp app/build/outputs/apk/play/release/app-play-release.apk "release-artifacts/geosweep-$release_tag-play-release.apk"
+          # Public GitHub Release artifacts: sideload flavor only (play is source-only / non-public).
           cp app/build/outputs/apk/sideload/release/app-sideload-release.apk "release-artifacts/geosweep-$release_tag-sideload-release.apk"
-          (cd release-artifacts && sha256sum *.aab *.apk > SHA256SUMS.txt)
+          (cd release-artifacts && sha256sum *.apk > SHA256SUMS.txt)
+          # Internal build artifacts for Play-policy flavor (not uploaded to public GitHub Releases).
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "play-artifacts/geosweep-$release_tag-play-release.aab"
+          cp app/build/outputs/apk/play/release/app-play-release.apk "play-artifacts/geosweep-$release_tag-play-release.apk"
+          (cd play-artifacts && sha256sum *.aab *.apk > SHA256SUMS.play.txt)
 
       - uses: actions/upload-artifact@v7
         with:
           name: geosweep-release-${{ github.ref_name }}
           retention-days: 90
           path: release-artifacts/*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: geosweep-play-internal-${{ github.ref_name }}
+          retention-days: 30
+          path: play-artifacts/*
 
       - name: Remove keystore material
         if: always()

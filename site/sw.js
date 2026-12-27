@@ -1,5 +1,5 @@
-/* GeoSweep Offline-First Docs Service Worker (v5 — Zero Trackers) */
-const CACHE_NAME = "geosweep-docs-v5";
+/* GeoSweep Offline-First Docs Service Worker (v6 — Zero Trackers) */
+const CACHE_NAME = "geosweep-docs-v6";
 const PRECACHE_URLS = [
   "./",
   "./styles.css",
@@ -8,6 +8,9 @@ const PRECACHE_URLS = [
   "./hero-map.js",
   "./print-media.js",
   "./assets/icons.svg",
+  "./icon-192x192.png",
+  "./favicon-32x32.png",
+  "./404.html",
   "./features.html",
   "./beta.html",
   "./catalog.html",
@@ -26,7 +29,6 @@ const PRECACHE_URLS = [
   "./print-media.html",
   "./llms.txt",
   "./docs/",
-  "./docs/index.html",
   "./docs/ogc-setup.html",
   "./docs/edr-telemetry.html",
   "./docs/radar-playback.html",
@@ -40,7 +42,9 @@ const PRECACHE_URLS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.allSettled(PRECACHE_URLS.map((u) => cache.add(u))))
+      .then(() => self.skipWaiting())
   );
 });
 

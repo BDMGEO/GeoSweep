@@ -132,6 +132,10 @@
       var open = primaryNav.classList.toggle("is-open");
       navMenuBtn.setAttribute("aria-expanded", String(open));
       setDrawerBackgroundInert(open);
+      if (open) {
+        var firstLink = primaryNav.querySelector("a");
+        if (firstLink) firstLink.focus();
+      }
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && primaryNav.classList.contains("is-open")) {
@@ -350,7 +354,7 @@
   };
 
   function copyTextToClipboard(text, onSuccess, onFail) {
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(onSuccess).catch(onFail);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(onSuccess, onFail);
     else onFail();
   }
   function setCopyFeedback(msg) {
@@ -421,14 +425,14 @@
     btn.className = "code-copy-btn";
     btn.textContent = "Copy";
     btn.setAttribute("aria-label", "Copy code block to clipboard");
+    var preTimer = null;
+    function flashCopyLabel(label) {
+      btn.textContent = label;
+      if (preTimer) clearTimeout(preTimer);
+      preTimer = setTimeout(function () { btn.textContent = "Copy"; preTimer = null; }, 1800);
+    }
     btn.addEventListener("click", function () {
-      copyTextToClipboard(pre.textContent, function () {
-        btn.textContent = "Copied";
-        setTimeout(function () { btn.textContent = "Copy"; }, 1800);
-      }, function () {
-        btn.textContent = "Failed";
-        setTimeout(function () { btn.textContent = "Copy"; }, 1800);
-      });
+      copyTextToClipboard(pre.textContent, function () { flashCopyLabel("Copied"); }, function () { flashCopyLabel("Failed"); });
     });
     wrap.appendChild(btn);
   });
@@ -652,20 +656,26 @@
         scrubInput.focus();
         return;
       }
+      var keepLoopback = function (m) { return (m === "127.0.0.1" || m === "::1" || m === "[::1]") ? m : "[REDACTED_IP]"; };
       var cleaned = raw
         .replace(/((?:Proxy-)?Authorization\s*:\s*(?:Bearer|Basic|Token|Digest|ApiKey)\s+)[^\r\n]+/gi, "$1[REDACTED]")
         .replace(/((?:X-API-Key|X-Auth-Token|Api-Key|Ocp-Apim-Subscription-Key|X-Access-Token|X-Token|Cookie|Set-Cookie)\s*:\s*)[^\r\n]+/gi, "$1[REDACTED]")
-        .replace(/((?:[?&]|\b)(?:api[-_]?key|key|access_token|id_token|client_secret|token|auth|authorization|password|passwd|sig|signature|secret|credential)\s*=\s*)[^&\s\r\n"']+/gi, "$1[REDACTED]")
-        .replace(/("(?:api[-_]?key|key|access_token|id_token|client_secret|token|password|secret|credential)"\s*:\s*")[^"]+/gi, "$1[REDACTED]")
+        .replace(/((?:[?&]|\b)(?:api[-_]?key|key|access_token|refresh_token|id_token|client_secret|token|auth|authorization|password|passwd|sig|signature|secret|credential)\s*=\s*)[^&\s\r\n"']+/gi, "$1[REDACTED]")
+        .replace(/("(?:(?:proxy-)?authorization|x-api-key|x-auth-token|x-access-token|api[-_]?key|key|access_token|refresh_token|id_token|client_secret|token|password|passwd|secret|credential|cookie|set-cookie)"\s*:\s*")[^"]*/gi, "$1[REDACTED]")
+        .replace(/\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g, "[REDACTED_JWT]")
         .replace(/(https?:\/\/)([^@\s/]+@)/gi, "$1[REDACTED]@")
         .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
-        .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[REDACTED_IP]")
-        .replace(/(?:POINT)(?:\s|%20)*(?:\(|%28)(?:\s|%20)*[+-]?\d+(?:\.\d+)?(?:\s|%20|\+)+[+-]?\d+(?:\.\d+)?(?:\s|%20)*(?:\)|%29)/gi, "POINT([REDACTED])")
+        .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, keepLoopback)
+        .replace(/POINT(?:\s|%20)*(?:\(|%28)(?:\s|%20)*[+-]?\d+(?:\.\d+)?(?:\s|%20|\+)+[+-]?\d+(?:\.\d+)?(?:\s|%20)*(?:\)|%29)/gi, "POINT([REDACTED])")
+        .replace(/("coordinates"\s*:\s*)\[[\s\d.,+\-eE[\]]*\]/gi, "$1[REDACTED_GPS]")
+        .replace(/("(?:lat(?:itude)?|lon(?:gitude)?|lng)"\s*:\s*)[+-]?\d+(?:\.\d+)?/gi, "$1\"[REDACTED_GPS]\"")
+        .replace(/[+-]?\d{1,3}(?:\.\d+)?\s*°\s*[NS]\s*,?\s*[+-]?\d{1,3}(?:\.\d+)?\s*°\s*[EW]/gi, "[REDACTED_GPS]")
         .replace(/(\b(?:lat|lon|lng|gps|coords?)\s*[:=]\s*)-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/gi, "$1[REDACTED_GPS]")
         .replace(/\b(?:lat(?:itude)?|lon(?:gitude)?|lng)\s*[:=]\s*[+-]?\d+(?:\.\d+)?/gi, "[REDACTED_GPS]")
         .replace(/(\/points\/)[+-]?\d+(?:\.\d+)?(?:,|%2c)[+-]?\d+(?:\.\d+)?/gi, "$1[REDACTED_GPS]")
         .replace(/([?&](?:coords?|latitude|longitude|lat|lon|lng)=)[^&\s]+/gi, "$1[REDACTED_GPS]")
-        .replace(/\[[0-9a-f:.]+(?:%[\w.-]+)?\]|(?<![\w:])(?:[0-9a-f]{0,4}:){2,}[0-9a-f:.]+/gi, "[REDACTED_IP]");
+        .replace(/\[[0-9a-f:.]*:[0-9a-f:.]*(?:%[\w.-]+)?\]/gi, keepLoopback)
+        .replace(/(?<![\w:.])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?)(?![\w:])/gi, keepLoopback);
       scrubInput.value = cleaned;
       var scrubCta = document.getElementById("scrub-issue-cta");
       if (scrubCta) scrubCta.hidden = false;
@@ -679,7 +689,7 @@
 
   /* Cmd+K Docs Quick Search (pure DOM, zero innerHTML, zero inline styles) */
   if (typeof HTMLDialogElement !== "undefined") {
-    var docPrefix = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "../docs/" : "./docs/";
+    var docPrefix = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "/docs/" : "/docs/";
     var docEntries = [
       { title: "Docs Overview", url: docPrefix, tags: "overview architecture stack" },
       { title: "OGC Setup & Data Feeds", url: docPrefix + "ogc-setup.html", tags: "tiles zyx ed25519" },
@@ -763,7 +773,7 @@
 
   /* Offline-First Docs Service Worker Registration */
   if ("serviceWorker" in navigator) {
-    var swPath = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "../sw.js" : "./sw.js";
+    var swPath = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "/sw.js" : "/sw.js";
     window.addEventListener("load", function () { navigator.serviceWorker.register(swPath).catch(function () {}); });
   }
 })();

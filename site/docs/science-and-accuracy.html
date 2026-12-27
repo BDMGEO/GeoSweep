@@ -34,7 +34,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Meteorological Calibration & WGS84 Geodesic Accuracy",
-    "description": "How GeoSweep calculates WGS84 geodesic rings, splits ±180° antimeridian polylines, anchors STALE lag to HTTP Date, and renders IEM N0Q feeds.",
+    "description": "How GeoSweep calculates spherical-Earth great-circle rings, splits ±180° antimeridian polylines, anchors STALE lag to HTTP Date, and renders IEM N0Q feeds.",
     "url": "https://geosweep.app/docs/science-and-accuracy.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
     "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
@@ -156,7 +156,7 @@
             <h2>3. WGS84 Geodesic Rings &amp; &plusmn;180&deg; Antimeridian Splitting</h2>
             <p>
               Planar Web Mercator (<code translate="no" class="notranslate">EPSG:3857</code>) circles inflate distance errors by <code translate="no" class="notranslate">sec(latitude)</code>—at 45&deg; N, a naive pixel circle is over 40% off in real-world miles.
-              <code translate="no" class="notranslate">RangeRingGeometryBuilder</code> computes 72-vertex geodesic rings at <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum">1,609.344 m/mi</code>, or <code class="tnum">2 km, 5 km, and 10 km</code> in Metric mode) and runs every polyline through <code translate="no" class="notranslate">AntimeridianRingSplitter</code> so rings crossing the <code class="tnum">&plusmn;180&deg;</code> International Date Line render as clean <code translate="no" class="notranslate">MultiLineString</code> segments.
+              <code translate="no" class="notranslate">RangeRingGeometryBuilder</code> computes 72-vertex great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, within 0.5% of the WGS84 ellipsoid) at <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum">1,609.344 m/mi</code>, or <code class="tnum">2 km, 5 km, and 10 km</code> in Metric mode) and runs every polyline through <code translate="no" class="notranslate">AntimeridianRingSplitter</code> so rings crossing the <code class="tnum">&plusmn;180&deg;</code> International Date Line render as clean <code translate="no" class="notranslate">MultiLineString</code> segments.
             </p>
           </section>
 

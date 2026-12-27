@@ -29,10 +29,10 @@
     },
     {
       "id": "versatiles-eclipse",
-      "title": "VersaTiles Eclipse (Night Fallback)",
+      "title": "VersaTiles Colorful Dark (Night Fallback)",
       "theme": "DARK",
       "role": "FALLBACK",
-      "styleUrl": "https://tiles.versatiles.org/assets/styles/eclipse/style.json",
+      "styleUrl": "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
       "attribution": "\u00a9 OpenStreetMap contributors \u2022 VersaTiles",
       "offlineCacheable": true
     },

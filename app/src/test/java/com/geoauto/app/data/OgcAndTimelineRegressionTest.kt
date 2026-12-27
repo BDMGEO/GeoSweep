@@ -221,7 +221,10 @@ class OgcAndTimelineRegressionTest {
                 .build()
         }).build()
 
-        val response = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = -75.5602, lat = 39.0707)
+        val response = NwsPointTelemetryClient(
+            httpClient = http,
+            nowProvider = { Instant.parse("2026-12-07T05:00:00Z") }
+        ).queryPoint(lon = -75.5602, lat = 39.0707)
         assertEquals("NOAA / NWS (KDOV)", response.attribution)
         assertTrue(response.result is EdrResult.Success)
         val success = response.result as EdrResult.Success
@@ -337,7 +340,10 @@ class OgcAndTimelineRegressionTest {
                 .build()
         }).build()
 
-        val response = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = -75.5602, lat = 39.0707)
+        val response = NwsPointTelemetryClient(
+            httpClient = http,
+            nowProvider = { Instant.parse("2026-12-07T05:00:00Z") }
+        ).queryPoint(lon = -75.5602, lat = 39.0707)
         assertTrue(response.result is EdrResult.UpstreamError)
     }
 
