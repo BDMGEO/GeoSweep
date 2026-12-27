@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Single-line pill copy (Full / Compact / Ultra-Compact) -->
+    <string name="hud_alert_rate_limited_full">Rate limited · %1$ds</string>
+    <string name="hud_alert_rate_limited_compact">429 · %1$ds</string>
+
+    <string name="hud_alert_tile_failed_full">Frame %1$s failed</string>
+    <string name="hud_alert_tile_failed_no_time_full">Tile frame failed</string>
+    <string name="hud_alert_tile_failed_compact">Tile failed</string>
+    <string name="hud_alert_tile_failed_ultra">Tile err</string>
+
+    <string name="hud_alert_waiting_full">Waiting for radar…</string>
+    <string name="hud_alert_waiting_compact">Loading radar…</string>
+    <string name="hud_alert_waiting_ultra">Loading…</string>
+
+    <!-- Accessibility descriptions -->
+    <string name="hud_alert_pill_a11y_single">%1$s. Tap for feed status.</string>
+    <string name="hud_alert_pill_a11y_multiple">%1$s, plus %2$d more active alerts. Tap for feed status.</string>
+    <string name="hud_alert_retry_a11y">Retry radar frame</string>
+    <string name="hud_alert_dismiss_a11y">Dismiss alert</string>
+    <string name="hud_feed_sheet_close_a11y">Close feed status</string>
+
+    <!-- Feed Status bottom sheet copy -->
+    <string name="hud_feed_sheet_title">Feed Status</string>
+    <string name="hud_feed_sheet_rate_limited_title">Rate Limited (HTTP 429)</string>
+    <string name="hud_feed_sheet_rate_limited_subtitle">Retrying automatically in %1$ds</string>
+    <string name="hud_feed_sheet_tile_failed_title">Tile Frame Unavailable</string>
+    <string name="hud_feed_sheet_tile_failed_fallback">Radar tile frame could not be loaded</string>
+    <string name="hud_feed_sheet_waiting_title">Waiting for Radar</string>
+    <string name="hud_feed_sheet_waiting_subtitle">No active radar frames loaded</string>
+    <string name="hud_feed_sheet_healthy_title">All Feeds Healthy</string>
+    <string name="hud_feed_sheet_healthy_subtitle">Live radar and tile requests are operating normally.</string>
+    <string name="hud_feed_sheet_retry_now">Retry Now</string>
+    <string name="hud_feed_sheet_retry_cooldown">Retry (%1$ds)</string>
+    <string name="hud_feed_sheet_diagnostics">Diagnostics</string>
+</resources>

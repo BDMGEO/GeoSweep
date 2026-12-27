@@ -33,6 +33,8 @@ class MainViewModel(
         savedStateHandle.getStateFlow(KEY_IDENTIFY_MODE_ACTIVE, false)
     val dismissedBackoffUntilMs: StateFlow<Long> =
         savedStateHandle.getStateFlow(KEY_DISMISSED_BACKOFF_UNTIL_MS, 0L)
+    val dismissedFeedAlertKeys: StateFlow<List<String>> =
+        savedStateHandle.getStateFlow(KEY_DISMISSED_FEED_ALERT_KEYS, emptyList())
 
     fun updateCamera(lat: Double, lon: Double, zoom: Double) {
         if (!lat.isFinite() || !lon.isFinite() || !zoom.isFinite()) return
@@ -74,6 +76,16 @@ class MainViewModel(
         savedStateHandle[KEY_DISMISSED_BACKOFF_UNTIL_MS] = retryUntilEpochMs
     }
 
+    fun dismissFeedAlertKeys(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        val current = savedStateHandle.get<List<String>>(KEY_DISMISSED_FEED_ALERT_KEYS).orEmpty()
+        savedStateHandle[KEY_DISMISSED_FEED_ALERT_KEYS] = (current + keys).distinct()
+    }
+
+    fun setDismissedFeedAlertKeys(keys: Set<String>) {
+        savedStateHandle[KEY_DISMISSED_FEED_ALERT_KEYS] = keys.toList()
+    }
+
     companion object {
         const val KEY_CAMERA_LAT = "cameraLat"
         const val KEY_CAMERA_LON = "cameraLon"
@@ -86,6 +98,7 @@ class MainViewModel(
         const val KEY_NEXRAD_HISTORY_WINDOW = "nexradHistoryWindow"
         const val KEY_IDENTIFY_MODE_ACTIVE = "identifyModeActive"
         const val KEY_DISMISSED_BACKOFF_UNTIL_MS = "dismissedBackoffUntilMs"
+        const val KEY_DISMISSED_FEED_ALERT_KEYS = "dismissedFeedAlertKeys"
         const val DEFAULT_FOLLOW_MODE = "HEADING_UP"
     }
 }

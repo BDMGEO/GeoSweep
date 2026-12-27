@@ -50,6 +50,27 @@ class MainViewModelTest {
     }
 
     @Test
+    fun savedStateHandlePersistsDeduplicatesAndPrunesDismissedFeedAlertKeys() {
+        val handle = SavedStateHandle()
+        val viewModel = MainViewModel(handle)
+
+        assertTrue(viewModel.dismissedFeedAlertKeys.value.isEmpty())
+
+        viewModel.dismissFeedAlertKeys(setOf("rate_limit:10", "tile_error:2026-12-27T18:45:00Z"))
+        viewModel.dismissFeedAlertKeys(setOf("rate_limit:10", "waiting_for_radar"))
+
+        val restored = MainViewModel(handle)
+        assertEquals(
+            setOf("rate_limit:10", "tile_error:2026-12-27T18:45:00Z", "waiting_for_radar"),
+            restored.dismissedFeedAlertKeys.value.toSet(),
+        )
+        assertEquals(3, restored.dismissedFeedAlertKeys.value.size)
+
+        restored.setDismissedFeedAlertKeys(setOf("tile_error:2026-12-27T18:45:00Z"))
+        assertEquals(listOf("tile_error:2026-12-27T18:45:00Z"), restored.dismissedFeedAlertKeys.value)
+    }
+
+    @Test
     fun edrRetryHelperDetectsRetryableErrors() {
         assertTrue(isEdrRetryableError("EDR Error: HTTP 500"))
         assertTrue(isEdrRetryableError("EDR timeout — tap to retry"))

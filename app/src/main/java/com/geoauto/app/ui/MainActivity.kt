@@ -130,6 +130,8 @@ import com.geoauto.app.ui.identify.EdrTelemetryMapper
 import com.geoauto.app.ui.identify.OgcPointIdentifySheet
 import com.geoauto.app.ui.layers.OgcLayerManagerSheet
 import com.geoauto.app.ui.map.MainMapHudScreen
+import com.geoauto.app.ui.map.overlays.HudFeedAlertResolver
+import com.geoauto.app.ui.map.overlays.HudFeedRawStatus
 import com.geoauto.app.ui.map.MainMapHudUiState
 import com.geoauto.app.ui.map.resolveFrameIndexForTimelinePosition
 import com.geoauto.app.ui.map.resolveHudFreshness
@@ -397,7 +399,10 @@ private fun GeoSweepPhoneRoot(
     val savedUnitSystemName by mainViewModel.unitSystemName.collectAsState()
     val savedNexradHistoryWindowName by mainViewModel.nexradHistoryWindowName.collectAsState()
     val isIdentifyModeActive by mainViewModel.isIdentifyModeActive.collectAsState()
-    val dismissedBackoffUntilMs by mainViewModel.dismissedBackoffUntilMs.collectAsState()
+    val dismissedFeedAlertKeysList by mainViewModel.dismissedFeedAlertKeys.collectAsState()
+    val dismissedFeedAlertKeys = remember(dismissedFeedAlertKeysList) {
+        dismissedFeedAlertKeysList.toSet()
+    }
     val keepScreenOn by mainViewModel.keepScreenOn.collectAsState()
 
     val unitSystem = remember(savedUnitSystemName) {
@@ -587,9 +592,8 @@ private fun GeoSweepPhoneRoot(
         identifyRequestId = LiveGeoRepository.identifyAt(lon, lat)
     }
 
-    LaunchedEffect(activeBackoff, dismissedBackoffUntilMs) {
-        val cooldown = activeBackoff
-        if (cooldown == null || cooldown.retryUntilEpochMs == dismissedBackoffUntilMs) {
+    LaunchedEffect(activeBackoff) {
+        if (activeBackoff == null) {
             rateLimitRetrySeconds = null
             return@LaunchedEffect
         }
@@ -1353,6 +1357,50 @@ private fun GeoSweepPhoneRoot(
                 }
             }
 
+            val activeTileErrorMessage = temporalTileError ?: mapTileErrorBanner
+            val failedTileIsoTimestamp = when {
+                temporalTileError?.startsWith("Tile frame unavailable at ") == true ->
+                    temporalTileError!!.removePrefix("Tile frame unavailable at ").trim()
+                temporalTileError != null -> "tile_error"
+                mapTileErrorBanner != null -> "map_tile_error"
+                else -> null
+            }
+            val failedTileReason = when {
+                temporalTileError?.startsWith("Tile frame unavailable at ") == true -> null
+                activeTileErrorMessage != null -> activeTileErrorMessage
+                else -> null
+            }
+            val feedRawStatus = HudFeedRawStatus(
+                rateLimitRemainingSeconds = rateLimitRetrySeconds,
+                rateLimitWindowId = if (rateLimitRetrySeconds != null && rateLimitRetrySeconds!! > 0) {
+                    activeBackoff?.retryUntilEpochMs
+                } else {
+                    null
+                },
+                failedTileIsoTimestamp = failedTileIsoTimestamp,
+                failedTileReason = failedTileReason,
+                isWaitingForRadar = !isOffline && hasMissingLatestData,
+                dismissedKeys = dismissedFeedAlertKeys,
+            )
+            val resolvedFeedStatus = remember(feedRawStatus) {
+                HudFeedAlertResolver.resolve(feedRawStatus)
+            }
+            LaunchedEffect(
+                rateLimitRetrySeconds,
+                activeBackoff?.retryUntilEpochMs,
+                failedTileIsoTimestamp,
+                isOffline,
+                hasMissingLatestData,
+            ) {
+                val pruned = HudFeedAlertResolver.pruneStaleDismissKeys(
+                    dismissedKeys = dismissedFeedAlertKeys,
+                    raw = feedRawStatus,
+                )
+                if (pruned != dismissedFeedAlertKeys) {
+                    mainViewModel.setDismissedFeedAlertKeys(pruned)
+                }
+            }
+
             val hudState = MainMapHudUiState(
                 freshnessStatus = freshnessStatus,
                 timestampLabel = timestampLabel,
@@ -1365,7 +1413,7 @@ private fun GeoSweepPhoneRoot(
                 timelineTicks = timelineTicks,
                 canZoomIn = currentZoom < 21.5,
                 canZoomOut = currentZoom > 1.5,
-                rateLimitRetrySeconds = rateLimitRetrySeconds,
+                feedStatus = resolvedFeedStatus,
                 showCudLegend = radarColorMode == RadarColorMode.CUD_COLORBLIND_SAFE && nexradEnabled,
                 isSignalLost = state.locationStale,
                 lastFixLabel = if (state.locationStale && state.lastFixTimestampMs > 0L) {
@@ -1375,8 +1423,6 @@ private fun GeoSweepPhoneRoot(
                 },
                 playbackSpeedLabel = "${temporalPlaybackState.playbackSpeed.multiplier.toInt()}x",
                 isVehicleMoving = isVehicleMoving,
-                isMissingRadarData = !isOffline && hasMissingLatestData,
-                missingDataLastAvailableLabel = latestAvailableTs?.let { formatLocalHourMinute(context, it) },
             )
 
             Box(modifier = Modifier.fillMaxSize()) {
@@ -1469,9 +1515,16 @@ private fun GeoSweepPhoneRoot(
                         }
                     },
                     onScrubFinished = {},
-                    onDismissRateLimitChip = {
-                        activeBackoff?.retryUntilEpochMs?.let { mainViewModel.dismissBackoffUntil(it) }
-                        rateLimitRetrySeconds = null
+                    isDarkTheme = useDarkTheme,
+                    onRetryFeed = {
+                        if (resolvedFeedStatus.canRetryInSheet) {
+                            temporalPlaybackController?.clearTileError()
+                            mapTileErrorBanner = null
+                            playbackRetryNonce += 1
+                        }
+                    },
+                    onDismissFeedAlertKeys = { keys ->
+                        mainViewModel.dismissFeedAlertKeys(keys)
                     },
                     onOpenOfflineBasemaps = {
                         capturedOfflineBounds = captureCurrentMapOfflineBounds(
@@ -1686,47 +1739,6 @@ private fun GeoSweepPhoneRoot(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = GeoSweepThemeTokens.colors.statusWarn,
                                     )
-                                }
-                            }
-
-                            val activeTileError = temporalTileError ?: mapTileErrorBanner
-                            if (activeTileError != null) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.small,
-                                    color = GeoSweepThemeTokens.colors.surfaceGlass,
-                                    border = BorderStroke(1.dp, GeoSweepThemeTokens.colors.statusError.copy(alpha = 0.5f)),
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Text(
-                                            text = activeTileError,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = GeoSweepThemeTokens.colors.statusError,
-                                            modifier = Modifier.weight(1f),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        TextButton(
-                                            onClick = {
-                                                temporalPlaybackController?.clearTileError()
-                                                mapTileErrorBanner = null
-                                                playbackRetryNonce += 1
-                                            },
-                                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                        ) { Text(stringResource(R.string.ui_retry)) }
-                                        TextButton(
-                                            onClick = {
-                                                temporalPlaybackController?.clearTileError()
-                                                mapTileErrorBanner = null
-                                            },
-                                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                        ) { Text(stringResource(R.string.ui_dismiss)) }
-                                    }
                                 }
                             }
 

@@ -66,9 +66,10 @@ import com.geoauto.app.ui.components.HudQuickSettingsPopup
 import com.geoauto.app.ui.components.LiveStatusPill
 import com.geoauto.app.ui.components.RadarFreshnessStatus
 import com.geoauto.app.ui.map.overlays.CudDbzLegendCard
-import com.geoauto.app.ui.map.overlays.MissingRadarDataChip
-import com.geoauto.app.ui.map.overlays.RateLimitBackoffChip
+import com.geoauto.app.ui.map.overlays.HudFeedStatusHost
+import com.geoauto.app.ui.map.overlays.ResolvedHudFeedStatus
 import com.geoauto.app.ui.map.overlays.SignalLossChip
+import com.geoauto.app.ui.map.overlays.rememberHudFeedStatusSheetState
 import com.geoauto.app.ui.theme.GeoSweepMonoStyles
 import com.geoauto.app.ui.theme.GeoSweepSpacing
 import com.geoauto.app.ui.theme.GeoSweepTheme
@@ -194,14 +195,17 @@ data class MainMapHudUiState(
     val timelineTicks: List<String> = NexradHistoryWindow.DEFAULT.timelineTicks(),
     val canZoomIn: Boolean = true,
     val canZoomOut: Boolean = true,
-    val rateLimitRetrySeconds: Int? = null,
+    val feedStatus: ResolvedHudFeedStatus = ResolvedHudFeedStatus(
+        topPillAlert = null,
+        suppressedCount = 0,
+        allActiveAlerts = emptyList(),
+        activeRateLimitSeconds = null,
+    ),
     val showCudLegend: Boolean = false,
     val isSignalLost: Boolean = false,
     val lastFixLabel: String? = null,
     val playbackSpeedLabel: String? = null,
     val isVehicleMoving: Boolean = false,
-    val isMissingRadarData: Boolean = false,
-    val missingDataLastAvailableLabel: String? = null,
 )
 
 @Composable
@@ -216,8 +220,10 @@ fun MainMapHudScreen(
     onTogglePlayback: () -> Unit,
     onScrubTimeline: (Float) -> Unit,
     onScrubFinished: () -> Unit,
-    onDismissRateLimitChip: () -> Unit,
+    onRetryFeed: () -> Unit = {},
+    onDismissFeedAlertKeys: (Set<String>) -> Unit = {},
     modifier: Modifier = Modifier,
+    isDarkTheme: Boolean = true,
     onOpenOfflineBasemaps: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -240,6 +246,7 @@ fun MainMapHudScreen(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val sideTopPadding = if (isLandscape) 8.dp else 12.dp
     var showQuickSettingsPopup by remember { mutableStateOf(false) }
+    val feedSheetState = rememberHudFeedStatusSheetState()
 
     BackHandler(enabled = showQuickSettingsPopup) {
         showQuickSettingsPopup = false
@@ -256,37 +263,49 @@ fun MainMapHudScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = GeoSweepSpacing.md, vertical = GeoSweepSpacing.sm),
         ) {
-            // Top-center status stack (Timestamp pill + optional 429 chip + optional signal-loss chip + optional banner)
-            // Keep 58dp horizontal clearance so banners never overlap the 48dp left/right rail buttons.
+            // Top-center status stack (freshness pill + single-line feed status capsule + optional signal-loss chip + banners)
+            // Enclosing box already applies 12.dp horizontal padding; sideRailClearance = 56.dp matches 48.dp rail + 8.dp gutter.
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(horizontal = 58.dp),
+                    .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(GeoSweepSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 LiveStatusPill(
                     status = state.freshnessStatus,
                     timestampText = state.timestampLabel,
-                    onClick = onStatusPillClick,
+                    onClick = {
+                        if (state.feedStatus.hasAnyActiveAlert) {
+                            feedSheetState.openSheet()
+                        } else {
+                            onStatusPillClick()
+                        }
+                    },
                 )
 
-                state.rateLimitRetrySeconds?.let { retrySec ->
-                    RateLimitBackoffChip(
-                        retryAfterSeconds = retrySec,
-                        onDismiss = onDismissRateLimitChip,
+                HudFeedStatusHost(
+                    resolvedStatus = state.feedStatus,
+                    isDarkTheme = isDarkTheme,
+                    sheetState = feedSheetState,
+                    sideRailClearance = 56.dp,
+                    onRetryNow = onRetryFeed,
+                    onDismissKeys = onDismissFeedAlertKeys,
+                    onOpenDiagnostics = onOpenDiagnostics,
+                )
+
+                if (state.isSignalLost) {
+                    SignalLossChip(
+                        lastFixLabel = state.lastFixLabel,
+                        modifier = Modifier.padding(horizontal = 56.dp, vertical = 2.dp),
                     )
                 }
 
-                if (state.isSignalLost) {
-                    SignalLossChip(lastFixLabel = state.lastFixLabel)
+                if (topBannerContent != null) {
+                    Box(modifier = Modifier.padding(horizontal = 56.dp)) {
+                        topBannerContent()
+                    }
                 }
-
-                if (state.isMissingRadarData) {
-                    MissingRadarDataChip(lastAvailableLabel = state.missingDataLastAvailableLabel)
-                }
-
-                topBannerContent?.invoke()
             }
 
             // Left cluster: Stacked Zoom (+ / -) with Locate Me / Recenter directly underneath
@@ -753,7 +772,7 @@ private fun MainMapHudNightPreview() {
             onTogglePlayback = {},
             onScrubTimeline = { pos = it },
             onScrubFinished = {},
-            onDismissRateLimitChip = {},
+            isDarkTheme = true,
         )
     }
 }
@@ -777,7 +796,7 @@ private fun MainMapHudDayPreview() {
             onTogglePlayback = {},
             onScrubTimeline = {},
             onScrubFinished = {},
-            onDismissRateLimitChip = {},
+            isDarkTheme = false,
         )
     }
 }

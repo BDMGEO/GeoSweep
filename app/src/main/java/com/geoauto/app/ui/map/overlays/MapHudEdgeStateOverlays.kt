@@ -1,9 +1,7 @@
 package com.geoauto.app.ui.map.overlays
 
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,8 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,58 +42,6 @@ import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 
 @Composable
-fun RateLimitBackoffChip(
-    retryAfterSeconds: Int,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val labelDismissLimit = stringResource(R.string.hud_dismiss_limit)
-    val colors = GeoSweepThemeTokens.colors
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = colors.surfaceGlass,
-        border = BorderStroke(1.dp, colors.statusError.copy(alpha = 0.55f)),
-        shadowElevation = 4.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_warning_triangle),
-                contentDescription = null,
-                tint = colors.statusError,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = "Rate limited (429) — retrying in ${retryAfterSeconds}s",
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .semantics { contentDescription = labelDismissLimit }
-                    .clickable(role = Role.Button, onClick = onDismiss),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close),
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun SignalLossChip(
     lastFixLabel: String? = null,
     modifier: Modifier = Modifier,
@@ -106,47 +51,6 @@ fun SignalLossChip(
         "SIGNAL LOSS — Last fix $lastFixLabel"
     } else {
         "SIGNAL LOSS — Acquiring GNSS"
-    }
-
-    Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = RoundedCornerShape(12.dp),
-        color = colors.surfaceGlass,
-        border = BorderStroke(1.dp, colors.statusWarn.copy(alpha = 0.65f)),
-        shadowElevation = 4.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_warning_triangle),
-                contentDescription = null,
-                tint = colors.statusWarn,
-                modifier = Modifier.size(15.dp),
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-fun MissingRadarDataChip(
-    lastAvailableLabel: String? = null,
-    modifier: Modifier = Modifier,
-) {
-    val colors = GeoSweepThemeTokens.colors
-    val text = if (!lastAvailableLabel.isNullOrBlank()) {
-        "MISSING DATA — Frozen at $lastAvailableLabel"
-    } else {
-        "MISSING DATA — Waiting for radar"
     }
 
     Surface(
@@ -249,7 +153,6 @@ private fun EdgeOverlaysPreview() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            RateLimitBackoffChip(retryAfterSeconds = 45, onDismiss = {})
             SignalLossChip(lastFixLabel = "19:20 UTC")
             Spacer(modifier = Modifier.height(4.dp))
             CudDbzLegendCard()
