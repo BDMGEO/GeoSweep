@@ -31,6 +31,7 @@ app.
 | [Play Production Access submission](PLAY_PRODUCTION_ACCESS_SUBMISSION.md) | Archived/optional Play Console Production Access questionnaire (Play track inactive for v1.0) |
 | [Site update checklist](SITE_UPDATE_CHECKLIST.md) | Historical 52-item website modernization checklist snapshot |
 | [Android developer verification & sideloading guide](android_developer_verification_sideloading_guide.md) | Sideloading, APK verification, and developer verification reference |
+| [Android Auto Developer Mode & Unknown sources](android-auto-developer-mode.md) | Phone setup, Unknown sources, Customize launcher, DHU, and troubleshooting steps |
 | [Documentation maintenance](AGENTS.md) | Instructions for agents editing these pages |
 
 ## Documentation conventions
