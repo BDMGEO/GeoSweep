@@ -1249,8 +1249,18 @@ private fun GeoSweepPhoneRoot(
                 }
             }
 
+            var hudClockNow by remember { mutableStateOf(Instant.now()) }
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (isActive) {
+                        hudClockNow = Instant.now()
+                        delay(15_000L)
+                    }
+                }
+            }
+
             val serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs()
-            val timelineAnchorNow = Instant.now().plusMillis(serverClockOffsetMs)
+            val timelineAnchorNow = hudClockNow.plusMillis(serverClockOffsetMs)
             val timelineAnchorEnd: Instant? = when (playbackLayer) {
                 TemporalPlaybackLayer.RADAR_LIVE,
                 TemporalPlaybackLayer.OBSERVATIONS -> timelineAnchorNow
@@ -1300,6 +1310,7 @@ private fun GeoSweepPhoneRoot(
                 activeFrameTs = activeFrameTs,
                 latestFrameTs = latestFrameTs,
                 serverClockOffsetMs = serverClockOffsetMs,
+                now = hudClockNow,
                 formatTime = { ts -> formatLocalHourMinute(context, ts) },
             )
             val freshnessStatus = freshnessDisplay.status
