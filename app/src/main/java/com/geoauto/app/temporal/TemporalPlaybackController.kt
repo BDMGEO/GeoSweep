@@ -365,38 +365,12 @@ class TemporalPlaybackController(
         }
 
         if (pendingIndices.isNotEmpty()) {
-            val jobToStart = synchronized(lock) {
-                if (nextGeneration == generation && layer != null) {
-                    scope.launch(start = CoroutineStart.LAZY) {
-                        val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), pendingIndices.size)
-                        // Atomic ascending cursor over descending pendingIndices guarantees strict newest-to-oldest dispatch.
-                        val cursor = AtomicInteger(0)
-                        coroutineScope {
-                            repeat(workerCount) {
-                                launch {
-                                    while (true) {
-                                        val pos = cursor.getAndIncrement()
-                                        if (pos >= pendingIndices.size) break
-                                        val index = pendingIndices[pos]
-                                        val frame = installedFrames[index]
-                                        val result = try {
-                                            preloader.preload(config, frame)
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (_: Exception) {
-                                            FrameAvailability.FAILED
-                                        }
-                                        onFramePreloaded(nextGeneration, index, result)
-                                    }
-                                }
-                            }
-                        }
-                    }.also { preloadJob = it }
-                } else {
-                    null
-                }
-            }
-            jobToStart?.start()
+            val indexedPending = pendingIndices.map { idx -> idx to installedFrames[idx] }
+            launchNewestFirstPreload(
+                expectedGeneration = nextGeneration,
+                config = config,
+                orderedFrames = indexedPending
+            )
         }
     }
 
@@ -538,37 +512,11 @@ class TemporalPlaybackController(
             }
         }
         if (added.isNotEmpty()) {
-            val newestFirstAdded = added.sortedByDescending { it.first }
-            val jobToStart = synchronized(lock) {
-                if (nextGeneration == generation && layer != null) {
-                    scope.launch(start = CoroutineStart.LAZY) {
-                        val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), newestFirstAdded.size)
-                        val cursor = AtomicInteger(0)
-                        coroutineScope {
-                            repeat(workerCount) {
-                                launch {
-                                    while (true) {
-                                        val pos = cursor.getAndIncrement()
-                                        if (pos >= newestFirstAdded.size) break
-                                        val (index, frame) = newestFirstAdded[pos]
-                                        val result = try {
-                                            preloader.preload(config, frame)
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (_: Exception) {
-                                            FrameAvailability.FAILED
-                                        }
-                                        onFramePreloaded(nextGeneration, index, result)
-                                    }
-                                }
-                            }
-                        }
-                    }.also { preloadJob = it }
-                } else {
-                    null
-                }
-            }
-            jobToStart?.start()
+            launchNewestFirstPreload(
+                expectedGeneration = nextGeneration,
+                config = config,
+                orderedFrames = added.sortedByDescending { it.first }
+            )
         }
         if (activeFrameToDrop != null) {
             activateIfAvailable(nextCurrentIndex, nextGeneration)
@@ -799,6 +747,8 @@ class TemporalPlaybackController(
 
         // Pre-mount upcoming AVAILABLE playable frames (including wrapping from newest to
         // firstAvailableIndexLocked) so loop wraps never flash an unmounted empty frame.
+        // Do not mount unprobed, MISSING, or FAILED frames so MapLibre does not burst
+        // viewport tile requests against the host while the latest image is still loading.
         var cursor = center
         val lookaheadLimit = (cap - ordered.size).coerceAtLeast(0)
         repeat(lookaheadLimit) {
@@ -809,12 +759,15 @@ class TemporalPlaybackController(
             cursor = next
         }
 
-        // Fill any remaining slots newest-first around center so initial newest-to-oldest loads warm up cleanly.
+        // Fill any remaining slots newest-first with AVAILABLE frames only.
         if (ordered.size < cap) {
             for (step in 1 until totalFrames) {
                 if (ordered.size >= cap) break
                 val olderNeighbor = center - step
-                if (olderNeighbor >= 0 && olderNeighbor !in ordered) {
+                if (olderNeighbor >= 0 &&
+                    olderNeighbor !in ordered &&
+                    availability[olderNeighbor] == FrameAvailability.AVAILABLE
+                ) {
                     ordered.add(olderNeighbor)
                 }
             }
@@ -822,10 +775,66 @@ class TemporalPlaybackController(
         if (ordered.size < cap) {
             for (idx in (totalFrames - 1) downTo 0) {
                 if (ordered.size >= cap) break
-                if (idx !in ordered) ordered.add(idx)
+                if (idx !in ordered && availability[idx] == FrameAvailability.AVAILABLE) {
+                    ordered.add(idx)
+                }
             }
         }
         return ordered
+    }
+
+    /**
+     * Fetches the single newest frame first so backfill probes never compete with it for
+     * host rate-limit budget, then backfills remaining frames newest-to-oldest.
+     */
+    private fun launchNewestFirstPreload(
+        expectedGeneration: Long,
+        config: TemporalLayerConfig,
+        orderedFrames: List<Pair<Int, TemporalFrame>>
+    ) {
+        if (orderedFrames.isEmpty()) return
+        val jobToStart = synchronized(lock) {
+            if (expectedGeneration == generation && layer != null) {
+                scope.launch(start = CoroutineStart.LAZY) {
+                    val (latestIndex, latestFrame) = orderedFrames.first()
+                    val latestResult = preloadFrameSafely(config, latestFrame)
+                    onFramePreloaded(expectedGeneration, latestIndex, latestResult)
+
+                    val backfill = orderedFrames.drop(1)
+                    if (backfill.isEmpty()) return@launch
+                    val workerCount = minOf(maxConcurrentPreloads.coerceAtLeast(1), backfill.size)
+                    // Atomic ascending cursor over descending backfill guarantees strict newest-to-oldest dispatch.
+                    val cursor = AtomicInteger(0)
+                    coroutineScope {
+                        repeat(workerCount) {
+                            launch {
+                                while (true) {
+                                    val pos = cursor.getAndIncrement()
+                                    if (pos >= backfill.size) break
+                                    val (index, frame) = backfill[pos]
+                                    val result = preloadFrameSafely(config, frame)
+                                    onFramePreloaded(expectedGeneration, index, result)
+                                }
+                            }
+                        }
+                    }
+                }.also { preloadJob = it }
+            } else {
+                null
+            }
+        }
+        jobToStart?.start()
+    }
+
+    private suspend fun preloadFrameSafely(
+        config: TemporalLayerConfig,
+        frame: TemporalFrame
+    ): FrameAvailability = try {
+        preloader.preload(config, frame)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        FrameAvailability.FAILED
     }
 
     /** Must be called while holding [lock]. */

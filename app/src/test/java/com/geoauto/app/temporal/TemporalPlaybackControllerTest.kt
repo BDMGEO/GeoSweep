@@ -900,6 +900,57 @@ class TemporalPlaybackControllerTest {
         }
     }
 
+    @Test
+    fun loadTimelineRequestsAndMountsOnlyLatestFrameBeforeStartingBackfill() = runTest {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = (0L until 8L).map { start.plusSeconds(it * 300L) }
+        val latest = timestamps.last()
+        val latestGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val started = CopyOnWriteArrayList<Instant>()
+        val port = RecordingLayerPort()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                started += frame.timestamp
+                if (frame.timestamp == latest) {
+                    latestGate.await()
+                }
+                FrameAvailability.AVAILABLE
+            },
+            mapDispatcher = dispatcher,
+            maxConcurrentPreloads = 3
+        )
+
+        try {
+            controller.loadTimeline(
+                config(),
+                now = latest,
+                observedTimestamps = timestamps
+            )
+            runCurrent()
+
+            // Before the latest frame completes, no backfill probe should have started and
+            // only the single latest frame should be mounted in MapLibre.
+            assertEquals(listOf(latest), started.toList())
+            assertEquals(1, port.mounted.size)
+            assertEquals(1, port.peakMounted)
+            assertTrue(port.mounted.contains(frameLayerId(latest)))
+
+            // Once the latest frame finishes, backfill proceeds for all remaining frames.
+            latestGate.complete(Unit)
+            awaitCondition { controller.state.value.framesLoaded == timestamps.size }
+            assertEquals(timestamps.size, started.toSet().size)
+            assertEquals(1f, port.opacities[frameLayerId(latest)] ?: 0f, 0f)
+        } finally {
+            latestGate.complete(Unit)
+            controller.close()
+            scope.cancel()
+        }
+    }
+
     private fun TestScope.awaitCondition(
         timeoutMs: Long = 3_000L,
         stepMs: Long = 5L,
