@@ -120,6 +120,42 @@ class WidgetStatusTransitionTest {
     }
 
     @Test
+    fun statusPillVisuals_marksLiveTimestampStaleAtTenMinuteThreshold() {
+        val clock = SimpleDateFormat("h:mm a", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        val frameMs = 46_800_000L // 1:00 PM UTC
+        val justFreshNowMs = frameMs + 9 * 60_000L + 59_000L
+        val exactStaleNowMs = frameMs + 10 * 60_000L
+
+        val (freshBg, _, freshText) = resolveStatusPillVisuals(
+            WidgetFeedMode.LIVE, false, false, frameMs, clock, deviceNowMs = justFreshNowMs,
+        )
+        assertEquals(Color(0xFF10B981), freshBg)
+        assertEquals("LIVE 1:00 PM", freshText)
+
+        val (staleBg, staleFg, staleText) = resolveStatusPillVisuals(
+            WidgetFeedMode.LIVE, false, false, frameMs, clock, deviceNowMs = exactStaleNowMs,
+        )
+        assertEquals(Color(0xFFF59E0B), staleBg)
+        assertEquals(Color(0xFF090F1A), staleFg)
+        assertEquals("STALE · 1:00 PM", staleText)
+
+        // Skewed device clock (+2 min server offset) pushes 8m age over 10m STALE threshold
+        val (skewStaleBg, _, skewStaleText) = resolveStatusPillVisuals(
+            WidgetFeedMode.LIVE,
+            false,
+            false,
+            frameMs,
+            clock,
+            deviceNowMs = frameMs + 8 * 60_000L,
+            serverClockOffsetMs = 2 * 60_000L,
+        )
+        assertEquals(Color(0xFFF59E0B), skewStaleBg)
+        assertEquals("STALE · 1:00 PM", skewStaleText)
+    }
+
+    @Test
     fun settingsPersistence_isolatesPerWidgetAndDeletesCleanly() = runBlocking {
         val dsDir = newTestSubdir("ds_settings")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

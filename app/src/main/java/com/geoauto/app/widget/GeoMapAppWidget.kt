@@ -54,11 +54,14 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.geoauto.app.R
+import com.geoauto.app.networking.SharedOkHttpFactory
+import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
+import java.time.Instant
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 
@@ -195,7 +198,17 @@ class GeoMapAppWidget : GlanceAppWidget() {
                 heightPx = initialViewport.heightPx
             )
         }
-        if ((resized || !hasInitialFrame) && initialViewport.feedMode != WidgetFeedMode.PAUSED) {
+        val serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs()
+        val isInitialFrameStale = initialViewport.feedMode == WidgetFeedMode.LIVE &&
+            initialViewport.lastUpdatedMs > 0L &&
+            StaleDataPolicy.isStale(
+                dataTimestamp = Instant.ofEpochMilli(initialViewport.lastUpdatedMs),
+                deviceNow = Instant.now(),
+                serverClockOffsetMs = serverClockOffsetMs,
+            )
+        if ((resized || !hasInitialFrame || isInitialFrameStale) &&
+            initialViewport.feedMode != WidgetFeedMode.PAUSED
+        ) {
             WidgetSnapshotWorker.refreshNow(appContext, appWidgetId)
         }
         provideContent {
@@ -253,6 +266,8 @@ private fun WidgetMapContent(
         isFetchingSingleFrame = viewport.isFetchingSingleFrame,
         lastUpdatedMs = viewport.lastUpdatedMs,
         clock = clock,
+        deviceNowMs = System.currentTimeMillis(),
+        serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
     )
     val pillHint = when {
         viewport.isFetchingSingleFrame -> "Loading latest radar image."
@@ -358,8 +373,19 @@ internal fun resolveStatusPillVisuals(
     isFetchingSingleFrame: Boolean,
     lastUpdatedMs: Long,
     clock: DateFormat,
+    deviceNowMs: Long = lastUpdatedMs,
+    serverClockOffsetMs: Long = 0L,
 ): Triple<Color, Color, String> {
     val timeText = if (lastUpdatedMs > 0L) clock.format(Date(lastUpdatedMs)) else null
+    val isLiveStale = feedMode == WidgetFeedMode.LIVE &&
+        !offlineCached &&
+        !isFetchingSingleFrame &&
+        lastUpdatedMs > 0L &&
+        StaleDataPolicy.isStale(
+            dataTimestamp = Instant.ofEpochMilli(lastUpdatedMs),
+            deviceNow = Instant.ofEpochMilli(deviceNowMs),
+            serverClockOffsetMs = serverClockOffsetMs,
+        )
     return when {
         isFetchingSingleFrame -> Triple(
             Color(0xFF38BDF8),
@@ -375,6 +401,11 @@ internal fun resolveStatusPillVisuals(
             Color(0xFFF59E0B),
             Color(0xFF090F1A),
             if (timeText != null) "Offline · $timeText" else "Offline - Cached",
+        )
+        isLiveStale -> Triple(
+            Color(0xFFF59E0B),
+            Color(0xFF090F1A),
+            if (timeText != null) "STALE · $timeText" else "STALE",
         )
         else -> Triple(
             Color(0xFF10B981),

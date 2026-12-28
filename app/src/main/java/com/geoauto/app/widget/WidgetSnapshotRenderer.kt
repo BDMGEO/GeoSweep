@@ -227,14 +227,10 @@ object WidgetSnapshotRenderer {
         val usedStaleOverlayCache = renderedTiles.any { it.overlayFromStaleCache }
         val missingTiles = renderedTiles.any { it.overlay == null && overlayTemplate.isNotBlank() }
         val isOfflineFallback = missingTiles || usedStaleOverlayCache
-        val effectiveOverlayTimestamp: Instant = if (usedStaleOverlayCache) {
-            renderedTiles.mapNotNull { it.overlayTimestamp }
-                .maxOrNull()
-                ?.let { IemRadarTimeline.liveEnd(it) }
-                ?: liveOverlayTimestamp
-        } else {
-            liveOverlayTimestamp
-        }
+        val latestTileTimestamp: Instant? = renderedTiles.mapNotNull { it.overlayTimestamp }.maxOrNull()
+        val effectiveOverlayTimestamp: Instant = latestTileTimestamp
+            ?.let { IemRadarTimeline.liveEnd(it) }
+            ?: liveOverlayTimestamp
         if (!WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
             renderedTiles.forEach { it.overlay?.recycle() }
             return@withContext SnapshotRenderResult(file = outFile, offlineFallback = true)
@@ -340,11 +336,13 @@ object WidgetSnapshotRenderer {
                     }
                     WidgetDecodedBitmapCache.invalidate(appWidgetId)
                     val renderedAtMs = System.currentTimeMillis()
-                    val statusTimestampMs = when {
-                        radarUnavailable -> storedViewport.lastUpdatedMs.takeIf { it > 0L }
-                        usedStaleOverlayCache -> effectiveOverlayTimestamp.toEpochMilli()
-                        else -> renderedAtMs
-                    }
+                    val statusTimestampMs = resolveStatusTimestampMs(
+                        radarUnavailable = radarUnavailable,
+                        previousUpdatedMs = storedViewport.lastUpdatedMs,
+                        tileTimestamp = latestTileTimestamp ?: if (usedStaleOverlayCache) effectiveOverlayTimestamp else null,
+                        serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
+                        deviceNowMs = renderedAtMs,
+                    )
                     WidgetViewportStore.recordRenderOutcome(
                         context = appContext,
                         appWidgetId = appWidgetId,
@@ -450,6 +448,18 @@ object WidgetSnapshotRenderer {
         else -> viewport
     }
 
+    internal fun resolveStatusTimestampMs(
+        radarUnavailable: Boolean,
+        previousUpdatedMs: Long,
+        tileTimestamp: Instant?,
+        serverClockOffsetMs: Long,
+        deviceNowMs: Long,
+    ): Long? = when {
+        radarUnavailable -> previousUpdatedMs.takeIf { it > 0L }
+        tileTimestamp != null -> tileTimestamp.toEpochMilli()
+        else -> deviceNowMs + serverClockOffsetMs
+    }
+
     internal fun shouldDrawLocationOverlays(
         showRangeRings: Boolean,
         showBlueLocationDot: Boolean,
@@ -546,9 +556,12 @@ object WidgetSnapshotRenderer {
         forceRefresh: Boolean
     ): FetchedTile? {
         val encodedUrl = encodeQueryParameters(url)
-        val primaryCacheControl = if (forceRefresh && layerId == "widget-ogc-overlay") {
+        val primaryCacheControl = if (layerId == "widget-ogc-overlay") {
             CacheControl.Builder()
-                .maxAge(FORCE_REFRESH_RADAR_MAX_AGE_SECONDS, TimeUnit.SECONDS)
+                .maxAge(
+                    if (forceRefresh) 0 else FORCE_REFRESH_RADAR_MAX_AGE_SECONDS,
+                    TimeUnit.SECONDS,
+                )
                 .build()
         } else {
             null

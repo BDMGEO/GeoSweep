@@ -747,4 +747,46 @@ class WidgetUnitTest {
             WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
         }
     }
+
+    @Test
+    fun resolveStatusTimestampMsPrefersActualTileTimestampAndAppliesServerClockOffset() {
+        val tileInstant = java.time.Instant.parse("2026-12-28T04:50:00Z")
+        val deviceNowMs = java.time.Instant.parse("2026-12-28T05:00:00Z").toEpochMilli()
+
+        // Prefers actual server tile timestamp over render wall-clock
+        assertEquals(
+            tileInstant.toEpochMilli(),
+            WidgetSnapshotRenderer.resolveStatusTimestampMs(
+                radarUnavailable = false,
+                previousUpdatedMs = 100L,
+                tileTimestamp = tileInstant,
+                serverClockOffsetMs = 60_000L,
+                deviceNowMs = deviceNowMs,
+            ),
+        )
+
+        // Falls back to server-clock-anchored now when tile headers are absent
+        assertEquals(
+            deviceNowMs + 60_000L,
+            WidgetSnapshotRenderer.resolveStatusTimestampMs(
+                radarUnavailable = false,
+                previousUpdatedMs = 100L,
+                tileTimestamp = null,
+                serverClockOffsetMs = 60_000L,
+                deviceNowMs = deviceNowMs,
+            ),
+        )
+
+        // Preserves previous timestamp when radar is completely unavailable
+        assertEquals(
+            100L,
+            WidgetSnapshotRenderer.resolveStatusTimestampMs(
+                radarUnavailable = true,
+                previousUpdatedMs = 100L,
+                tileTimestamp = tileInstant,
+                serverClockOffsetMs = 60_000L,
+                deviceNowMs = deviceNowMs,
+            ),
+        )
+    }
 }
