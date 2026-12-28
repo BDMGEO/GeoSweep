@@ -51,7 +51,7 @@ shared `timeSliceHealthTracker` ([`TimeSliceHealthTracker`](../app/src/main/java
 backing the top-level **Radar Time-Slice Health** card in `DiagnosticsSheet`),
 telemetry/cache services (`cacheStats` triggering `temporalFrameCache.clear()` on eviction),
 credential provider, network monitor (registering `httpClient` so transport/VPN changes evict stale connections),
-offline cache manager, `temporalFrameCache` ([`FileTemporalFrameCacheIndex`](../app/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)
+offline cache manager, `temporalFrameCache` ([`FileTemporalFrameCacheIndex`](../core/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)
 at `cacheDir/ogc_tiles/temporal_frame_cache_v1.json`, pruned on startup), `preferencesStore`
 ([`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt),
 persisting `nexradEnabled`, `nexradOpacity`, `basemapEnabled`, `basemapOpacity`, and
@@ -131,7 +131,7 @@ and `mbgl-offline.db`):
    Loopback hosts, EDR queries, catalog files, and MapLibre style, glyph, and sprite requests are
    excluded, while `CacheTrackingInterceptor` infers `"temporal-iem-nexrad-n0q"` and
    `"active-imagery-tiles"` for direct MapLibre image tile requests without `X-GeoAuto-Layer-Id`.
-2. **Temporal frame index ([`FileTemporalFrameCacheIndex`](../app/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)):**
+2. **Temporal frame index ([`FileTemporalFrameCacheIndex`](../core/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)):**
    Persists successful in-window endpoint probe timestamps atomically at
    `cacheDir/ogc_tiles/temporal_frame_cache_v1.json` (excluded from cloud and device backups via
    `cache/`), prunes frames older than 6 hours, validates that `ogc_shared_http_cache` is
@@ -199,7 +199,7 @@ or Waze to retain turn-by-turn navigation ownership in Coolwalk split-screen.
 `GeoWeatherCarScreen` and `GeoCarSession` to [`CarMapRenderer`](../app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt),
 `TemporalPlaybackController`, and `LiveGeoRepository.identifyAt(...)` (surfacing EDR identify
 results via `CarToast`). [`CarMotionPlaybackGate`](../app/src/main/java/com/geoauto/app/car/CarMotionPlaybackGate.kt)
-and [`CarPlaybackPolicy`](../app/src/main/java/com/geoauto/app/car/CarPlaybackPolicy.kt) enforce the
+and [`CarPlaybackPolicy`](../core/src/main/java/com/geoauto/app/car/CarPlaybackPolicy.kt) enforce the
 `distribution` flavor flag (`BuildConfig.ENFORCE_CAR_PARK_GATE`): `play` (`true`) pauses radar
 animation and snaps to the latest static frame whenever speed `>= 0.5 m/s` or speed telemetry is
 unavailable, while `sideload` (`false`) permits continuous 6-hour radar playback while driving.

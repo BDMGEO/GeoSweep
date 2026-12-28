@@ -24,7 +24,7 @@ status pill provides direct per-widget bandwidth control.
     longer rendered in `GeoMapAppWidget`.
 - **Interactive status pill (`ToggleWidgetStatusAction`):**
   [`ToggleWidgetStatusAction.kt`](../../app/src/main/java/com/geoauto/app/widget/ToggleWidgetStatusAction.kt) /
-  [`WidgetSettingsModels.kt`](../../app/src/main/java/com/geoauto/app/widget/WidgetSettingsModels.kt)
+  [`WidgetSettingsModels.kt`](../../core/src/main/java/com/geoauto/app/widget/WidgetSettingsModels.kt)
   - `LIVE` (`#10B981` fill / `#090F1A` text): switches to `PAUSED`, immediately
     cancels per-widget periodic `WidgetSnapshotWorker` updates, and shows
     `PAUSED · <time>`.

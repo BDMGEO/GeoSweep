@@ -12,7 +12,7 @@ and widget snapshot renderer.
 - Sensor fusion:
   [`HeadingSensorFusion.kt`](../../app/src/main/java/com/geoauto/app/location/HeadingSensorFusion.kt)
 - Geodesic ring geometry:
-  [`RangeRingGeometryBuilder.kt`](../../app/src/main/java/com/geoauto/app/map/RangeRingGeometryBuilder.kt)
+  [`RangeRingGeometryBuilder.kt`](../../core/src/main/java/com/geoauto/app/map/RangeRingGeometryBuilder.kt)
 - MapLibre overlays:
   [`LocationAndRangeOverlayManager.kt`](../../app/src/main/java/com/geoauto/app/map/LocationAndRangeOverlayManager.kt)
 - Widget Canvas overlays:
@@ -25,7 +25,7 @@ orientation and GPS bearing for travel course, with mode selection and
 smoothing handled by the fusion component. Ring geometry represents 1 mile,
 2.5 miles, and 5 miles as geographic distances rather than fixed screen
 pixels, and splits rings crossing the ±180° antimeridian via
-[`AntimeridianRingSplitter`](../../app/src/main/java/com/geoauto/app/ogc/AntimeridianRingSplitter.kt)
+[`AntimeridianRingSplitter`](../../core/src/main/java/com/geoauto/app/ogc/AntimeridianRingSplitter.kt)
 into continuous `MultiLineString` GeoJSON segments and split widget canvas
 paths. Keep mutable overlay state scoped to each map surface so simultaneous
 phone and car maps cannot interfere with each other.
