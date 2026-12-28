@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -41,7 +40,11 @@ require(catalogPubKeyHex.isEmpty() || catalogPubKeyHex.matches(Regex("^[0-9a-fA-
 
 android {
     namespace = "com.geoauto.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     dependenciesInfo {
         includeInApk = false
@@ -131,9 +134,11 @@ android {
             isIncludeAndroidResources = true
         }
     }
+}
 
-    kotlinOptions {
-        jvmTarget = "17"
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

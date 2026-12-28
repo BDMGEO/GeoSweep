@@ -229,7 +229,8 @@ class RepoPolicyContractTest {
     fun appBuildGradleEnforcesSdkSigning16KbAndZeroTrackerDependencies() {
         val gradle = readRepoFile("app/build.gradle.kts")
         val requiredSnippets = listOf(
-            "compileSdk = 36",
+            "minorApiLevel = 2",
+            "version = release(37)",
             "targetSdk = 36",
             "minSdk = 26",
             "applicationId = \"app.geosweep\"",
@@ -240,7 +241,7 @@ class RepoPolicyContractTest {
             "isShrinkResources = true",
             "buildConfigField(\"boolean\", \"ENFORCE_CAR_PARK_GATE\", \"true\")",
             "buildConfigField(\"boolean\", \"ENFORCE_CAR_PARK_GATE\", \"false\")",
-            "org.maplibre.gl:android-sdk:11.8.0",
+            "org.maplibre.gl:android-sdk:13.8.1",
             "androidx.car.app:app:1.7.0",
             "includeInApk = false",
             "includeInBundle = false"
