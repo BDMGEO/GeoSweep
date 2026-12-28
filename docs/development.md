@@ -1,6 +1,6 @@
 # Development setup (Windows, VS Code, and Conda)
 
-The app uses Android Gradle Plugin 9.5.3, Kotlin 2.5.0, Gradle wrapper 9.9.4,
+The app uses Android Gradle Plugin 9.5.3, Kotlin 2.4.21, Gradle wrapper 9.9.4,
 JDK 17, and Android SDK Platform 37.2 (`compileSdk = 37.2`, `targetSdk = 36`,
 `minSdk = 26`, `applicationId = "app.geosweep"`, `debug` suffix `.debug`).
 Miniforge/Conda keeps the JDK and Android SDK isolated from system-wide installs;

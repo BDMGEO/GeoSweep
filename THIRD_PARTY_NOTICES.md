@@ -27,7 +27,7 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 | **Checker Framework qualifiers** | `org.checkerframework:checker-qual:3.12.0` | MIT | Type annotations used by dependencies. |
 | **Kotlin Coroutines** | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
 
-- **Kotlin Standard Library:** `org.jetbrains.kotlin:kotlin-stdlib:2.5.0` (Apache License 2.0) — Kotlin runtime compiled into the release APK.
+- **Kotlin Standard Library:** `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` (Apache License 2.0) — Kotlin runtime compiled into the release APK.
 - **QR Configuration Import:** Delegates to an installed external QR scanner app via Android `Intent` (`com.google.zxing.client.android.SCAN`) with manual JSON paste fallback; GeoSweep does not declare or request `android.permission.CAMERA`, and no third-party camera or QR scanning SDK is bundled in `sideloadReleaseRuntimeClasspath`.
 
 ### Unit Test Dependencies (Not Packaged in Release APK)
