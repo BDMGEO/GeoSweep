@@ -1539,7 +1539,7 @@ Captured from GeoSweep running on Android—click any screenshot to expand, or s
             
             
               HUD Portrait & Playback
-              Live status pill, concentric geodesic range rings, directional puck, and bottom timeline scrubber.
+              Live status pill, concentric geodesic range rings, directional puck, and bottom timeline scrubber over Dover, DE.
             
           
           
@@ -1563,7 +1563,7 @@ Captured from GeoSweep running on Android—click any screenshot to expand, or s
             
             
               OGC Layer Manager
-              Toggle US NEXRAD, custom OGC overlays, and OpenFreeMap basemaps with per-layer opacity sliders and catalog presets.
+              Toggle US NEXRAD, GOES-East, and OpenFreeMap basemaps with opacity sliders, bundled catalog entries, and Classic/CUD palette selection.
             
           
           
@@ -1575,7 +1575,7 @@ Captured from GeoSweep running on Android—click any screenshot to expand, or s
             
             
               OGC API - EDR Point Identify
-              Tap anywhere on the map—or query My GPS—to inspect point telemetry within 1 mi, 2.5 mi, and 5 mi rings.
+              Tap anywhere on the map—or query My GPS—to inspect point telemetry over the Dover, DE viewport.
             
           
           
@@ -1586,8 +1586,8 @@ Captured from GeoSweep running on Android—click any screenshot to expand, or s
               
             
             
-              Quick Menu & Theme Switcher
-              One-tap access to Offline Basemaps, Settings, Auto/Day/Night theme, and Diagnostics.
+              Quick Menu & History Window
+              One-tap access to Offline Basemaps, Settings, the Default History loop slider, and Diagnostics.
             
           
           
@@ -1611,7 +1611,7 @@ Captured from GeoSweep running on Android—click any screenshot to expand, or s
             
             
               Settings & About
-              Configure Imperial/Metric units, opt-in local .geojsonl drive tracks (off by default), and privacy/safety info.
+              Configure theme, Imperial/Metric units, default radar loop history, and opt-in local .geojsonl drive tracks (off by default).
             
           
           
@@ -1623,7 +1623,7 @@ Captured from GeoSweep running on Android—click any screenshot to expand, or s
             
             
               Network & Cache Diagnostics
-              Inspect active transport, latency, fair-use backoff state, tile cache hit rates, and redacted log export.
+              Inspect radar time-slice coverage, 6h scan history, active transport, latency, and request counters.
             
           
         
