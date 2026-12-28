@@ -78,6 +78,9 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+html, pre, .table-wrap, .nav-links, .docs-search-results {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }

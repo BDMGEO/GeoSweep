@@ -43,6 +43,10 @@ class FileTemporalFrameCacheIndex(
     private val hasBackingCache: () -> Boolean = { true }
 ) : TemporalFrameCacheIndex {
     private val lock: Any = lockFor(indexFile)
+    private var cachedMap: MutableMap<String, List<Long>>? = null
+    private var cachedLastModified: Long = Long.MIN_VALUE
+    private var cachedLength: Long = -1L
+    private val entryKeyCache = HashMap<Pair<String, String>, String>()
 
     override fun loadValidTimestamps(
         layerId: String,
@@ -114,23 +118,39 @@ class FileTemporalFrameCacheIndex(
     }
 
     private fun clearLocked() {
+        cachedMap = null
+        cachedLastModified = Long.MIN_VALUE
+        cachedLength = -1L
         runCatching { indexFile.delete() }
         runCatching { siblingTempFile().delete() }
     }
 
     private fun readAndPruneLocked(now: Instant): Pair<MutableMap<String, List<Long>>, Int> {
         if (!indexFile.isFile) {
+            cachedMap = null
+            cachedLastModified = Long.MIN_VALUE
+            cachedLength = -1L
             return LinkedHashMap<String, List<Long>>() to 0
         }
-        if (indexFile.length() > MAX_INDEX_FILE_BYTES) {
+        val currentLength = indexFile.length()
+        if (currentLength > MAX_INDEX_FILE_BYTES) {
             clearLocked()
             return LinkedHashMap<String, List<Long>>() to 0
         }
+        val currentLastModified = indexFile.lastModified()
+        val cutoff = now.minus(window)
+        val cached = cachedMap
+        if (cached != null && currentLastModified == cachedLastModified && currentLength == cachedLength) {
+            val pruned = pruneInPlaceLocked(cached, cutoff, now)
+            return cached to pruned
+        }
         val raw = runCatching { indexFile.readText(Charsets.UTF_8) }.getOrNull()
         if (raw.isNullOrBlank()) {
+            cachedMap = null
+            cachedLastModified = Long.MIN_VALUE
+            cachedLength = -1L
             return LinkedHashMap<String, List<Long>>() to 0
         }
-        val cutoff = now.minus(window)
         val result = LinkedHashMap<String, List<Long>>()
         var pruned = 0
         val parsed = runCatching { JSONObject(raw) }.getOrNull()
@@ -167,7 +187,36 @@ class FileTemporalFrameCacheIndex(
             }
         }
         enforceMaxKeysLocked(result, protectedKey = null)
+        cachedMap = result
+        cachedLastModified = currentLastModified
+        cachedLength = currentLength
         return result to pruned
+    }
+
+    private fun pruneInPlaceLocked(
+        map: MutableMap<String, List<Long>>,
+        cutoff: Instant,
+        now: Instant
+    ): Int {
+        val cutoffSec = cutoff.epochSecond
+        val nowSec = now.epochSecond
+        var pruned = 0
+        val iterator = map.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            val list = entry.value
+            val needsPrune = list.any { it < cutoffSec || it > nowSec }
+            if (needsPrune) {
+                val kept = list.filter { it in cutoffSec..nowSec }
+                pruned += list.size - kept.size
+                if (kept.isEmpty()) {
+                    iterator.remove()
+                } else {
+                    entry.setValue(kept)
+                }
+            }
+        }
+        return pruned
     }
 
     private fun enforceMaxKeysLocked(
@@ -213,20 +262,52 @@ class FileTemporalFrameCacheIndex(
                     LOGGER.warning("Temporal frame cache atomic rename failed; discarding temp file")
                     // Do not fall back to non-atomic direct writes; discard temp file gracefully.
                     tmpFile.delete()
+                } else {
+                    updateCacheSnapshotLocked(map)
                 }
+            } else {
+                updateCacheSnapshotLocked(map)
             }
         }.onFailure {
+            cachedMap = null
             runCatching { tmpFile.delete() }
         }
+    }
+
+    private fun updateCacheSnapshotLocked(map: Map<String, List<Long>>) {
+        val snapshot = if (map is LinkedHashMap<String, List<Long>>) {
+            map
+        } else {
+            LinkedHashMap(map)
+        }
+        cachedMap = snapshot
+        cachedLastModified = indexFile.lastModified()
+        cachedLength = indexFile.length()
     }
 
     private fun siblingTempFile(): File = File(indexFile.parentFile, "${indexFile.name}.tmp")
 
     private fun entryKey(layerId: String, tileUrlTemplate: String): String {
+        val cacheKey = layerId to tileUrlTemplate
+        entryKeyCache[cacheKey]?.let { return it }
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(tileUrlTemplate.toByteArray(Charsets.UTF_8))
-        val templateHash = digest.joinToString("") { "%02x".format(it) }
-        return "$layerId|$templateHash"
+        val computed = "$layerId|${digest.toLowerHex()}"
+        if (entryKeyCache.size >= MAX_ENTRY_KEY_CACHE) {
+            entryKeyCache.clear()
+        }
+        entryKeyCache[cacheKey] = computed
+        return computed
+    }
+
+    private fun ByteArray.toLowerHex(): String {
+        val out = CharArray(size * 2)
+        for (i in indices) {
+            val v = this[i].toInt() and 0xFF
+            out[i * 2] = HEX_CHARS[v ushr 4]
+            out[i * 2 + 1] = HEX_CHARS[v and 0x0F]
+        }
+        return String(out)
     }
 
     private companion object {
@@ -234,6 +315,8 @@ class FileTemporalFrameCacheIndex(
         const val MAX_TIMESTAMPS_PER_KEY = 256
         const val MAX_KEYS = 16
         const val MAX_PARSED_KEYS = 64
+        const val MAX_ENTRY_KEY_CACHE = 64
+        val HEX_CHARS = "0123456789abcdef".toCharArray()
         private val LOGGER: Logger = Logger.getLogger(FileTemporalFrameCacheIndex::class.java.name)
         private val FILE_LOCKS = java.util.concurrent.ConcurrentHashMap<String, Any>()
 

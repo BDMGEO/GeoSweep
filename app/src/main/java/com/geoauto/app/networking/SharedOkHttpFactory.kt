@@ -44,7 +44,12 @@ object SharedOkHttpFactory {
         val sixHourImageryCachePolicy = SixHourImageryCachePolicy {
             serverClockInterceptor.estimatedServerNow()
         }
+        val dispatcher = okhttp3.Dispatcher().apply {
+            maxRequests = 64
+            maxRequestsPerHost = 12
+        }
         val builder = OkHttpClient.Builder()
+            .dispatcher(dispatcher)
             .dns(OriginDns())
             .cache(safeCache)
             .connectTimeout(10, TimeUnit.SECONDS)

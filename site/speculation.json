@@ -1,0 +1,14 @@
+{
+  "prefetch": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": "/*" },
+          { "not": { "href_matches": "/*.zip" } },
+          { "not": { "href_matches": "/*.json" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}

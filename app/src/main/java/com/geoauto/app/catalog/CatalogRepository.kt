@@ -295,8 +295,13 @@ class CatalogRepository(
     private fun readBoundedBytes(body: ResponseBody, maxBytes: Int): ByteArray? {
         val declared = body.contentLength()
         if (declared > maxBytes) return null
+        val initialCapacity = if (declared in 1L..maxBytes.toLong()) {
+            declared.toInt()
+        } else {
+            4096
+        }
         val stream = body.byteStream()
-        val out = ByteArrayOutputStream()
+        val out = ByteArrayOutputStream(initialCapacity)
         val buffer = ByteArray(4096)
         var total = 0
         while (true) {

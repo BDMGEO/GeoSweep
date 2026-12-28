@@ -1221,13 +1221,12 @@ object IemRadarTimeline {
     val CADENCE: Duration = Duration.ofMinutes(5)
     val LIVE_WINDOW: Duration = Duration.ofMinutes(30)
     val ARCHIVE_START: Instant = Instant.parse("2012-01-01T00:00:00Z")
+    private val UTC_FORMATTER: java.time.format.DateTimeFormatter =
+        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
+            .withZone(ZoneOffset.UTC)
 
-    fun floorToFiveMinutes(timestamp: Instant): Instant {
-        val epochSeconds = timestamp.epochSecond
-        val minute = java.time.Instant.ofEpochSecond(epochSeconds).atZone(ZoneOffset.UTC).minute
-        return timestamp.minusSeconds((minute % 5 * 60 + timestamp.atZone(ZoneOffset.UTC).second).toLong())
-            .with(java.time.temporal.ChronoField.NANO_OF_SECOND, 0)
-    }
+    fun floorToFiveMinutes(timestamp: Instant): Instant =
+        Instant.ofEpochSecond(Math.floorDiv(timestamp.epochSecond, 300L) * 300L)
 
     fun liveEnd(now: Instant = Instant.now()): Instant =
         floorToFiveMinutes(now.minus(Duration.ofMinutes(3)))
@@ -1236,8 +1235,7 @@ object IemRadarTimeline {
         liveEnd(deviceNow.plusMillis(serverClockOffsetMs))
 
     fun formatUtc(timestamp: Instant): String =
-        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
-            .withZone(ZoneOffset.UTC).format(floorToFiveMinutes(timestamp))
+        UTC_FORMATTER.format(floorToFiveMinutes(timestamp))
 
     fun range(end: Instant, duration: Duration): List<Instant> {
         require(!duration.isNegative && !duration.isZero) { "duration must be positive" }

@@ -1,3 +1,4 @@
+import java.io.StringReader
 import java.util.Properties
 
 plugins {
@@ -6,16 +7,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystorePropertiesFile = rootProject.layout.projectDirectory.file("keystore.properties")
+val keystorePropertiesText = providers.fileContents(keystorePropertiesFile).asText.orNull
 val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.inputStream().use(::load)
+    if (!keystorePropertiesText.isNullOrEmpty()) {
+        StringReader(keystorePropertiesText).use(::load)
     }
 }
 
 fun releaseSigningValue(propertyKey: String, envKey: String): String =
     keystoreProperties.getProperty(propertyKey)?.trim().orEmpty()
-        .ifEmpty { System.getenv(envKey)?.trim().orEmpty() }
+        .ifEmpty { providers.environmentVariable(envKey).orElse("").get().trim() }
 
 val releaseStoreFile = releaseSigningValue("storeFile", "GEOSWEEP_STORE_FILE")
 val releaseStorePassword = releaseSigningValue("storePassword", "GEOSWEEP_STORE_PASSWORD")
@@ -163,4 +165,11 @@ dependencies {
     androidTestImplementation(composeBom)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Serialize variant unit test tasks so loopback-port tests (OfflineStyleFileServer.PORT)
+// do not collide while keeping compilation, dexing, and packaging tasks fully parallel.
+tasks.withType<Test>().configureEach {
+    val currentName = name
+    mustRunAfter(tasks.withType<Test>().matching { it.name < currentName })
 }

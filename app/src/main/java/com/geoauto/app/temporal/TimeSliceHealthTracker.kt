@@ -52,6 +52,10 @@ class TimeSliceHealthTracker(
     private var activeWindowEpochs: List<Long> = emptyList()
 
     private val accumulators: MutableMap<Long, MutableSliceAccumulator> = LinkedHashMap()
+    private val cachedDiagnostics: MutableMap<Long, TimeSliceDiagnostic> = LinkedHashMap()
+    private val dirtyEpochs: MutableSet<Long> = HashSet()
+    private var lastReferenceLatestEpoch: Long = Long.MIN_VALUE
+    private val utcLabelCache: MutableMap<Pair<Long, Int>, String> = HashMap()
 
     private val _state = MutableStateFlow(TimeSliceHealthUiState())
     val state: StateFlow<TimeSliceHealthUiState> = _state.asStateFlow()
@@ -78,12 +82,19 @@ class TimeSliceHealthTracker(
 
             if (layerChanged) {
                 accumulators.clear()
+                cachedDiagnostics.clear()
+                dirtyEpochs.clear()
             }
 
             val retained = (this.historyEpochs + this.activeWindowEpochs).toHashSet()
             accumulators.keys.retainAll(retained)
+            cachedDiagnostics.keys.retainAll(retained)
+            dirtyEpochs.retainAll(retained)
             for (epoch in retained) {
-                accumulators.getOrPut(epoch) { MutableSliceAccumulator(epoch) }
+                if (!accumulators.containsKey(epoch)) {
+                    accumulators[epoch] = MutableSliceAccumulator(epoch)
+                    dirtyEpochs.add(epoch)
+                }
             }
             publishLocked()
         }
@@ -125,6 +136,7 @@ class TimeSliceHealthTracker(
         synchronized(lock) {
             val acc = findOrCreateAccumulatorLocked(epochMillis) ?: return
             acc.preflightUnavailableCategory = category
+            dirtyEpochs.add(acc.epochMillis)
             publishLocked()
         }
     }
@@ -149,6 +161,7 @@ class TimeSliceHealthTracker(
                 existing.state = TileState.IN_FLIGHT
                 existing.errorCategory = null
             }
+            dirtyEpochs.add(acc.epochMillis)
             publishLocked()
         }
     }
@@ -172,6 +185,7 @@ class TimeSliceHealthTracker(
             record.state = newState
             record.durationMs = durationMs.coerceAtLeast(0L)
             record.errorCategory = null
+            dirtyEpochs.add(acc.epochMillis)
             publishLocked()
         }
     }
@@ -189,6 +203,7 @@ class TimeSliceHealthTracker(
             val record = acc.tiles.getOrPut(tileKey) { MutableTileRecord(state = TileState.FAILED) }
             record.state = TileState.FAILED
             record.errorCategory = category
+            dirtyEpochs.add(acc.epochMillis)
             publishLocked()
         }
     }
@@ -207,6 +222,7 @@ class TimeSliceHealthTracker(
             val existing = acc.tiles[tileKey] ?: return
             if (existing.state == TileState.IN_FLIGHT) {
                 acc.tiles.remove(tileKey)
+                dirtyEpochs.add(acc.epochMillis)
                 publishLocked()
             }
         }
@@ -227,6 +243,7 @@ class TimeSliceHealthTracker(
                     iterator.remove()
                 }
             }
+            dirtyEpochs.add(acc.epochMillis)
             publishLocked()
         }
     }
@@ -244,6 +261,7 @@ class TimeSliceHealthTracker(
                     val acc = accumulators[slice.epochMillis] ?: continue
                     acc.preflightUnavailableCategory = null
                     acc.tiles.entries.removeAll { it.value.state == TileState.FAILED }
+                    dirtyEpochs.add(acc.epochMillis)
                     retried += slice.epochMillis
                 }
             }
@@ -265,6 +283,8 @@ class TimeSliceHealthTracker(
                 acc.firstRequestStartMs = null
                 acc.lastCompletionMs = null
             }
+            cachedDiagnostics.clear()
+            dirtyEpochs.clear()
             publishLocked()
         }
     }
@@ -310,14 +330,26 @@ class TimeSliceHealthTracker(
             ?: activeWindowEpochs.lastOrNull()
             ?: clockMillisProvider()
 
-        val historyDiagnostics = historyEpochs.map { epoch ->
-            buildDiagnosticLocked(epoch, referenceLatestEpoch)
+        val referenceChanged = referenceLatestEpoch != lastReferenceLatestEpoch
+        if (referenceChanged) {
+            lastReferenceLatestEpoch = referenceLatestEpoch
+            cachedDiagnostics.clear()
+            dirtyEpochs.clear()
         }
-        val historyByEpoch = historyDiagnostics.associateBy { it.epochMillis }
 
-        val activeDiagnostics = activeWindowEpochs.map { epoch ->
-            historyByEpoch[epoch] ?: buildDiagnosticLocked(epoch, referenceLatestEpoch)
+        fun diagnosticFor(epoch: Long): TimeSliceDiagnostic {
+            val cached = cachedDiagnostics[epoch]
+            if (cached != null && epoch !in dirtyEpochs) {
+                return cached
+            }
+            val built = buildDiagnosticLocked(epoch, referenceLatestEpoch)
+            cachedDiagnostics[epoch] = built
+            dirtyEpochs.remove(epoch)
+            return built
         }
+
+        val historyDiagnostics = historyEpochs.map(::diagnosticFor)
+        val activeDiagnostics = activeWindowEpochs.map(::diagnosticFor)
 
         val networkDurations = (historyDiagnostics.ifEmpty { activeDiagnostics })
             .mapNotNull { slice ->
@@ -400,10 +432,15 @@ class TimeSliceHealthTracker(
             null
         }
 
+        val utcLabelKey = epochMillis to cadenceMinutes
+        val utcWindowLabel = utcLabelCache.getOrPut(utcLabelKey) {
+            formatUtcWindowLabel(epochMillis, cadenceMinutes)
+        }
+
         return TimeSliceDiagnostic(
             epochMillis = epochMillis,
             relativeLabel = formatRelativeLabel(epochMillis, referenceLatestEpoch),
-            utcWindowLabel = formatUtcWindowLabel(epochMillis, cadenceMinutes),
+            utcWindowLabel = utcWindowLabel,
             status = status,
             loadedTiles = loadedTotal,
             totalTiles = totalTiles,

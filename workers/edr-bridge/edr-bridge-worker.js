@@ -43,9 +43,15 @@ function jsonResponse(body, status = 200, contentType = "application/json; chars
   });
 }
 
+const POINT_WKT_RE = /^\s*POINT\s*\(\s*([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s*\)\s*$/i;
+const ISO_MINUTE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const ISO_SECOND_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+const WIND_RANGE_RE = /(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)/;
+const WIND_SINGLE_RE = /(\d+(?:\.\d+)?)/;
+
 function parsePointWkt(coordsRaw) {
   if (!coordsRaw) return null;
-  const match = /^\s*POINT\s*\(\s*([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s*\)\s*$/i.exec(coordsRaw);
+  const match = POINT_WKT_RE.exec(coordsRaw);
   if (!match) return null;
   const lon = Number(match[1]);
   const lat = Number(match[2]);
@@ -79,7 +85,8 @@ function pointInPolygon(lat, lon, poly) {
 }
 
 function isInUsNwsCoverage(lat, lon) {
-  const inConus = pointInPolygon(lat, lon, CONUS_POLYGON);
+  const inConusBox = lat >= 24.5 && lat <= 49.0 && lon >= -124.75 && lon <= -66.9;
+  const inConus = inConusBox && pointInPolygon(lat, lon, CONUS_POLYGON);
   // Alaska mainland + Western-Hemisphere Aleutians + Eastern-Hemisphere Aleutians (Attu/Near Islands).
   const inAlaskaWest = lat >= 51.2 && lat <= 71.5 && lon >= -180.0 && lon <= -129.9;
   const inAlaskaEast = lat >= 51.2 && lat <= 55.5 && lon >= 172.0 && lon <= 180.0;
@@ -93,8 +100,8 @@ function isInUsNwsCoverage(lat, lon) {
 function normalizeUtcIso(rawTime) {
   if (!rawTime || typeof rawTime !== "string") return null;
   let normalized = rawTime.trim();
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(normalized)) normalized += ":00Z";
-  else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(normalized)) normalized += "Z";
+  if (ISO_MINUTE_RE.test(normalized)) normalized += ":00Z";
+  else if (ISO_SECOND_RE.test(normalized)) normalized += "Z";
   const parsed = Date.parse(normalized);
   return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
 }
@@ -181,12 +188,66 @@ async function fetchJsonWithTimeout(url, headers, deadlineMs) {
   }
 }
 
-async function fetchNwsTelemetry(lat, lon, deadlineMs) {
-  const hdrs = { "User-Agent": USER_AGENT, Accept: "application/geo+json" };
+const NWS_TOPOLOGY_CACHE_TTL_SECONDS = 86400;
+
+async function resolveNwsTopology(lat, lon, hdrs, deadlineMs) {
+  const gridLat = lat.toFixed(2);
+  const gridLon = lon.toFixed(2);
+  const cacheKey = new Request(`https://geosweep-internal.invalid/nws-topology/${gridLat}/${gridLon}`);
+  const edgeCache = typeof caches !== "undefined" ? caches.default : null;
+
+  if (edgeCache) {
+    try {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        const parsed = await cached.json();
+        if (parsed && (parsed.firstStationId || parsed.hourlyUrl)) {
+          return parsed;
+        }
+      }
+    } catch (_) {
+      // Cache read failure is non-fatal; fall through to upstream lookup.
+    }
+  }
+
   const pts = await fetchJsonWithTimeout(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, hdrs, deadlineMs);
   if (!pts) return null;
-  const hourlyUrl = pts?.properties?.forecastHourly;
-  const stationsUrl = pts?.properties?.observationStations;
+  const hourlyUrl = isTrustedNwsUrl(pts?.properties?.forecastHourly) ? pts.properties.forecastHourly : null;
+  const stationsUrl = isTrustedNwsUrl(pts?.properties?.observationStations) ? pts.properties.observationStations : null;
+
+  let firstStationId = null;
+  if (stationsUrl) {
+    const stJson = await fetchJsonWithTimeout(stationsUrl, hdrs, deadlineMs);
+    const candidate = stJson?.features?.[0]?.properties?.stationIdentifier;
+    if (typeof candidate === "string" && candidate.length > 0 && candidate.length <= 32) {
+      firstStationId = candidate;
+    }
+  }
+
+  const topology = { hourlyUrl, firstStationId };
+  if (edgeCache && (firstStationId || hourlyUrl)) {
+    try {
+      await edgeCache.put(
+        cacheKey,
+        new Response(JSON.stringify(topology), {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": `public, max-age=${NWS_TOPOLOGY_CACHE_TTL_SECONDS}`,
+          },
+        })
+      );
+    } catch (_) {
+      // Cache write failure is non-fatal.
+    }
+  }
+  return topology;
+}
+
+async function fetchNwsTelemetry(lat, lon, deadlineMs) {
+  const hdrs = { "User-Agent": USER_AGENT, Accept: "application/geo+json" };
+  const topology = await resolveNwsTopology(lat, lon, hdrs, deadlineMs);
+  if (!topology) return null;
+  const { hourlyUrl, firstStationId } = topology;
 
   let tempC = null;
   let windMps = null;
@@ -195,45 +256,39 @@ async function fetchNwsTelemetry(lat, lon, deadlineMs) {
   let observedAt = null;
   let usedStationObservation = false;
 
-  if (isTrustedNwsUrl(stationsUrl)) {
-    const stJson = await fetchJsonWithTimeout(stationsUrl, hdrs, deadlineMs);
-    if (stJson) {
-      const firstId = stJson?.features?.[0]?.properties?.stationIdentifier;
-      if (firstId) {
-        const observation = await fetchJsonWithTimeout(
-          `https://api.weather.gov/stations/${encodeURIComponent(firstId)}/observations/latest`,
-          hdrs,
-          deadlineMs
-        );
-        if (observation) {
-          const obs = observation.properties;
-          const tVal = toCelsius(obs?.temperature?.value, obs?.temperature?.unitCode);
-          if (tVal !== null) {
-            tempC = tVal;
-            usedStationObservation = true;
-          }
-          const wVal = toMetersPerSecond(obs?.windSpeed?.value, obs?.windSpeed?.unitCode);
-          if (wVal !== null) {
-            windMps = wVal;
-            usedStationObservation = true;
-          }
-          const rVal = cleanNumber(obs?.relativeHumidity?.value, 0, 100);
-          if (rVal !== null) {
-            rhPct = rVal;
-            usedStationObservation = true;
-          }
-          const pVal = toHectopascals(obs?.barometricPressure?.value, obs?.barometricPressure?.unitCode);
-          if (pVal !== null) {
-            pressureHpa = pVal;
-            usedStationObservation = true;
-          }
-          if (usedStationObservation) observedAt = normalizeUtcIso(obs?.timestamp);
-        }
+  if (firstStationId) {
+    const observation = await fetchJsonWithTimeout(
+      `https://api.weather.gov/stations/${encodeURIComponent(firstStationId)}/observations/latest`,
+      hdrs,
+      deadlineMs
+    );
+    if (observation) {
+      const obs = observation.properties;
+      const tVal = toCelsius(obs?.temperature?.value, obs?.temperature?.unitCode);
+      if (tVal !== null) {
+        tempC = tVal;
+        usedStationObservation = true;
       }
+      const wVal = toMetersPerSecond(obs?.windSpeed?.value, obs?.windSpeed?.unitCode);
+      if (wVal !== null) {
+        windMps = wVal;
+        usedStationObservation = true;
+      }
+      const rVal = cleanNumber(obs?.relativeHumidity?.value, 0, 100);
+      if (rVal !== null) {
+        rhPct = rVal;
+        usedStationObservation = true;
+      }
+      const pVal = toHectopascals(obs?.barometricPressure?.value, obs?.barometricPressure?.unitCode);
+      if (pVal !== null) {
+        pressureHpa = pVal;
+        usedStationObservation = true;
+      }
+      if (usedStationObservation) observedAt = normalizeUtcIso(obs?.timestamp);
     }
   }
 
-  if ((tempC === null || windMps === null || rhPct === null) && isTrustedNwsUrl(hourlyUrl)) {
+  if ((tempC === null || windMps === null || rhPct === null) && hourlyUrl) {
     const hourly = await fetchJsonWithTimeout(hourlyUrl, hdrs, deadlineMs);
     if (hourly) {
       const period = hourly.properties?.periods?.[0];
@@ -244,8 +299,8 @@ async function fetchNwsTelemetry(lat, lon, deadlineMs) {
         }
         if (windMps === null && typeof period.windSpeed === "string") {
           const speedText = period.windSpeed.trim().toLowerCase();
-          const rangeMatch = /(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)/.exec(speedText);
-          const singleMatch = /(\d+(?:\.\d+)?)/.exec(speedText);
+          const rangeMatch = WIND_RANGE_RE.exec(speedText);
+          const singleMatch = WIND_SINGLE_RE.exec(speedText);
           let rawSpeed = null;
           if (rangeMatch) {
             rawSpeed = (Number(rangeMatch[1]) + Number(rangeMatch[2])) / 2;

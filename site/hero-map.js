@@ -175,17 +175,19 @@
     }
 
     try {
-      await loadAsset("link", {
-        rel: "stylesheet",
-        href: "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-        integrity: "sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V",
-        crossOrigin: "anonymous"
-      });
-      await loadAsset("script", {
-        src: "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
-        integrity: "sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj",
-        crossOrigin: "anonymous"
-      });
+      await Promise.all([
+        loadAsset("link", {
+          rel: "stylesheet",
+          href: "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
+          integrity: "sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V",
+          crossOrigin: "anonymous"
+        }),
+        loadAsset("script", {
+          src: "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
+          integrity: "sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj",
+          crossOrigin: "anonymous"
+        })
+      ]);
       if (!window.maplibregl || (typeof window.maplibregl.supported === "function" && !window.maplibregl.supported())) {
         showFallbackState("Interactive WebGL radar preview is unavailable in this browser; showing simulated radar instead.");
         return;

@@ -110,6 +110,7 @@ object DiagnosticsAlertSanitizer {
     private val LEGACY_COOLDOWN_REGEX = Regex(
         """(?i)(?:rate[- ]limit\s+)?cooldown\s*:?\s*(\d+)\s*s\s*\(([^)]+)\)"""
     )
+    private val WHITESPACE_REGEX = Regex("""\s+""")
 
     /**
      * Extracts a clean lowercase hostname (plus non-default port if present) from a raw host or
@@ -148,7 +149,7 @@ object DiagnosticsAlertSanitizer {
             ?.replace(BEARER_HEADER_REGEX, "[redacted]")
             ?.replace(TOKEN_QUERY_REGEX, "[redacted]")
             ?.replace(URL_REGEX) { match -> sanitizeHost(match.value) }
-            ?.replace(Regex("""\s+"""), " ")
+            ?.replace(WHITESPACE_REGEX, " ")
             ?.trim()
             .orEmpty()
 

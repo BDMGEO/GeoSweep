@@ -44,6 +44,8 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
 
     private val failures = ArrayDeque<String>(failureHistoryLimit)
     private val latencies = ArrayDeque<Long>(64)
+    private var latencySumMs: Long = 0L
+    private var recentFailuresSnapshot: List<String> = emptyList()
     private val lock = Any()
     private val _state = MutableStateFlow(NetworkStats())
     val state: StateFlow<NetworkStats> = _state.asStateFlow()
@@ -79,19 +81,24 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
     ) {
         synchronized(lock) {
             val current = _state.value
-            if (latencies.size >= 64) latencies.removeFirst()
-            latencies.addLast(latencyMs.coerceAtLeast(0L))
-            val average = latencies.average().toLong()
+            val clampedLatency = latencyMs.coerceAtLeast(0L)
+            if (latencies.size >= 64) {
+                latencySumMs -= latencies.removeFirst()
+            }
+            latencies.addLast(clampedLatency)
+            latencySumMs += clampedLatency
+            val average = if (latencies.isEmpty()) 0L else latencySumMs / latencies.size
 
             if (!success) {
                 if (failures.size >= failureHistoryLimit) failures.removeFirst()
                 val reason = failureReason?.take(160) ?: "HTTP request failed"
                 failures.addLast(reason)
+                recentFailuresSnapshot = failures.toList().takeLast(RECENT_FAILURE_EXPORT_LIMIT)
             }
 
             publishLocked(
                 current.copy(
-                    lastLatencyMs = latencyMs.coerceAtLeast(0L),
+                    lastLatencyMs = clampedLatency,
                     averageLatencyMs = average,
                     sessionBytesDownloaded = (current.sessionBytesDownloaded + bytesDownloaded.coerceAtLeast(0L)).coerceAtLeast(0L),
                     sessionBytesUploaded = (current.sessionBytesUploaded + bytesUploaded.coerceAtLeast(0L)).coerceAtLeast(0L),
@@ -101,7 +108,7 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
                     lastFailureEpochMs = if (success) current.lastFailureEpochMs else failureEpochMs,
                     lastFailureHost = if (success) current.lastFailureHost else failureHost?.takeIf { it.isNotBlank() },
                     lastFailureStatusCode = if (success) current.lastFailureStatusCode else failureStatusCode,
-                    recentFailures = failures.toList().takeLast(RECENT_FAILURE_EXPORT_LIMIT)
+                    recentFailures = recentFailuresSnapshot
                 )
             )
         }
@@ -111,6 +118,8 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
         synchronized(lock) {
             failures.clear()
             latencies.clear()
+            latencySumMs = 0L
+            recentFailuresSnapshot = emptyList()
             val current = _state.value
             publishLocked(
                 current.copy(

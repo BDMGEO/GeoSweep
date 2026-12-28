@@ -615,17 +615,25 @@ internal class CarMapRenderer(
             )
             if (!padding.contentEquals(currentMap.cameraPosition.padding)) {
                 currentMap.moveCamera(CameraUpdateFactory.paddingTo(padding))
+                currentMap.uiSettings.invalidate()
             }
-            currentMap.uiSettings.invalidate()
         }
         timelineStamp?.let { stamp ->
             stamp.setSurfaceDpi(surfaceDpi)
             val margin = stamp.dp(12f)
             val params = stamp.layoutParams as? FrameLayout.LayoutParams ?: return@let
-            params.leftMargin = insets.left + margin
-            params.rightMargin = insets.right + margin
-            params.bottomMargin = insets.bottom + margin
-            stamp.layoutParams = params
+            val nextLeft = insets.left + margin
+            val nextRight = insets.right + margin
+            val nextBottom = insets.bottom + margin
+            if (params.leftMargin != nextLeft ||
+                params.rightMargin != nextRight ||
+                params.bottomMargin != nextBottom
+            ) {
+                params.leftMargin = nextLeft
+                params.rightMargin = nextRight
+                params.bottomMargin = nextBottom
+                stamp.layoutParams = params
+            }
         }
     }
 
@@ -884,6 +892,25 @@ internal class CarMapRenderer(
     private class StyleTemporalLayerPort(
         private val style: Style
     ) : MapLibreTemporalLayerPort {
+        private var anchorResolved = false
+        private var cachedAnchorLayerId: String? = null
+
+        private fun resolveAnchorLayerId(): String? {
+            val existing = cachedAnchorLayerId
+            if (anchorResolved) {
+                if (existing == null || style.getLayer(existing) != null) return existing
+            }
+            val resolved = style.layers.firstOrNull { it is SymbolLayer }?.id
+                ?: when {
+                    style.getLayer("geoauto-range-rings-casing") != null -> "geoauto-range-rings-casing"
+                    style.getLayer("geoauto-range-rings-line") != null -> "geoauto-range-rings-line"
+                    else -> null
+                }
+            cachedAnchorLayerId = resolved
+            anchorResolved = true
+            return resolved
+        }
+
         override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
             if (style.getSource(spec.sourceId) != null) return
             val source = RasterSource(
@@ -903,14 +930,11 @@ internal class CarMapRenderer(
                         PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat())
                     )
                 }
-                val firstSymbol = style.layers.firstOrNull { it is SymbolLayer }
-                when {
-                    firstSymbol != null -> style.addLayerBelow(layer, firstSymbol.id)
-                    style.getLayer("geoauto-range-rings-casing") != null ->
-                        style.addLayerBelow(layer, "geoauto-range-rings-casing")
-                    style.getLayer("geoauto-range-rings-line") != null ->
-                        style.addLayerBelow(layer, "geoauto-range-rings-line")
-                    else -> style.addLayer(layer)
+                val anchorLayerId = resolveAnchorLayerId()
+                if (anchorLayerId != null) {
+                    style.addLayerBelow(layer, anchorLayerId)
+                } else {
+                    style.addLayer(layer)
                 }
             } catch (error: RuntimeException) {
                 runCatching { style.removeSource(spec.sourceId) }

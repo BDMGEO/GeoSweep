@@ -1,5 +1,6 @@
 package com.geoauto.app.temporal
 
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -47,8 +48,11 @@ class TimeSliceTileUrlMatcher(
         val tileKey: String,
     )
 
-    fun match(url: String): MatchedTile? {
-        val parsedUrl = url.toHttpUrlOrNull()
+    fun match(url: String): MatchedTile? = matchInternal(url.toHttpUrlOrNull(), url)
+
+    fun match(url: HttpUrl): MatchedTile? = matchInternal(url, url.toString())
+
+    private fun matchInternal(parsedUrl: HttpUrl?, url: String): MatchedTile? {
 
         // 1. WMS 1.1.1 GetMap (e.g. IEM nexrad/n0q-t.cgi?REQUEST=GetMap&BBOX=...&WIDTH=256&TIME=...)
         if (parsedUrl != null) {
@@ -148,7 +152,7 @@ class TimeSliceTelemetryInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val matched = urlMatcher.match(request.url.toString())
+        val matched = urlMatcher.match(request.url)
             ?: return chain.proceed(request)
 
         tracker.onTileRequestStarted(matched.epochMillis, matched.tileKey)

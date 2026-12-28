@@ -41,6 +41,9 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
         preferencesName,
         Context.MODE_PRIVATE
     )
+    private val preferenceKeyCache = HashMap<String, String>()
+    private var cachedSecretKey: SecretKey? = null
+    private var hasAnyCredentials: Boolean? = null
 
     /**
      * Replaces the credential for [origin] with a bearer token.
@@ -77,6 +80,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
             check(preferences.edit().remove(key).commit()) {
                 "Could not remove OGC credentials"
             }
+            hasAnyCredentials = null
             return true
         }
     }
@@ -92,14 +96,24 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
         if (url.scheme != HTTPS_SCHEME) return
 
         synchronized(STORAGE_LOCK) {
+            if (hasAnyCredentials == false) return
             val requestOrigin = originOf(url)
             if (!hasExactHttpsOrigin(requestOrigin, url)) return
             val key = preferenceKey(requestOrigin)
-            val encrypted = preferences.getString(key, null) ?: return
+            val encrypted = preferences.getString(key, null)
+            if (encrypted == null) {
+                if (hasAnyCredentials == null) {
+                    hasAnyCredentials = preferences.all.keys.any { it.startsWith(PREFERENCE_KEY_PREFIX) }
+                }
+                return
+            }
+            hasAnyCredentials = true
             val credential = try {
                 decrypt(requestOrigin, encrypted)
             } catch (error: Exception) {
                 if (isUnrecoverableKeystoreError(error) || error is IllegalArgumentException) {
+                    cachedSecretKey = null
+                    hasAnyCredentials = null
                     runCatching { preferences.edit().remove(key).commit() }
                     return
                 }
@@ -138,6 +152,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
             ) {
                 "Could not store OGC credentials"
             }
+            hasAnyCredentials = true
         }
     }
 
@@ -170,9 +185,13 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
     }
 
     private fun keystoreKey(): SecretKey {
+        cachedSecretKey?.let { return it }
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
         keyStore.load(null)
-        (keyStore.getKey(keyAlias, null) as? SecretKey)?.let { return it }
+        (keyStore.getKey(keyAlias, null) as? SecretKey)?.let {
+            cachedSecretKey = it
+            return it
+        }
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
@@ -186,7 +205,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
                 .setRandomizedEncryptionRequired(true)
                 .build()
         )
-        return generator.generateKey()
+        return generator.generateKey().also { cachedSecretKey = it }
     }
 
     private fun encode(credential: Credential): ByteArray {
@@ -256,6 +275,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
     }
 
     private fun deleteKeyAlias() {
+        cachedSecretKey = null
         runCatching {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
             keyStore.load(null)
@@ -266,9 +286,21 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
     }
 
     private fun preferenceKey(origin: String): String {
+        preferenceKeyCache[origin]?.let { return it }
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(origin.toByteArray(StandardCharsets.UTF_8))
-        return PREFERENCE_KEY_PREFIX + digest.joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+        val out = CharArray(digest.size * 2)
+        for (i in digest.indices) {
+            val v = digest[i].toInt() and 0xFF
+            out[i * 2] = HEX_CHARS[v ushr 4]
+            out[i * 2 + 1] = HEX_CHARS[v and 0x0F]
+        }
+        val key = PREFERENCE_KEY_PREFIX + String(out)
+        if (preferenceKeyCache.size >= MAX_PREFERENCE_KEY_CACHE) {
+            preferenceKeyCache.clear()
+        }
+        preferenceKeyCache[origin] = key
+        return key
     }
 
     private data class Credential(
@@ -289,6 +321,8 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
         private const val BEARER_PREFIX_LENGTH = 7
         private const val MAX_STORED_VALUE_LENGTH = MAX_CREDENTIAL_LENGTH + BEARER_PREFIX_LENGTH
         private const val MAX_HEADER_NAME_LENGTH = 256
+        private const val MAX_PREFERENCE_KEY_CACHE = 64
+        private val HEX_CHARS = "0123456789abcdef".toCharArray()
         private const val AUTHORIZATION_HEADER = "Authorization"
         private const val DEFAULT_API_KEY_HEADER = "X-API-Key"
         private const val HEADER_NAME_SEPARATORS = "()<>@,;:\\\"/[]?={} \t"

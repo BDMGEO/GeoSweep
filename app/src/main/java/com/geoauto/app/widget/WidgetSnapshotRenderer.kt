@@ -197,20 +197,21 @@ object WidgetSnapshotRenderer {
             overlayMinZoom = 2
         )
 
+        if (!WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
+            return@withContext SnapshotRenderResult(WidgetViewportStore.frameFile(appContext, appWidgetId, false), false)
+        }
         val semaphore = Semaphore(MAX_CONCURRENT_TILE_REQUESTS)
         val renderedTiles = coroutineScope {
             tileRequests.map { tile ->
                 async {
                     val overlayFetched = tile.overlayUrl?.let { url ->
                         semaphore.withPermit {
-                            if (WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
-                                fetchTileImage(
-                                    url = url,
-                                    userAgent = viewport.userAgent,
-                                    layerId = "widget-ogc-overlay",
-                                    forceRefresh = forceRefresh
-                                )
-                            } else null
+                            fetchTileImage(
+                                url = url,
+                                userAgent = viewport.userAgent,
+                                layerId = "widget-ogc-overlay",
+                                forceRefresh = forceRefresh
+                            )
                         }
                     }
                     val destination = RectF(
@@ -615,9 +616,15 @@ object WidgetSnapshotRenderer {
         val contentType = resp.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
         if (contentType.isNotBlank() && !contentType.startsWith("image/")) return null
         val body = resp.body ?: return null
-        if (body.contentLength() > MAX_TILE_RESPONSE_BYTES) return null
+        val declaredLength = body.contentLength()
+        if (declaredLength > MAX_TILE_RESPONSE_BYTES) return null
+        val initialCapacity = if (declaredLength in 1L..MAX_TILE_RESPONSE_BYTES) {
+            declaredLength.toInt()
+        } else {
+            8_192
+        }
         val bytes = body.byteStream().use { stream ->
-            val output = ByteArrayOutputStream()
+            val output = ByteArrayOutputStream(initialCapacity)
             val buffer = ByteArray(8_192)
             var totalBytes = 0
             while (true) {

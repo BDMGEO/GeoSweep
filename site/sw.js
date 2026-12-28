@@ -1,5 +1,14 @@
-/* GeoSweep Offline-First Docs Service Worker (v6 — Zero Trackers) */
-const CACHE_NAME = "geosweep-docs-v6";
+/* GeoSweep Offline-First Docs Service Worker (v7 — Stale-While-Revalidate, Zero Trackers) */
+const CACHE_NAME = "geosweep-docs-v7";
+const CORE_PRECACHE_URLS = [
+  "./",
+  "./styles.css",
+  "./app.js",
+  "./assets/icons.svg",
+  "./icon-192x192.png",
+  "./favicon-32x32.png",
+  "./docs/"
+];
 const PRECACHE_URLS = [
   "./",
   "./styles.css",
@@ -43,7 +52,7 @@ const PRECACHE_URLS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => Promise.allSettled(PRECACHE_URLS.map((u) => cache.add(u))))
+      .then((cache) => Promise.allSettled(CORE_PRECACHE_URLS.map((u) => cache.add(u))))
       .then(() => self.skipWaiting())
   );
 });
@@ -64,16 +73,23 @@ self.addEventListener("fetch", (event) => {
       url.search || !CACHEABLE_URLS.has(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    try {
-      const response = await fetch(event.request);
-      if (response.ok && !response.redirected && !/no-store|private/i.test(response.headers.get("Cache-Control") || "")) {
-        await cache.put(event.request, response.clone()).catch(() => {});
-      }
-      return response;
-    } catch (_) {
-      return await cache.match(event.request) || new Response("Offline", {
-        status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
-      });
+    const cached = await cache.match(event.request);
+    const networkPromise = fetch(event.request)
+      .then((response) => {
+        if (response.ok && !response.redirected && !/no-store|private/i.test(response.headers.get("Cache-Control") || "")) {
+          cache.put(event.request, response.clone()).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => null);
+
+    if (cached) {
+      event.waitUntil(networkPromise);
+      return cached;
     }
+    const fresh = await networkPromise;
+    return fresh || new Response("Offline", {
+      status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
   })());
 });

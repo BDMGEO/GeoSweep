@@ -60,6 +60,7 @@ fun ActiveWindowSliceStrip(
     if (slices.isEmpty()) return
 
     val summaryDesc = remember(slices) { buildStripAccessibilitySummary("Active window", slices) }
+    val trianglePath = remember { Path() }
 
     // Chronological timelines (-30m -> Now) remain strictly LTR even in RTL locales.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -153,6 +154,7 @@ fun ActiveWindowSliceStrip(
                         TimeSliceStatus.GAP_FAILED -> {
                             if (cellWidth >= 22f) {
                                 drawWarningTriangle(
+                                    path = trianglePath,
                                     center = Offset(left + cellWidth / 2f, barHeight / 2f),
                                     sideLength = (cellWidth * 0.42f).coerceIn(10f, 18.dp.toPx()),
                                     color = colors.gap,
@@ -377,6 +379,7 @@ fun HistoryPixelCellStrip(
 }
 
 private fun DrawScope.drawWarningTriangle(
+    path: Path,
     center: Offset,
     sideLength: Float,
     color: Color,
@@ -386,14 +389,13 @@ private fun DrawScope.drawWarningTriangle(
     val topY = center.y - height * 0.55f
     val bottomY = center.y + height * 0.45f
 
-    val triangle = Path().apply {
-        moveTo(center.x, topY)
-        lineTo(center.x + halfW, bottomY)
-        lineTo(center.x - halfW, bottomY)
-        close()
-    }
+    path.reset()
+    path.moveTo(center.x, topY)
+    path.lineTo(center.x + halfW, bottomY)
+    path.lineTo(center.x - halfW, bottomY)
+    path.close()
     drawPath(
-        path = triangle,
+        path = path,
         color = color,
         style = Stroke(
             width = 1.6.dp.toPx(),

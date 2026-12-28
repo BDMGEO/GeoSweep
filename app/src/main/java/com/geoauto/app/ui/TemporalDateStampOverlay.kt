@@ -113,11 +113,14 @@ fun TemporalDateStampOverlay(
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val is24Hour = remember(context) { android.text.format.DateFormat.is24HourFormat(context) }
-    val localDateTime = remember(activeTimestamp, is24Hour) {
+    val locale = Locale.getDefault()
+    val zoneId = ZoneId.systemDefault()
+    val dateFormatter = remember(is24Hour, locale, zoneId) {
         val pattern = if (is24Hour) "MMM d, yyyy • HH:mm" else "MMM d, yyyy • h:mm a"
-        DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
-            .withZone(ZoneId.systemDefault())
-            .format(activeTimestamp)
+        DateTimeFormatter.ofPattern(pattern, locale).withZone(zoneId)
+    }
+    val localDateTime = remember(activeTimestamp, dateFormatter) {
+        dateFormatter.format(activeTimestamp)
     }
     val relativeLabel = if (validFrameIndex == timestamps.lastIndex && latestIsLive) {
         "LIVE"

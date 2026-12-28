@@ -137,14 +137,16 @@ internal class CarTimelineStampView(context: Context) : View(context) {
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
     }
-    private val primaryTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val primaryTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         fontFeatureSettings = "tnum"
     }
-    private val secondaryTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val secondaryTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         fontFeatureSettings = "tnum"
     }
+    private val cardBounds = RectF()
+    private val badgeBounds = RectF()
     private val axisTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         fontFeatureSettings = "tnum"
@@ -242,6 +244,7 @@ internal class CarTimelineStampView(context: Context) : View(context) {
     fun dp(value: Float): Int = (value * surfaceScale).toInt()
 
     fun setPlaybackState(state: PlaybackState) {
+        if (playbackState == state) return
         playbackState = state
         contentDescription = buildDescription()
         invalidate()
@@ -307,13 +310,12 @@ internal class CarTimelineStampView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        updatePaintTextSizes()
         val scale = surfaceScale
-        val bounds = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        cardBounds.set(0f, 0f, width.toFloat(), height.toFloat())
         val radius = 12f * scale
-        canvas.drawRoundRect(bounds, radius, radius, backgroundPaint)
+        canvas.drawRoundRect(cardBounds, radius, radius, backgroundPaint)
         borderPaint.strokeWidth = max(1f, scale)
-        canvas.drawRoundRect(bounds, radius, radius, borderPaint)
+        canvas.drawRoundRect(cardBounds, radius, radius, borderPaint)
 
         val padding = 14f * scale
         val primaryFm = primaryTextPaint.fontMetrics
@@ -350,7 +352,8 @@ internal class CarTimelineStampView(context: Context) : View(context) {
             padding - 2f * scale,
             ((primaryBaseline + primaryFm.ascent + primaryBottom) - badgeHeight) / 2f
         )
-        val badgeRect = RectF(badgeLeft, badgeTop, width - padding, badgeTop + badgeHeight)
+        badgeBounds.set(badgeLeft, badgeTop, width - padding, badgeTop + badgeHeight)
+        val badgeRect = badgeBounds
         val badgeBgPaint = when {
             latest && isLive -> liveBadgePaint
             latest -> staleBadgePaint
@@ -387,7 +390,7 @@ internal class CarTimelineStampView(context: Context) : View(context) {
         val dateMaxWidth = max(0f, badgeLeft - padding - 10f * scale)
         val clippedDate = TextUtils.ellipsize(
             displayDate,
-            TextPaint(primaryTextPaint),
+            primaryTextPaint,
             dateMaxWidth,
             TextUtils.TruncateAt.END
         ).toString()
@@ -406,10 +409,13 @@ internal class CarTimelineStampView(context: Context) : View(context) {
         accentPaint.style = Paint.Style.FILL
 
         trackPaint.strokeWidth = 1f * scale
-        listOf(0f, 0.5f, 1f).forEach { fraction ->
-            val x = lineStart + (lineEnd - lineStart) * fraction
-            canvas.drawLine(x, lineY - 4f * scale, x, lineY + 4f * scale, trackPaint)
-        }
+        val tickTop = lineY - 4f * scale
+        val tickBottom = lineY + 4f * scale
+        val lineSpan = lineEnd - lineStart
+        canvas.drawLine(lineStart, tickTop, lineStart, tickBottom, trackPaint)
+        val midX = lineStart + lineSpan * 0.5f
+        canvas.drawLine(midX, tickTop, midX, tickBottom, trackPaint)
+        canvas.drawLine(lineEnd, tickTop, lineEnd, tickBottom, trackPaint)
         canvas.drawCircle(dotX, lineY, 7f * scale, haloPaint)
         canvas.drawCircle(dotX, lineY, 4f * scale, accentPaint)
 
@@ -434,7 +440,7 @@ internal class CarTimelineStampView(context: Context) : View(context) {
             val maxTelemetryWidth = max(0f, width - padding * 2f)
             val clippedTelemetry = TextUtils.ellipsize(
                 telemetry,
-                TextPaint(secondaryTextPaint),
+                secondaryTextPaint,
                 maxTelemetryWidth,
                 TextUtils.TruncateAt.END
             ).toString()

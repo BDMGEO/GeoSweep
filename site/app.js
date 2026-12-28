@@ -95,7 +95,7 @@
 
   try {
     var savedTheme = localStorage.getItem("geosweep-theme");
-    if (savedTheme === "day" || savedTheme === "night") applyTheme(savedTheme);
+    if (savedTheme === "day") applyTheme("day");
   } catch (e) { /* storage unavailable */ }
 
   if (themeToggle) {
@@ -149,7 +149,12 @@
       }
     });
     primaryNav.querySelectorAll("a").forEach(function (link) { link.addEventListener("click", closeNav); });
-    window.addEventListener("resize", function () { if (window.innerWidth > 880 && primaryNav.classList.contains("is-open")) closeNav(); });
+    var mobileMq = window.matchMedia("(max-width: 880px)");
+    var onMobileNavBp = function (ev) {
+      if (!ev.matches && primaryNav.classList.contains("is-open")) closeNav();
+    };
+    if (mobileMq.addEventListener) mobileMq.addEventListener("change", onMobileNavBp);
+    else if (mobileMq.addListener) mobileMq.addListener(onMobileNavBp);
   }
 
   /* Collapsible Docs Sidebar */
@@ -187,7 +192,9 @@
       docToggle.setAttribute("aria-expanded", String(!collapsed));
     });
     syncDocNavForViewport();
-    window.addEventListener("resize", syncDocNavForViewport);
+    var docNavMq = window.matchMedia("(max-width: 880px)");
+    if (docNavMq.addEventListener) docNavMq.addEventListener("change", syncDocNavForViewport);
+    else if (docNavMq.addListener) docNavMq.addListener(syncDocNavForViewport);
   }
 
   /* Mobile Back-to-Top Button (pure DOM, zero innerHTML) */
@@ -206,8 +213,13 @@
   topBtn.addEventListener("click", function () {
     window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   });
+  var lastTopVisible = false;
   window.addEventListener("scroll", function () {
-    topBtn.classList.toggle("is-visible", window.scrollY > 420);
+    var shouldShow = window.scrollY > 420;
+    if (shouldShow !== lastTopVisible) {
+      lastTopVisible = shouldShow;
+      topBtn.classList.toggle("is-visible", shouldShow);
+    }
   }, { passive: true });
 
   /* 3-Surface HUD Switcher */

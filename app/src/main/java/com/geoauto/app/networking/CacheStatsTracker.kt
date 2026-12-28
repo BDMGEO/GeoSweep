@@ -235,7 +235,7 @@ class CacheStatsTracker internal constructor(
         cache.size().coerceAtLeast(0L) / (1024.0 * 1024.0)
 
     private fun publishLocked() {
-        _state.value = stats.toSortedMap().mapValues { it.value }
+        _state.value = stats.toSortedMap()
     }
 }
 

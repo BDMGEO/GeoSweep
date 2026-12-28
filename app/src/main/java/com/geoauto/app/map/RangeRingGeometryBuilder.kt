@@ -78,15 +78,15 @@ object RangeRingGeometryBuilder {
         val dashFraction = if (isMidRing) 0.45 else 0.35
         val cycleDeg = 360.0 / dashCount
         val dashDeg = cycleDeg * dashFraction
-        val out = mutableListOf<List<LonLat>>()
+        val out = ArrayList<List<LonLat>>(dashCount)
         for (i in 0 until dashCount) {
             val startDeg = i * cycleDeg
             val midDeg = startDeg + dashDeg * 0.5
             val endDeg = startDeg + dashDeg
-            val arc = listOf(startDeg, midDeg, endDeg).map { deg ->
-                val (lat, lon) = destinationPoint(centerLat, centerLon, ring.meters, deg)
-                LonLat(lon = lon, lat = lat)
-            }
+            val (lat0, lon0) = destinationPoint(centerLat, centerLon, ring.meters, startDeg)
+            val (lat1, lon1) = destinationPoint(centerLat, centerLon, ring.meters, midDeg)
+            val (lat2, lon2) = destinationPoint(centerLat, centerLon, ring.meters, endDeg)
+            val arc = listOf(LonLat(lon0, lat0), LonLat(lon1, lat1), LonLat(lon2, lat2))
             out.addAll(AntimeridianRingSplitter.splitAtAntimeridian(arc))
         }
         return out
@@ -109,40 +109,59 @@ object RangeRingGeometryBuilder {
         dashedSegments: Boolean = false
     ): String {
         validateCenter(centerLat, centerLon)
-        val features = JSONArray()
-
-        for ((index, ring) in rings.withIndex()) {
-            val segments = if (dashedSegments && ring.dashPattern.size >= 2) {
-                buildDashedRingSegments(centerLat, centerLon, ring)
-            } else {
-                buildRingSegments(centerLat, centerLon, ring)
-            }
-            val multiLineCoords = JSONArray()
-            for (segment in segments) {
-                val segmentCoords = JSONArray()
-                for (vertex in segment) {
-                    segmentCoords.put(JSONArray().apply {
-                        put(vertex.lon)
-                        put(vertex.lat)
-                    })
+        return buildString(rings.size * 2048) {
+            append("{\"type\":\"FeatureCollection\",\"features\":[")
+            for ((index, ring) in rings.withIndex()) {
+                if (index > 0) append(',')
+                val segments = if (dashedSegments && ring.dashPattern.size >= 2) {
+                    buildDashedRingSegments(centerLat, centerLon, ring)
+                } else {
+                    buildRingSegments(centerLat, centerLon, ring)
                 }
-                multiLineCoords.put(segmentCoords)
+                append("{\"type\":\"Feature\",\"properties\":{\"ringId\":\"ring-")
+                append(index)
+                append("\",\"miles\":")
+                append(ring.miles)
+                append(",\"label\":\"")
+                appendJsonEscaped(ring.label)
+                append("\",\"dashPattern\":[")
+                for (dIdx in ring.dashPattern.indices) {
+                    if (dIdx > 0) append(',')
+                    append(ring.dashPattern[dIdx].toDouble())
+                }
+                append("]},\"geometry\":{\"type\":\"MultiLineString\",\"coordinates\":[")
+                for (sIdx in segments.indices) {
+                    if (sIdx > 0) append(',')
+                    append('[')
+                    val segment = segments[sIdx]
+                    for (vIdx in segment.indices) {
+                        if (vIdx > 0) append(',')
+                        val vertex = segment[vIdx]
+                        append('[')
+                        append(vertex.lon)
+                        append(',')
+                        append(vertex.lat)
+                        append(']')
+                    }
+                    append(']')
+                }
+                append("]}}")
             }
-
-            val geometry = JSONObject().apply {
-                put("type", "MultiLineString")
-                put("coordinates", multiLineCoords)
-            }
-            val properties = JSONObject().apply {
-                put("ringId", "ring-$index")
-                put("miles", ring.miles)
-                put("label", ring.label)
-                put("dashPattern", JSONArray(ring.dashPattern.map { it.toDouble() }))
-            }
-            features.put(feature(properties, geometry))
+            append("]}")
         }
+    }
 
-        return featureCollection(features)
+    private fun StringBuilder.appendJsonEscaped(value: String) {
+        for (ch in value) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
+        }
     }
 
     data class RingLabelPlacement(
@@ -178,24 +197,27 @@ object RangeRingGeometryBuilder {
         rings: List<RangeRingSpec> = DEFAULT_RINGS
     ): String {
         val placements = buildRingLabelPlacements(centerLat, centerLon, rings)
-        val features = JSONArray()
-
-        for ((index, placement) in placements.withIndex()) {
-            val ring = rings[index]
-            val geometry = JSONObject().apply {
-                put("type", "Point")
-                put("coordinates", JSONArray().put(placement.longitude).put(placement.latitude))
+        return buildString(placements.size * 160) {
+            append("{\"type\":\"FeatureCollection\",\"features\":[")
+            for ((index, placement) in placements.withIndex()) {
+                if (index > 0) append(',')
+                val ring = rings[index]
+                append("{\"type\":\"Feature\",\"properties\":{\"ringId\":\"ring-")
+                append(index)
+                append("\",\"iconId\":\"geoauto-ring-label-")
+                append(index)
+                append("\",\"label\":\"")
+                appendJsonEscaped(placement.label)
+                append("\",\"miles\":")
+                append(ring.miles)
+                append("},\"geometry\":{\"type\":\"Point\",\"coordinates\":[")
+                append(placement.longitude)
+                append(',')
+                append(placement.latitude)
+                append("]}}")
             }
-            val properties = JSONObject().apply {
-                put("ringId", "ring-$index")
-                put("iconId", "geoauto-ring-label-$index")
-                put("label", placement.label)
-                put("miles", ring.miles)
-            }
-            features.put(feature(properties, geometry))
+            append("]}")
         }
-
-        return featureCollection(features)
     }
 
     fun buildLocationPointGeoJson(
@@ -205,12 +227,15 @@ object RangeRingGeometryBuilder {
     ): String {
         validateCenter(lat, lon)
         require(headingDegrees.isFinite()) { "Heading must be finite" }
-        val geometry = JSONObject().apply {
-            put("type", "Point")
-            put("coordinates", JSONArray().put(lon).put(lat))
+        return buildString(128) {
+            append("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"heading\":")
+            append(headingDegrees.toDouble())
+            append("},\"geometry\":{\"type\":\"Point\",\"coordinates\":[")
+            append(lon)
+            append(',')
+            append(lat)
+            append("]}}]}")
         }
-        val properties = JSONObject().put("heading", headingDegrees.toDouble())
-        return featureCollection(JSONArray().put(feature(properties, geometry)))
     }
 
     /**
@@ -238,35 +263,37 @@ object RangeRingGeometryBuilder {
         val rightWing = destinationPoint(wingBase.first, wingBase.second, 9.0 * metersPerDp, heading + 90.0)
         val leftWing = destinationPoint(wingBase.first, wingBase.second, 9.0 * metersPerDp, heading - 90.0)
 
-        val rawVertices = listOf(
-            LonLat(tip.second, tip.first),
-            LonLat(rightWing.second, rightWing.first),
-            LonLat(notch.second, notch.first),
-            LonLat(leftWing.second, leftWing.first),
-            LonLat(tip.second, tip.first)
-        )
-        val hasAntimeridianJump = rawVertices.zipWithNext().any { (a, b) ->
-            kotlin.math.abs(b.lon - a.lon) > 180.0
-        }
-        val ringVertices = if (hasAntimeridianJump) {
-            rawVertices.map { v ->
-                var unwrappedLon = v.lon
-                while (unwrappedLon - lon > 180.0) unwrappedLon -= 360.0
-                while (unwrappedLon - lon < -180.0) unwrappedLon += 360.0
-                LonLat(unwrappedLon, v.lat)
+        var lon0 = tip.second; val lat0 = tip.first
+        var lon1 = rightWing.second; val lat1 = rightWing.first
+        var lon2 = notch.second; val lat2 = notch.first
+        var lon3 = leftWing.second; val lat3 = leftWing.first
+        val hasAntimeridianJump =
+            kotlin.math.abs(lon1 - lon0) > 180.0 ||
+                kotlin.math.abs(lon2 - lon1) > 180.0 ||
+                kotlin.math.abs(lon3 - lon2) > 180.0 ||
+                kotlin.math.abs(lon0 - lon3) > 180.0
+        if (hasAntimeridianJump) {
+            fun unwrap(vLon: Double): Double {
+                var u = vLon
+                while (u - lon > 180.0) u -= 360.0
+                while (u - lon < -180.0) u += 360.0
+                return u
             }
-        } else {
-            rawVertices
+            lon0 = unwrap(lon0)
+            lon1 = unwrap(lon1)
+            lon2 = unwrap(lon2)
+            lon3 = unwrap(lon3)
         }
 
-        val ring = JSONArray().apply {
-            ringVertices.forEach { v -> put(JSONArray().put(v.lon).put(v.lat)) }
+        return buildString(256) {
+            append("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[")
+            append(lon0); append(','); append(lat0); append("],[")
+            append(lon1); append(','); append(lat1); append("],[")
+            append(lon2); append(','); append(lat2); append("],[")
+            append(lon3); append(','); append(lat3); append("],[")
+            append(lon0); append(','); append(lat0)
+            append("]]]}}]}")
         }
-        val geometry = JSONObject().apply {
-            put("type", "Polygon")
-            put("coordinates", JSONArray().put(ring))
-        }
-        return featureCollection(JSONArray().put(feature(JSONObject(), geometry)))
     }
 
     fun destinationPoint(

@@ -603,6 +603,7 @@ fun OfflineBasemapsScreenContent(
                         }
 
                         if (selectedRegionId == null) {
+                            val captureDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(18f, 12f)) }
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val padX = size.width * PREVIEW_CAPTURE_INSET_X
                                 val padY = size.height * PREVIEW_CAPTURE_INSET_Y
@@ -618,7 +619,7 @@ fun OfflineBasemapsScreenContent(
                                     size = Size(size.width - padX * 2, size.height - padY * 2),
                                     style = Stroke(
                                         width = 2.5.dp.toPx(),
-                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f)),
+                                        pathEffect = captureDashEffect,
                                     ),
                                 )
                             }

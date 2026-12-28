@@ -35,6 +35,7 @@ build-output/
 # Other
 __pycache__/
 *.pyc
+.cache/
 .kotlin/sessions/*.salive
 
 all/*

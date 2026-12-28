@@ -1466,29 +1466,36 @@ private fun GeoSweepPhoneRoot(
                 )
             }
 
-            val timelineTicks = when {
-                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> nexradHistoryWindow.timelineTicks()
-                playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> {
-                    val totalMin = radarHistoryHours.coerceIn(1, 6) * 60L
-                    listOf(
-                        formatTimelineOffset(-totalMin),
-                        formatTimelineOffset(-totalMin * 2L / 3L),
-                        formatTimelineOffset(-totalMin / 3L),
-                        "Now",
-                    )
-                }
-                else -> {
-                    val timestamps = temporalPlaybackState.timestamps
-                    if (timestamps.size >= 2) {
-                        val totalMin = Duration.between(timestamps.first(), timestamps.last()).toMinutes().coerceAtLeast(15L)
+            val timelineTicks = remember(
+                playbackLayer,
+                nexradHistoryWindow,
+                radarHistoryHours,
+                temporalPlaybackState.timestamps,
+            ) {
+                when {
+                    playbackLayer == TemporalPlaybackLayer.RADAR_LIVE -> nexradHistoryWindow.timelineTicks()
+                    playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL -> {
+                        val totalMin = radarHistoryHours.coerceIn(1, 6) * 60L
                         listOf(
                             formatTimelineOffset(-totalMin),
                             formatTimelineOffset(-totalMin * 2L / 3L),
                             formatTimelineOffset(-totalMin / 3L),
                             "Now",
                         )
-                    } else {
-                        listOf("-6h", "-4h", "-2h", "Now")
+                    }
+                    else -> {
+                        val timestamps = temporalPlaybackState.timestamps
+                        if (timestamps.size >= 2) {
+                            val totalMin = Duration.between(timestamps.first(), timestamps.last()).toMinutes().coerceAtLeast(15L)
+                            listOf(
+                                formatTimelineOffset(-totalMin),
+                                formatTimelineOffset(-totalMin * 2L / 3L),
+                                formatTimelineOffset(-totalMin / 3L),
+                                "Now",
+                            )
+                        } else {
+                            listOf("-6h", "-4h", "-2h", "Now")
+                        }
                     }
                 }
             }
@@ -2539,16 +2546,14 @@ private fun RangeRingLabelsOverlay(
     val textColorInt = if (isDarkTheme) android.graphics.Color.rgb(56, 189, 248) else android.graphics.Color.rgb(2, 132, 199)
     val haloColorInt = if (isDarkTheme) android.graphics.Color.rgb(15, 23, 42) else android.graphics.Color.WHITE
     val typeface = remember { Typeface.create("sans-serif-medium", Typeface.BOLD) }
-
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        // Read projection tick inside draw scope so pan/zoom updates screen coordinates without recomposition.
-        @Suppress("UNUSED_VARIABLE")
-        val tick = cameraProjectionTick()
-        val textSizePx = 13.sp.toPx()
-        val haloWidthPx = 3.5.dp.toPx()
-        val minRadiusPx = 24.dp.toPx()
-
-        val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val textSizePx = with(density) { 13.sp.toPx() }
+    val haloWidthPx = with(density) { 3.5.dp.toPx() }
+    val minRadiusPx = with(density) { 24.dp.toPx() }
+    val marginX = with(density) { 80.dp.toPx() }
+    val marginY = with(density) { 32.dp.toPx() }
+    val haloPaint = remember(haloColorInt, typeface, textSizePx, haloWidthPx) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = haloColorInt
             textSize = textSizePx
             this.typeface = typeface
@@ -2559,7 +2564,9 @@ private fun RangeRingLabelsOverlay(
             strokeJoin = Paint.Join.ROUND
             strokeCap = Paint.Cap.ROUND
         }
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    }
+    val textPaint = remember(textColorInt, typeface, textSizePx) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = textColorInt
             textSize = textSizePx
             this.typeface = typeface
@@ -2567,19 +2574,28 @@ private fun RangeRingLabelsOverlay(
             textAlign = Paint.Align.CENTER
             style = Paint.Style.FILL
         }
+    }
+    val baselineOffset = remember(textPaint) {
         val fm = textPaint.fontMetrics
-        val baselineOffset = -(fm.ascent + fm.descent) / 2f
+        -(fm.ascent + fm.descent) / 2f
+    }
+    val centerLatLng = remember(latitude, longitude) { LatLng(latitude, longitude) }
+    val placementLatLngs = remember(placements) {
+        placements.map { LatLng(it.latitude, it.longitude) }
+    }
 
-        val centerPx = map.projection.toScreenLocation(LatLng(latitude, longitude))
-        val marginX = 80.dp.toPx()
-        val marginY = 32.dp.toPx()
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        // Read projection tick inside draw scope so pan/zoom updates screen coordinates without recomposition.
+        @Suppress("UNUSED_VARIABLE")
+        val tick = cameraProjectionTick()
+
+        val centerPx = map.projection.toScreenLocation(centerLatLng)
 
         drawIntoCanvas { canvas ->
             val nativeCanvas = canvas.nativeCanvas
-            for (placement in placements) {
-                val pt = map.projection.toScreenLocation(
-                    LatLng(placement.latitude, placement.longitude)
-                )
+            for (i in placements.indices) {
+                val placement = placements[i]
+                val pt = map.projection.toScreenLocation(placementLatLngs[i])
                 val distPx = kotlin.math.hypot(pt.x - centerPx.x, pt.y - centerPx.y)
                 if (distPx < minRadiusPx) continue
                 if (pt.x < -marginX || pt.x > size.width + marginX ||

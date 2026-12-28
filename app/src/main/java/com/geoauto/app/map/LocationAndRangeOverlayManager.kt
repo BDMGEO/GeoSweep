@@ -38,6 +38,13 @@ class LocationAndRangeOverlayManager {
     private var lastLabelUnitSystem: MeasurementSystem? = null
     private var lastLabelIsDarkTheme: Boolean? = null
     private var lastLabelHighContrast: Boolean? = null
+    private var lastLocLat: Double = Double.NaN
+    private var lastLocLon: Double = Double.NaN
+    private var lastLocHeading: Float = Float.NaN
+    private var lastArrowLat: Double = Double.NaN
+    private var lastArrowLon: Double = Double.NaN
+    private var lastArrowHeading: Float = Float.NaN
+    private var lastArrowZoom: Double = Double.NaN
 
     fun installLayers(style: Style) {
         if (style.getSource(SRC_RINGS) == null) {
@@ -183,6 +190,13 @@ class LocationAndRangeOverlayManager {
         lastIsDarkTheme = null
         lastIsSignalLost = null
         lastUnitSystem = null
+        lastLocLat = Double.NaN
+        lastLocLon = Double.NaN
+        lastLocHeading = Float.NaN
+        lastArrowLat = Double.NaN
+        lastArrowLon = Double.NaN
+        lastArrowHeading = Float.NaN
+        lastArrowZoom = Double.NaN
     }
 
     fun updateLocationAndRings(
@@ -203,12 +217,23 @@ class LocationAndRangeOverlayManager {
         require(longitude.isFinite() && longitude in -180.0..180.0)
         require(headingDegrees.isFinite())
 
-        style.getSourceAs<GeoJsonSource>(SRC_USER_LOC)?.setGeoJson(
-            RangeRingGeometryBuilder.buildLocationPointGeoJson(latitude, longitude, headingDegrees)
-        )
-        style.getSourceAs<GeoJsonSource>(SRC_USER_ARROW)?.setGeoJson(
-            RangeRingGeometryBuilder.buildHeadingArrowGeoJson(latitude, longitude, headingDegrees, zoom)
-        )
+        if (lastLocLat != latitude || lastLocLon != longitude || lastLocHeading != headingDegrees) {
+            style.getSourceAs<GeoJsonSource>(SRC_USER_LOC)?.setGeoJson(
+                RangeRingGeometryBuilder.buildLocationPointGeoJson(latitude, longitude, headingDegrees)
+            )
+            lastLocLat = latitude
+            lastLocLon = longitude
+            lastLocHeading = headingDegrees
+        }
+        if (shouldRebuildArrow(latitude, longitude, headingDegrees, zoom)) {
+            style.getSourceAs<GeoJsonSource>(SRC_USER_ARROW)?.setGeoJson(
+                RangeRingGeometryBuilder.buildHeadingArrowGeoJson(latitude, longitude, headingDegrees, zoom)
+            )
+            lastArrowLat = latitude
+            lastArrowLon = longitude
+            lastArrowHeading = headingDegrees
+            lastArrowZoom = zoom
+        }
 
         if (lastIsSignalLost != isSignalLost) {
             val haloOpacity = if (isSignalLost) 0.12f else 0.28f
@@ -334,10 +359,26 @@ class LocationAndRangeOverlayManager {
     ) {
         if (!style.isFullyLoaded) return
         if (!latitude.isFinite() || !longitude.isFinite() || !headingDegrees.isFinite()) return
+        if (!shouldRebuildArrow(latitude, longitude, headingDegrees, zoom)) return
         style.getSourceAs<GeoJsonSource>(SRC_USER_ARROW)?.setGeoJson(
             RangeRingGeometryBuilder.buildHeadingArrowGeoJson(latitude, longitude, headingDegrees, zoom)
         )
+        lastArrowLat = latitude
+        lastArrowLon = longitude
+        lastArrowHeading = headingDegrees
+        lastArrowZoom = zoom
     }
+
+    private fun shouldRebuildArrow(
+        latitude: Double,
+        longitude: Double,
+        headingDegrees: Float,
+        zoom: Double,
+    ): Boolean =
+        lastArrowLat != latitude ||
+            lastArrowLon != longitude ||
+            lastArrowHeading != headingDegrees ||
+            kotlin.math.abs(zoom - lastArrowZoom) >= ARROW_ZOOM_EPSILON
 
     /**
      * Places or moves the crisp point-identify crosshair pin at [latitude], [longitude].
@@ -514,6 +555,7 @@ class LocationAndRangeOverlayManager {
     }
 
     private companion object {
+        private const val ARROW_ZOOM_EPSILON = 0.02
         const val SRC_RINGS = "geoauto-range-rings-src"
         const val SRC_RING_LABELS = "geoauto-range-labels-src"
         const val SRC_USER_LOC = "geoauto-user-loc-src"

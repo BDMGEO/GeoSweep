@@ -401,8 +401,15 @@ class OgcEdrClient(
             }
 
         internal fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
+            val declared = body.contentLength()
+            if (declared > maxBytes) return null
+            val initialCapacity = if (declared in 1L..maxBytes) {
+                declared.toInt()
+            } else {
+                8192
+            }
             val stream = body.byteStream()
-            val out = ByteArrayOutputStream()
+            val out = ByteArrayOutputStream(initialCapacity)
             val buffer = ByteArray(8192)
             var total = 0L
             while (true) {
@@ -412,7 +419,7 @@ class OgcEdrClient(
                 if (total > maxBytes) return null
                 out.write(buffer, 0, read)
             }
-            return out.toByteArray().toString(Charsets.UTF_8)
+            return out.toString(Charsets.UTF_8.name())
         }
     }
 

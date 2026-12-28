@@ -15,35 +15,55 @@ permissions:
   contents: read
 
 jobs:
+  detect-changes:
+    name: Detect whether Android build is needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - id: filter
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only HEAD~1 HEAD | grep -vqE '^(site/|docs/|README\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|workers/edr-bridge/)'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+          fi
+
   validate-docs-and-worker:
     name: Validate site, Markdown links, and EDR worker syntax
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
 
-      - name: Validate static site and Markdown links
-        run: python3 tools/validate_site.py
-
-      - name: Validate repo policy, QA matrix, catalog BOM, and agent-doc refs
-        run: python3 tools/validate_repo_policy.py
-
-      - name: Check site CSS WCAG AA contrast ratios
-        run: python3 tools/check_contrast.py
-
-      - name: Run Python tool regression tests
-        run: python3 -m unittest discover -s tools -p "test_*.py"
+      - name: Run Python validation checks and regression tests
+        run: python3 tools/run_checks.py
 
       - name: Check generated docs mirrors and llms-full.txt are up to date
         run: |
           python3 tools/build_llms_corpus.py
           git diff --exit-code site/docs site/llms-full.txt
 
-      - name: Check EDR bridge worker JS syntax
-        run: node --check workers/edr-bridge/edr-bridge-worker.js
+      - name: Check EDR bridge worker JS syntax and mocked tests
+        run: |
+          node --check workers/edr-bridge/edr-bridge-worker.js
+          node workers/edr-bridge/edr-bridge-worker.test.mjs
 
   build-and-test:
     name: Unit tests, lint, release bundle & 16 KB check (JDK 17, SDK 36)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
 
@@ -75,6 +95,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: geosweep-debug-apks
+          compression-level: 0
           path: |
             app/build/outputs/apk/play/debug/app-play-debug.apk
             app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
