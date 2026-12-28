@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Changelog &amp; Public Roadmap — GeoSweep</title>
-  <meta name="description" content="GeoSweep release history, v1.0.0 release hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta name="description" content="GeoSweep release history, v1.0.1 fixes and hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
   <link rel="canonical" href="https://geosweep.app/changelog.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/changelog.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta property="og:description" content="GeoSweep release history, v1.0.0 release hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta property="og:description" content="GeoSweep release history, v1.0.1 fixes and hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
   <meta property="og:url" content="https://geosweep.app/changelog.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,7 +24,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta name="twitter:description" content="GeoSweep release history, v1.0.0 release hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
+  <meta name="twitter:description" content="GeoSweep release history, v1.0.1 fixes and hardening highlights, dependency baselines, and transparent v1.1+ geospatial roadmap." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -75,7 +75,7 @@
           separate so you always know what works today versus what is coming next.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="./beta.html">Install Guide &amp; Release Status (v1.0.0)</a>
+          <a class="btn btn-primary" href="./beta.html">Install Guide &amp; Release Status (v1.0.1)</a>
           <a class="btn btn-secondary" href="./features.html#capability-matrix">Capability Matrix</a>
         </div>
       </div>
@@ -87,10 +87,26 @@
           <h2>Release History</h2>
         </div>
 
+        <article id="v1.0.1" class="changelog-entry">
+          <div class="changelog-header">
+            <h3>v1.0.1 &mdash; Widget, Playback, Diagnostics &amp; Stability Fixes</h3>
+            <span class="status-pill badge-verified">Latest Release &bull; Dec 28, 2026</span>
+          </div>
+          <p>Patch release for <code class="tnum notranslate" translate="no">app.geosweep</code> (<code class="tnum">versionCode = 10001</code>, <code class="tnum">API 36</code>) covering Glance widget rendering and <code class="tnum">STALE</code> freshness fixes, smoother temporal playback, Diagnostics crash prevention and readability upgrades, Android Auto listing fixes, and concurrency/security hardening (<a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1">v1.0.1</a>).</p>
+          <ul>
+            <li><strong>Glance Home-Screen Widgets:</strong> Refined widget UI with drop-in configuration and a status-pill bandwidth control; fixed overlay z-order, dropped bottom pills, added a preview map, and hardened state persistence; aligned the <code class="tnum">LIVE</code> timestamp with upstream tile headers and enforced the <code class="tnum">&ge; 10 min</code> <code class="tnum">STALE</code> threshold; improved raster basemap rendering, latest NEXRAD snapshot fallback, and network resilience; and bumped widget <code class="tnum">User-Agent</code> to <code class="tnum notranslate" translate="no">GeoSweep/1.0.1</code>.</li>
+            <li><strong>Temporal Playback, Catalog, &amp; Map UX:</strong> Eliminated frame-swap flash and preload activation race conditions during 6-hour playback; refreshed timelines immediately on history-window changes, anchored live progress to real time, and updated live HUD clock ticks every <code class="tnum">15 s</code>; replaced stacked radar alert banners with a single-line feed status pill; enforced a single active catalog layer at a time with wired temporal presets and synced top-card Active state; added rendering trace instrumentation and reduced unnecessary map redraws; hid the MapLibre logo and compass rose on both phone and Android Auto maps; added offline region boundary previews and selected-row highlighting; and renamed Default History with a slider control while removing Theme from quick settings.</li>
+            <li><strong>Diagnostics &amp; Error Visibility:</strong> Prevented a crash on opening Diagnostics and added all-pages render smoke tests; added the <code class="tnum">Radar Time-Slice Health</code> card above <code class="tnum">Network &amp; Transport</code>; added dismissible failure and rate-limit alert banners plus <code class="tnum">DiagnosticsMessageCenter</code> with a two-button footer; added a <code class="tnum">Clear Cache</code> action to <code class="tnum">Per-Layer Tile Cache</code> with aligned metrics and unknown-length byte tracking; standardized readable layer, cache, storage, and sample-count labels (replacing <code class="tnum">n=</code>); and wired HTTP diagnostics logging into enriched, redacted exports with UTC timestamps, backoff hosts, hints, and system share.</li>
+            <li><strong>Android Auto:</strong> Added the required content template, guarded native map initialization, surfaced a location notice, and added a POI fallback category so Android Auto lists <span translate="no" class="notranslate">GeoSweep</span>; and published the Developer Mode and <em>Unknown sources</em> setup guide.</li>
+            <li><strong>Security, Reliability, Performance, &amp; Architecture:</strong> Hardened domain, security, temporal, retry, and concurrency invariants across implicit state machines and eight audit rounds; extracted the pure-JVM <code class="tnum notranslate" translate="no">:core</code> module and removed dead code and unused resources to speed up Gradle builds, unit tests, CI, web, worker, and app hot paths; and added deterministic property tests alongside executable repo policy guardrails.</li>
+            <li><strong>Release Tooling, Website, &amp; Docs:</strong> Fixed release build memory limits, hardened <code class="tnum notranslate" translate="no">android-ci</code> path filtering and failure diagnostics, upgraded GitHub Actions to Node.js 24 versions, updated <code class="tnum notranslate" translate="no">CITATION.cff</code>, aligned privacy/security docs, OGC form, maskable icon, and LLM corpus, and refreshed site app screenshots over Dover, DE.</li>
+          </ul>
+        </article>
+
         <article id="v1.0.0" class="changelog-entry">
           <div class="changelog-header">
             <h3>v1.0.0 &mdash; Release Hardening &amp; OGC Remediation</h3>
-            <span class="status-pill badge-verified">Current Release &bull; Dec 23, 2026</span>
+            <span class="status-pill badge-verified">Previous Release &bull; Dec 23, 2026</span>
           </div>
           <p>Cross-surface release stabilization across <code class="tnum notranslate" translate="no">app.geosweep</code> (<code class="tnum">API 36</code>), OGC API - EDR routing, 16 KB binary verification, and <code class="tnum notranslate" translate="no">geosweep.app</code> compliance, published via signed GitHub Releases (<a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0">v1.0.0</a>).</p>
           <ul>

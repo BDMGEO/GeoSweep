@@ -3,12 +3,19 @@
   <title>GeoSweep Releases &amp; Catalog Updates</title>
   <link href="https://geosweep.app/changelog.xml" rel="self" />
   <link href="https://geosweep.app/changelog.html" />
-  <updated>2026-12-23T00:00:00Z</updated>
+  <updated>2026-12-28T05:15:00Z</updated>
   <id>https://geosweep.app/changelog.xml</id>
   <author>
     <name>GeoSweep</name>
     <email>support@geosweep.app</email>
   </author>
+  <entry>
+    <title>GeoSweep v1.0.1 — Widget, Playback, Diagnostics &amp; Stability Fixes</title>
+    <link href="https://geosweep.app/changelog.html#v1.0.1" />
+    <id>https://geosweep.app/changelog#v1.0.1</id>
+    <updated>2026-12-28T05:15:00Z</updated>
+    <summary>Patch release (versionCode 10001) fixing Glance widget overlay z-order, preview map, LIVE timestamp alignment, and &gt;= 10 min STALE enforcement; eliminating temporal playback flash and preload races with 15s live clock ticks and single-line feed status pill; preventing a Diagnostics crash on open with all-pages smoke tests, Radar Time-Slice Health, dismissible failure/rate-limit banners, DiagnosticsMessageCenter, and enriched redacted exports; adding Android Auto content template, native init guard, location notice, and POI fallback category; hiding MapLibre logo and compass rose; hardening retry/concurrency state machines; extracting the pure-JVM :core module; and refreshing site screenshots over Dover, DE.</summary>
+  </entry>
   <entry>
     <title>GeoSweep v1.0.0 — Release Hardening &amp; OGC Remediation</title>
     <link href="https://geosweep.app/changelog.html#v1.0.0" />
