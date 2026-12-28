@@ -82,6 +82,6 @@ object OgcMapConfigurationCodec {
     }
 
     private fun containsInlineSecret(url: String): Boolean =
-        Regex("(?i)(?:[?&]|%3f|%26)(?:token|api[_-]?key|password|secret|credential|authorization)=")
+        Regex("(?i)(?:[?&]|%3f|%26)(?:token|access[_-]?token|auth[_-]?token|id[_-]?token|api[_-]?key|apikey|x[-_]?api[-_]?key|password|secret|client[_-]?secret|credential|authorization|bearer|jwt|session[_-]?id|ocp-apim-subscription-key)(?:=|%3d)")
             .containsMatchIn(url)
 }

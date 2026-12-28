@@ -52,6 +52,19 @@ class CarPlaybackPolicyTest {
     }
 
     @Test
+    fun failsSafeToStaticDrivingWhenParkGearIsTrueWithInvalidSpeed() {
+        val negative = CarPlaybackPolicy.evaluate(speedMps = -1.0f, isParkGearEngaged = true, enforceParkGate = true)
+        val nan = CarPlaybackPolicy.evaluate(speedMps = Float.NaN, isParkGearEngaged = true, enforceParkGate = true)
+        val posInf = CarPlaybackPolicy.evaluate(speedMps = Float.POSITIVE_INFINITY, isParkGearEngaged = true, enforceParkGate = true)
+        val negInf = CarPlaybackPolicy.evaluate(speedMps = Float.NEGATIVE_INFINITY, isParkGearEngaged = true, enforceParkGate = true)
+
+        listOf(negative, nan, posInf, negInf).forEach { decision ->
+            assertFalse(decision.allowAnimatedRadar)
+            assertEquals(CarPlaybackPolicy.STATUS_STATIC_DRIVING, decision.statusLabel)
+        }
+    }
+
+    @Test
     fun failsSafeToStaticDrivingWhenSensorTelemetryIsUnavailableOrInvalid() {
         val unavailable = CarPlaybackPolicy.evaluate(speedMps = null, isParkGearEngaged = null)
         val notParkedUnknownSpeed = CarPlaybackPolicy.evaluate(speedMps = null, isParkGearEngaged = false)

@@ -190,7 +190,7 @@ object EdrTelemetryMapper {
                 MeasurementSystem.IMPERIAL -> PhysicalUnit.FAHRENHEIT
                 MeasurementSystem.METRIC -> PhysicalUnit.CELSIUS
             }
-            val converted = UnitConverter.convert(rawValue, fromUnit, targetUnit)
+            val converted = safeConvert(rawValue, fromUnit, targetUnit) ?: return "--"
             val suffix = if (targetUnit == PhysicalUnit.FAHRENHEIT) "°F" else "°C"
             return String.format(Locale.US, "%.1f %s", converted, suffix)
         }
@@ -234,38 +234,45 @@ object EdrTelemetryMapper {
         val normalizedUnit = unitRaw?.trim()?.lowercase(Locale.ROOT).orEmpty()
         val mps = when (normalizedUnit) {
             "m/s", "m s-1", "m.s-1", "m_s-1", "mps" ->
-                UnitConverter.convert(rawValue, PhysicalUnit.METERS_PER_SECOND, PhysicalUnit.METERS_PER_SECOND)
+                safeConvert(rawValue, PhysicalUnit.METERS_PER_SECOND, PhysicalUnit.METERS_PER_SECOND)
             "km/h", "km/hr", "km h-1", "km_h-1", "kmh", "kph" ->
-                UnitConverter.convert(rawValue, PhysicalUnit.KILOMETERS_PER_HOUR, PhysicalUnit.METERS_PER_SECOND)
+                safeConvert(rawValue, PhysicalUnit.KILOMETERS_PER_HOUR, PhysicalUnit.METERS_PER_SECOND)
             "mph", "mi/h", "mi h-1", "mi_h-1" ->
-                UnitConverter.convert(rawValue, PhysicalUnit.MILES_PER_HOUR, PhysicalUnit.METERS_PER_SECOND)
-            "kt", "kts", "kn", "knot", "knots" -> rawValue / METERS_PER_SECOND_TO_KNOTS
+                safeConvert(rawValue, PhysicalUnit.MILES_PER_HOUR, PhysicalUnit.METERS_PER_SECOND)
+            "kt", "kts", "kn", "knot", "knots" -> (rawValue / METERS_PER_SECOND_TO_KNOTS).takeIf { it.isFinite() }
             else -> {
                 val formatted = String.format(Locale.US, "%.1f", rawValue)
                 val shortUnit = unitRaw?.trim()?.take(8).orEmpty()
                 return truncateValue(if (shortUnit.isEmpty()) formatted else "$formatted $shortUnit")
             }
-        }
+        } ?: return "--"
 
         return when (unitSystem) {
             MeasurementSystem.IMPERIAL -> {
-                val mph = UnitConverter.convert(
+                val mph = safeConvert(
                     mps,
                     PhysicalUnit.METERS_PER_SECOND,
                     PhysicalUnit.MILES_PER_HOUR,
-                ).roundToInt()
-                "$mph mph"
+                )?.takeIf { it.isFinite() } ?: return "--"
+                "${mph.roundToInt()} mph"
             }
             MeasurementSystem.METRIC -> {
-                val kmh = UnitConverter.convert(
+                val kmh = safeConvert(
                     mps,
                     PhysicalUnit.METERS_PER_SECOND,
                     PhysicalUnit.KILOMETERS_PER_HOUR,
-                ).roundToInt()
-                "$kmh km/h"
+                )?.takeIf { it.isFinite() } ?: return "--"
+                "${kmh.roundToInt()} km/h"
             }
         }
     }
+
+    private fun safeConvert(value: Double, from: PhysicalUnit, to: PhysicalUnit): Double? =
+        try {
+            UnitConverter.convert(value, from, to).takeIf { it.isFinite() }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     private fun parseTemperatureUnit(normalized: String): PhysicalUnit? = when (normalized) {
         "k", "kelvin" -> PhysicalUnit.KELVIN

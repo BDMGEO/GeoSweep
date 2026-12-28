@@ -481,4 +481,54 @@ class CatalogRepositoryTest {
             cache.deleteRecursively()
         }
     }
+
+    @Test
+    fun catalogLayerMapperRejectsUnsafeTileMatrixSetWhenDerivingTemplate() {
+        val unsafeMatrixSets = listOf(
+            "",
+            "   ",
+            ".",
+            "..",
+            "../WebMercatorQuad",
+            "WebMercatorQuad/extra",
+            "WebMercatorQuad\\extra",
+            "{z}",
+            "WebMercatorQuad?key=1",
+            "WebMercatorQuad#frag",
+            "bad set",
+        )
+        for (tms in unsafeMatrixSets) {
+            val layer = CatalogLayer(
+                id = "test-layer",
+                title = "Test Layer",
+                protocol = "OGC_API_TILES",
+                baseCollectionUrl = "https://example.test/collections/obs",
+                tileMatrixSet = tms,
+                attribution = "NOAA",
+            )
+            assertNull("Expected null for unsafe tileMatrixSet='$tms'", CatalogLayerMapper.toMapLayerConfig(layer, emptyList()))
+        }
+
+        val validLayer = CatalogLayer(
+            id = "test-layer",
+            title = "Test Layer",
+            protocol = "OGC_API_TILES",
+            baseCollectionUrl = "https://example.test/collections/obs/",
+            tileMatrixSet = "WebMercatorQuad",
+            attribution = "NOAA",
+        )
+        val mapped = CatalogLayerMapper.toMapLayerConfig(validLayer, emptyList())
+        assertEquals(
+            "https://example.test/collections/obs/tiles/WebMercatorQuad/{z}/{y}/{x}",
+            mapped?.urlTemplate,
+        )
+    }
+
+    @Test
+    fun isAppUpdateRequiredIgnoresNegativeVersionComponents() {
+        assertFalse(CatalogRepository.isAppUpdateRequired("1.-2.0", "1.0.0"))
+        assertFalse(CatalogRepository.isAppUpdateRequired("1.0.0", "1.-2.0"))
+        assertFalse(CatalogRepository.isAppUpdateRequired("-1.0.0", "1.0.0"))
+        assertTrue(CatalogRepository.isAppUpdateRequired("1.0.0", "1.0.1"))
+    }
 }

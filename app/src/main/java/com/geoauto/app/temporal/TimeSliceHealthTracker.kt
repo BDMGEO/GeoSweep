@@ -7,7 +7,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
@@ -69,9 +68,10 @@ class TimeSliceHealthTracker(
         activePlaybackEpochUtc: Long? = activeWindowEpochsUtc.lastOrNull(),
     ) {
         synchronized(lock) {
-            val layerChanged = this.layerTitle != layerTitle || this.cadenceMinutes != cadenceMinutes
+            val safeCadence = cadenceMinutes.coerceAtLeast(1)
+            val layerChanged = this.layerTitle != layerTitle || this.cadenceMinutes != safeCadence
             this.layerTitle = layerTitle
-            this.cadenceMinutes = cadenceMinutes.coerceAtLeast(1)
+            this.cadenceMinutes = safeCadence
             this.historyEpochs = history6hEpochsUtc.distinct().sorted()
             this.activeWindowEpochs = activeWindowEpochsUtc.distinct().sorted()
             this.activePlaybackEpochMillis = activePlaybackEpochUtc
@@ -292,7 +292,11 @@ class TimeSliceHealthTracker(
         var best: Long? = null
         var bestDiff = Long.MAX_VALUE
         for (candidate in candidates) {
-            val diff = abs(candidate - epochMillis)
+            val diff = if (candidate >= epochMillis) {
+                (candidate - epochMillis).let { if (it < 0L) Long.MAX_VALUE else it }
+            } else {
+                (epochMillis - candidate).let { if (it < 0L) Long.MAX_VALUE else it }
+            }
             if (diff < bestDiff && diff <= maxDriftMs) {
                 bestDiff = diff
                 best = candidate

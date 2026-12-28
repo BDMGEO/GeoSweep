@@ -474,6 +474,56 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
+    fun slidingRasterFramePoolEvictsExcessWhenCarModeOrSeverePressureChanges() {
+        val port = RecordingLayerPort()
+        val pool = SlidingRasterFramePool(layerPort = port, isCarMode = false)
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val frames = (0 until 6).map { idx ->
+            val ts = start.plusSeconds(idx * 300L)
+            TemporalFrame(
+                timestamp = ts,
+                sourceId = "src-$idx",
+                rasterLayerId = "layer-$idx",
+                tileUrlTemplate = "https://example.test/$idx/{z}/{x}/{y}.png"
+            )
+        }
+
+        pool.syncWindow(
+            frames = frames,
+            activeIndex = 5,
+            tileSize = 256,
+            maxZoom = SlidingRasterFramePool.RADAR_MAX_ZOOM,
+            explicitWindowIndices = (0..5).toList()
+        )
+        assertEquals(6, pool.mountedCount)
+        assertEquals(6, port.mounted.size)
+
+        // Enabling car mode without calling syncWindow must immediately trim to <= 3
+        pool.isCarMode = true
+        assertEquals(SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED, pool.capacity)
+        assertEquals(SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED, pool.mountedCount)
+        assertEquals(SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED, port.mounted.size)
+        assertEquals(3, port.removed.size)
+
+        // Re-expand to phone mode and verify severePressure setter also trims immediately
+        pool.isCarMode = false
+        pool.syncWindow(
+            frames = frames,
+            activeIndex = 5,
+            tileSize = 256,
+            maxZoom = SlidingRasterFramePool.RADAR_MAX_ZOOM,
+            explicitWindowIndices = (0..5).toList()
+        )
+        assertEquals(6, pool.mountedCount)
+        assertEquals(6, port.mounted.size)
+
+        pool.severePressure = true
+        assertEquals(SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED, pool.capacity)
+        assertEquals(SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED, pool.mountedCount)
+        assertEquals(SlidingRasterFramePool.MAX_MOUNTED_CONSTRAINED, port.mounted.size)
+    }
+
+    @Test
     fun closeCancelsActivePreloadAndLeavesCleanEmptyState() = runBlocking {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 4L).map { start.plusSeconds(it * 300L) }

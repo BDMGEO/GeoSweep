@@ -34,6 +34,7 @@ private data class HostCooldown(
 class FairUseBackoffInterceptor(
     private val clockEpochMs: () -> Long = { System.currentTimeMillis() },
     private val clockElapsedMs: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val serverClockNowMs: (() -> Long)? = null,
 ) : Interceptor {
 
     private val stateLock = Any()
@@ -47,7 +48,8 @@ class FairUseBackoffInterceptor(
     /**
      * Returns deviceTime + skew = estimated server UTC time in epoch ms.
      */
-    fun estimatedServerNowMs(): Long = clockEpochMs() + lastServerSkewMs.get()
+    fun estimatedServerNowMs(): Long =
+        serverClockNowMs?.invoke() ?: (clockEpochMs() + lastServerSkewMs.get())
 
     /**
      * S-15: Evaluates STALE status (`>= 10 min` default per [StaleDataPolicy]) anchored to
@@ -57,6 +59,7 @@ class FairUseBackoffInterceptor(
         frameTimestampEpochMs: Long,
         maxLagMs: Long = StaleDataPolicy.DEFAULT_THRESHOLD.toMillis(),
     ): Boolean {
+        require(maxLagMs >= 0L) { "maxLagMs must not be negative." }
         return (estimatedServerNowMs() - frameTimestampEpochMs) >= maxLagMs
     }
 

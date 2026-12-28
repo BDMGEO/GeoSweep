@@ -238,12 +238,29 @@ object RangeRingGeometryBuilder {
         val rightWing = destinationPoint(wingBase.first, wingBase.second, 9.0 * metersPerDp, heading + 90.0)
         val leftWing = destinationPoint(wingBase.first, wingBase.second, 9.0 * metersPerDp, heading - 90.0)
 
+        val rawVertices = listOf(
+            LonLat(tip.second, tip.first),
+            LonLat(rightWing.second, rightWing.first),
+            LonLat(notch.second, notch.first),
+            LonLat(leftWing.second, leftWing.first),
+            LonLat(tip.second, tip.first)
+        )
+        val hasAntimeridianJump = rawVertices.zipWithNext().any { (a, b) ->
+            kotlin.math.abs(b.lon - a.lon) > 180.0
+        }
+        val ringVertices = if (hasAntimeridianJump) {
+            rawVertices.map { v ->
+                var unwrappedLon = v.lon
+                while (unwrappedLon - lon > 180.0) unwrappedLon -= 360.0
+                while (unwrappedLon - lon < -180.0) unwrappedLon += 360.0
+                LonLat(unwrappedLon, v.lat)
+            }
+        } else {
+            rawVertices
+        }
+
         val ring = JSONArray().apply {
-            put(JSONArray().put(tip.second).put(tip.first))
-            put(JSONArray().put(rightWing.second).put(rightWing.first))
-            put(JSONArray().put(notch.second).put(notch.first))
-            put(JSONArray().put(leftWing.second).put(leftWing.first))
-            put(JSONArray().put(tip.second).put(tip.first))
+            ringVertices.forEach { v -> put(JSONArray().put(v.lon).put(v.lat)) }
         }
         val geometry = JSONObject().apply {
             put("type", "Polygon")
@@ -275,7 +292,7 @@ object RangeRingGeometryBuilder {
                 (-90.0 + Math.toDegrees(angularDist)).coerceIn(-90.0, 90.0)
             }
             val rawLon = if (isNorthPole) lonDeg + 180.0 - bearingDeg else lonDeg + bearingDeg
-            val wrappedLon = ((rawLon + 540.0) % 360.0) - 180.0
+            val wrappedLon = ((rawLon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
             return ringLat to wrappedLon
         }
         val bearingRad = Math.toRadians(bearingDeg)

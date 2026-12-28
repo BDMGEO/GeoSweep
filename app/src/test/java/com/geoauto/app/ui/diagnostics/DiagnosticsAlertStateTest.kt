@@ -40,6 +40,46 @@ class DiagnosticsAlertStateTest {
     }
 
     @Test
+    fun sanitizeFailureMessage_redactsBearerHeadersBareTokensAndExpandedKeys() {
+        val authHeader = DiagnosticsAlertSanitizer.sanitizeFailureMessage(
+            "Authorization: Bearer super_secret_token",
+        )
+        assertEquals("[redacted]", authHeader)
+        assertFalse(authHeader.contains("super_secret_token"))
+
+        val bareBearer = DiagnosticsAlertSanitizer.sanitizeFailureMessage(
+            "Rejected Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+        )
+        assertFalse(bareBearer.contains("eyJhbGciOiJIUzI1NiJ9"))
+        assertTrue(bareBearer.contains("[redacted]"))
+
+        val expandedKeys = DiagnosticsAlertSanitizer.sanitizeFailureMessage(
+            "client_secret=cs123 auth-token=at456 x-api-key: xak789 session_id=sid000",
+        )
+        assertFalse(expandedKeys.contains("cs123"))
+        assertFalse(expandedKeys.contains("at456"))
+        assertFalse(expandedKeys.contains("xak789"))
+        assertFalse(expandedKeys.contains("sid000"))
+    }
+
+    @Test
+    fun sanitizeHost_doesNotStripHostWhenAtAppearsInPathOrQuery() {
+        // Contains invalid URI characters (space / brackets) so URI parsing throws and uses fallbackHostExtract
+        assertEquals(
+            "example.com",
+            DiagnosticsAlertSanitizer.sanitizeHost("https://example.com/users/alice@domain.org/profile [bad]"),
+        )
+        assertEquals(
+            "example.com",
+            DiagnosticsAlertSanitizer.sanitizeHost("https://example.com?email=alice@domain.org [bad]"),
+        )
+        assertEquals(
+            "example.com",
+            DiagnosticsAlertSanitizer.sanitizeHost("https://user:p@ss@example.com/path [bad]"),
+        )
+    }
+
+    @Test
     fun formatRelativeAge_handlesZeroNegativeSecondsMinutesHours() {
         val base = 1_766_854_000_000L
         val alert = DiagnosticsAlertSanitizer.createFailureAlert("HTTP request failed", base)

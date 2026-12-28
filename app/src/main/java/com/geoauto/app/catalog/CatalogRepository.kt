@@ -333,7 +333,7 @@ class CatalogRepository(
                 ?.takeIf { it.isNotEmpty() } ?: return null
             val parts = clean.split('.')
             if (parts.isEmpty()) return null
-            return parts.map { part -> part.toIntOrNull() ?: return null }
+            return parts.map { part -> part.toIntOrNull()?.takeIf { it >= 0 } ?: return null }
         }
     }
 }

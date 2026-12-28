@@ -60,7 +60,10 @@ class SixHourImageryCachePolicy(
         return layerId != null && (layerId.startsWith("temporal-") || layerId.startsWith("ogc-"))
     }
 
-    fun computeRetentionTtlSeconds(request: Request, response: Response): Long? {
+    fun computeRetentionTtlSeconds(request: Request, response: Response): Long? =
+        computeRetentionTtlSeconds(request, response, nowProvider())
+
+    fun computeRetentionTtlSeconds(request: Request, response: Response, now: Instant): Long? {
         if (response.code != 200) return null
         if (isExcludedRequest(request)) return null
         // Authenticated tiles are intentionally not cached: OkHttp's disk cache is
@@ -76,7 +79,7 @@ class SixHourImageryCachePolicy(
         val frameTimestamp = extractFrameTimestamp(request.url)
         if (frameTimestamp != null) {
             val remaining = Duration.between(
-                nowProvider(),
+                now,
                 frameTimestamp.plusSeconds(SIX_HOURS_SECONDS)
             ).seconds
             return if (remaining > 0L) {
@@ -161,8 +164,9 @@ class SixHourImageryResponseInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val response = chain.proceed(request)
-        val ttlSeconds = policy.computeRetentionTtlSeconds(request, response) ?: return response
-        val expiresHeader = RFC_1123_UTC_FORMATTER.format(policy.currentNow().plusSeconds(ttlSeconds))
+        val now = policy.currentNow()
+        val ttlSeconds = policy.computeRetentionTtlSeconds(request, response, now) ?: return response
+        val expiresHeader = RFC_1123_UTC_FORMATTER.format(now.plusSeconds(ttlSeconds))
         val scope = if (response.cacheControl.isPublic) "public, " else ""
         val mustRevalidate = if (response.cacheControl.mustRevalidate) ", must-revalidate" else ""
         return response.newBuilder()

@@ -474,7 +474,56 @@ class SixHourImageryCacheTest {
         val clearResult = tracker.clearLayerCache("temporal-iem-nexrad-n0q")
         assertTrue(clearResult.success)
         assertEquals(1, clearedCallbacks)
+        val afterClear = tracker.state.value
+        assertEquals(0L, afterClear["temporal-iem-nexrad-n0q"]?.cachedTileCount)
+        assertEquals(0.0, afterClear["temporal-iem-nexrad-n0q"]?.diskSizeMb ?: 0.0, 0.0001)
+        assertEquals(0, afterClear["temporal-iem-nexrad-n0q"]?.sessionNetworkFetches)
+        // Whole-cache evictAll() also clears disk stats for other tracked layers while keeping their session counters.
+        assertEquals(0L, afterClear["active-imagery-tiles"]?.cachedTileCount)
+        assertEquals(0.0, afterClear["active-imagery-tiles"]?.diskSizeMb ?: 0.0, 0.0001)
+        assertEquals(1, afterClear["active-imagery-tiles"]?.sessionNetworkFetches)
         cache.close()
+    }
+
+    @Test
+    fun failedEvictAllPreservesLayerStatsAndSessionCounters() {
+        val cache = Cache(tempCacheDir, 1024L * 1024L)
+        var clearedCallbacks = 0
+        var shouldFailEvict = false
+        val tracker = CacheStatsTracker(
+            cacheProvider = {
+                if (shouldFailEvict) throw java.io.IOException("Simulated eviction failure")
+                cache
+            },
+            onCacheCleared = { clearedCallbacks += 1 }
+        )
+        val layerId = "temporal-iem-nexrad-n0q"
+        val request = Request.Builder()
+            .url("https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?REQUEST=GetMap")
+            .build()
+        val response = Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .header("Content-Type", "image/png")
+            .body(ByteArray(1024).toResponseBody("image/png".toMediaType()))
+            .build()
+        tracker.recordResponse(layerId, response, success = true, bytesOverride = 1024L)
+        shouldFailEvict = true
+        cache.close()
+
+        val singleResult = tracker.clearLayerCache(layerId)
+        assertFalse(singleResult.success)
+        assertEquals(0, clearedCallbacks)
+        assertEquals(1L, tracker.state.value[layerId]?.cachedTileCount)
+        assertEquals(1, tracker.state.value[layerId]?.sessionNetworkFetches)
+
+        val allResult = tracker.clearAllLayerCaches()
+        assertFalse(allResult.success)
+        assertEquals(0, clearedCallbacks)
+        assertEquals(1L, tracker.state.value[layerId]?.cachedTileCount)
+        assertEquals(1, tracker.state.value[layerId]?.sessionNetworkFetches)
     }
 
     @Test
@@ -576,5 +625,38 @@ class SixHourImageryCacheTest {
         )
         assertEquals(0.25, tracker.state.value[layerId]?.diskSizeMb ?: 0.0, 0.0001)
         cache.close()
+    }
+
+    @Test
+    fun responseInterceptorCapturesSingleNowSnapshotForTtlAndExpires() {
+        var calls = 0
+        val policy = SixHourImageryCachePolicy {
+            calls += 1
+            if (calls == 1) fixedNow else fixedNow.plusSeconds(120)
+        }
+        val frameTime = fixedNow.minusSeconds(3_600)
+        val request = Request.Builder()
+            .url("https://ogc.example.test/wms?REQUEST=GetMap&TIME=$frameTime")
+            .build()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(SixHourImageryResponseInterceptor(policy))
+            .addInterceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Content-Type", "image/png")
+                    .header("Cache-Control", "public, max-age=604800")
+                    .body(ByteArray(4).toResponseBody("image/png".toMediaType()))
+                    .build()
+            }
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            assertEquals(1, calls)
+            assertEquals("public, max-age=18000", response.header("Cache-Control"))
+            assertEquals("Mon, 14 Dec 2026 11:00:00 GMT", response.header("Expires"))
+        }
     }
 }

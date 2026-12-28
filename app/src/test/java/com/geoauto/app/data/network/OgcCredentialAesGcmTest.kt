@@ -58,6 +58,19 @@ class OgcCredentialAesGcmTest {
     }
 
     @Test
+    fun aesGcmRoundTripsEmptyPlaintextRecord() {
+        val key = key()
+        val origin = "https://ogc.example"
+        val empty = ByteArray(0)
+
+        val record = OgcCredentialAesGcmCodec.encrypt(key, origin, empty)
+        assertTrue(
+            record.size == OgcCredentialAesGcmCodec.IV_LENGTH + OgcCredentialAesGcmCodec.TAG_LENGTH_BITS / 8
+        )
+        assertArrayEquals(empty, OgcCredentialAesGcmCodec.decrypt(key, origin, record))
+    }
+
+    @Test
     fun unrecoverableKeystoreErrorsAreRecognizedForCleanEntryPurge() {
         assertTrue(isUnrecoverableKeystoreError(AEADBadTagException("tag mismatch")))
         assertTrue(isUnrecoverableKeystoreError(InvalidKeyException("invalid key")))

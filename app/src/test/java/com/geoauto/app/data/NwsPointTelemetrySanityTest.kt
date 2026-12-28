@@ -86,4 +86,38 @@ class NwsPointTelemetrySanityTest {
         assertFalse(response.attribution.contains("KBBB"))
         assertEquals("NOAA / NWS Grid Forecast", response.attribution)
     }
+
+    @Test
+    fun outOfRangeForecastHumidityAndWindAreRejected() = runBlocking {
+        val hourly = """{"properties":{"periods":[{"temperature":50,"temperatureUnit":"F",
+            "relativeHumidity":{"value":150.0,"unitCode":"wmoUnit:percent"},
+            "windSpeed":"9999 mph","windDirection":"N","startTime":"2026-12-07T12:00:00+00:00"}]}}"""
+        val response = client(
+            mapOf(
+                "KAAA" to obs("2026-12-07T08:00:00+00:00", "10.0"),
+                "KBBB" to obs("2026-12-07T09:00:00+00:00", "12.0")
+            ),
+            hourly
+        ).queryPoint(lon = -75.5602, lat = 39.0707)
+        assertEquals("NOAA / NWS Grid Forecast", response.attribution)
+        val success = response.result as EdrResult.Success
+        val params = success.coverage!!.parameters
+        assertTrue(params.containsKey("temp"))
+        assertFalse(params.containsKey("rh"))
+        assertFalse(params.containsKey("uwnd"))
+        assertFalse(params.containsKey("vwnd"))
+        assertFalse(params.containsKey("wspd"))
+    }
+
+    @Test
+    fun farFutureObservationIsRejected() = runBlocking {
+        val response = client(
+            mapOf(
+                "KAAA" to obs("2026-12-17T12:00:00+00:00", "10.0"),
+                "KBBB" to obs("2026-12-07T11:30:00+00:00", "12.0")
+            )
+        ).queryPoint(lon = -75.5602, lat = 39.0707)
+        assertEquals("NOAA / NWS (KBBB)", response.attribution)
+        assertTrue(response.result is EdrResult.Success)
+    }
 }

@@ -213,4 +213,38 @@ class TimeSliceHealthTrackerTest {
         assertEquals(71, mapXToSliceIndex(999f, 360f, 72))
         assertEquals(0, mapXToSliceIndex(50f, 0f, 72))
     }
+
+    @Test
+    fun configureTimeline_coercesCadenceBeforeCheckingLayerChanged() {
+        val tracker = TimeSliceHealthTracker(clockMillisProvider = { baseLatestEpoch })
+        val epochs = TimeSliceHealthTracker.generateAlignedEpochs(baseLatestEpoch, sliceCount = 3, cadenceMinutes = 1)
+        val target = epochs.last()
+
+        tracker.configureTimeline("NEXRAD Base Reflectivity", cadenceMinutes = 1, epochs, epochs)
+        tracker.onTileRequestStarted(target, "6/18/24")
+        tracker.onTileRequestSucceeded(target, "6/18/24", durationMs = 250L, fromCache = false)
+        assertEquals(TimeSliceStatus.READY, tracker.state.value.history6hSlices.last().status)
+
+        // Passing cadenceMinutes = 0 coerces to 1 and must not wipe existing accumulators
+        tracker.configureTimeline("NEXRAD Base Reflectivity", cadenceMinutes = 0, epochs, epochs)
+        val slice = tracker.state.value.history6hSlices.last()
+        assertEquals(1, tracker.state.value.cadenceMinutes)
+        assertEquals(TimeSliceStatus.READY, slice.status)
+        assertEquals(1, slice.loadedTiles)
+        assertEquals(250L, slice.loadDurationMs)
+    }
+
+    @Test
+    fun resolveNearestEpoch_doesNotOverflowLongDifference() {
+        val tracker = TimeSliceHealthTracker(clockMillisProvider = { baseLatestEpoch })
+        val epochs = TimeSliceHealthTracker.generateAlignedEpochs(baseLatestEpoch, sliceCount = 3, cadenceMinutes = 5)
+        tracker.configureTimeline("NEXRAD Base Reflectivity", cadenceMinutes = 5, epochs, epochs)
+
+        // |baseLatestEpoch - Long.MIN_VALUE| overflows signed Long and must not match any epoch
+        tracker.onTileRequestStarted(Long.MIN_VALUE, "overflow/1")
+        tracker.onTileRequestSucceeded(Long.MIN_VALUE, "overflow/1", durationMs = 100L, fromCache = false)
+
+        assertTrue(tracker.state.value.history6hSlices.all { it.totalTiles == 0 })
+        assertTrue(tracker.state.value.history6hSlices.all { it.status == TimeSliceStatus.QUEUED })
+    }
 }

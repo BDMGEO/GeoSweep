@@ -20,7 +20,7 @@ object UnitConverter {
         require(value.isFinite()) { "Value must be finite" }
         if (from == to) return value
 
-        return when (from.dimension) {
+        val result = when (from.dimension) {
             Dimension.SPEED -> {
                 val metersPerSecond = when (from) {
                     PhysicalUnit.METERS_PER_SECOND -> value
@@ -50,6 +50,8 @@ object UnitConverter {
                 }
             }
         }
+        require(result.isFinite()) { "Converted value overflows finite range" }
+        return result
     }
 }
 

@@ -96,15 +96,16 @@ object EdrEndpointResolverAndFallback {
         lat: Double,
     ): ResolvedIdentifyPlan {
         val wkt = formatCrs84PointWkt(lon, lat)
-        val hasCustomUserEndpoint = !configuredCollectionUrl.isNullOrBlank() &&
-            !isLegacyBrokenDefault(configuredCollectionUrl) &&
-            !configuredCollectionUrl.trim().equals(NOAA_NWS_BASE_URL, ignoreCase = true) &&
-            !configuredCollectionUrl.trim().equals(DEFAULT_GEOSWEEP_EDR_COLLECTION_URL, ignoreCase = true)
+        val trimmedConfigured = configuredCollectionUrl?.trim()?.trimEnd('/')
+        val hasCustomUserEndpoint = !trimmedConfigured.isNullOrBlank() &&
+            !isLegacyBrokenDefault(trimmedConfigured) &&
+            !trimmedConfigured.equals(NOAA_NWS_BASE_URL.trimEnd('/'), ignoreCase = true) &&
+            !trimmedConfigured.equals(DEFAULT_GEOSWEEP_EDR_COLLECTION_URL.trimEnd('/'), ignoreCase = true)
 
         if (hasCustomUserEndpoint) {
             return ResolvedIdentifyPlan(
                 strategy = IdentifyStrategy.CUSTOM_OGC_EDR,
-                primaryUrl = buildPositionQueryUrl(configuredCollectionUrl!!, lon, lat),
+                primaryUrl = buildPositionQueryUrl(trimmedConfigured!!, lon, lat),
                 fallbackUrl = null,
                 normalizedCoordsWkt = wkt,
             )

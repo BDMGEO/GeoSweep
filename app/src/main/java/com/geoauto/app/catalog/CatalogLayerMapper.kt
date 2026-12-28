@@ -19,7 +19,9 @@ object CatalogLayerMapper {
 
         val rawTemplate = layer.tileUrlTemplate?.takeIf { it.isNotBlank() }
             ?: layer.baseCollectionUrl?.takeIf { it.isNotBlank() }?.let { base ->
-                "${base.trimEnd('/')}/tiles/${layer.tileMatrixSet}/{z}/{y}/{x}"
+                val tms = layer.tileMatrixSet.trim()
+                if (!isSafeTileMatrixSet(tms)) return null
+                "${base.trimEnd('/')}/tiles/$tms/{z}/{y}/{x}"
             }
             ?: return null
 
@@ -42,6 +44,18 @@ object CatalogLayerMapper {
                 attributionText = layer.attribution
             )
         }.getOrNull()
+    }
+
+    private val SAFE_TILE_MATRIX_SET_REGEX = Regex("^[A-Za-z0-9._-]+$")
+
+    private fun isSafeTileMatrixSet(value: String): Boolean {
+        if (value.isBlank() || value == "." || value == "..") return false
+        if (value.contains("..") || value.contains('/') || value.contains('\\') ||
+            value.contains('{') || value.contains('}') || value.contains('?') || value.contains('#')
+        ) {
+            return false
+        }
+        return SAFE_TILE_MATRIX_SET_REGEX.matches(value)
     }
 
     private fun uniqueLayerId(baseId: String, existingLayers: List<MapLayerConfig>): String {

@@ -17,6 +17,9 @@ object HudFeedAlertResolver {
     // Matches HH:mm after 'T' in full or truncated ISO-8601 strings (e.g., 2026-12-27T18:45:00Z).
     private val isoTimeFallbackRegex = Regex("""T([01]\d|2[0-3]):([0-5]\d)""")
 
+    // Matches a numeric timezone offset (e.g., +05:30, -0500, +02) after the time component.
+    private val numericOffsetRegex = Regex("""T\d{2}:\d{2}.*[+-]\d{2}(?::?\d{2})?(?:\b|$)""")
+
     // Matches already-shortened UTC labels (e.g., 18:45Z).
     private val alreadyShortUtcRegex = Regex("""^([01]\d|2[0-3]):([0-5]\d)Z$""")
 
@@ -100,6 +103,10 @@ object HudFeedAlertResolver {
         runCatching { OffsetDateTime.parse(trimmed).toInstant() }
             .getOrNull()
             ?.let { return shortUtcFormatter.format(it) }
+
+        if (numericOffsetRegex.containsMatchIn(trimmed)) {
+            return null
+        }
 
         val match = isoTimeFallbackRegex.find(trimmed) ?: return null
         val hour = match.groupValues[1]

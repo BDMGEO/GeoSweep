@@ -71,7 +71,7 @@ class FileTemporalFrameCacheIndex(
         val (map, prunedCount) = readAndPruneLocked(now)
         val normalized = Instant.ofEpochSecond(timestamp.epochSecond)
         var modified = prunedCount > 0
-        if (!normalized.isBefore(cutoff)) {
+        if (!normalized.isBefore(cutoff) && !normalized.isAfter(now)) {
             val key = entryKey(layerId, tileUrlTemplate)
             val existing = map[key].orEmpty()
             if (normalized.epochSecond !in existing) {
@@ -152,7 +152,8 @@ class FileTemporalFrameCacheIndex(
                     pruned += 1
                     continue
                 }
-                if (Instant.ofEpochSecond(epochSec).isBefore(cutoff)) {
+                val candidate = Instant.ofEpochSecond(epochSec)
+                if (candidate.isBefore(cutoff) || candidate.isAfter(now)) {
                     pruned += 1
                 } else {
                     valid.add(epochSec)

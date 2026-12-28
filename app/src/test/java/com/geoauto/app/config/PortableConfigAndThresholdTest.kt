@@ -87,6 +87,10 @@ class PortableConfigAndThresholdTest {
         listOf(
             "https://example.test/ogc/api_key/private-value",
             "https://example.test/ogc/access_token/opaque-value",
+            "https://example.test/ogc/client_secret/opaque-value",
+            "https://example.test/ogc/auth_token/opaque-value",
+            "https://example.test/ogc/x-api-key/opaque-value",
+            "https://example.test/ogc/session_id/opaque-value",
             "https://example.test/ogc/password=private-value",
             "https://example.test/ogc%3Ftoken%3Dprivate-value"
         ).forEach { url ->
@@ -120,6 +124,13 @@ class PortableConfigAndThresholdTest {
             JSONObject(encoded).keys().asSequence().toSet()
         )
         assertFalse(PortableConfigCodec.requiresPathConfirmation("https://example.test/collections/surface-weather"))
+    }
+
+    @Test
+    fun portableConfigurationDecodesNullCollectionIdAsNull() {
+        val json = """{"schemaVersion":1,"endpoints":[{"name":"Weather","url":"https://example.test/ogc","collectionId":null}],"layerPresets":[],"unitPreference":"METRIC"}"""
+        val decoded = PortableConfigCodec.decode(json)
+        assertEquals(null, decoded.endpoints.single().collectionId)
     }
 
     @Test
@@ -229,6 +240,37 @@ class PortableConfigAndThresholdTest {
     }
 
     @Test
+    fun ogcMapConfigurationRejectsExtendedInlineQuerySecrets() {
+        val secretTemplates = listOf(
+            "https://tiles.example.test/{z}/{y}/{x}?client_secret=abc",
+            "https://tiles.example.test/{z}/{y}/{x}?x-api-key=abc",
+            "https://tiles.example.test/{z}/{y}/{x}?auth_token=abc",
+            "https://tiles.example.test/{z}/{y}/{x}?session_id=abc",
+            "https://tiles.example.test/{z}/{y}/{x}?token%3dabc",
+        )
+        for (template in secretTemplates) {
+            val configuration = OgcMapConfiguration(
+                endpoint = "https://tiles.example.test/ogc",
+                layers = listOf(
+                    MapLayerConfig(
+                        id = "regional-radar",
+                        name = "Regional radar",
+                        urlTemplate = template,
+                        type = MapLayerType.RASTER,
+                        sourceLayer = null,
+                        cachePolicy = CachePolicy.OFFLINE_CACHEABLE,
+                        opacity = 0.75f,
+                        enabled = true,
+                    )
+                )
+            )
+            assertThrows("Expected rejection for $template", IllegalArgumentException::class.java) {
+                OgcMapConfigurationCodec.encode(configuration)
+            }
+        }
+    }
+
+    @Test
     fun ogcMapConfigurationRoundTripsCompleteLayerSettings() {
         val configuration = OgcMapConfiguration(
             endpoint = "https://tiles.example.test/ogc",
@@ -283,6 +325,13 @@ class PortableConfigAndThresholdTest {
             UnitConverter.convert(273.15, PhysicalUnit.KELVIN, PhysicalUnit.FAHRENHEIT),
             0.0001
         )
+        assertThrows(IllegalArgumentException::class.java) {
+            UnitConverter.convert(
+                Double.MAX_VALUE,
+                PhysicalUnit.METERS_PER_SECOND,
+                PhysicalUnit.KILOMETERS_PER_HOUR
+            )
+        }
         val rule = ThresholdRule("wind", 20.0, ThresholdDirection.AT_OR_ABOVE)
         val tracker = ThresholdAlertTracker(listOf(rule))
         assertEquals(emptyList<ThresholdRule>(), tracker.update(mapOf("wind" to 19.9)))

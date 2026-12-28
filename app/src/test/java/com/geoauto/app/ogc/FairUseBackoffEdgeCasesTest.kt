@@ -457,4 +457,22 @@ class FairUseBackoffEdgeCasesTest {
 
         assertEquals(wallMs, interceptor.estimatedServerNowMs())
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun isFrameStaleRejectsNegativeMaxLagMs() {
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { 1_700_000_000_000L })
+        interceptor.isFrameStale(frameTimestampEpochMs = 1_700_000_000_000L, maxLagMs = -1L)
+    }
+
+    @Test
+    fun estimatedServerNowMsPrefersInjectedServerClockProvider() {
+        val deviceNow = 1_700_000_000_000L
+        val sharedServerNow = deviceNow + 45_000L
+        val interceptor = FairUseBackoffInterceptor(
+            clockEpochMs = { deviceNow },
+            serverClockNowMs = { sharedServerNow },
+        )
+        assertEquals(sharedServerNow, interceptor.estimatedServerNowMs())
+        assertTrue(interceptor.isFrameStale(sharedServerNow - 600_000L))
+    }
 }

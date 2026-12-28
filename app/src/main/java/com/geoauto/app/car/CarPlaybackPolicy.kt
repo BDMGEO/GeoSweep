@@ -39,12 +39,9 @@ object CarPlaybackPolicy {
                 speedMps.isFinite() &&
                 speedMps >= 0f &&
                 speedMps < STATIONARY_SPEED_THRESHOLD_MPS
-        val isKnownMoving =
-            speedMps != null &&
-                speedMps.isFinite() &&
-                speedMps >= STATIONARY_SPEED_THRESHOLD_MPS
+        val canTrustParkGear = speedMps == null || isStationaryBySpeed
 
-        return if ((isParkGearEngaged == true && !isKnownMoving) || isStationaryBySpeed) {
+        return if ((isParkGearEngaged == true && canTrustParkGear) || isStationaryBySpeed) {
             CarPlaybackDecision(
                 allowAnimatedRadar = true,
                 statusLabel = STATUS_PARKED

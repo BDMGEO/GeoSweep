@@ -125,7 +125,8 @@ internal class NwsPointTelemetryClient(
             if (timestamp != null) {
                 val observed = runCatching { java.time.OffsetDateTime.parse(timestamp).toInstant() }.getOrNull()
                     ?: continue
-                if (java.time.Duration.between(observed, nowProvider()).seconds > MAX_OBSERVATION_AGE_SECONDS) continue
+                val ageSeconds = java.time.Duration.between(observed, nowProvider()).seconds
+                if (ageSeconds < -MAX_FUTURE_SKEW_SECONDS || ageSeconds > MAX_OBSERVATION_AGE_SECONDS) continue
             }
 
             if (tempC == null && windMps == null && dewC == null && rhPct == null) continue
@@ -172,7 +173,7 @@ internal class NwsPointTelemetryClient(
             null
         }
         val dewC = readQuantitativeCelsius(first.optJSONObject("dewpoint"))
-        val rhPct = readQuantitativeNumber(first.optJSONObject("relativeHumidity"))
+        val rhPct = readQuantitativeNumber(first.optJSONObject("relativeHumidity")).inRange(0.0, 100.0)
         val windSpeedText = first.optString("windSpeed")
         val windMps = parseForecastWindMps(windSpeedText)
         val windDirDeg = cardinalToDegrees(first.optString("windDirection"))
@@ -414,7 +415,7 @@ internal class NwsPointTelemetryClient(
             "km" in lower -> avg / 3.6
             "kt" in lower -> avg * 0.514444
             else -> avg * 0.44704
-        }
+        }.inRange(0.0, 120.0)
     }
 
     private fun cardinalToDegrees(cardinal: String): Double? = when (cardinal.trim().uppercase(Locale.ROOT)) {
@@ -439,6 +440,7 @@ internal class NwsPointTelemetryClient(
 
     companion object {
         const val MAX_OBSERVATION_AGE_SECONDS = 2L * 60L * 60L
+        const val MAX_FUTURE_SKEW_SECONDS = 5L * 60L
         const val NWS_ATTRIBUTION = "NOAA / NWS Live Observation"
         const val GEO_EDR_BRIDGE_ATTRIBUTION = "GeoSweep OGC API - EDR"
     }

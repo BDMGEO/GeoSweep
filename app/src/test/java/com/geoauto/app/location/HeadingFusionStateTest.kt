@@ -204,6 +204,56 @@ class HeadingFusionStateTest {
     }
 
     @Test
+    fun ignoresNonFiniteCompassAndGpsHeadingsWithoutPoisoningState() {
+        val state = HeadingFusionState()
+        state.onCompassHeading(45f)
+        assertEquals(45f, state.heading.value.trueHeadingDegrees, 0f)
+
+        state.onCompassHeading(Float.NaN)
+        state.onCompassHeading(Float.POSITIVE_INFINITY)
+        state.onCompassHeading(Float.NEGATIVE_INFINITY)
+        assertEquals(45f, state.heading.value.trueHeadingDegrees, 0f)
+
+        state.onLocationUpdate(
+            hasBearing = true,
+            hasSpeed = true,
+            speedMetersPerSecond = 5f,
+            bearingDegrees = Float.NaN,
+            mode = HeadingMode.AUTO,
+            nowMs = 2_000L
+        )
+        assertEquals(45f, state.heading.value.trueHeadingDegrees, 0f)
+        assertEquals("COMPASS", state.heading.value.source)
+        assertTrue(state.shouldProcessCompass(HeadingMode.AUTO, 2_100L))
+
+        state.onLocationUpdate(
+            hasBearing = true,
+            hasSpeed = true,
+            speedMetersPerSecond = 5f,
+            bearingDegrees = Float.POSITIVE_INFINITY,
+            mode = HeadingMode.GPS_ONLY,
+            nowMs = 2_200L
+        )
+        assertEquals(45f, state.heading.value.trueHeadingDegrees, 0f)
+    }
+
+    @Test
+    fun gpsCourseIsNotFreshWhenClockJumpsBackward() {
+        val state = HeadingFusionState()
+        state.onLocationUpdate(
+            hasBearing = true,
+            hasSpeed = true,
+            speedMetersPerSecond = 4f,
+            bearingDegrees = 90f,
+            mode = HeadingMode.AUTO,
+            nowMs = 5_000L
+        )
+
+        assertFalse(state.shouldProcessCompass(HeadingMode.AUTO, 5_500L))
+        assertTrue(state.shouldProcessCompass(HeadingMode.AUTO, 4_999L))
+    }
+
+    @Test
     fun concurrentLocationAndCompassUpdatesRemainFiniteWithoutExceptions() {
         val state = HeadingFusionState()
         val startLatch = CountDownLatch(1)

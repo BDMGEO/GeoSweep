@@ -162,25 +162,33 @@ class CacheStatsTracker internal constructor(
     }
 
     fun clearLayerCache(layerId: String): CacheClearResult {
-        synchronized(lock) {
-            clearGeneration += 1L
-        }
-        resetSessionCounters(layerId)
         // OkHttp exposes eviction only as a whole HTTP cache operation; URL-level eviction
         // is not public API. Evicting it does not delete saved MapLibre offline regions.
-        val cache: Cache = cacheProvider()
         return try {
+            val cache: Cache = cacheProvider()
             cache.evictAll()
             onCacheCleared?.invoke()
             synchronized(lock) {
-                perLayerBytes.remove(layerId)
-                perLayerTiles.remove(layerId)
-                stats[layerId]?.let {
-                    stats[layerId] = it.copy(
-                        diskSizeMb = 0.0,
-                        cachedTileCount = 0L,
-                        lastUpdatedEpochMs = System.currentTimeMillis()
-                    )
+                clearGeneration += 1L
+                perLayerBytes.clear()
+                perLayerTiles.clear()
+                val now = System.currentTimeMillis()
+                stats.replaceAll { key, value ->
+                    if (key == layerId) {
+                        value.copy(
+                            diskSizeMb = 0.0,
+                            cachedTileCount = 0L,
+                            sessionHits = 0,
+                            sessionNetworkFetches = 0,
+                            lastUpdatedEpochMs = now
+                        )
+                    } else {
+                        value.copy(
+                            diskSizeMb = 0.0,
+                            cachedTileCount = 0L,
+                            lastUpdatedEpochMs = now
+                        )
+                    }
                 }
                 publishLocked()
             }
@@ -194,15 +202,12 @@ class CacheStatsTracker internal constructor(
     }
 
     fun clearAllLayerCaches(): CacheClearResult {
-        synchronized(lock) {
-            clearGeneration += 1L
-        }
-        resetSessionCounters()
-        val cache: Cache = cacheProvider()
         return try {
+            val cache: Cache = cacheProvider()
             cache.evictAll()
             onCacheCleared?.invoke()
             synchronized(lock) {
+                clearGeneration += 1L
                 perLayerBytes.clear()
                 perLayerTiles.clear()
                 val now = System.currentTimeMillis()
@@ -210,6 +215,8 @@ class CacheStatsTracker internal constructor(
                     value.copy(
                         diskSizeMb = 0.0,
                         cachedTileCount = 0L,
+                        sessionHits = 0,
+                        sessionNetworkFetches = 0,
                         lastUpdatedEpochMs = now
                     )
                 }

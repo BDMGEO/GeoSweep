@@ -96,8 +96,6 @@ REQUIRED_SITE_FILES = (
     "docs/science-and-accuracy.md",
     "llms.txt",
     "llms-full.txt",
-    "open/index.html",
-    "open/open-intent-deeplink.js",
     "press-kit.json",
     "schemas/portable-config.v1.schema.json",
 )

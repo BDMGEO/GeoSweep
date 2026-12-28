@@ -56,6 +56,8 @@ def parse_elf64_segments(data: bytes, entry_name: str):
     e_phoff, e_phentsize, e_phnum = ehdr_fields[4], ehdr_fields[8], ehdr_fields[9]
     if e_phoff == 0 or e_phnum == 0:
         return segments, [f"{entry_name}: ELF has no program headers"]
+    if e_phentsize < 56:
+        return segments, [f"{entry_name}: invalid ELF64 e_phentsize={e_phentsize} (< 56)"]
 
     phdr_fmt = f"{endian}IIQQQQQQ"
     for idx in range(e_phnum):
@@ -151,12 +153,16 @@ def verify_archive(archive_path: pathlib.Path, strict_relro: bool = True) -> int
             relro_segs = [s for s in segments if s["type"] == "PT_GNU_RELRO"]
 
             for seg in load_segs:
-                align_ok = seg["align"] >= MIN_PAGE_ALIGN
+                align = seg["align"]
+                align_pow2 = align > 0 and (align & (align - 1)) == 0
+                align_ok = align_pow2 and align >= MIN_PAGE_ALIGN
                 congruent_ok = (seg["vaddr"] - seg["offset"]) % MIN_PAGE_ALIGN == 0
                 ok = align_ok and congruent_ok
-                print(f"    [{'PASS' if ok else 'FAIL'}] PT_LOAD[{seg['idx']}] p_align=0x{seg['align']:x} vaddr_offset_mod16k={(seg['vaddr'] - seg['offset']) % MIN_PAGE_ALIGN}")
-                if not align_ok:
-                    failures.append(f"{entry}: PT_LOAD[{seg['idx']}] p_align=0x{seg['align']:x} < 0x4000")
+                print(f"    [{'PASS' if ok else 'FAIL'}] PT_LOAD[{seg['idx']}] p_align=0x{align:x} vaddr_offset_mod16k={(seg['vaddr'] - seg['offset']) % MIN_PAGE_ALIGN}")
+                if not align_pow2:
+                    failures.append(f"{entry}: PT_LOAD[{seg['idx']}] p_align=0x{align:x} is not a power of 2")
+                elif align < MIN_PAGE_ALIGN:
+                    failures.append(f"{entry}: PT_LOAD[{seg['idx']}] p_align=0x{align:x} < 0x4000")
                 if not congruent_ok:
                     failures.append(f"{entry}: PT_LOAD[{seg['idx']}] (vaddr-offset) not 16 KB congruent")
 

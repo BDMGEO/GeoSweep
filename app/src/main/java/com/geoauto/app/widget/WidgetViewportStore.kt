@@ -549,9 +549,11 @@ object WidgetViewportStore {
                     template.contains("{tileCol}")
             ) { "OGC tile templates must include tileMatrix, tileRow, and tileCol" }
             require(
-                template.indexOf("{tileMatrix}") < template.indexOf("{tileRow}") &&
-                    template.indexOf("{tileRow}") < template.indexOf("{tileCol}")
-            ) { "OGC tile path order must be tileMatrix/tileRow/tileCol ({z}/{y}/{x})" }
+                template.split("{tileMatrix}").size - 1 == 1 &&
+                    template.split("{tileRow}").size - 1 == 1 &&
+                    template.split("{tileCol}").size - 1 == 1 &&
+                    template.contains("{tileMatrix}/{tileRow}/{tileCol}")
+            ) { "OGC tile path order must be a single {tileMatrix}/{tileRow}/{tileCol} ({z}/{y}/{x})" }
             template
                 .replace("{tileMatrixSetId}", "WebMercatorQuad")
                 .replace("{tileMatrix}", "10")

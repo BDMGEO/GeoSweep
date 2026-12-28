@@ -17,24 +17,35 @@ class SlidingRasterFramePool(
     private val layerPort: MapLibreTemporalLayerPort,
     isCarMode: Boolean = false
 ) {
+    private val lock = Any()
     private val mounted = LinkedHashMap<String, TemporalFrame>()
 
     @Volatile
     var isCarMode: Boolean = isCarMode
+        set(value) {
+            field = value
+            trimToCapacity()
+        }
 
     @Volatile
     var severePressure: Boolean = false
+        set(value) {
+            field = value
+            trimToCapacity()
+        }
 
     val capacity: Int
         get() = if (isCarMode || severePressure) MAX_MOUNTED_CONSTRAINED else MAX_MOUNTED_PHONE
 
     val mountedCount: Int
-        get() = mounted.size
+        get() = synchronized(lock) { mounted.size }
 
     val mountedLayerIds: Set<String>
-        get() = mounted.keys.toSet()
+        get() = synchronized(lock) { mounted.keys.toSet() }
 
-    fun isMounted(rasterLayerId: String): Boolean = mounted.containsKey(rasterLayerId)
+    fun isMounted(rasterLayerId: String): Boolean = synchronized(lock) {
+        mounted.containsKey(rasterLayerId)
+    }
 
     /**
      * Window around [activeIndex] that wraps at the timeline ends, so the loop from the newest
@@ -80,56 +91,99 @@ class SlidingRasterFramePool(
             return
         }
 
-        val currentCap = capacity
-        val range = (explicitWindowIndices ?: windowIndices(frames.size, activeIndex))
-            .filter { it in frames.indices }
-            .distinct()
-            .take(currentCap)
-        val desiredFrames = range.map { frames[it] }
-        val desiredIds = desiredFrames.mapTo(mutableSetOf()) { it.rasterLayerId }
-        val protectedLayerId = protectedIndex?.let { frames.getOrNull(it)?.rasterLayerId }
-        val activeLayerId = frames.getOrNull(activeIndex)?.rasterLayerId
+        val toEvict = mutableListOf<TemporalFrame>()
+        val toMount = mutableListOf<TemporalFrame>()
 
-        val iterator = mounted.entries.iterator()
-        while (iterator.hasNext()) {
-            val (layerId, frame) = iterator.next()
-            if (layerId !in desiredIds) {
-                com.geoauto.app.map.PerfTrace.section("geosweep.framePool.evict") {
-                    layerPort.removeRasterFrame(frame.sourceId, frame.rasterLayerId)
+        synchronized(lock) {
+            val currentCap = capacity
+            val range = (explicitWindowIndices ?: windowIndices(frames.size, activeIndex))
+                .filter { it in frames.indices }
+                .distinct()
+                .take(currentCap)
+            val desiredFrames = range.map { frames[it] }
+            val desiredIds = desiredFrames.mapTo(mutableSetOf()) { it.rasterLayerId }
+            val protectedLayerId = protectedIndex?.let { frames.getOrNull(it)?.rasterLayerId }
+            val activeLayerId = frames.getOrNull(activeIndex)?.rasterLayerId
+
+            val iterator = mounted.entries.iterator()
+            while (iterator.hasNext()) {
+                val (layerId, frame) = iterator.next()
+                if (layerId !in desiredIds) {
+                    toEvict += frame
+                    iterator.remove()
                 }
-                iterator.remove()
+            }
+
+            for (frame in desiredFrames) {
+                if (mounted.containsKey(frame.rasterLayerId)) continue
+                while (mounted.size >= currentCap) {
+                    val evictCandidate = mounted.entries.firstOrNull { entry ->
+                        entry.key != activeLayerId && entry.key != protectedLayerId
+                    } ?: mounted.entries.firstOrNull() ?: break
+                    toEvict += evictCandidate.value
+                    mounted.remove(evictCandidate.key)
+                }
+                mounted[frame.rasterLayerId] = frame
+                toMount += frame
             }
         }
 
-        for (frame in desiredFrames) {
-            if (mounted.containsKey(frame.rasterLayerId)) continue
-            while (mounted.size >= currentCap) {
-                val evictCandidate = mounted.entries.firstOrNull { entry ->
-                    entry.key != activeLayerId && entry.key != protectedLayerId
-                } ?: mounted.entries.firstOrNull() ?: break
-                layerPort.removeRasterFrame(evictCandidate.value.sourceId, evictCandidate.value.rasterLayerId)
-                mounted.remove(evictCandidate.key)
+        for (frame in toEvict) {
+            com.geoauto.app.map.PerfTrace.section("geosweep.framePool.evict") {
+                layerPort.removeRasterFrame(frame.sourceId, frame.rasterLayerId)
             }
-            com.geoauto.app.map.PerfTrace.section("geosweep.framePool.mount") {
-                layerPort.addRasterFrame(
-                    TemporalRasterFrameSpec(
-                        sourceId = frame.sourceId,
-                        rasterLayerId = frame.rasterLayerId,
-                        tileUrlTemplate = frame.tileUrlTemplate,
-                        tileSize = tileSize,
-                        maxZoom = maxZoom,
-                        rasterFadeDurationMs = rasterFadeDurationMs
+        }
+
+        for (frame in toMount) {
+            try {
+                com.geoauto.app.map.PerfTrace.section("geosweep.framePool.mount") {
+                    layerPort.addRasterFrame(
+                        TemporalRasterFrameSpec(
+                            sourceId = frame.sourceId,
+                            rasterLayerId = frame.rasterLayerId,
+                            tileUrlTemplate = frame.tileUrlTemplate,
+                            tileSize = tileSize,
+                            maxZoom = maxZoom,
+                            rasterFadeDurationMs = rasterFadeDurationMs
+                        )
                     )
-                )
-                layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+                    layerPort.setRasterOpacity(frame.rasterLayerId, 0f)
+                }
+            } catch (error: RuntimeException) {
+                synchronized(lock) {
+                    mounted.remove(frame.rasterLayerId)
+                }
+                throw error
             }
-            mounted[frame.rasterLayerId] = frame
+        }
+    }
+
+    private fun trimToCapacity() {
+        val evicted = synchronized(lock) {
+            val currentCap = capacity
+            if (mounted.size <= currentCap) return@synchronized emptyList()
+            val toEvict = mutableListOf<TemporalFrame>()
+            val iterator = mounted.entries.iterator()
+            while (mounted.size > currentCap && iterator.hasNext()) {
+                val entry = iterator.next()
+                toEvict += entry.value
+                iterator.remove()
+            }
+            toEvict
+        }
+        for (frame in evicted) {
+            com.geoauto.app.map.PerfTrace.section("geosweep.framePool.evict") {
+                layerPort.removeRasterFrame(frame.sourceId, frame.rasterLayerId)
+            }
         }
     }
 
     fun clearAll() {
-        val entries = mounted.values.toList()
-        mounted.clear()
+        val entries = synchronized(lock) {
+            val snapshot = mounted.values.toList()
+            mounted.clear()
+            snapshot
+        }
         entries.forEach { frame ->
             layerPort.removeRasterFrame(frame.sourceId, frame.rasterLayerId)
         }

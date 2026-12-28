@@ -144,6 +144,16 @@ class OgcAndTimelineRegressionTest {
             SixHourTimeline.progressFraction(end.plusSeconds(1), start, end),
             0.0001f
         )
+        assertEquals(
+            0.0f,
+            SixHourTimeline.progressFraction(Instant.parse("1600-01-01T00:00:00Z"), start, end),
+            0.0001f
+        )
+        assertEquals(
+            1.0f,
+            SixHourTimeline.progressFraction(Instant.parse("2500-01-01T00:00:00Z"), start, end),
+            0.0001f
+        )
     }
 
     @Test

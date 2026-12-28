@@ -21,7 +21,7 @@ internal object OgcCredentialAesGcmCodec {
     }
 
     fun decrypt(key: SecretKey, origin: String, record: ByteArray): ByteArray {
-        require(record.size > IV_LENGTH + TAG_LENGTH_BITS / 8)
+        require(record.size >= IV_LENGTH + TAG_LENGTH_BITS / 8)
         val iv = record.copyOfRange(0, IV_LENGTH)
         val ciphertext = record.copyOfRange(IV_LENGTH, record.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")

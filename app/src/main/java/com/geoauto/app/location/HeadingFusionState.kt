@@ -51,14 +51,14 @@ internal class HeadingFusionState {
                 lastGpsCourseTimeMs = 0L
             }
 
-            if (hasBearing && inDrivingHeadingMode) {
+            if (hasBearing && bearingDegrees.isFinite() && inDrivingHeadingMode) {
                 lastGpsCourseTimeMs = nowMs
                 lastGpsCourseDegrees = bearingDegrees
                 if (mode != HeadingMode.COMPASS_ONLY) {
                     val alpha = if (mode == HeadingMode.AUTO) GPS_AUTO_SMOOTHING_ALPHA else SMOOTHING_ALPHA
                     emitSmoothed(bearingDegrees, "GPS_COURSE", alpha)
                 }
-            } else if (mode == HeadingMode.GPS_ONLY && hasBearing) {
+            } else if (mode == HeadingMode.GPS_ONLY && hasBearing && bearingDegrees.isFinite()) {
                 lastGpsCourseDegrees = bearingDegrees
                 lastGpsCourseTimeMs = nowMs
                 emitGpsCourse(bearingDegrees)
@@ -86,13 +86,16 @@ internal class HeadingFusionState {
     }
 
     private fun isGpsCourseFresh(nowMs: Long): Boolean =
-        lastGpsCourseTimeMs != 0L && nowMs - lastGpsCourseTimeMs < GPS_COURSE_FRESHNESS_MS
+        lastGpsCourseTimeMs != 0L &&
+            nowMs >= lastGpsCourseTimeMs &&
+            nowMs - lastGpsCourseTimeMs < GPS_COURSE_FRESHNESS_MS
 
     private fun emitGpsCourse(degrees: Float) {
         emitSmoothed(degrees, "GPS_COURSE", SMOOTHING_ALPHA)
     }
 
     private fun emitSmoothed(targetDegrees: Float, source: String, alpha: Float = SMOOTHING_ALPHA) {
+        if (!targetDegrees.isFinite()) return
         val normalizedTarget = (targetDegrees % 360f + 360f) % 360f
         if (!hasInitialHeading) {
             smoothedHeading = normalizedTarget

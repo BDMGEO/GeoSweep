@@ -93,7 +93,11 @@ object PortableConfigCodec {
                 PortableOgcEndpoint(
                     name = endpoint.getString("name"),
                     url = endpoint.getString("url"),
-                    collectionId = endpoint.optString("collectionId").takeIf { it.isNotBlank() }
+                    collectionId = if (endpoint.isNull("collectionId")) {
+                        null
+                    } else {
+                        endpoint.optString("collectionId").takeIf { it.isNotBlank() }
+                    }
                 )
             }
         }
@@ -199,7 +203,7 @@ object PortableConfigCodec {
     }
 
     private val SENSITIVE_PATH_MARKER_REGEX = Regex(
-        "(?i)(?:^|[/;])(?:access[_-]?token|id[_-]?token|api[_-]?key|apikey|auth(?:orization)?|bearer|credential|password|passwd|secret|signature|sig)(?:[/=;]|$)"
+        "(?i)(?:^|[/;])(?:access[_-]?token|auth[_-]?token|id[_-]?token|x[-_]?api[-_]?key|api[_-]?key|apikey|auth(?:orization)?|bearer|client[_-]?secret|credential|password|passwd|secret|session[_-]?id|signature|sig)(?:[/=;]|$)"
     )
     private val SENSITIVE_ENCODED_QUERY_REGEX = Regex(
         "(?i)[?&](?:token|access_token|api[_-]?key|key|auth|secret|signature|sig|password|credential)="

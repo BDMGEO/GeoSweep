@@ -20,6 +20,16 @@ class MapLayerConfigTest {
     }
 
     @Test
+    fun rejectsNonSlashDelimitersAndDuplicatePlaceholders() {
+        assertThrows(IllegalArgumentException::class.java) {
+            layer(urlTemplate = "https://example.com/tiles/{z}-{y}-{x}.png")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            layer(urlTemplate = "https://example.com/tiles/{z}/{y}/{x}/../{x}/{y}.png")
+        }
+    }
+
+    @Test
     fun rejectsInvalidConfigurationValues() {
         assertThrows(IllegalArgumentException::class.java) {
             layer(minZoom = -1.0)

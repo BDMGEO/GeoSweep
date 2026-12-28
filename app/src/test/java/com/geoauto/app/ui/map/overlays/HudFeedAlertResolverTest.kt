@@ -121,6 +121,8 @@ class HudFeedAlertResolverTest {
         assertEquals("19:15Z", HudFeedAlertResolver.formatShortUtcTime("2026-12-27T14:15:00-05:00"))
         assertEquals("18:45Z", HudFeedAlertResolver.formatShortUtcTime("2026-12-27T18:45"))
         assertEquals("18:45Z", HudFeedAlertResolver.formatShortUtcTime("18:45Z"))
+        assertEquals("13:15Z", HudFeedAlertResolver.formatShortUtcTime("2026-12-27T18:45+05:30"))
+        assertNull(HudFeedAlertResolver.formatShortUtcTime("2026-12-27T18:45+0530"))
         assertNull(HudFeedAlertResolver.formatShortUtcTime("2026-12-27T18:4..."))
         assertNull(HudFeedAlertResolver.formatShortUtcTime(""))
     }

@@ -251,6 +251,36 @@ class TemporalFrameCachePersistenceTest {
         assertEquals(0, reader.cachedFrameCount(now = now))
     }
 
+    @Test
+    fun fileIndexRejectsAndPrunesFutureTimestamps() {
+        val now = Instant.parse("2026-12-14T06:00:00Z")
+        val layerId = "iem-nexrad-n0q"
+        val template = IemRadarWmsUrlBuilder.ENDPOINT
+        val valid = now.minus(Duration.ofMinutes(5))
+        val futureOneSecond = now.plusSeconds(1)
+        val year2100 = Instant.parse("2100-01-01T00:00:00Z")
+
+        val writer = FileTemporalFrameCacheIndex(indexFile)
+        writer.recordAvailable(layerId, template, valid, now = now)
+        writer.recordAvailable(layerId, template, futureOneSecond, now = now)
+        writer.recordAvailable(layerId, template, year2100, now = now)
+
+        assertEquals(setOf(valid), writer.loadValidTimestamps(layerId, template, now = now))
+        assertEquals(1, writer.cachedFrameCount(now = now))
+
+        // Corrupt/tampered index file containing a future timestamp is pruned on read.
+        indexFile.writeText(
+            """{"$layerId|future":[${valid.epochSecond},${year2100.epochSecond}]}""",
+            Charsets.UTF_8
+        )
+        val reader = FileTemporalFrameCacheIndex(indexFile)
+        assertEquals(1, reader.pruneExpired(now))
+        assertEquals(1, reader.cachedFrameCount(now = now))
+        val persisted = indexFile.readText(Charsets.UTF_8)
+        assertTrue(persisted.contains(valid.epochSecond.toString()))
+        assertFalse(persisted.contains(year2100.epochSecond.toString()))
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)

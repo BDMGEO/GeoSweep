@@ -58,10 +58,10 @@ data class MapLayerConfig(
     }
 
     private fun requireOgcTileOrder(template: String) {
-        val zIndex = template.indexOf("{z}")
-        val rowIndex = template.indexOf("{y}")
-        val columnIndex = template.indexOf("{x}")
-        require(zIndex >= 0 && rowIndex > zIndex && columnIndex > rowIndex) {
+        val zCount = template.split("{z}").size - 1
+        val yCount = template.split("{y}").size - 1
+        val xCount = template.split("{x}").size - 1
+        require(zCount == 1 && yCount == 1 && xCount == 1 && template.contains("{z}/{y}/{x}")) {
             "Tile template must preserve OGC tileMatrix/tileRow/tileCol ordering: {z}/{y}/{x}."
         }
     }

@@ -38,6 +38,10 @@ data class NetworkStats(
  * This store owns no Android or UI resources and is safe to share across processes.
  */
 class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
+    init {
+        require(failureHistoryLimit > 0) { "failureHistoryLimit must be positive" }
+    }
+
     private val failures = ArrayDeque<String>(failureHistoryLimit)
     private val latencies = ArrayDeque<Long>(64)
     private val lock = Any()

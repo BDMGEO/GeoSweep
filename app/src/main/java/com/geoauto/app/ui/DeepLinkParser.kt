@@ -91,7 +91,7 @@ object DeepLinkParser {
         if (httpUrl.query != null || httpUrl.fragment != null) return null
         val host = httpUrl.host.trim().trimStart('[').trimEnd(']').lowercase(Locale.ROOT)
         if (host.isEmpty()) return null
-        if (host == "0.0.0.0" || host.startsWith("0.") || host == "::" || host == "0:0:0:0:0:0:0:0") {
+        if (host == "0.0.0.0" || host == "::" || host == "0:0:0:0:0:0:0:0") {
             return null
         }
         if (SafeRedirectAndSizeInterceptor.isLoopbackHost(host)) return null

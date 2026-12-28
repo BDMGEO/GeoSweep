@@ -69,12 +69,11 @@ private fun normalizeTileTemplate(value: String): String {
     require(isHttps || isLocalHttp) {
         "Tile URL template must use HTTPS (HTTP is permitted only for 127.0.0.1, or 10.0.2.2 in debug builds)."
     }
-    require(
-        normalized.indexOf("{z}") >= 0 &&
-            normalized.indexOf("{y}") > normalized.indexOf("{z}") &&
-            normalized.indexOf("{x}") > normalized.indexOf("{y}")
-    ) {
-        "Tile template must preserve OGC order: {z}/{y}/{x}."
+    val zCount = normalized.split("{z}").size - 1
+    val yCount = normalized.split("{y}").size - 1
+    val xCount = normalized.split("{x}").size - 1
+    require(zCount == 1 && yCount == 1 && xCount == 1 && normalized.contains("{z}/{y}/{x}")) {
+        "Tile template must preserve OGC tileMatrix/tileRow/tileCol ordering: {z}/{y}/{x}."
     }
     return normalized
 }

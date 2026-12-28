@@ -25,8 +25,15 @@ object AntimeridianRingSplitter {
                 val boundaryPrevLon = if (prev.lon > 0) 180.0 else -180.0
                 val boundaryNextLon = -boundaryPrevLon
                 val adjustedNextLon = if (deltaLon > 180.0) next.lon - 360.0 else next.lon + 360.0
-                val t = (boundaryPrevLon - prev.lon) / (adjustedNextLon - prev.lon)
-                val crossLat = prev.lat + t * (next.lat - prev.lat)
+                val denom = adjustedNextLon - prev.lon
+                val rawT = if (denom == 0.0) 0.5 else (boundaryPrevLon - prev.lon) / denom
+                val t = if (rawT.isFinite()) rawT.coerceIn(0.0, 1.0) else 0.5
+                val rawCrossLat = prev.lat + t * (next.lat - prev.lat)
+                val crossLat = if (rawCrossLat.isFinite()) {
+                    rawCrossLat.coerceIn(-90.0, 90.0)
+                } else {
+                    prev.lat.coerceIn(-90.0, 90.0)
+                }
 
                 current.add(LonLat(boundaryPrevLon, crossLat))
                 segments.add(current)

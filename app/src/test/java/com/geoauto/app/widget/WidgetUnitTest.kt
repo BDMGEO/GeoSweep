@@ -466,6 +466,50 @@ class WidgetUnitTest {
     }
 
     @Test
+    fun basemapConfigRejectsMalformedOrDuplicateOgcPlaceholders(): Unit = runBlocking {
+        val dsDir = tempFolder.newFolder("ds_basemap_ogc")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = scope,
+            produceFile = { File(dsDir, "widget_basemap_ogc_test.preferences_pb") }
+        )
+        try {
+            WidgetViewportStore.setBasemapConfigInDataStore(
+                dataStore = dataStore,
+                appWidgetId = 56,
+                tileTemplateUrl = "https://example.com/tiles/{tileMatrix}/{tileRow}/{tileCol}.png",
+                userAgent = "GeoSweep/1.0.0"
+            )
+            assertEquals(
+                "https://example.com/tiles/{tileMatrix}/{tileRow}/{tileCol}.png",
+                WidgetViewportStore.getFromDataStore(dataStore, 56).basemapTileTemplateUrl
+            )
+
+            val invalidTemplates = listOf(
+                "https://example.com/tiles/{tileMatrix}-{tileRow}-{tileCol}.png",
+                "https://example.com/tiles/{tileMatrix}/{tileMatrix}/{tileRow}/{tileCol}.png",
+                "https://example.com/tiles/{tileMatrix}/{tileRow}/{tileCol}/{tileRow}.png",
+                "https://example.com/tiles/{tileMatrix}/{tileRow}/{tileCol}/{tileCol}.png",
+                "https://example.com/tiles/{tileMatrix}/{tileRow}/{tileCol}/../{tileCol}/{tileRow}.png"
+            )
+            for (invalid in invalidTemplates) {
+                assertThrows(IllegalArgumentException::class.java) {
+                    runBlocking {
+                        WidgetViewportStore.setBasemapConfigInDataStore(
+                            dataStore = dataStore,
+                            appWidgetId = 56,
+                            tileTemplateUrl = invalid,
+                            userAgent = "GeoSweep/1.0.0"
+                        )
+                    }
+                }
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun observeViewportStreamEmitsAtomicRenderOutcomesAndAppFallbackCenter() = runBlocking {
         val dsDir = tempFolder.newFolder("ds_observe")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

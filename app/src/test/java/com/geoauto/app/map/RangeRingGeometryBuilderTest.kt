@@ -198,6 +198,43 @@ class RangeRingGeometryBuilderTest {
     }
 
     @Test
+    fun polarDestinationPointWrapsNegativeBearingsIntoValidLongitudeRange() {
+        val (lat, lon) = RangeRingGeometryBuilder.destinationPoint(
+            latDeg = -90.0,
+            lonDeg = -180.0,
+            distanceMeters = 1000.0,
+            bearingDeg = -400.0
+        )
+        assertTrue("Expected lat in [-90, 90], got $lat", lat in -90.0..90.0)
+        assertTrue("Expected lon in [-180, 180], got $lon", lon in -180.0..180.0)
+        assertEquals(140.0, lon, 1e-6)
+    }
+
+    @Test
+    fun headingArrowCrossingAntimeridianUsesContinuousLongitudes() {
+        val json = RangeRingGeometryBuilder.buildHeadingArrowGeoJson(
+            lat = 0.0,
+            lon = 179.999,
+            headingDegrees = 90f,
+            zoom = 11.5
+        )
+        val geometry = JSONObject(json).getJSONArray("features").getJSONObject(0).getJSONObject("geometry")
+        assertEquals("Polygon", geometry.getString("type"))
+        val ring = geometry.getJSONArray("coordinates").getJSONArray(0)
+        assertEquals(5, ring.length())
+        for (i in 1 until ring.length()) {
+            val prevLon = ring.getJSONArray(i - 1).getDouble(0)
+            val curLon = ring.getJSONArray(i).getDouble(0)
+            assertTrue(
+                "Heading arrow jumped across antimeridian: $prevLon -> $curLon",
+                abs(curLon - prevLon) <= 180.0
+            )
+        }
+        assertEquals(ring.getJSONArray(0).getDouble(0), ring.getJSONArray(ring.length() - 1).getDouble(0), 0.0)
+        assertEquals(ring.getJSONArray(0).getDouble(1), ring.getJSONArray(ring.length() - 1).getDouble(1), 0.0)
+    }
+
+    @Test
     fun dashedRingsEmitSolidInnerAndMultipleGeodesicDashesForOuterTwoRings() {
         val features = JSONObject(
             RangeRingGeometryBuilder.buildRingsGeoJson(39.07, -75.56, dashedSegments = true)

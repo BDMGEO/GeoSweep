@@ -75,4 +75,16 @@ class LocalNetworkGuardAndSanitizerTest {
         assertNotNull(valid)
         assertEquals("https://fdn.example.org/collections", valid?.ogcEndpoint)
     }
+
+    @Test
+    fun ipv4MappedIpv6AddressesAreClassifiedAccordingToEmbeddedIpv4() {
+        assertTrue(LocalNetworkGuard.isLiteralLocalOrLanHost("::ffff:10.0.0.1"))
+        assertTrue(LocalNetworkGuard.isLiteralLocalOrLanHost("[::ffff:169.254.169.254]"))
+        assertTrue(LocalNetworkGuard.isLiteralLocalOrLanHost("::ffff:a9fe:a9fe"))
+        assertTrue(LocalNetworkGuard.isLiteralLocalOrLanHost("0:0:0:0:0:ffff:127.0.0.1"))
+        assertTrue(LocalNetworkGuard.isLiteralLocalOrLanHost("0:0:0:0:0:ffff:7f00:1"))
+        assertTrue(LocalNetworkGuard.isLiteralLocalOrLanHost("0000:0000:0000:0000:0000:ffff:c0a8:0101"))
+        assertFalse(LocalNetworkGuard.isLiteralLocalOrLanHost("::ffff:8.8.8.8"))
+        assertFalse(LocalNetworkGuard.isLiteralLocalOrLanHost("::ffff:0808:0808"))
+    }
 }

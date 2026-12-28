@@ -74,4 +74,22 @@ class OgcLayerManagerSheetTest {
             inferTileTemplate(collection, "https://example.test/ogc")
         )
     }
+
+    @Test
+    fun collectionTileLinkRejectsNonSlashDelimitersAndDuplicatePlaceholders() {
+        val badTemplates = listOf(
+            "https://example.com/tiles/{z}-{y}-{x}.png",
+            "https://example.com/tiles/{z}/{y}/{x}/../{x}/{y}.png",
+            "https://example.com/tiles/{z}/{z}/{y}/{x}.png"
+        )
+        badTemplates.forEach { href ->
+            val collection = OgcCollection(
+                id = "weather",
+                title = "Weather",
+                description = null,
+                links = listOf(OgcCollectionLink(href = href, rel = "tiles", type = "image/png"))
+            )
+            assertNull(inferTileTemplate(collection, "https://example.com/ogc"))
+        }
+    }
 }

@@ -28,6 +28,19 @@ import java.util.concurrent.FutureTask
 class NetworkHardeningTest {
 
     @Test
+    fun networkTelemetryStoreRejectsNonPositiveFailureHistoryLimit() {
+        assertThrows(IllegalArgumentException::class.java) {
+            NetworkTelemetryStore(failureHistoryLimit = 0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NetworkTelemetryStore(failureHistoryLimit = -1)
+        }
+        val store = NetworkTelemetryStore(failureHistoryLimit = 1)
+        store.recordRequest(latencyMs = 10L, bytesDownloaded = 0L, bytesUploaded = 0L, success = false)
+        assertEquals(1, store.state.value.recentFailureCount)
+    }
+
+    @Test
     fun decodedBodyLimitRejectsCompressedOversizedTile() {
         val payload = ByteArrayOutputStream().also { output ->
             GZIPOutputStream(output).use { gzip ->

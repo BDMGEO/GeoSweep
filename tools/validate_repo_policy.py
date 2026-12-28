@@ -74,8 +74,6 @@ def check_public_doc_terms(repo_root: Path, errors: list[str]) -> int:
         for label, pattern in BANNED_PUBLIC_DOC_PATTERNS:
             for match in pattern.finditer(text):
                 matched = match.group(0)
-                if label == "OGC API Tiles (missing spaced hyphen)" and " - " in matched:
-                    continue
                 line = text[: match.start()].count("\n") + 1
                 errors.append(f"{rel}:{line}: banned/stale pattern '{label}' matched '{matched}'")
     return len(targets)
@@ -98,18 +96,20 @@ def check_qa_matrix_parity(repo_root: Path, errors: list[str]) -> int:
         ("QA-19a", "ENFORCE_CAR_PARK_GATE=true", "play flavor must enforce park gate"),
         ("QA-19b", "ENFORCE_CAR_PARK_GATE=false", "sideload flavor must keep playback unlocked"),
     ]
+    for test_id, row in rows_by_id.items():
+        combined = " ".join(str(v) for v in row.values() if v is not None)
+        if "EncryptedSharedPreferences" in combined:
+            errors.append(f"docs/QA_TEST_MATRIX.csv:{test_id}: must not reference EncryptedSharedPreferences")
+        if re.search(r">\s*25\s*min", combined):
+            errors.append(f"docs/QA_TEST_MATRIX.csv:{test_id}: legacy > 25 min stale threshold detected")
     for test_id, needle, message in required_checks:
         row = rows_by_id.get(test_id)
         if not row:
             errors.append(f"docs/QA_TEST_MATRIX.csv: missing required row {test_id}")
             continue
-        combined = " ".join(row.values())
+        combined = " ".join(str(v) for v in row.values() if v is not None)
         if needle not in combined:
             errors.append(f"docs/QA_TEST_MATRIX.csv:{test_id}: {message} (expected '{needle}')")
-        if "EncryptedSharedPreferences" in combined:
-            errors.append(f"docs/QA_TEST_MATRIX.csv:{test_id}: must not reference EncryptedSharedPreferences")
-        if re.search(r">\s*25\s*min", combined):
-            errors.append(f"docs/QA_TEST_MATRIX.csv:{test_id}: legacy > 25 min stale threshold detected")
     return len(rows_by_id)
 
 

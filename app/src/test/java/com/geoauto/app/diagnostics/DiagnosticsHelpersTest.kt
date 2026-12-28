@@ -213,4 +213,16 @@ class DiagnosticsHelpersTest {
         assertEquals(429, events[1].statusCode)
         assertTrue(events[1].isLocalCooldown)
     }
+
+    @Test
+    fun sanitizeSensitiveTextRedactsExtendedQuerySecretParameters() {
+        val raw = "https://api.example.test/oauth?client_secret=mysecret&x-api-key=key123&x_api_key=key456" +
+            "&auth_token=tok1&auth-token=tok2&bearer=tok3&jwt=tok4&session_id=sid1&ocp-apim-subscription-key=sub1 " +
+            "encoded%3Fclient_secret%3Dencsecret%26x-api-key%3Denckey"
+        val clean = DiagnosticsLogger.sanitizeSensitiveText(raw)
+        listOf("mysecret", "key123", "key456", "tok1", "tok2", "tok3", "tok4", "sid1", "sub1", "encsecret", "enckey")
+            .forEach { secret ->
+                assertFalse("Expected secret '$secret' to be redacted in: $clean", clean.contains(secret))
+            }
+    }
 }

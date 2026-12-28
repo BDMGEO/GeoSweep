@@ -77,8 +77,8 @@ class DiagnosticsLogger(private val capacity: Int = DEFAULT_CAPACITY) {
         private const val REDACTED_URL = "[REDACTED URL]"
         private val AUTH_HEADER_REGEX = Regex("(?i)(Authorization\\s*:\\s*)?(Bearer|Basic|Digest|Token)\\s+[A-Za-z0-9._~+/=-]+")
         private val API_KEY_HEADER_REGEX = Regex("(?i)((?:X-API-Key|X-Auth-Token|Api-Key|Ocp-Apim-Subscription-Key|X-Access-Token|X-Token)\\s*:\\s*)\\S+")
-        private val QUERY_SECRET_REGEX = Regex("(?i)([?&](?:token|access_token|id_token|api_key|api-key|apikey|key|auth|authorization|secret|sig|signature|password|credential)=)[^&\\s]+")
-        private val ENCODED_QUERY_SECRET_REGEX = Regex("(?i)((?:%3f|%26)(?:token|access_token|id_token|api_key|api-key|apikey|key|auth|authorization|secret|sig|signature|password|credential)(?:%3d|=))[^&%\\s]+")
+        private val QUERY_SECRET_REGEX = Regex("(?i)([?&](?:token|access_token|id_token|api_key|api-key|apikey|key|auth|authorization|auth_token|auth-token|bearer|jwt|session_id|client_secret|x-api-key|x_api_key|ocp-apim-subscription-key|secret|sig|signature|password|credential)=)[^&\\s]+")
+        private val ENCODED_QUERY_SECRET_REGEX = Regex("(?i)((?:%3f|%26)(?:token|access_token|id_token|api_key|api-key|apikey|key|auth|authorization|auth_token|auth-token|bearer|jwt|session_id|client_secret|x-api-key|x_api_key|ocp-apim-subscription-key|secret|sig|signature|password|credential)(?:%3d|=))[^&%\\s]+")
         private val URL_USERINFO_REGEX = Regex("(?i)(https?://)[^/\\s@]+@")
         private val WKT_POINT_REGEX = Regex("(?i)POINT\\s*\\(\\s*-?\\d+(?:\\.\\d+)?\\s+-?\\d+(?:\\.\\d+)?\\s*\\)")
         private val URL_PATH_REGEX = Regex("(?i)(https?://[^/\\s?#]+)(/[^\\s?#]*)")

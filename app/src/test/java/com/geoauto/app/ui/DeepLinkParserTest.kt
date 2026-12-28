@@ -79,4 +79,13 @@ class DeepLinkParserTest {
             )
         }
     }
+
+    @Test
+    fun allowsPublicDnsHostnameStartingWithZeroLabelAndRejectsIpv4MappedPrivateHosts() {
+        val valid = DeepLinkParser.parse("geosweep://open?endpoint=https://0.example.com/ogc")
+        assertEquals("https://0.example.com/ogc", valid?.ogcEndpoint)
+
+        assertNull(DeepLinkParser.parse("geosweep://open?endpoint=https://[::ffff:169.254.169.254]/latest"))
+        assertNull(DeepLinkParser.parse("geosweep://open?endpoint=https://[::ffff:10.0.0.1]/ogc"))
+    }
 }

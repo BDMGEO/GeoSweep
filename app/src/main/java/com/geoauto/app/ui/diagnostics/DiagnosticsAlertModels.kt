@@ -100,8 +100,11 @@ object DiagnosticsAlertSanitizer {
     private const val DEFAULT_FAILURE_MESSAGE = "HTTP request failed"
     private const val MAX_MESSAGE_LENGTH = 140
     private val URL_REGEX = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+    private val BEARER_HEADER_REGEX = Regex(
+        """(?i)(?:authorization\s*:\s*)?(?:bearer|basic|digest|token)\s+[A-Za-z0-9._~+/=-]+"""
+    )
     private val TOKEN_QUERY_REGEX = Regex(
-        """(?i)(authorization|token|api[_-]?key|key|secret|password)\s*[=:]\s*\S+"""
+        """(?i)(authorization|token|auth[_-]?token|client[_-]?secret|x[-_]?api[-_]?key|api[_-]?key|session[_-]?id|key|secret|password)\s*[=:]\s*\S+"""
     )
     private val LEGACY_PREFIX_REGEX = Regex("""(?i)^recent\s+failure\s*:\s*""")
     private val LEGACY_COOLDOWN_REGEX = Regex(
@@ -142,6 +145,7 @@ object DiagnosticsAlertSanitizer {
         val strippedPrefix = rawMessage
             ?.trim()
             ?.replace(LEGACY_PREFIX_REGEX, "")
+            ?.replace(BEARER_HEADER_REGEX, "[redacted]")
             ?.replace(TOKEN_QUERY_REGEX, "[redacted]")
             ?.replace(URL_REGEX) { match -> sanitizeHost(match.value) }
             ?.replace(Regex("""\s+"""), " ")
@@ -207,11 +211,12 @@ object DiagnosticsAlertSanitizer {
 
     private fun fallbackHostExtract(raw: String): String {
         val withoutScheme = raw.substringAfter("://", raw)
-        val withoutCreds = withoutScheme.substringAfter("@", withoutScheme)
-        val hostOnly = withoutCreds
+        val authority = withoutScheme
             .substringBefore("/")
             .substringBefore("?")
             .substringBefore("#")
+        val hostOnly = authority
+            .substringAfterLast("@", authority)
             .trim()
             .trimEnd('.')
             .lowercase(Locale.US)

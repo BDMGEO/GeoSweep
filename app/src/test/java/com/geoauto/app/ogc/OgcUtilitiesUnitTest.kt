@@ -27,6 +27,22 @@ class OgcUtilitiesUnitTest {
     }
 
     @Test
+    fun antimeridianRingExactBoundaryCrossingsProduceFiniteLatitudes() {
+        val ring = listOf(LonLat(180.0, 10.0), LonLat(-180.0, 10.0))
+        val segments = AntimeridianRingSplitter.splitAtAntimeridian(ring)
+        assertEquals(2, segments.size)
+        segments.flatten().forEach { point ->
+            assertTrue("Expected finite lon, got ${point.lon}", point.lon.isFinite())
+            assertTrue("Expected finite lat, got ${point.lat}", point.lat.isFinite())
+            assertTrue("Expected lat in [-90, 90], got ${point.lat}", point.lat in -90.0..90.0)
+        }
+        assertEquals(180.0, segments[0].last().lon, 0.0)
+        assertEquals(10.0, segments[0].last().lat, 0.0)
+        assertEquals(-180.0, segments[1].first().lon, 0.0)
+        assertEquals(10.0, segments[1].first().lat, 0.0)
+    }
+
+    @Test
     fun ringWithoutCrossingIsSingleSegment() {
         val ring = listOf(LonLat(10.0, 0.0), LonLat(11.0, 1.0))
         assertEquals(1, AntimeridianRingSplitter.splitAtAntimeridian(ring).size)
@@ -239,6 +255,31 @@ class OgcUtilitiesUnitTest {
             sizeCappedLogger.appendFeatureLine("""{"type":"Feature","properties":{"id":99,"pad":"0123456789"}}""")
             val totalBytes = dir.listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
             assertTrue("Expected total bytes <= 120, was $totalBytes", totalBytes <= 120L)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun rotatingGeoJsonlLoggerSanitizesEmbeddedRecordSeparatorAndRejectsOversizedRecord() {
+        val dir = Files.createTempDirectory("geosweep_logs_rs").toFile()
+        try {
+            val logger = RotatingGeoJsonlLogger(
+                logDir = dir,
+                maxBytesPerFile = 1024L,
+                maxTotalBytes = 100L
+            )
+            val active = logger.appendFeatureLine("""{"type":"Feature","properties":{"note":"a${'\u001e'}b"}}""")
+            val content = active.readText(Charsets.UTF_8)
+            assertEquals(1, content.count { it == '\u001e' })
+            assertTrue(content.startsWith("\u001e"))
+
+            val oversized = """{"type":"Feature","properties":{"pad":"${"x".repeat(120)}"}}"""
+            assertThrows(IllegalArgumentException::class.java) {
+                logger.appendFeatureLine(oversized)
+            }
+            val totalBytes = dir.listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+            assertTrue("Expected total bytes <= 100, was $totalBytes", totalBytes <= 100L)
         } finally {
             dir.deleteRecursively()
         }

@@ -121,4 +121,50 @@ class EdrTelemetryMapperTest {
         assertTrue(upstream is PointIdentifyUiState.Error)
         assertFalse((upstream as PointIdentifyUiState.Error).message.isBlank())
     }
+
+    @Test
+    fun extremeFiniteCoverageValuesFallBackWithoutThrowing() {
+        val rawJson = """
+            {
+              "domain": {
+                "type": "Domain",
+                "axes": {
+                  "x": { "values": [-75.5602] },
+                  "y": { "values": [39.0707] },
+                  "t": { "values": ["2026-12-07T00:00:00Z"] }
+                }
+              },
+              "parameters": {
+                "AIRT": { "unit": { "symbol": "C" } },
+                "WSPD": { "unit": { "symbol": "m/s" } }
+              },
+              "ranges": {
+                "AIRT": { "axisNames": ["t"], "shape": [1], "values": [1e308] },
+                "WSPD": { "axisNames": ["t"], "shape": [1], "values": [1e308] }
+              }
+            }
+        """.trimIndent()
+        val coverage = CoverageJsonParser.parse(rawJson)
+        val successResult = EdrResult.Success(
+            summary = "extreme-values",
+            timestampIso = "2026-12-07T00:00:00Z",
+            rawJson = rawJson,
+            coverage = coverage,
+        )
+
+        val state = EdrTelemetryMapper.map(
+            lat = 39.0707,
+            lon = -75.5602,
+            isLoading = false,
+            edrResult = successResult,
+            coverage = coverage,
+            fallbackSummary = null,
+            unitSystem = MeasurementSystem.IMPERIAL,
+            now = Instant.parse("2026-12-07T00:01:00Z"),
+        ) as PointIdentifyUiState.Success
+
+        val readings = state.readings.associate { it.label to it.value }
+        assertEquals("--", readings["Temp"])
+        assertEquals("--", readings["Wind"])
+    }
 }

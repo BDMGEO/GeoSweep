@@ -53,4 +53,31 @@ class EdrEndpointResolverAndFallbackTest {
     fun crs84FormattingIsLongitudeFirstAndLocaleSafe() {
         assertEquals("POINT(-75.56020 39.07070)", EdrEndpointResolverAndFallback.formatCrs84PointWkt(-75.5602, 39.0707))
     }
+
+    @Test
+    fun defaultBridgeAndNwsUrlsWithTrailingSlashAreNotTreatedAsCustom() {
+        val usBridgePlan = EdrEndpointResolverAndFallback.resolvePlan(
+            configuredCollectionUrl = "${EdrEndpointResolverAndFallback.DEFAULT_GEOSWEEP_EDR_COLLECTION_URL}/",
+            lon = -75.5602,
+            lat = 39.0707,
+        )
+        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE, usBridgePlan.strategy)
+        assertTrue(usBridgePlan.fallbackUrl!!.contains("edr.geosweep.app/collections/surface-weather/position"))
+
+        val usNwsPlan = EdrEndpointResolverAndFallback.resolvePlan(
+            configuredCollectionUrl = "  ${EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL}/  ",
+            lon = -75.5602,
+            lat = 39.0707,
+        )
+        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE, usNwsPlan.strategy)
+        assertTrue(usNwsPlan.fallbackUrl!!.contains("edr.geosweep.app/collections/surface-weather/position"))
+
+        val nonUsBridgePlan = EdrEndpointResolverAndFallback.resolvePlan(
+            configuredCollectionUrl = "${EdrEndpointResolverAndFallback.DEFAULT_GEOSWEEP_EDR_COLLECTION_URL}/",
+            lon = 13.4050,
+            lat = 52.5200,
+        )
+        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT, nonUsBridgePlan.strategy)
+        assertNull(nonUsBridgePlan.fallbackUrl)
+    }
 }
