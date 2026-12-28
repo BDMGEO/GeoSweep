@@ -6,37 +6,12 @@
     <string name="app_tagline">Real-time Earth observation on your phone, home screen, and dash.</string>
 
     <!-- Map HUD & Status Pills -->
-    <string name="status_live">LIVE</string>
-    <string name="status_stale_format">STALE (%1$s)</string>
-    <string name="status_offline_cached">Offline • Cached Map</string>
-    <string name="status_buffering">Buffering frames…</string>
-    <string name="gps_acquiring">Acquiring GPS fix…</string>
-    <string name="gps_readout_format">%1$.5f, %2$.5f • %3$.0f°</string>
-    <string name="range_rings_label">Range Rings: 1 mi, 2.5 mi, and 5 mi</string>
-    <string name="range_rings_label_imperial">Range Rings: 1 mi, 2.5 mi, and 5 mi</string>
-    <string name="range_rings_label_metric">Range Rings: 1.6 km, 4.0 km, and 8.0 km</string>
 
     <!-- 6-Hour Temporal Playback -->
-    <string name="playback_play">Play 6h</string>
-    <string name="playback_pause">Pause 6h</string>
-    <string name="playback_axis_start">-6h</string>
-    <string name="playback_axis_now">Now</string>
-    <string name="playback_speed_format">%1$dx</string>
 
     <!-- OGC API - EDR Identify -->
-    <string name="edr_identify_prompt">Tap map or press Identify for OGC API - EDR telemetry</string>
-    <string name="edr_identify_button">Identify Here</string>
-    <string name="edr_querying_format">Querying OGC API - EDR at %1$.4f, %2$.4f…</string>
-    <string name="edr_error_timeout">EDR timeout — tap to retry</string>
-    <string name="edr_error_offline">Offline — live OGC API - EDR unavailable</string>
 
     <!-- Offline Maps & Diagnostics -->
-    <string name="offline_maps_title">Offline Maps</string>
-    <string name="offline_download_viewport">Download Current Viewport</string>
-    <string name="offline_storage_used_format">Storage Used: %1$.1f MB</string>
-    <string name="diagnostics_title">Network &amp; Cache Diagnostics</string>
-    <string name="diagnostics_copy_summary">Copy Sanitized Diagnostics</string>
-    <string name="diagnostics_metered_warning">Metered cellular network — prefetch paused</string>
 
     <!-- Android Auto Action Titles -->
     <string name="auto_content_message">GeoSweep radar</string>
@@ -46,12 +21,7 @@
     <string name="auto_action_pause">Pause</string>
     <string name="auto_action_static">Static</string>
     <string name="auto_action_rings">Rings</string>
-    <string name="auto_action_play_6h">Play 6h</string>
-    <string name="auto_action_pause_6h">Pause 6h</string>
     <string name="auto_action_recenter">Recenter</string>
-    <string name="auto_action_zoom_in">Zoom In</string>
-    <string name="auto_action_zoom_out">Zoom Out</string>
-    <string name="auto_offline_toast">Offline Mode — Cached Map Active</string>
     <string name="auto_playback_paused_driving">Radar loop paused while driving — live frame active</string>
 
     <!-- Foreground Location Service -->
@@ -70,9 +40,6 @@
     <string name="location_rationale_body">GeoSweep uses your GPS location to center the map, draw concentric geodesic range rings, and query nearby environmental telemetry when you tap Identify.</string>
     <string name="location_rationale_confirm">Continue</string>
     <string name="location_rationale_dismiss">Not Now</string>
-    <string name="gps_off_banner_text">GPS off — viewing map and radar</string>
-    <string name="gps_off_chip_enable">Enable GPS</string>
-    <string name="gps_off_chip_settings">Settings</string>
     <string name="cd_enable_gps_range_rings">Enable GPS for Range Rings</string>
     <string name="notification_rationale_title">Active GPS &amp; Auto Indicator</string>
     <string name="notification_rationale_body">Allow notifications so GeoSweep can display an active status indicator while live GPS or Android Auto projection is running.</string>
@@ -84,12 +51,6 @@
     <string name="about_attribution_body">GeoSweep — Open-standards, source-available real-time Earth observation (PolyForm Noncommercial License 1.0.0; GeoSweep name and Supercell v2 emblem All Rights Reserved).\n\nPowered by MapLibre Native for Android (BSD-2-Clause) and built on OGC API - Tiles (WebMercatorQuad) and OGC API - Environmental Data Retrieval (EDR) (CoverageJSON, CRS84).\n\nThird-party runtime libraries: OkHttp (Apache 2.0), Kotlin Standard Library &amp; Coroutines (Apache 2.0), AndroidX Jetpack Compose, Material 3, Glance, WorkManager, DataStore, and Android for Cars App Library (Apache 2.0), and Google Play Services Location (Android SDK Terms). Credentials and configurations are encrypted locally using Android Keystore (AES-GCM).\n\nBasemap and environmental feed attributions apply per active source: © OpenFreeMap, © VersaTiles, © OpenStreetMap contributors (ODbL), NOAA/NWS, Open-Meteo (via GeoSweep EDR Bridge), Iowa Environmental Mesonet (IEM), or your configured OGC server. Independent app; not affiliated with NOAA, NWS, or any government agency.</string>
 
     <!-- Accessibility Content Descriptions -->
-    <string name="cd_recenter_gps">Recenter map on current GPS location</string>
-    <string name="cd_open_layers">Open map layers and opacity manager</string>
-    <string name="cd_open_offline">Open offline maps manager</string>
-    <string name="cd_open_diagnostics">Open network and cache diagnostics</string>
-    <string name="cd_playback_toggle">Toggle 6-hour radar and satellite playback</string>
-    <string name="cd_timeline_scrubber">6-hour temporal playback timeline scrubber</string>
 
     <!-- Custom OGC Server -->
     <string name="custom_ogc_title">Custom OGC Server</string>
@@ -126,18 +87,14 @@
     <string name="custom_ogc_credential_store_failed">Could not encrypt token in Keystore.</string>
     <string name="custom_ogc_no_collections">No collections returned by server.</string>
     <string name="custom_ogc_discovery_failed">Collection discovery failed.</string>
-    <string name="custom_ogc_valid_webmercatorquad">Valid WebMercatorQuad</string>
-    <string name="custom_ogc_authentication">Authentication</string>
     <string name="custom_ogc_replace_token_hint">Stored in Keystore (enter new to replace)</string>
     <string name="custom_ogc_enter_token">Enter token</string>
-    <string name="custom_ogc_encrypted_keystore">Encrypted via Android Keystore (AES-GCM)</string>
     <string name="custom_ogc_credential_removed">Stored Keystore credential removed.</string>
     <string name="custom_ogc_no_credential">No stored credential found for origin.</string>
     <string name="custom_ogc_credential_remove_failed">Could not remove credential.</string>
     <string name="custom_ogc_remove_token">Remove stored token</string>
     <string name="custom_ogc_export_invalid_endpoint">Enter a valid HTTP(S) endpoint URL before exporting.</string>
     <string name="custom_ogc_clipboard_unavailable">Unable to access clipboard.</string>
-    <string name="custom_ogc_export_success">Sanitized config copied to clipboard.</string>
     <string name="custom_ogc_export_failed">Unable to export configuration.</string>
     <string name="custom_ogc_import_too_large">Import payload exceeds the 64 KB size limit.</string>
     <string name="custom_ogc_applied_qr">Applied confirmed QR deep link configuration.</string>
@@ -170,6 +127,5 @@
     <string name="diag_time_slice_legend_partial">Partial</string>
     <string name="diag_time_slice_legend_gap">Gap</string>
     <string name="diag_time_slice_empty_layer">No active temporal radar layer</string>
-    <string name="diag_time_slice_a11y_strip_summary">%1$s: %2$d slices, %3$d ready, %4$d loading, %5$d gaps</string>
     <string name="diag_time_slice_a11y_retry_slice">Retry failed tiles for %1$s</string>
 </resources>

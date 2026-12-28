@@ -1,7 +1,5 @@
 package com.geoauto.app.widget
 
-import android.graphics.Bitmap
-
 enum class WidgetFeedMode {
     LIVE,
     PAUSED,
@@ -22,13 +20,6 @@ data class WidgetSettings(
     val showRangeRings: Boolean = true,
     val showBlueLocationDot: Boolean = true,
     val startInLiveMode: Boolean = true,
-)
-
-data class WidgetRenderState(
-    val timestampLabel: String,
-    val feedMode: WidgetFeedMode,
-    val isFetchingSingleFrame: Boolean = false,
-    val frameBitmap: Bitmap?,
 )
 
 enum class StatusPillAction {

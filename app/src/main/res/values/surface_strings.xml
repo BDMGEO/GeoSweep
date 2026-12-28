@@ -27,9 +27,7 @@
     <string name="ui_download_options">Download options</string>
     <string name="ui_endpoint_unavailable">Endpoint unavailable</string>
     <string name="ui_ephemeral_radar_cache">Temporary Radar Cache</string>
-    <string name="ui_export_redacted_log">Export Redacted Log</string>
     <string name="ui_export_tracks">Export Tracks</string>
-    <string name="ui_fair_use_backoff">Rate-Limit Cooldown:</string>
     <string name="ui_recovery_message">GeoSweep detected repeated startup interruptions and paused live layers so you can recover safely.</string>
     <string name="ui_geosweep_network_ogc">GEOSWEEP NETWORK &amp; OGC</string>
     <string name="ui_geosweep_offline_basemaps">GeoSweep Offline Basemaps</string>
@@ -42,7 +40,6 @@
     <string name="ui_network_cache_diagnostics">Network &amp; Cache Diagnostics</string>
     <string name="ui_network_transport">Network &amp; Transport</string>
     <string name="ui_nexrad_default_history">Default History</string>
-    <string name="ui_nexrad_history">Default History</string>
     <string name="ui_no_cacheable_tile_layers_registered_yet">No cacheable tile layers registered yet.</string>
     <string name="ui_offline_basemaps">Offline Basemaps</string>
     <string name="ui_offline_download_options">Offline Download Options</string>
@@ -103,5 +100,4 @@
     <string name="hud_frame">Frame %1$s</string>
     <string name="hud_speed">Playback speed %1$s</string>
     <string name="hud_settings_about">Settings and about</string>
-    <string name="hud_dismiss_limit">Dismiss rate limit notice</string>
 </resources>

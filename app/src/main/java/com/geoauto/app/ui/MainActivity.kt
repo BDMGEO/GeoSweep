@@ -5,8 +5,6 @@ import androidx.compose.ui.res.stringResource
 import com.geoauto.app.BuildConfig
 import android.Manifest
 import android.app.Activity
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ClipData
 import android.content.ClipDescription
@@ -2668,43 +2666,6 @@ private class StyleTemporalLayerPort(
         runCatching { style.removeLayer(rasterLayerId) }
         runCatching { style.removeSource(sourceId) }
     }
-}
-
-@Suppress("unused")
-private fun showRadarDateTimePicker(
-    context: Context,
-    initial: Instant,
-    onSelected: (Instant) -> Unit,
-) {
-    val zone = ZoneId.systemDefault()
-    val local = LocalDateTime.ofInstant(initial, zone)
-    val use24Hour = DateFormat.is24HourFormat(context)
-    DatePickerDialog(
-        context,
-        { _, year, month, day ->
-            TimePickerDialog(
-                context,
-                { _, hour, minute ->
-                    val selected = LocalDateTime.of(year, month + 1, day, hour, minute)
-                        .withMinute((minute / 5) * 5)
-                        .withSecond(0)
-                        .withNano(0)
-                        .atZone(zone)
-                        .toInstant()
-                    onSelected(selected)
-                },
-                local.hour,
-                local.minute,
-                use24Hour,
-            ).show()
-        },
-        local.year,
-        local.monthValue - 1,
-        local.dayOfMonth,
-    ).apply {
-        datePicker.minDate = IemRadarTimeline.ARCHIVE_START.toEpochMilli()
-        datePicker.maxDate = System.currentTimeMillis()
-    }.show()
 }
 
 private fun formatLocalHourMinute(context: Context, instant: Instant): String {
