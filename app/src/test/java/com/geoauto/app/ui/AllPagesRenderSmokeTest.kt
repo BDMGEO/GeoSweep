@@ -1,5 +1,9 @@
 package com.geoauto.app.ui
 
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -43,9 +47,12 @@ import com.geoauto.app.ui.theme.ThemeMode
 import okhttp3.OkHttpClient
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /**
@@ -59,8 +66,25 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class)
 class AllPagesRenderSmokeTest {
 
-    @get:Rule
+    private val registerTestActivityRule = object : ExternalResource() {
+        override fun before() {
+            val app = RuntimeEnvironment.getApplication()
+            val component = ComponentName(app, ComponentActivity::class.java)
+            val shadowPm = Shadows.shadowOf(app.packageManager)
+            shadowPm.addActivityIfNotPresent(component)
+            shadowPm.addIntentFilterForActivity(
+                component,
+                IntentFilter(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_LAUNCHER)
+                },
+            )
+        }
+    }
+
     val composeRule = createComposeRule()
+
+    @get:Rule
+    val ruleChain: RuleChain = RuleChain.outerRule(registerTestActivityRule).around(composeRule)
 
     private val sampleLayers = listOf(
         MapLayerConfig(
