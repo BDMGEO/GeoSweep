@@ -375,7 +375,10 @@ class OfflineCacheManager(
                 if (scheduleJob) {
                     regionErrors.remove(regionId)
                     // Stay inactive until the scheduler confirms the required network is available.
-                    region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    synchronized(regionControlLock) {
+                        controlEpochGuard.advance(regionId)
+                        region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    }
                     check(
                         OfflineDownloadScheduler.scheduleDownload(
                             context = appContext,

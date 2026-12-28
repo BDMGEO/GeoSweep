@@ -40,6 +40,8 @@ class FairUseBackoffInterceptor(
     private val stateLock = Any()
     private val cooldownsByHost = ConcurrentHashMap<String, HostCooldown>()
     private val consecutiveIoFailuresByHost = ConcurrentHashMap<String, Int>()
+    // Only contains keys that previously had an entry in cooldownsByHost (bounded by MAX_TRACKED_HOSTS).
+    private val halfOpenProbes = mutableSetOf<String>()
     private val lastServerSkewMs = AtomicLong(0L)
 
     private val _activeCooldown = MutableStateFlow<BackoffCooldownState?>(null)
@@ -118,60 +120,86 @@ class FairUseBackoffInterceptor(
         val host = request.url.host
         val hostKey = "${host}:${request.url.port}"
         val nowMs = clockElapsedMs()
-        val existingCooldown = cooldownsByHost[hostKey]
+        var isHalfOpenProbe = false
+        var localCooldownRetryAfterSeconds: Long? = null
 
-        if (existingCooldown != null && existingCooldown.untilElapsedMs > nowMs) {
+        synchronized(stateLock) {
+            val existingCooldown = cooldownsByHost[hostKey]
+            if (existingCooldown != null && existingCooldown.untilElapsedMs > nowMs) {
+                localCooldownRetryAfterSeconds =
+                    ((existingCooldown.untilElapsedMs - nowMs + 999L) / 1000L).coerceAtLeast(1L)
+            } else {
+                if (existingCooldown != null) {
+                    cooldownsByHost.remove(hostKey, existingCooldown)
+                    refreshActiveCooldownLocked(nowMs)
+                    if (hostKey in halfOpenProbes) {
+                        localCooldownRetryAfterSeconds = 1L
+                    } else {
+                        halfOpenProbes.add(hostKey)
+                        isHalfOpenProbe = true
+                    }
+                } else if (hostKey in halfOpenProbes) {
+                    localCooldownRetryAfterSeconds = 1L
+                }
+            }
+        }
+
+        if (localCooldownRetryAfterSeconds != null) {
             return Response.Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
                 .code(429)
                 .message("GeoSweep local rate-limit cooldown active for $host")
-                .header("Retry-After", ((existingCooldown.untilElapsedMs - nowMs + 999L) / 1000L).toString())
+                .header("Retry-After", localCooldownRetryAfterSeconds.toString())
                 .header(HEADER_LOCAL_COOLDOWN, "local")
                 .body("Rate limited".toResponseBody("text/plain".toMediaType()))
                 .build()
-        } else if (existingCooldown != null) {
-            synchronized(stateLock) {
-                cooldownsByHost.remove(hostKey, existingCooldown)
-                refreshActiveCooldownLocked(nowMs)
+        }
+
+        val response: Response
+        try {
+            response = try {
+                chain.proceed(request)
+            } catch (io: IOException) {
+                if (!chain.call().isCanceled()) recordConsecutiveIoFailure(host, hostKey, clockElapsedMs())
+                throw io
             }
-        }
 
-        val response = try {
-            chain.proceed(request)
-        } catch (io: IOException) {
-            if (!chain.call().isCanceled()) recordConsecutiveIoFailure(host, hostKey, clockElapsedMs())
-            throw io
-        }
+            synchronized(stateLock) {
+                consecutiveIoFailuresByHost.remove(hostKey)
+            }
 
-        synchronized(stateLock) {
-            consecutiveIoFailuresByHost.remove(hostKey)
-        }
-
-        // S-15: Update clock skew from fresh network HTTP Date header on trusted hosts only (clamped to +/-24h).
-        val clockSource = response.networkResponse ?: response
-        if ((response.cacheResponse == null || response.networkResponse != null) &&
-            ServerClockInterceptor.isDefaultTrustedHost(host) &&
-            ServerClockInterceptor.isDefaultTrustedHost(clockSource.request.url.host)
-        ) {
-            val dateHeader = clockSource.header("Date")
-            dateHeader?.let { header ->
-                runCatching {
-                    val serverMs = ZonedDateTime.parse(header.trim(), DateTimeFormatter.RFC_1123_DATE_TIME)
-                        .toInstant()
-                        .toEpochMilli()
-                    val clampedSkew = (serverMs - clockEpochMs()).coerceIn(
-                        -ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
-                        ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
-                    )
-                    lastServerSkewMs.set(clampedSkew)
+            // S-15: Update clock skew from fresh network HTTP Date header on trusted hosts only (clamped to +/-24h).
+            val clockSource = response.networkResponse ?: response
+            if ((response.cacheResponse == null || response.networkResponse != null) &&
+                ServerClockInterceptor.isDefaultTrustedHost(host) &&
+                ServerClockInterceptor.isDefaultTrustedHost(clockSource.request.url.host)
+            ) {
+                val dateHeader = clockSource.header("Date")
+                dateHeader?.let { header ->
+                    runCatching {
+                        val serverMs = ZonedDateTime.parse(header.trim(), DateTimeFormatter.RFC_1123_DATE_TIME)
+                            .toInstant()
+                            .toEpochMilli()
+                        val clampedSkew = (serverMs - clockEpochMs()).coerceIn(
+                            -ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
+                            ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
+                        )
+                        lastServerSkewMs.set(clampedSkew)
+                    }
                 }
             }
-        }
 
-        if (response.code == 429 || response.code == 502 || response.code == 503) {
-            val retryAfterSeconds = parseRetryAfterSeconds(response.header("Retry-After"), clockEpochMs()) ?: 10L
-            tripCooldown(host, hostKey, clockElapsedMs(), retryAfterSeconds.coerceIn(1L, 300L))
+            if (response.code == 429 || response.code == 502 || response.code == 503) {
+                val retryAfterSeconds = parseRetryAfterSeconds(response.header("Retry-After"), clockEpochMs()) ?: 10L
+                tripCooldown(host, hostKey, clockElapsedMs(), retryAfterSeconds.coerceIn(1L, 300L))
+            }
+        } finally {
+            if (isHalfOpenProbe) {
+                synchronized(stateLock) {
+                    halfOpenProbes.remove(hostKey)
+                }
+            }
         }
 
         return response

@@ -676,6 +676,55 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
+    fun playbackFrameActivationDispatchedBeforePauseDoesNotEmitOpacityAfterPause() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = listOf(start, start.plusSeconds(300L))
+        val mapDispatcher = HoldableMapDispatcher()
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = mapDispatcher,
+            frameDurationMs = 40L,
+            lazyRetryInitialDelayMs = 0L
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == timestamps.size }
+            awaitCondition { port.opacities[frameLayerId(timestamps.last())] == 1f }
+            controller.setLoopPause(0L)
+            port.opacityCalls.clear()
+            val addedSpecsBefore = port.addedSpecs.size
+
+            // Hold the map-dispatcher task emitted by playbackLoop's activateIfAvailable().
+            mapDispatcher.holdNext = true
+            controller.play()
+            awaitCondition { mapDispatcher.heldCount() == 1 }
+            mapDispatcher.holdNext = false
+
+            // Pause before mapDispatcher executes the already-dispatched activation.
+            controller.pause()
+            mapDispatcher.releaseAll()
+            delay(50L)
+
+            assertEquals(
+                "Activation dispatched before pause must not emit setRasterOpacity(1f) after pause",
+                0,
+                port.opacityCalls.count { it.second == 1f }
+            )
+            assertEquals(addedSpecsBefore, port.addedSpecs.size)
+        } finally {
+            mapDispatcher.releaseAll()
+            controller.pause()
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun lazyRetryResultDoesNotDowngradeAvailableFrame() = runBlocking {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = listOf(start, start.plusSeconds(300L))
@@ -716,6 +765,110 @@ class TemporalPlaybackControllerTest {
             assertTrue(controller.state.value.missingFrameIndices.isEmpty())
             assertNull(controller.tileErrorMessage.value)
         } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun setOpacityDoesNotUpdateStaleFrameAfterCloseOrLoadTimeline() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = listOf(start, start.plusSeconds(300L))
+        val mapDispatcher = HoldableMapDispatcher()
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = mapDispatcher,
+            lazyRetryInitialDelayMs = 0L
+        )
+
+        try {
+            controller.loadTimeline(config(opacity = 1f), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == 2 }
+            awaitCondition { port.opacities[frameLayerId(timestamps[1])] == 1f }
+
+            // Hold setOpacity before loadTimeline() bumps generation.
+            mapDispatcher.holdNext = true
+            controller.setOpacity(0.25f)
+            awaitCondition { mapDispatcher.heldCount() == 1 }
+            mapDispatcher.holdNext = false
+
+            controller.loadTimeline(config(opacity = 0.8f), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == 2 }
+            awaitCondition { port.opacities[frameLayerId(timestamps[1])] == 0.8f }
+
+            val callsBeforeReloadRelease = port.opacityCalls.size
+            mapDispatcher.releaseAll()
+            delay(50L)
+
+            assertEquals(callsBeforeReloadRelease, port.opacityCalls.size)
+            assertEquals(0.8f, port.opacities[frameLayerId(timestamps[1])] ?: 0f, 0f)
+
+            // Hold setOpacity before close() clears the timeline.
+            mapDispatcher.holdNext = true
+            controller.setOpacity(0.15f)
+            awaitCondition { mapDispatcher.heldCount() == 1 }
+            mapDispatcher.holdNext = false
+
+            controller.close()
+            val callsBeforeCloseRelease = port.opacityCalls.size
+            mapDispatcher.releaseAll()
+            delay(50L)
+
+            assertEquals(callsBeforeCloseRelease, port.opacityCalls.size)
+        } finally {
+            mapDispatcher.releaseAll()
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun lazyRetryLoopDoesNotConsumeAttemptsWhilePreloadJobIsActive() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = listOf(start, start.plusSeconds(300L))
+        val historyGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val newestCalls = java.util.concurrent.atomic.AtomicInteger(0)
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, frame ->
+                if (frame.timestamp == timestamps[0]) {
+                    historyGate.await()
+                    FrameAvailability.AVAILABLE
+                } else {
+                    if (newestCalls.incrementAndGet() == 1) {
+                        FrameAvailability.FAILED
+                    } else {
+                        FrameAvailability.AVAILABLE
+                    }
+                }
+            },
+            mapDispatcher = Dispatchers.Unconfined,
+            maxConcurrentPreloads = 2,
+            lazyRetryInitialDelayMs = 15L
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { newestCalls.get() == 1 }
+
+            // Hold preloadJob active longer than 5 * lazyRetryInitialDelayMs (5 * 15ms = 75ms).
+            delay(180L)
+            assertEquals("Lazy retry must not run while preloadJob is active", 1, newestCalls.get())
+
+            // Once preloadJob finishes, lazy retry should still have its full attempts and recover frame 1.
+            historyGate.complete(Unit)
+            awaitCondition { controller.state.value.framesLoaded == 2 }
+            assertEquals(2, newestCalls.get())
+            assertNull(controller.tileErrorMessage.value)
+        } finally {
+            historyGate.complete(Unit)
             controller.close()
             scope.cancel()
         }

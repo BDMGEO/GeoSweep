@@ -96,7 +96,7 @@ class WidgetSnapshotWorker(
         }
 
         internal fun consumeIfMatchingFetchToken(appWidgetId: Int, fetchToken: String?): Boolean {
-            if (fetchToken.isNullOrBlank()) return true
+            if (fetchToken.isNullOrBlank()) return !activeSingleFrameTokens.containsKey(appWidgetId)
             return activeSingleFrameTokens.remove(appWidgetId, fetchToken)
         }
 

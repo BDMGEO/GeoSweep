@@ -1719,12 +1719,14 @@ private fun GeoSweepPhoneRoot(
                                                     styleRetryJob?.isActive != true
                                                 ) {
                                                     val scheduledGeneration = styleLoadGeneration
+                                                    val scheduledIsDarkTheme = latestUseDarkTheme.value
                                                     val attempt = ++styleLoadRetries
                                                     styleRetryJob = compositionScope.launch {
                                                         delay(attempt * 2_000L)
                                                         if (!mapViewDisposed &&
                                                             latestActiveStyle.value == null &&
-                                                            styleLoadGeneration == scheduledGeneration
+                                                            styleLoadGeneration == scheduledGeneration &&
+                                                            latestUseDarkTheme.value == scheduledIsDarkTheme
                                                         ) {
                                                             styleRetryNonce += 1
                                                         }

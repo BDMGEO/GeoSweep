@@ -634,14 +634,25 @@ class TemporalPlaybackController(
 
     fun setOpacity(opacity: Float) {
         val boundedOpacity = opacity.coerceIn(0f, 1f)
-        val active = synchronized(lock) {
+        val active: Int
+        val activeFrame: TemporalFrame
+        val expectedGeneration: Long
+        synchronized(lock) {
             layer = layer?.copy(opacity = boundedOpacity)
-            visibleFrameIndex
-        } ?: return
-        val activeFrame = synchronized(lock) { frames.getOrNull(active) } ?: return
+            active = visibleFrameIndex ?: return
+            activeFrame = frames.getOrNull(active) ?: return
+            expectedGeneration = generation
+        }
         scope.launch {
             withContext(mapDispatcher) {
-                layerPort.setRasterOpacity(activeFrame.rasterLayerId, boundedOpacity)
+                synchronized(lock) {
+                    if (generation == expectedGeneration &&
+                        visibleFrameIndex == active &&
+                        frames.getOrNull(active)?.rasterLayerId == activeFrame.rasterLayerId
+                    ) {
+                        layerPort.setRasterOpacity(activeFrame.rasterLayerId, boundedOpacity)
+                    }
+                }
             }
         }
     }
@@ -726,8 +737,8 @@ class TemporalPlaybackController(
                 activeTargetIndex = nextIndex
                 _state.update { it.copy(currentFrameIndex = nextIndex, isBuffering = false) }
             }
-            activateIfAvailable(nextIndex, expectedGeneration)
-            syncWindowTo(nextIndex, expectedGeneration)
+            activateIfAvailable(nextIndex, expectedGeneration, expectedPlaybackGeneration)
+            syncWindowTo(nextIndex, expectedGeneration, expectedPlaybackGeneration)
             val duration = (frameDurationMs / current.playbackSpeed.multiplier).toLong().coerceAtLeast(1L)
             delay(duration)
             if (nextIndex == lastAvailableIndexSnapshot(currentFrames.size)) {
@@ -980,7 +991,16 @@ class TemporalPlaybackController(
     }
 
     private suspend fun lazyRetryLoop(expectedGeneration: Long) {
-        for (attempt in 0 until 5) {
+        var attempt = 0
+        while (attempt < 5) {
+            val preloadActive = synchronized(lock) {
+                if (generation != expectedGeneration) return
+                preloadJob?.isActive == true
+            }
+            if (preloadActive) {
+                delay(minOf(lazyRetryInitialDelayMs, 5_000L))
+                continue
+            }
             val backoffMs = minOf(lazyRetryInitialDelayMs * (1L shl attempt), 60_000L)
             delay(backoffMs)
             val config: TemporalLayerConfig
@@ -1005,6 +1025,7 @@ class TemporalPlaybackController(
             }
             if (skipPass) continue
             if (targets.isEmpty()) return
+            attempt += 1
             for ((idx, frame) in targets) {
                 val stillSameGenerationAndIdle = synchronized(lock) {
                     if (generation != expectedGeneration) return
@@ -1023,11 +1044,20 @@ class TemporalPlaybackController(
         }
     }
 
-    private suspend fun syncWindowTo(index: Int, expectedGeneration: Long) {
+    private suspend fun syncWindowTo(
+        index: Int,
+        expectedGeneration: Long,
+        expectedPlaybackGeneration: Long? = null
+    ) {
         val config: TemporalLayerConfig
         val currentFrames: List<TemporalFrame>
         synchronized(lock) {
             if (generation != expectedGeneration) return
+            if (expectedPlaybackGeneration != null &&
+                (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying)
+            ) {
+                return
+            }
             config = layer ?: return
             currentFrames = frames
             if (index !in currentFrames.indices) return
@@ -1035,6 +1065,11 @@ class TemporalPlaybackController(
         withContext(mapDispatcher) {
             try {
                 synchronized(lock) {
+                    if (expectedPlaybackGeneration != null &&
+                        (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying)
+                    ) {
+                        return@withContext
+                    }
                     if (generation == expectedGeneration &&
                         layer == config &&
                         frames === currentFrames &&
@@ -1061,13 +1096,22 @@ class TemporalPlaybackController(
         }
     }
 
-    private suspend fun activateIfAvailable(index: Int, expectedGeneration: Long) {
+    private suspend fun activateIfAvailable(
+        index: Int,
+        expectedGeneration: Long,
+        expectedPlaybackGeneration: Long? = null
+    ) {
         withContext(mapDispatcher) {
             try {
                 synchronized(lock) {
                     if (generation != expectedGeneration ||
                         activeTargetIndex != index ||
                         availability[index] != FrameAvailability.AVAILABLE
+                    ) {
+                        return@withContext
+                    }
+                    if (expectedPlaybackGeneration != null &&
+                        (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying)
                     ) {
                         return@withContext
                     }

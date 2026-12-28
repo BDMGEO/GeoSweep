@@ -41,6 +41,7 @@ object OfflineDownloadScheduler {
     internal const val EXTRA_ESTIMATED_BYTES = "estimated_bytes"
     private val cancelledJobLock = Any()
     private val cancelledJobIds = LinkedHashSet<Int>()
+    private val scheduleGenerationByJobId = HashMap<Int, Long>()
 
     fun jobIdForRegion(regionId: Long): Int =
         JOB_ID_BASE + (regionId.toInt() and 0x000FFFFF)
@@ -86,9 +87,7 @@ object OfflineDownloadScheduler {
         estimatedBytes: Long,
         wifiUnmeteredOnly: Boolean = false
     ): Boolean {
-        synchronized(cancelledJobLock) {
-            cancelledJobIds.remove(jobIdForRegion(regionId))
-        }
+        recordScheduled(jobIdForRegion(regionId))
         val appContext = context.applicationContext
         val scheduler = appContext.getSystemService(JobScheduler::class.java) ?: return false
         return try {
@@ -112,6 +111,20 @@ object OfflineDownloadScheduler {
         val scheduler = context.applicationContext.getSystemService(JobScheduler::class.java) ?: return
         runCatching { scheduler.cancel(jobId) }
     }
+
+    internal fun recordScheduled(jobId: Int): Long =
+        synchronized(cancelledJobLock) {
+            cancelledJobIds.remove(jobId)
+            val next = (scheduleGenerationByJobId[jobId] ?: 0L) + 1L
+            scheduleGenerationByJobId[jobId] = next
+            next
+        }
+
+    internal fun currentGeneration(jobId: Int): Long =
+        synchronized(cancelledJobLock) { scheduleGenerationByJobId[jobId] ?: 0L }
+
+    internal fun isGenerationSuperseded(jobId: Int, startedGeneration: Long?): Boolean =
+        startedGeneration != null && currentGeneration(jobId) != startedGeneration
 
     internal fun markCancelled(jobId: Int) {
         synchronized(cancelledJobLock) {
@@ -140,9 +153,11 @@ object OfflineDownloadScheduler {
 class OfflineDownloadJobService : JobService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val activeJobs = ConcurrentHashMap<Int, Job>()
+    private val jobGenerations = ConcurrentHashMap<Int, Long>()
 
     override fun onStartJob(params: JobParameters?): Boolean {
         if (params == null) return false
+        val startedGeneration = OfflineDownloadScheduler.currentGeneration(params.jobId)
         if (OfflineDownloadScheduler.isCancelled(params.jobId)) {
             return false
         }
@@ -229,11 +244,13 @@ class OfflineDownloadJobService : JobService() {
                 reschedule = true
             } finally {
                 if (activeJobs.remove(params.jobId, job)) {
+                    jobGenerations.remove(params.jobId, startedGeneration)
                     jobFinished(params, reschedule)
                 }
             }
         }
         activeJobs[params.jobId] = job
+        jobGenerations[params.jobId] = startedGeneration
         job.start()
         return true
     }
@@ -241,6 +258,13 @@ class OfflineDownloadJobService : JobService() {
     override fun onStopJob(params: JobParameters?): Boolean {
         val jobId = params?.jobId ?: return false
         activeJobs.remove(jobId)?.cancel()
+        val startedGeneration = jobGenerations[jobId]
+        if (startedGeneration != null) {
+            jobGenerations.remove(jobId, startedGeneration)
+        }
+        if (OfflineDownloadScheduler.isGenerationSuperseded(jobId, startedGeneration)) {
+            return false
+        }
         val regionId = params.extras.getLong(OfflineDownloadScheduler.EXTRA_REGION_ID, -1L)
         if (regionId > 0L && AppServicesContainer.isInitialized) {
             // Complete the native pause before returning so a replacement constrained job cannot
@@ -273,6 +297,7 @@ class OfflineDownloadJobService : JobService() {
     override fun onDestroy() {
         serviceScope.cancel()
         activeJobs.clear()
+        jobGenerations.clear()
         super.onDestroy()
     }
 

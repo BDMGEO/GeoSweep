@@ -358,6 +358,52 @@ class NetworkHardeningTest {
     }
 
     @Test
+    fun networkLifecycleGateIgnoresLateCallbacksAfterStop() {
+        val telemetry = NetworkTelemetryStore()
+        val gate = NetworkMonitor.NetworkLifecycleGate(telemetry)
+        var evictions = 0
+
+        // Before start(): updates are ignored
+        assertFalse(
+            gate.publishIfStarted(NetworkTransport.WIFI, "1-WIFI", false, 1000, 500) { evictions++ }
+        )
+        assertEquals(0, evictions)
+
+        // While started: updates apply and transport transitions evict
+        assertTrue(gate.start {})
+        assertTrue(
+            gate.publishIfStarted(NetworkTransport.WIFI, "1-WIFI", false, 1000, 500) { evictions++ }
+        )
+        assertEquals(NetworkTransport.WIFI, telemetry.state.value.transport)
+        assertEquals(0, evictions)
+
+        assertTrue(
+            gate.publishIfStarted(NetworkTransport.CELLULAR, "2-CELLULAR", true, 500, 100) { evictions++ }
+        )
+        assertEquals(NetworkTransport.CELLULAR, telemetry.state.value.transport)
+        assertEquals(1, evictions)
+
+        // After stop(): late offline and network callbacks are dropped without repopulating tracker
+        assertTrue(gate.stop {})
+        assertFalse(
+            gate.publishIfStarted(NetworkTransport.OFFLINE, "offline", false, 0, 0) { evictions++ }
+        )
+        assertFalse(
+            gate.publishIfStarted(NetworkTransport.WIFI, "3-WIFI", false, 2000, 1000) { evictions++ }
+        )
+        assertEquals(NetworkTransport.CELLULAR, telemetry.state.value.transport)
+        assertEquals(1, evictions)
+
+        // On restart: tracker was reset and not repopulated, so first update does not evict
+        assertTrue(gate.start {})
+        assertTrue(
+            gate.publishIfStarted(NetworkTransport.WIFI, "4-WIFI", false, 2000, 1000) { evictions++ }
+        )
+        assertEquals(NetworkTransport.WIFI, telemetry.state.value.transport)
+        assertEquals(1, evictions)
+    }
+
+    @Test
     fun localNetworkGuardDetectsLanHostsAndMapsApi36BlockGuidance() {
         assertTrue(LocalNetworkGuard.isLocalOrLanHost("sensor.local"))
         assertTrue(LocalNetworkGuard.isLocalOrLanHost("192.168.1.42"))

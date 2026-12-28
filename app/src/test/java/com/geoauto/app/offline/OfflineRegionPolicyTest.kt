@@ -402,4 +402,32 @@ class OfflineRegionPolicyTest {
             }
         }
     }
+
+    @Test
+    fun downloadSchedulerGenerationPreventsStaleStopFromAffectingReplacementJob() {
+        val jobId = 95_001
+        val otherJobId = 95_002
+        try {
+            val gen1 = OfflineDownloadScheduler.recordScheduled(jobId)
+            val otherGen = OfflineDownloadScheduler.recordScheduled(otherJobId)
+            assertEquals(gen1, OfflineDownloadScheduler.currentGeneration(jobId))
+            assertFalse(OfflineDownloadScheduler.isGenerationSuperseded(jobId, gen1))
+            assertFalse(OfflineDownloadScheduler.isGenerationSuperseded(jobId, null))
+
+            // Cancel followed quickly by re-schedule before the old job's onStopJob runs.
+            OfflineDownloadScheduler.markCancelled(jobId)
+            assertTrue(OfflineDownloadScheduler.isCancelled(jobId))
+            val gen2 = OfflineDownloadScheduler.recordScheduled(jobId)
+            assertFalse(OfflineDownloadScheduler.isCancelled(jobId))
+            assertEquals(gen1 + 1L, gen2)
+
+            // Old job (gen1) is now superseded; replacement (gen2) and other jobs are not.
+            assertTrue(OfflineDownloadScheduler.isGenerationSuperseded(jobId, gen1))
+            assertFalse(OfflineDownloadScheduler.isGenerationSuperseded(jobId, gen2))
+            assertFalse(OfflineDownloadScheduler.isGenerationSuperseded(otherJobId, otherGen))
+        } finally {
+            OfflineDownloadScheduler.consumeCancelled(jobId)
+            OfflineDownloadScheduler.consumeCancelled(otherJobId)
+        }
+    }
 }

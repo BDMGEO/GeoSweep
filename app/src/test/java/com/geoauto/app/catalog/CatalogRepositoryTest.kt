@@ -531,4 +531,44 @@ class CatalogRepositoryTest {
         assertFalse(CatalogRepository.isAppUpdateRequired("-1.0.0", "1.0.0"))
         assertTrue(CatalogRepository.isAppUpdateRequired("1.0.0", "1.0.1"))
     }
+
+    @Test
+    fun catalogWriteFailureRollsBackSignatureAndPreservesPreviousEtag() {
+        val p = pair()
+        val cache = Files.createTempDirectory("catalog_rollback").toFile()
+        try {
+            val sig1 = sign(p, validJson.toByteArray())
+            val cachedJsonFile = File(cache, "cached_catalog_v1.json")
+            val cachedSigFile = File(cache, "cached_catalog_v1.json.sig")
+            val cachedEtagFile = File(cache, "cached_catalog_v1.etag")
+
+            val first = repo(p, client(validJson, sig1, etag = "\"v1\""), cache).resolveCatalog()
+            assertEquals(CatalogSource.REMOTE_VERIFIED, first.source)
+            assertEquals(sig1, cachedSigFile.readText())
+            assertEquals("\"v1\"", cachedEtagFile.readText())
+
+            // Replace cached_catalog_v1.json with a non-empty directory so writing the new payload
+            // fails after cached_catalog_v1.json.sig has already been replaced.
+            assertTrue(cachedJsonFile.delete())
+            assertTrue(cachedJsonFile.mkdir())
+            File(cachedJsonFile, "blocker").writeText("x")
+
+            val v2Json = validJson.replace("2026.01.01", "2026.02.02")
+            val sig2 = sign(p, v2Json.toByteArray())
+            val result = repo(p, client(v2Json, sig2, etag = "\"v2\""), cache).resolveCatalog()
+            assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, result.source)
+            assertEquals(sig1, cachedSigFile.readText())
+            assertEquals("\"v1\"", cachedEtagFile.readText())
+
+            // Without a previous signature, a failed catalog write removes the newly written .sig.
+            assertTrue(cachedSigFile.delete())
+            assertTrue(cachedEtagFile.delete())
+            val freshResult = repo(p, client(v2Json, sig2, etag = "\"v2\""), cache).resolveCatalog()
+            assertEquals(CatalogSource.BUNDLED_ASSET_FALLBACK, freshResult.source)
+            assertFalse(cachedSigFile.exists())
+            assertFalse(cachedEtagFile.exists())
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
 }

@@ -50,6 +50,12 @@ internal fun shouldStopForCallbackFailure(
     currentGeneration: Long
 ): Boolean = failureGeneration == currentGeneration
 
+internal fun shouldClearIdentifyingOnFailure(
+    cause: Throwable?,
+    requestId: Long,
+    activeRequestId: Long
+): Boolean = cause != null && cause !is CancellationException && requestId == activeRequestId
+
 internal fun isLocationSampleFresh(
     sampleElapsedRealtimeMs: Long,
     nowElapsedRealtimeMs: Long,
@@ -142,7 +148,8 @@ data class LiveGeoState(
 
 object LiveGeoRepository {
     private val exceptionHandler = CoroutineExceptionHandler { _, _ ->
-        _state.update { it.copy(isIdentifying = false) }
+        // Individual coroutines own their state cleanup so an unrelated failure
+        // (heading sensor, watchdog, drive track logging) cannot clear isIdentifying.
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + exceptionHandler)
     private val _state = MutableStateFlow(LiveGeoState())
@@ -263,6 +270,7 @@ object LiveGeoRepository {
                 if (!isLocationSampleFresh(elapsedMs, SystemClock.elapsedRealtime())) return
                 var profileChangedTo: GnssProfile? = null
                 var isValidFix = false
+                var headingDeg = 0f
                 var latLonToPersist: Pair<Double, Double>? = null
                 synchronized(lock) {
                     if (generation != callbackGeneration || activeConsumers.isEmpty()) {
@@ -281,6 +289,7 @@ object LiveGeoRepository {
                         fusion.onLocationUpdate(location)
                     }
                     val reading = fusion.heading.value
+                    headingDeg = reading.trueHeadingDegrees
                     applyFixLocked(
                         latitude = location.latitude,
                         longitude = location.longitude,
@@ -305,7 +314,6 @@ object LiveGeoRepository {
                     AppServicesContainer.isInitialized &&
                     AppServicesContainer.driveTrackLogging.state.value.enabled
                 ) {
-                    val headingDeg = _state.value.fusedHeadingDegrees
                     val timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
                     scope.launch(Dispatchers.IO) {
                         AppServicesContainer.driveTrackLogging.recordLocationIfOptedIn(
@@ -409,36 +417,28 @@ object LiveGeoRepository {
 
     @SuppressLint("MissingPermission")
     private fun reconfigureLocationRequest(profile: GnssProfile) {
-        val client: com.google.android.gms.location.FusedLocationProviderClient
-        val callback: LocationCallback
-        val fine: Boolean
-        val generation: Long
         synchronized(lock) {
-            client = fusedClient ?: return
-            callback = locationCallback ?: return
-            fine = lastFinePermission
-            generation = callbackGeneration
-        }
-        try {
-            client.requestLocationUpdates(
-                buildLocationRequest(fine, profile),
-                callback,
-                Looper.getMainLooper()
-            ).addOnFailureListener {
-                synchronized(lock) {
-                    if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
-                        stopLocationUpdatesLocked()
+            val client = fusedClient ?: return
+            val callback = locationCallback ?: return
+            val fine = lastFinePermission
+            val generation = callbackGeneration
+            try {
+                client.requestLocationUpdates(
+                    buildLocationRequest(fine, profile),
+                    callback,
+                    Looper.getMainLooper()
+                ).addOnFailureListener {
+                    synchronized(lock) {
+                        if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
+                            stopLocationUpdatesLocked()
+                        }
                     }
                 }
-            }
-        } catch (_: SecurityException) {
-            synchronized(lock) {
+            } catch (_: SecurityException) {
                 if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
                     stopLocationUpdatesLocked()
                 }
-            }
-        } catch (_: RuntimeException) {
-            synchronized(lock) {
+            } catch (_: RuntimeException) {
                 if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
                     stopLocationUpdatesLocked()
                 }
@@ -743,6 +743,17 @@ object LiveGeoRepository {
                             lastIdentifyCoverage = null,
                             lastEdrResult = result
                         )
+                    }
+                }
+            }
+        }
+        launched.invokeOnCompletion { cause ->
+            if (shouldClearIdentifyingOnFailure(cause, requestId, identifyRequestId.get())) {
+                _state.update { state ->
+                    if (state.identifyRequestId == requestId && state.isIdentifying) {
+                        state.copy(isIdentifying = false)
+                    } else {
+                        state
                     }
                 }
             }

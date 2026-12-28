@@ -18,8 +18,7 @@ class NetworkMonitor(
 
     val state: StateFlow<NetworkStats> = telemetry.state
 
-    private var started = false
-    private val transitionTracker = NetworkTransitionTracker()
+    private val lifecycleGate = NetworkLifecycleGate(telemetry)
 
     fun registerHttpClient(client: OkHttpClient?) {
         httpClient = client
@@ -40,31 +39,31 @@ class NetworkMonitor(
         override fun onUnavailable() = publishOffline()
     }
 
-    @Synchronized
     fun start() {
-        if (started) return
-        started = true
-        connectivityManager.registerDefaultNetworkCallback(callback)
-        publishNetwork(connectivityManager.activeNetwork)
+        val didStart = lifecycleGate.start {
+            connectivityManager.registerDefaultNetworkCallback(callback)
+        }
+        if (didStart) {
+            publishNetwork(connectivityManager.activeNetwork)
+        }
     }
 
-    @Synchronized
     fun stop() {
-        if (!started) return
-        started = false
-        transitionTracker.reset()
-        runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+        lifecycleGate.stop {
+            runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+        }
     }
 
     fun resetSessionStats() = telemetry.resetSessionStats()
 
     private fun publishOffline() {
-        evictIfNetworkChanged(NetworkTransport.OFFLINE, "offline")
-        telemetry.updateNetwork(
+        lifecycleGate.publishIfStarted(
             transport = NetworkTransport.OFFLINE,
+            networkKey = "offline",
             isMetered = false,
             downstreamKbps = 0,
-            upstreamKbps = 0
+            upstreamKbps = 0,
+            onEvict = { evictConnectionPool(httpClient) }
         )
     }
 
@@ -87,19 +86,65 @@ class NetworkMonitor(
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkTransport.CELLULAR
             else -> NetworkTransport.UNKNOWN
         }
-        evictIfNetworkChanged(transport, "${network.hashCode()}-$transport")
         val isMetered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-        telemetry.updateNetwork(
+        lifecycleGate.publishIfStarted(
             transport = transport,
+            networkKey = "${network.hashCode()}-$transport",
             isMetered = isMetered,
             downstreamKbps = capabilities.linkDownstreamBandwidthKbps,
-            upstreamKbps = capabilities.linkUpstreamBandwidthKbps
+            upstreamKbps = capabilities.linkUpstreamBandwidthKbps,
+            onEvict = { evictConnectionPool(httpClient) }
         )
     }
 
-    private fun evictIfNetworkChanged(transport: NetworkTransport, networkKey: String) {
-        if (transitionTracker.recordAndShouldEvict(transport, networkKey)) {
-            evictConnectionPool(httpClient)
+    internal class NetworkLifecycleGate(
+        private val telemetry: NetworkTelemetryStore,
+        private val transitionTracker: NetworkTransitionTracker = NetworkTransitionTracker()
+    ) {
+        private val lock = Any()
+
+        @Volatile
+        var started: Boolean = false
+            private set
+
+        fun start(onStart: () -> Unit): Boolean = synchronized(lock) {
+            if (started) return false
+            started = true
+            onStart()
+            true
+        }
+
+        fun stop(onStop: () -> Unit): Boolean = synchronized(lock) {
+            if (!started) return false
+            started = false
+            transitionTracker.reset()
+            onStop()
+            true
+        }
+
+        fun publishIfStarted(
+            transport: NetworkTransport,
+            networkKey: String,
+            isMetered: Boolean,
+            downstreamKbps: Int,
+            upstreamKbps: Int,
+            onEvict: () -> Unit
+        ): Boolean {
+            val shouldEvict = synchronized(lock) {
+                if (!started) return false
+                val evict = transitionTracker.recordAndShouldEvict(transport, networkKey)
+                telemetry.updateNetwork(
+                    transport = transport,
+                    isMetered = isMetered,
+                    downstreamKbps = downstreamKbps,
+                    upstreamKbps = upstreamKbps
+                )
+                evict
+            }
+            if (shouldEvict) {
+                onEvict()
+            }
+            return true
         }
     }
 

@@ -204,4 +204,24 @@ class WidgetStatusTransitionTest {
             WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
         }
     }
+
+    @Test
+    fun singleFrameFetchToken_nullOrBlankDoesNotClobberActiveToken() {
+        WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        val widgetId = 100
+        try {
+            WidgetSnapshotWorker.registerSingleFrameFetchToken(widgetId, "token-active")
+
+            assertFalse(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, null))
+            assertFalse(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, ""))
+            assertFalse(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, "   "))
+
+            // Active token must remain intact until its owning worker consumes it
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, "token-active"))
+            // Once cleared, a tokenless call is allowed again
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, null))
+        } finally {
+            WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        }
+    }
 }

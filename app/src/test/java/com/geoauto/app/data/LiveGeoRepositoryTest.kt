@@ -1,5 +1,6 @@
 package com.geoauto.app.data
 
+import kotlinx.coroutines.CancellationException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -190,6 +191,14 @@ class LiveGeoRepositoryTest {
         assertTrue(shouldStopForCallbackFailure(failureGeneration = 3L, currentGeneration = 3L))
         assertFalse(shouldStopForCallbackFailure(failureGeneration = 2L, currentGeneration = 3L))
         assertFalse(shouldStopForCallbackFailure(failureGeneration = 4L, currentGeneration = 3L))
+    }
+
+    @Test
+    fun identifyFailureClearsSpinnerOnlyForNonCancellationMatchingRequest() {
+        assertTrue(shouldClearIdentifyingOnFailure(IllegalStateException("boom"), 5L, 5L))
+        assertFalse(shouldClearIdentifyingOnFailure(null, 5L, 5L))
+        assertFalse(shouldClearIdentifyingOnFailure(CancellationException("cancelled"), 5L, 5L))
+        assertFalse(shouldClearIdentifyingOnFailure(IllegalStateException("boom"), 4L, 5L))
     }
 
     private class InMemoryLastKnownLocationStore(

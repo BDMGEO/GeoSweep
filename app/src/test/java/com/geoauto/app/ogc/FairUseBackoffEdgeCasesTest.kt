@@ -475,4 +475,160 @@ class FairUseBackoffEdgeCasesTest {
         assertEquals(sharedServerNow, interceptor.estimatedServerNowMs())
         assertTrue(interceptor.isFrameStale(sharedServerNow - 600_000L))
     }
+
+    @Test
+    fun expiredCooldownAllowsSingleHalfOpenProbeAndBlocksConcurrentStampede() {
+        var wallMs = 1_700_000_000_000L
+        var elapsedMs = 1_000L
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { wallMs }, clockElapsedMs = { elapsedMs })
+
+        val probeStarted = CountDownLatch(1)
+        val releaseProbe = CountDownLatch(1)
+        val upstreamCalls = AtomicInteger(0)
+        val returnCode = AtomicInteger(429)
+
+        val client = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .addInterceptor(Interceptor { chain ->
+                val callNum = upstreamCalls.incrementAndGet()
+                if (callNum == 2) {
+                    probeStarted.countDown()
+                    releaseProbe.await(5, TimeUnit.SECONDS)
+                }
+                val code = returnCode.get()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(code)
+                    .message(if (code == 200) "OK" else "Too Many Requests")
+                    .header("Retry-After", "10")
+                    .body("body".toResponseBody("text/plain".toMediaType()))
+                    .build()
+            })
+            .build()
+
+        val request = Request.Builder().url("https://halfopen.example.test/tile").build()
+
+        // Initial 429 trips a 10s cooldown.
+        client.newCall(request).execute().use { assertEquals(429, it.code) }
+        assertEquals(1, upstreamCalls.get())
+
+        // Advance past cooldown expiry so the next call becomes the single half-open probe.
+        elapsedMs += 11_000L
+        wallMs += 11_000L
+        returnCode.set(200)
+
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val probeFuture = executor.submit<Int> {
+                client.newCall(request).execute().use { it.code }
+            }
+            assertTrue(probeStarted.await(5, TimeUnit.SECONDS))
+
+            // Concurrent caller while probe is in flight must get synthetic 429 with local marker.
+            client.newCall(request).execute().use {
+                assertEquals(429, it.code)
+                assertEquals("local", it.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN))
+                assertEquals("1", it.header("Retry-After"))
+            }
+            assertEquals(2, upstreamCalls.get())
+
+            // Release probe (200 OK); subsequent requests proceed normally.
+            releaseProbe.countDown()
+            assertEquals(200, probeFuture.get(5, TimeUnit.SECONDS))
+
+            client.newCall(request).execute().use { assertEquals(200, it.code) }
+            assertEquals(3, upstreamCalls.get())
+        } finally {
+            releaseProbe.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun halfOpenProbeFailureReleasesGateAndReTrippedProbeRestoresCooldown() {
+        var wallMs = 1_700_000_000_000L
+        var elapsedMs = 2_000L
+        val interceptor = FairUseBackoffInterceptor(clockEpochMs = { wallMs }, clockElapsedMs = { elapsedMs })
+
+        val probeStarted = CountDownLatch(1)
+        val releaseProbe = CountDownLatch(1)
+        val upstreamCalls = AtomicInteger(0)
+        val mode = java.util.concurrent.atomic.AtomicReference("429")
+
+        val client = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .addInterceptor(Interceptor { chain ->
+                val callNum = upstreamCalls.incrementAndGet()
+                if (callNum == 2) {
+                    probeStarted.countDown()
+                    releaseProbe.await(5, TimeUnit.SECONDS)
+                    throw IOException("probe network failure")
+                }
+                if (mode.get() == "429") {
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(429)
+                        .message("Too Many Requests")
+                        .header("Retry-After", "10")
+                        .body("limited".toResponseBody("text/plain".toMediaType()))
+                        .build()
+                } else {
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body("ok".toResponseBody("text/plain".toMediaType()))
+                        .build()
+                }
+            })
+            .build()
+
+        val request = Request.Builder().url("https://halfopen-fail.example.test/tile").build()
+
+        // Trip initial 10s cooldown.
+        client.newCall(request).execute().use { assertEquals(429, it.code) }
+
+        // Expire cooldown and launch a failing IO probe.
+        elapsedMs += 11_000L
+        wallMs += 11_000L
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val probeFuture = executor.submit<Result<Int>> {
+                runCatching { client.newCall(request).execute().use { it.code } }
+            }
+            assertTrue(probeStarted.await(5, TimeUnit.SECONDS))
+
+            // Concurrent caller blocked by half-open gate.
+            client.newCall(request).execute().use {
+                assertEquals(429, it.code)
+                assertEquals("local", it.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN))
+                assertEquals("1", it.header("Retry-After"))
+            }
+
+            // Release probe to throw IOException; gate must be released cleanly.
+            releaseProbe.countDown()
+            assertTrue(probeFuture.get(5, TimeUnit.SECONDS).isFailure)
+
+            // Next request reaches upstream (not stuck in half-open) and re-trips cooldown on 429.
+            client.newCall(request).execute().use {
+                assertEquals(429, it.code)
+                assertNull(it.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN))
+            }
+            assertEquals(10, interceptor.remainingCooldownSeconds())
+            assertEquals(3, upstreamCalls.get())
+
+            // After cooldown expires again, 200 OK succeeds cleanly.
+            mode.set("200")
+            elapsedMs += 11_000L
+            wallMs += 11_000L
+            client.newCall(request).execute().use { assertEquals(200, it.code) }
+            assertEquals(4, upstreamCalls.get())
+        } finally {
+            releaseProbe.countDown()
+            executor.shutdownNow()
+        }
+    }
 }

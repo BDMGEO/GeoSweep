@@ -230,8 +230,25 @@ class CatalogRepository(
             val responseEtag = response.header("ETag")?.trim()?.takeIf { it.isNotEmpty() }
             synchronized(cacheLock) {
                 cacheDir.mkdirs()
+                val previousSigBytes = if (cachedSigFile.isFile && cachedSigFile.length() <= MAX_SIGNATURE_BYTES) {
+                    runCatching { cachedSigFile.readBytes() }.getOrNull()
+                } else {
+                    null
+                }
                 writeFileAtomically(cachedSigFile, sig.toByteArray(Charsets.UTF_8))
-                writeFileAtomically(cachedCatalogFile, payload)
+                try {
+                    writeFileAtomically(cachedCatalogFile, payload)
+                } catch (t: Throwable) {
+                    val restored = if (previousSigBytes != null) {
+                        runCatching { writeFileAtomically(cachedSigFile, previousSigBytes) }.isSuccess
+                    } else {
+                        runCatching { !cachedSigFile.exists() || cachedSigFile.delete() }.isSuccess
+                    }
+                    if (!restored && cachedEtagFile.exists()) {
+                        cachedEtagFile.delete()
+                    }
+                    throw t
+                }
                 if (responseEtag != null) {
                     writeFileAtomically(cachedEtagFile, responseEtag.toByteArray(Charsets.UTF_8))
                 } else if (cachedEtagFile.exists()) {
