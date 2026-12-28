@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,11 +51,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.R
@@ -681,134 +686,11 @@ fun DiagnosticsSheetContent(
         }
 
         // Card 4: Per-Layer Tile Cache & Hit Rate
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceElevated,
-            border = BorderStroke(1.dp, colors.borderSubtle),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_per_layer_tile_cache),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                    )
-                    OutlinedButton(
-                        onClick = onClearAllLayerCaches,
-                        enabled = state.layerCacheStats.isNotEmpty(),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, colors.borderSubtle),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Text(stringResource(R.string.ui_clear_cache), maxLines = 1)
-                    }
-                }
-                if (state.layerCacheStats.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.ui_no_cacheable_tile_layers_registered_yet),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                } else {
-                    state.layerCacheStats.forEachIndexed { index, layer ->
-                        if (index > 0) {
-                            HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                        }
-                        val isOfflineCacheable = layer.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
-                        val policyColor = if (isOfflineCacheable) colors.statusLive else colors.accentPrimary
-                        val policyLabel = if (isOfflineCacheable) "Offline cacheable" else "Realtime only"
-                        val hitRateFraction = (layer.hitRatePercent / 100f).coerceIn(0f, 1f)
-
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = layer.layerName.takeIf { it.isNotBlank() && it != layer.layerId }
-                                        ?: com.geoauto.app.networking.formatLayerDisplayName(layer.layerId),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = policyColor.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.dp, policyColor.copy(alpha = 0.4f)),
-                                ) {
-                                    Text(
-                                        text = policyLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = policyColor,
-                                        maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    )
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "Disk: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB",
-                                    style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Text(
-                                    text = "Tiles: ${layer.cachedTileCount}",
-                                    style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Text(
-                                    text = "Hit: ${layer.hitRatePercent}%",
-                                    style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                LinearProgressIndicator(
-                                    progress = { hitRateFraction },
-                                    modifier = Modifier.weight(1f),
-                                    color = colors.accentPrimary,
-                                    trackColor = colors.borderSubtle.copy(alpha = 0.4f),
-                                )
-                                OutlinedButton(
-                                    onClick = { onClearLayerCache(layer.layerId) },
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, colors.borderSubtle),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                ) {
-                                    Text(stringResource(R.string.ui_clear), maxLines = 1)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        PerLayerTileCacheCard(
+            layerCacheStats = state.layerCacheStats,
+            onClearAllLayerCaches = onClearAllLayerCaches,
+            onClearLayerCache = onClearLayerCache,
+        )
 
         // Card 5: Rendering Performance
         Surface(
@@ -1340,6 +1222,250 @@ private fun DiagnosticsDaylightPreview() {
                 onExportRedactedLog = {},
                 onRunEndpointCheck = {},
                 onDismiss = {},
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PerLayerTileCacheCard(
+    layerCacheStats: List<LayerCacheStats>,
+    onClearAllLayerCaches: () -> Unit,
+    onClearLayerCache: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.ui_per_layer_tile_cache),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                )
+                OutlinedButton(
+                    onClick = onClearAllLayerCaches,
+                    enabled = layerCacheStats.isNotEmpty(),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, colors.borderSubtle),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    Text(stringResource(R.string.ui_clear_cache), maxLines = 1)
+                }
+            }
+            if (layerCacheStats.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.ui_no_cacheable_tile_layers_registered_yet),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            } else {
+                layerCacheStats.forEachIndexed { index, layer ->
+                    if (index > 0) {
+                        HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                    }
+                    val isOfflineCacheable = layer.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
+                    val policyColor = if (isOfflineCacheable) colors.statusLive else colors.accentPrimary
+                    val policyLabel = if (isOfflineCacheable) "Offline cacheable" else "Realtime only"
+                    val hitRateFraction = (layer.hitRatePercent / 100f).coerceIn(0f, 1f)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = layer.layerName.takeIf { it.isNotBlank() && it != layer.layerId }
+                                    ?: com.geoauto.app.networking.formatLayerDisplayName(layer.layerId),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = policyColor.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, policyColor.copy(alpha = 0.4f)),
+                            ) {
+                                Text(
+                                    text = policyLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = policyColor,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min)
+                                .testTag("cache_action_row_${layer.layerId}"),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(vertical = 6.dp)
+                                    .testTag("cache_metrics_and_bar_${layer.layerId}"),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                BoxWithConstraints(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("cache_metrics_row_${layer.layerId}")
+                                        .semantics(mergeDescendants = true) {},
+                                ) {
+                                    val metricFontSize = when {
+                                        maxWidth < 210.dp -> 10.sp
+                                        maxWidth < 250.dp -> 11.sp
+                                        else -> GeoSweepMonoStyles.coordinateBadge.fontSize
+                                    }
+                                    val metricStyle = GeoSweepMonoStyles.coordinateBadge.copy(
+                                        fontSize = metricFontSize,
+                                        lineHeight = (metricFontSize.value + 2f).sp,
+                                        fontFeatureSettings = "tnum",
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "Disk: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB",
+                                            style = metricStyle,
+                                            color = colors.textSecondary,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip,
+                                            modifier = Modifier.testTag("cache_disk_${layer.layerId}"),
+                                        )
+                                        Text(
+                                            text = "Tiles: ${layer.cachedTileCount}",
+                                            style = metricStyle,
+                                            color = colors.textSecondary,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip,
+                                            modifier = Modifier.testTag("cache_tiles_${layer.layerId}"),
+                                        )
+                                        Text(
+                                            text = "Hit: ${layer.hitRatePercent}%",
+                                            style = metricStyle,
+                                            color = colors.textSecondary,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip,
+                                            modifier = Modifier.testTag("cache_hit_${layer.layerId}"),
+                                        )
+                                    }
+                                }
+                                LinearProgressIndicator(
+                                    progress = { hitRateFraction },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("cache_progress_${layer.layerId}"),
+                                    color = colors.accentPrimary,
+                                    trackColor = colors.borderSubtle.copy(alpha = 0.4f),
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { onClearLayerCache(layer.layerId) },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, colors.borderSubtle),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.testTag("cache_clear_btn_${layer.layerId}"),
+                            ) {
+                                Text(stringResource(R.string.ui_clear), maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val SamplePerLayerCacheStats = listOf(
+    LayerCacheStats(
+        layerId = "nexrad",
+        layerName = "NEXRAD Base Reflectivity",
+        cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY,
+        diskSizeMb = 0.60,
+        cachedTileCount = 103L,
+        sessionHits = 6,
+        sessionNetworkFetches = 97,
+    ),
+    LayerCacheStats(
+        layerId = "widget_ogc",
+        layerName = "Widget OGC Overlay",
+        cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY,
+        diskSizeMb = 0.0,
+        cachedTileCount = 0L,
+        sessionHits = 0,
+        sessionNetworkFetches = 0,
+    ),
+)
+
+@Preview(name = "Per-Layer Tile Cache — Night HUD (412dp)", widthDp = 412, showBackground = true)
+@Composable
+private fun PerLayerTileCacheNightPreview() {
+    GeoSweepTheme(ThemeMode.NIGHT_HUD) {
+        Surface(color = GeoSweepThemeTokens.colors.surfaceGlass) {
+            PerLayerTileCacheCard(
+                layerCacheStats = SamplePerLayerCacheStats,
+                onClearAllLayerCaches = {},
+                onClearLayerCache = {},
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "Per-Layer Tile Cache — Daylight (412dp)", widthDp = 412, showBackground = true)
+@Composable
+private fun PerLayerTileCacheDaylightPreview() {
+    GeoSweepTheme(ThemeMode.DAYLIGHT) {
+        Surface(color = GeoSweepThemeTokens.colors.surfaceGlass) {
+            PerLayerTileCacheCard(
+                layerCacheStats = SamplePerLayerCacheStats,
+                onClearAllLayerCaches = {},
+                onClearLayerCache = {},
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "Per-Layer Tile Cache — Compact (360dp)", widthDp = 360, showBackground = true)
+@Composable
+private fun PerLayerTileCacheCompactPreview() {
+    GeoSweepTheme(ThemeMode.NIGHT_HUD) {
+        Surface(color = GeoSweepThemeTokens.colors.surfaceGlass) {
+            PerLayerTileCacheCard(
+                layerCacheStats = SamplePerLayerCacheStats,
+                onClearAllLayerCaches = {},
+                onClearLayerCache = {},
+                modifier = Modifier.padding(12.dp),
             )
         }
     }
