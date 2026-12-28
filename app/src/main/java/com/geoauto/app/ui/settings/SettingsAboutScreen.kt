@@ -205,6 +205,17 @@ private val OpenSourceBookIcon: ImageVector by lazy {
     }.build()
 }
 
+private val ThemeModeOptions = listOf(
+    ThemeMode.AUTO to "Auto",
+    ThemeMode.NIGHT_HUD to "Night HUD",
+    ThemeMode.DAYLIGHT to "Daylight",
+)
+
+private val MeasurementSystemOptions = listOf(
+    MeasurementSystem.IMPERIAL to "Imperial (mi)",
+    MeasurementSystem.METRIC to "Metric (km)",
+)
+
 @Composable
 fun SettingsAboutScreen(
     themeMode: ThemeMode,
@@ -344,11 +355,7 @@ fun SettingsAboutScreen(
                                 color = colors.textPrimary,
                             )
                             SegmentedOptionRow(
-                                options = listOf(
-                                    ThemeMode.AUTO to "Auto",
-                                    ThemeMode.NIGHT_HUD to "Night HUD",
-                                    ThemeMode.DAYLIGHT to "Daylight",
-                                ),
+                                options = ThemeModeOptions,
                                 selectedOption = themeMode,
                                 onSelect = onSelectTheme,
                                 modifier = Modifier.fillMaxWidth(),
@@ -362,10 +369,7 @@ fun SettingsAboutScreen(
                                 color = colors.textPrimary,
                             )
                             SegmentedOptionRow(
-                                options = listOf(
-                                    MeasurementSystem.IMPERIAL to "Imperial (mi)",
-                                    MeasurementSystem.METRIC to "Metric (km)",
-                                ),
+                                options = MeasurementSystemOptions,
                                 selectedOption = unitSystem,
                                 onSelect = onSelectUnits,
                                 modifier = Modifier.fillMaxWidth(),

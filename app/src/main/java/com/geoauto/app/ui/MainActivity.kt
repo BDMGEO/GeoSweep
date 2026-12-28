@@ -538,13 +538,6 @@ private fun GeoSweepPhoneRoot(
     var showIdentifySheet by remember { mutableStateOf(false) }
     var identifyCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var identifyRequestId by remember { mutableLongStateOf(0L) }
-    var identifyClock by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(showIdentifySheet) {
-        while (showIdentifySheet) {
-            identifyClock = Instant.now()
-            delay(1_000L)
-        }
-    }
     var capturedOfflineBounds by remember { mutableStateOf<OfflineBounds?>(null) }
 
     var playbackLayer by remember {
@@ -1432,15 +1425,25 @@ private fun GeoSweepPhoneRoot(
             val latestAvailableTs = temporalPlaybackState.latestAvailableTimestamp
             val hasMissingLatestData = temporalPlaybackState.hasMissingLatestData
             val latestFrameTs = latestAvailableTs
-            val freshnessDisplay = resolveHudFreshness(
-                isOffline = isOffline,
-                hasMissingLatestData = hasMissingLatestData,
-                activeFrameTs = activeFrameTs,
-                latestFrameTs = latestFrameTs,
-                serverClockOffsetMs = serverClockOffsetMs,
-                now = hudClockNow,
-                formatTime = { ts -> formatLocalHourMinute(context, ts) },
-            )
+            val freshnessDisplay = remember(
+                isOffline,
+                hasMissingLatestData,
+                activeFrameTs,
+                latestFrameTs,
+                serverClockOffsetMs,
+                hudClockNow,
+                context,
+            ) {
+                resolveHudFreshness(
+                    isOffline = isOffline,
+                    hasMissingLatestData = hasMissingLatestData,
+                    activeFrameTs = activeFrameTs,
+                    latestFrameTs = latestFrameTs,
+                    serverClockOffsetMs = serverClockOffsetMs,
+                    now = hudClockNow,
+                    formatTime = { ts -> formatLocalHourMinute(context, ts) },
+                )
+            }
             val freshnessStatus = freshnessDisplay.status
             val timestampLabel = freshnessDisplay.timestampLabel
             LaunchedEffect(freshnessStatus, timestampLabel) {
@@ -1552,29 +1555,57 @@ private fun GeoSweepPhoneRoot(
                 }
             }
 
-            val hudState = MainMapHudUiState(
-                freshnessStatus = freshnessStatus,
-                timestampLabel = timestampLabel,
-                isRangeRingsEnabled = showRangeRings,
-                isFollowModeActive = cameraFollowMode != CameraFollowMode.FREE_PAN,
-                isIdentifyModeActive = isIdentifyModeActive,
-                isPlaying = temporalPlaybackState.isPlaying,
-                timelinePosition = timelinePosition,
-                minPlayablePosition = minPlayablePosition,
-                timelineTicks = timelineTicks,
-                canZoomIn = currentZoom < 21.5,
-                canZoomOut = currentZoom > 1.5,
-                feedStatus = resolvedFeedStatus,
-                showCudLegend = radarColorMode == RadarColorMode.CUD_COLORBLIND_SAFE && nexradEnabled,
-                isSignalLost = state.locationStale,
-                lastFixLabel = if (state.locationStale && state.lastFixTimestampMs > 0L) {
+            val isFollowModeActive = cameraFollowMode != CameraFollowMode.FREE_PAN
+            val canZoomIn = currentZoom < 21.5
+            val canZoomOut = currentZoom > 1.5
+            val showCudLegend = radarColorMode == RadarColorMode.CUD_COLORBLIND_SAFE && nexradEnabled
+            val playbackSpeedLabel = "${temporalPlaybackState.playbackSpeed.multiplier.toInt()}x"
+            val lastFixLabel = remember(state.locationStale, state.lastFixTimestampMs, context) {
+                if (state.locationStale && state.lastFixTimestampMs > 0L) {
                     formatLocalHourMinute(context, Instant.ofEpochMilli(state.lastFixTimestampMs))
                 } else {
                     null
-                },
-                playbackSpeedLabel = "${temporalPlaybackState.playbackSpeed.multiplier.toInt()}x",
-                isVehicleMoving = isVehicleMoving,
-            )
+                }
+            }
+            val hudState = remember(
+                freshnessStatus,
+                timestampLabel,
+                showRangeRings,
+                isFollowModeActive,
+                isIdentifyModeActive,
+                temporalPlaybackState.isPlaying,
+                timelinePosition,
+                minPlayablePosition,
+                timelineTicks,
+                canZoomIn,
+                canZoomOut,
+                resolvedFeedStatus,
+                showCudLegend,
+                state.locationStale,
+                lastFixLabel,
+                playbackSpeedLabel,
+                isVehicleMoving,
+            ) {
+                MainMapHudUiState(
+                    freshnessStatus = freshnessStatus,
+                    timestampLabel = timestampLabel,
+                    isRangeRingsEnabled = showRangeRings,
+                    isFollowModeActive = isFollowModeActive,
+                    isIdentifyModeActive = isIdentifyModeActive,
+                    isPlaying = temporalPlaybackState.isPlaying,
+                    timelinePosition = timelinePosition,
+                    minPlayablePosition = minPlayablePosition,
+                    timelineTicks = timelineTicks,
+                    canZoomIn = canZoomIn,
+                    canZoomOut = canZoomOut,
+                    feedStatus = resolvedFeedStatus,
+                    showCudLegend = showCudLegend,
+                    isSignalLost = state.locationStale,
+                    lastFixLabel = lastFixLabel,
+                    playbackSpeedLabel = playbackSpeedLabel,
+                    isVehicleMoving = isVehicleMoving,
+                )
+            }
 
             Box(modifier = Modifier.fillMaxSize()) {
                 MainMapHudScreen(
@@ -1956,50 +1987,17 @@ private fun GeoSweepPhoneRoot(
 
             if (showIdentifySheet) {
                 val (targetLat, targetLon) = identifyCoords ?: (state.latitude to state.longitude)
-                val hostLabel = remember(state.identifyAttribution, state.edrBaseUrl) {
-                    state.identifyAttribution
-                        ?: runCatching { URI(state.edrBaseUrl).host }.getOrNull()
-                            ?.takeIf {
-                                it.isNotBlank() &&
-                                    !it.equals("api.weather.gc.ca", ignoreCase = true) &&
-                                    !it.equals("edr.geosweep.app", ignoreCase = true)
-                            }
-                        ?: "NOAA / NWS & GeoSweep OGC API - EDR"
-                }
-                val identifyUiState = remember(
-                    targetLat,
-                    targetLon,
-                    state.isIdentifying,
-                    state.identifyRequestId,
-                    identifyRequestId,
-                    identifyClock,
-                    state.lastEdrResult,
-                    state.lastIdentifyCoverage,
-                    state.lastIdentifySummary,
-                    hostLabel,
-                    unitSystem,
-                ) {
-                    if (state.identifyRequestId != identifyRequestId) {
-                        com.geoauto.app.ui.identify.PointIdentifyUiState.Error(
-                            crs84Point = com.geoauto.app.data.OgcCoordinateFormatter.formatCrs84Point(targetLon, targetLat),
-                            message = "Identify changed on another surface. Tap Retry to query this point."
-                        )
-                    } else EdrTelemetryMapper.map(
-                        lat = targetLat,
-                        lon = targetLon,
-                        isLoading = state.isIdentifying,
-                        edrResult = state.lastEdrResult,
-                        coverage = state.lastIdentifyCoverage,
-                        fallbackSummary = state.lastIdentifySummary,
-                        attribution = hostLabel,
-                        unitSystem = unitSystem,
-                        now = identifyClock,
-                        serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
-                    )
-                }
-
-                OgcPointIdentifySheet(
-                    state = identifyUiState,
+                TimedOgcPointIdentifySheet(
+                    targetLat = targetLat,
+                    targetLon = targetLon,
+                    isIdentifying = state.isIdentifying,
+                    stateIdentifyRequestId = state.identifyRequestId,
+                    identifyRequestId = identifyRequestId,
+                    identifyAttribution = state.identifyAttribution,
+                    edrBaseUrl = state.edrBaseUrl,
+                    lastEdrResult = state.lastEdrResult,
+                    lastIdentifyCoverage = state.lastIdentifyCoverage,
+                    lastIdentifySummary = state.lastIdentifySummary,
                     unitSystem = unitSystem,
                     onSelectUnitSystem = { selected ->
                         preferencesStore.setUnitSystem(selected)
@@ -2079,14 +2077,20 @@ private fun GeoSweepPhoneRoot(
                         radarColorMode = nextMode
                         radarPaletteRepo.saveMode(nextMode)
                     },
-                    activeTemporalPresetIds = buildSet {
-                        if (activeTemporalOverlayIds.isEmpty() &&
-                            nexradEnabled &&
-                            playbackLayer != TemporalPlaybackLayer.OBSERVATIONS
-                        ) {
-                            add("iem-nexrad-n0q")
+                    activeTemporalPresetIds = remember(
+                        activeTemporalOverlayIds,
+                        nexradEnabled,
+                        playbackLayer,
+                    ) {
+                        buildSet {
+                            if (activeTemporalOverlayIds.isEmpty() &&
+                                nexradEnabled &&
+                                playbackLayer != TemporalPlaybackLayer.OBSERVATIONS
+                            ) {
+                                add("iem-nexrad-n0q")
+                            }
+                            addAll(activeTemporalOverlayIds)
                         }
-                        addAll(activeTemporalOverlayIds)
                     },
                     activeCatalogOverlayOpacity = temporalOverlayOpacity,
                     onChangeCatalogOverlayOpacity = { opacity ->
@@ -2668,6 +2672,83 @@ private class StyleTemporalLayerPort(
         runCatching { style.removeLayer(rasterLayerId) }
         runCatching { style.removeSource(sourceId) }
     }
+}
+
+@Composable
+private fun TimedOgcPointIdentifySheet(
+    targetLat: Double,
+    targetLon: Double,
+    isIdentifying: Boolean,
+    stateIdentifyRequestId: Long,
+    identifyRequestId: Long,
+    identifyAttribution: String?,
+    edrBaseUrl: String,
+    lastEdrResult: com.geoauto.app.data.EdrResult?,
+    lastIdentifyCoverage: com.geoauto.app.data.CoverageJson?,
+    lastIdentifySummary: String,
+    unitSystem: MeasurementSystem,
+    onSelectUnitSystem: (MeasurementSystem) -> Unit,
+    onRetry: () -> Unit,
+    onSwitchServer: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var identifyClock by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            identifyClock = Instant.now()
+            delay(1_000L)
+        }
+    }
+    val hostLabel = remember(identifyAttribution, edrBaseUrl) {
+        identifyAttribution
+            ?: runCatching { URI(edrBaseUrl).host }.getOrNull()
+                ?.takeIf {
+                    it.isNotBlank() &&
+                        !it.equals("api.weather.gc.ca", ignoreCase = true) &&
+                        !it.equals("edr.geosweep.app", ignoreCase = true)
+                }
+            ?: "NOAA / NWS & GeoSweep OGC API - EDR"
+    }
+    val identifyUiState = remember(
+        targetLat,
+        targetLon,
+        isIdentifying,
+        stateIdentifyRequestId,
+        identifyRequestId,
+        identifyClock,
+        lastEdrResult,
+        lastIdentifyCoverage,
+        lastIdentifySummary,
+        hostLabel,
+        unitSystem,
+    ) {
+        if (stateIdentifyRequestId != identifyRequestId) {
+            com.geoauto.app.ui.identify.PointIdentifyUiState.Error(
+                crs84Point = com.geoauto.app.data.OgcCoordinateFormatter.formatCrs84Point(targetLon, targetLat),
+                message = "Identify changed on another surface. Tap Retry to query this point."
+            )
+        } else EdrTelemetryMapper.map(
+            lat = targetLat,
+            lon = targetLon,
+            isLoading = isIdentifying,
+            edrResult = lastEdrResult,
+            coverage = lastIdentifyCoverage,
+            fallbackSummary = lastIdentifySummary,
+            attribution = hostLabel,
+            unitSystem = unitSystem,
+            now = identifyClock,
+            serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
+        )
+    }
+
+    OgcPointIdentifySheet(
+        state = identifyUiState,
+        unitSystem = unitSystem,
+        onSelectUnitSystem = onSelectUnitSystem,
+        onRetry = onRetry,
+        onSwitchServer = onSwitchServer,
+        onDismiss = onDismiss,
+    )
 }
 
 private fun formatLocalHourMinute(context: Context, instant: Instant): String {

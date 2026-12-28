@@ -233,7 +233,7 @@ fun OgcLayerManagerContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Header
-        item {
+        item(contentType = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -257,7 +257,7 @@ fun OgcLayerManagerContent(
 
         // Optional Out-of-CONUS warning banner
         if (conusWarning != null) {
-            item {
+            item(contentType = "warning_banner") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -286,10 +286,11 @@ fun OgcLayerManagerContent(
         }
 
         // 1. Active Catalog Layer / US NEXRAD Card
-        item {
+        item(contentType = "layer_card") {
             val activeOverlay = activeNonNexradCatalogLayer
             if (activeOverlay != null) {
-                val colorBar = resolveCatalogColorBar(activeOverlay)
+                val colorBar = remember(activeOverlay) { resolveCatalogColorBar(activeOverlay) }
+                val colorBarBrush = remember(colorBar.colors) { Brush.horizontalGradient(colorBar.colors) }
                 LayerControlCard(
                     title = activeOverlay.title,
                     subtitle = activeOverlay.attribution.ifBlank { stringResource(R.string.ui_catalog_presets) },
@@ -311,9 +312,9 @@ fun OgcLayerManagerContent(
                                 modifier = Modifier
                                     .width(104.dp)
                                     .height(10.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Brush.horizontalGradient(colorBar.colors))
-                                    .border(0.75.dp, colors.borderSubtle, RoundedCornerShape(3.dp)),
+                                    .clip(LegendBarShape)
+                                    .background(colorBarBrush)
+                                    .border(0.75.dp, colors.borderSubtle, LegendBarShape),
                             )
                             if (colorBar.label.isNotBlank()) {
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -335,7 +336,10 @@ fun OgcLayerManagerContent(
                     onToggle = onToggleNexrad,
                     onChangeOpacity = onChangeNexradOpacity,
                     footerContent = {
-                        val stops = RadarColorPalette.stopsFor(radarColorMode).map { it.toComposeColor() }
+                        val stops = remember(radarColorMode) {
+                            RadarColorPalette.stopsFor(radarColorMode).map { it.toComposeColor() }
+                        }
+                        val nexradBrush = remember(stops) { Brush.horizontalGradient(stops) }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End,
@@ -345,9 +349,9 @@ fun OgcLayerManagerContent(
                                 modifier = Modifier
                                     .width(104.dp)
                                     .height(10.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Brush.horizontalGradient(stops))
-                                    .border(0.75.dp, colors.borderSubtle, RoundedCornerShape(3.dp)),
+                                    .clip(LegendBarShape)
+                                    .background(nexradBrush)
+                                    .border(0.75.dp, colors.borderSubtle, LegendBarShape),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -362,7 +366,7 @@ fun OgcLayerManagerContent(
         }
 
         // 3. Active Vector Basemap Card
-        item {
+        item(contentType = "layer_card") {
             LayerControlCard(
                 title = basemapTitle,
                 subtitle = basemapSubtitle,
@@ -374,7 +378,11 @@ fun OgcLayerManagerContent(
         }
 
         // Additional user/catalog OGC layers
-        items(layers, key = { it.id }) { layer ->
+        items(
+            items = layers,
+            key = { it.id },
+            contentType = { "layer_card" },
+        ) { layer ->
             LayerControlCard(
                 title = layer.name,
                 subtitle = layer.attributionText.ifBlank {
@@ -406,7 +414,7 @@ fun OgcLayerManagerContent(
 
         // 4. Verified Catalog Presets Section
         if (catalogRepository != null && (catalogResult != null || catalogError != null)) {
-            item {
+            item(contentType = "catalog_presets") {
                 CatalogPresetsCard(
                     catalogResult = catalogResult,
                     catalogError = catalogError,
@@ -420,7 +428,7 @@ fun OgcLayerManagerContent(
 
         // 5. Radar Palette Segmented Control (visible only when NEXRAD is active)
         if (isNexradActive) {
-            item {
+            item(contentType = "radar_palette") {
                 Column(
                     modifier = Modifier.padding(top = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -430,11 +438,14 @@ fun OgcLayerManagerContent(
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary,
                     )
-                    SegmentedOptionRow(
-                        options = listOf(
+                    val paletteOptions = remember {
+                        listOf(
                             RadarColorMode.STANDARD_NEXRAD to "Classic NEXRAD",
                             RadarColorMode.CUD_COLORBLIND_SAFE to "Colorblind CUD",
-                        ),
+                        )
+                    }
+                    SegmentedOptionRow(
+                        options = paletteOptions,
                         selectedOption = radarColorMode,
                         onSelect = onSelectRadarPalette,
                         modifier = Modifier.fillMaxWidth(),
@@ -445,7 +456,7 @@ fun OgcLayerManagerContent(
 
         // 6. Offline Basemaps & Advanced Custom OGC Server Rows
         if (onOpenOfflineBasemaps != null) {
-            item {
+            item(contentType = "action_row") {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -479,7 +490,7 @@ fun OgcLayerManagerContent(
             }
         }
 
-        item {
+        item(contentType = "action_row") {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -526,6 +537,8 @@ private fun LayerControlCard(
     footerContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
+    val labelSmall = MaterialTheme.typography.labelSmall
+    val opacityValueStyle = remember(labelSmall) { TelemetryNumericStyle.merge(labelSmall) }
     val clampedOpacity = opacity.coerceIn(0f, 1f)
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -603,7 +616,7 @@ private fun LayerControlCard(
                 if (enabled) {
                     Text(
                         text = "${(clampedOpacity * 100).roundToInt()}%",
-                        style = TelemetryNumericStyle.merge(MaterialTheme.typography.labelSmall),
+                        style = opacityValueStyle,
                         color = colors.textPrimary,
                     )
                 }
@@ -693,15 +706,24 @@ private fun CatalogPresetsCard(
                 )
             }
 
-            catalogResult?.catalog?.layers?.forEach { catalogLayer ->
-                val mappedPreset = CatalogLayerMapper.toMapLayerConfig(catalogLayer, activeLayers)
-                val alreadyActive = mappedPreset != null && activeLayers.any {
-                    it.urlTemplate == mappedPreset.urlTemplate
+            val hasTemporalCallback = onActivateTemporalPreset != null
+            val mappedPresets = remember(catalogResult, activeLayers, hasTemporalCallback) {
+                catalogResult?.catalog?.layers.orEmpty().mapNotNull { catalogLayer ->
+                    val mappedPreset = CatalogLayerMapper.toMapLayerConfig(catalogLayer, activeLayers)
+                    val alreadyActive = mappedPreset != null && activeLayers.any {
+                        it.urlTemplate == mappedPreset.urlTemplate
+                    }
+                    val isTemporal = mappedPreset == null &&
+                        catalogLayer.protocol.equals("XYZ_TEMPORAL", ignoreCase = true)
+                    if (mappedPreset != null || (isTemporal && hasTemporalCallback)) {
+                        Triple(catalogLayer, mappedPreset, alreadyActive)
+                    } else {
+                        null
+                    }
                 }
-                val isTemporal = mappedPreset == null &&
-                    catalogLayer.protocol.equals("XYZ_TEMPORAL", ignoreCase = true)
-
-                if (mappedPreset != null || (isTemporal && onActivateTemporalPreset != null)) {
+            }
+            mappedPresets.forEach { (catalogLayer, mappedPreset, alreadyActive) ->
+                if (mappedPreset != null || onActivateTemporalPreset != null) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -742,7 +764,7 @@ private fun CatalogPresetsCard(
                                 ) {
                                     Text(if (alreadyActive) "Added" else "Add")
                                 }
-                            } else if (isTemporal && onActivateTemporalPreset != null) {
+                            } else if (onActivateTemporalPreset != null) {
                                 val isTemporalActive = catalogLayer.id in activeTemporalPresetIds
                                 FilledTonalButton(
                                     onClick = { onActivateTemporalPreset(catalogLayer) },
@@ -772,6 +794,7 @@ private fun CatalogPresetsCard(
 }
 
 private const val NEXRAD_CATALOG_ID = "iem-nexrad-n0q"
+private val LegendBarShape = RoundedCornerShape(3.dp)
 
 private data class LayerColorBar(
     val colors: List<Color>,

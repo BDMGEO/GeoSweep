@@ -52,6 +52,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -517,11 +518,10 @@ fun CustomOgcServerScreen(
                                 color = colors.textSecondary,
                             )
                             discoveredCollections.forEach { collection ->
-                                val isSelected = selectedCollection?.id == collection.id
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
+                                key(collection.id) {
+                                    val isSelected = selectedCollection?.id == collection.id
+                                    val onSelectCollection = remember(collection, discoveryBaseUrl) {
+                                        {
                                             selectedCollection = collection
                                             val base = discoveryBaseUrl
                                             if (base != null) {
@@ -530,37 +530,43 @@ fun CustomOgcServerScreen(
                                                     endpointUrl = inferred
                                                 }
                                             }
+                                        }
+                                    }
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(onClick = onSelectCollection),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isSelected) {
+                                            colors.accentRadar.copy(alpha = 0.14f)
+                                        } else {
+                                            colors.bgCanvas.copy(alpha = 0.45f)
                                         },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isSelected) {
-                                        colors.accentRadar.copy(alpha = 0.14f)
-                                    } else {
-                                        colors.bgCanvas.copy(alpha = 0.45f)
-                                    },
-                                    border = BorderStroke(
-                                        width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) colors.accentRadar else colors.borderSubtle,
-                                    ),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        border = BorderStroke(
+                                            width = if (isSelected) 1.5.dp else 1.dp,
+                                            color = if (isSelected) colors.accentRadar else colors.borderSubtle,
+                                        ),
                                     ) {
-                                        Text(
-                                            text = collection.title ?: collection.id,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        collection.description?.let { desc ->
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
                                             Text(
-                                                text = desc,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = colors.textSecondary,
-                                                maxLines = 2,
+                                                text = collection.title ?: collection.id,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = colors.textPrimary,
+                                                maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
+                                            collection.description?.let { desc ->
+                                                Text(
+                                                    text = desc,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.textSecondary,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -917,10 +923,12 @@ fun CustomOgcServerScreen(
     }
 
     pendingOpaquePathExport?.let { pending ->
-        val reviewedUrls = pending.endpoints
-            .filter { endpoint -> PortableConfigCodec.requiresPathConfirmation(endpoint.url) }
-            .map { it.url }
-            .toSet()
+        val reviewedUrls = remember(pending) {
+            pending.endpoints
+                .filter { endpoint -> PortableConfigCodec.requiresPathConfirmation(endpoint.url) }
+                .map { it.url }
+                .toSet()
+        }
         AlertDialog(
             onDismissRequest = { pendingOpaquePathExport = null },
             title = { Text(stringResource(R.string.privacy_opaque_path_title)) },

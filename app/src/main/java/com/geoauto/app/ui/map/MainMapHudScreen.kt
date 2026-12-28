@@ -35,10 +35,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -183,6 +186,7 @@ internal fun resolveFrameIndexForTimelinePosition(
     return (clampedPos * (count - 1)).roundToInt().coerceIn(safeMin, count - 1)
 }
 
+@Immutable
 data class MainMapHudUiState(
     val freshnessStatus: RadarFreshnessStatus = RadarFreshnessStatus.LIVE,
     val timestampLabel: String = "7:55 PM",
@@ -247,6 +251,8 @@ fun MainMapHudScreen(
     val sideTopPadding = if (isLandscape) 8.dp else 12.dp
     var showQuickSettingsPopup by remember { mutableStateOf(false) }
     val feedSheetState = rememberHudFeedStatusSheetState()
+    val hasActiveAlert = state.feedStatus.hasAnyActiveAlert
+    val lastExclusionRect = remember { arrayOfNulls<Rect>(1) }
 
     BackHandler(enabled = showQuickSettingsPopup) {
         showQuickSettingsPopup = false
@@ -276,7 +282,7 @@ fun MainMapHudScreen(
                     status = state.freshnessStatus,
                     timestampText = state.timestampLabel,
                     onClick = {
-                        if (state.feedStatus.hasAnyActiveAlert) {
+                        if (hasActiveAlert) {
                             feedSheetState.openSheet()
                         } else {
                             onStatusPillClick()
@@ -385,14 +391,21 @@ fun MainMapHudScreen(
                         .onGloballyPositioned { coords ->
                             if (coords.isAttached && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                                 val bounds = coords.boundsInWindow()
-                                rootView.systemGestureExclusionRects = listOf(
-                                    Rect(
-                                        bounds.left.roundToInt(),
-                                        bounds.top.roundToInt(),
-                                        bounds.right.roundToInt(),
-                                        bounds.bottom.roundToInt(),
-                                    ),
-                                )
+                                val left = bounds.left.roundToInt()
+                                val top = bounds.top.roundToInt()
+                                val right = bounds.right.roundToInt()
+                                val bottom = bounds.bottom.roundToInt()
+                                val previous = lastExclusionRect[0]
+                                if (previous == null ||
+                                    previous.left != left ||
+                                    previous.top != top ||
+                                    previous.right != right ||
+                                    previous.bottom != bottom
+                                ) {
+                                    val next = Rect(left, top, right, bottom)
+                                    lastExclusionRect[0] = next
+                                    rootView.systemGestureExclusionRects = listOf(next)
+                                }
                             }
                         },
                 )
@@ -610,7 +623,8 @@ private fun RadarTimelineScrubber(
     val colors = GeoSweepThemeTokens.colors
     val clampedMin = minPlayablePosition.coerceIn(0f, 1f)
     val clampedPosition = position.coerceIn(clampedMin, 1f)
-    val isHistorical = clampedPosition < 0.98f
+    val latestPosition by rememberUpdatedState(clampedPosition)
+    val isHistorical by remember { derivedStateOf { latestPosition < 0.98f } }
     val playbackEnabled = !isVehicleMoving
     val effectivePlaying = isPlaying && playbackEnabled
 
@@ -679,24 +693,10 @@ private fun RadarTimelineScrubber(
                                 }
                             },
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        timelineTicks.forEachIndexed { idx, tick ->
-                            Text(
-                                text = tick,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (idx == timelineTicks.lastIndex && !isHistorical) {
-                                    colors.accentRadar
-                                } else {
-                                    colors.textSecondary
-                                },
-                            )
-                        }
-                    }
+                    TimelineTickRow(
+                        timelineTicks = timelineTicks,
+                        isHistorical = isHistorical,
+                    )
                 }
             }
 
@@ -752,6 +752,32 @@ private fun RadarTimelineScrubber(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TimelineTickRow(
+    timelineTicks: List<String>,
+    isHistorical: Boolean,
+) {
+    val colors = GeoSweepThemeTokens.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        timelineTicks.forEachIndexed { idx, tick ->
+            Text(
+                text = tick,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (idx == timelineTicks.lastIndex && !isHistorical) {
+                    colors.accentRadar
+                } else {
+                    colors.textSecondary
+                },
+            )
         }
     }
 }

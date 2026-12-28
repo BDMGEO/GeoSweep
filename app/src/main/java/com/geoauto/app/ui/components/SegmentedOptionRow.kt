@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.geoauto.app.ui.theme.GeoSweepSpacing
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 
+private val PillShape = RoundedCornerShape(999.dp)
+
 @Composable
 fun <T> SegmentedOptionRow(
     options: List<Pair<T, String>>,
@@ -31,11 +34,17 @@ fun <T> SegmentedOptionRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = GeoSweepThemeTokens.colors
+    val containerBorder = remember(colors.borderSubtle) {
+        BorderStroke(1.dp, colors.borderSubtle)
+    }
+    val selectedBorder = remember(colors.accentRadar) {
+        BorderStroke(1.dp, colors.accentRadar)
+    }
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
+        shape = PillShape,
         color = colors.bgCanvas.copy(alpha = 0.6f),
-        border = BorderStroke(1.dp, colors.borderSubtle),
+        border = containerBorder,
     ) {
         Row(modifier = Modifier.padding(3.dp)) {
             options.forEach { (value, label) ->
@@ -44,12 +53,12 @@ fun <T> SegmentedOptionRow(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = GeoSweepSpacing.minTouchTarget)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(PillShape)
                         .semantics { selected = isSelected }
                         .clickable(role = Role.RadioButton) { onSelect(value) },
-                    shape = RoundedCornerShape(999.dp),
+                    shape = PillShape,
                     color = if (isSelected) colors.surfaceElevated else Color.Transparent,
-                    border = if (isSelected) BorderStroke(1.dp, colors.accentRadar) else null,
+                    border = if (isSelected) selectedBorder else null,
                 ) {
                     Box(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -93,7 +95,9 @@ import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -242,8 +246,10 @@ fun OfflineBasemapsScreen(
         }
     }
 
-    val freeBytes = remember(regions, storageUsedBytes) {
-        readAvailableBasemapBytes(context)
+    val freeBytes by produceState(initialValue = 0L, context, storageUsedBytes, regions.size) {
+        value = withContext(Dispatchers.IO) {
+            readAvailableBasemapBytes(context)
+        }
     }
     val storageFraction = remember(storageUsedBytes, manager.storageLimitBytes) {
         (storageUsedBytes.toFloat() / manager.storageLimitBytes.coerceAtLeast(1L)).coerceIn(0f, 1f)
@@ -264,8 +270,11 @@ fun OfflineBasemapsScreen(
             )
         }
     }
-    val savedRegions = remember(regions) {
-        regions.filter { it.isComplete }.map { summary ->
+    val completedRegions = remember(regions) {
+        regions.filter { it.isComplete }
+    }
+    val savedRegions = remember(completedRegions) {
+        completedRegions.map { summary ->
             SavedOfflineRegion(
                 id = summary.id,
                 name = summary.name,
@@ -294,6 +303,7 @@ fun OfflineBasemapsScreen(
 
     val visibleError = actionError ?: managerError?.takeUnless { it == dismissedManagerError }
 
+    val selectedBounds = selectedRegion?.bounds
     OfflineBasemapsScreenContent(
         modifier = modifier,
         viewportLabel = activeCaptureBounds?.let(::formatViewportBoundsLabel),
@@ -316,7 +326,7 @@ fun OfflineBasemapsScreen(
                 OfflineViewportMapPreview(
                     styleUrl = previewStyleUrl,
                     initialBounds = viewportBounds,
-                    selectedBounds = selectedRegion?.bounds,
+                    selectedBounds = selectedBounds,
                     onCaptureBoundsChanged = { captured -> activeCaptureBounds = captured },
                 )
             }
@@ -525,7 +535,7 @@ fun OfflineBasemapsScreenContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (!errorMessage.isNullOrBlank()) {
-                item {
+                item(contentType = "error_banner") {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = colors.statusError.copy(alpha = 0.14f),
@@ -552,7 +562,7 @@ fun OfflineBasemapsScreenContent(
             }
 
             // 1. MAP PREVIEW with live MapLibre TextureView + cyan dashed bounding box
-            item {
+            item(contentType = "map_preview") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -604,25 +614,37 @@ fun OfflineBasemapsScreenContent(
 
                         if (selectedRegionId == null) {
                             val captureDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(18f, 12f)) }
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val padX = size.width * PREVIEW_CAPTURE_INSET_X
-                                val padY = size.height * PREVIEW_CAPTURE_INSET_Y
-                                drawRect(
-                                    color = colors.bgCanvas.copy(alpha = 0.45f),
-                                    topLeft = Offset(padX, padY),
-                                    size = Size(size.width - padX * 2, size.height - padY * 2),
-                                    style = Stroke(width = 4.5.dp.toPx()),
-                                )
-                                drawRect(
-                                    color = colors.accentRadar,
-                                    topLeft = Offset(padX, padY),
-                                    size = Size(size.width - padX * 2, size.height - padY * 2),
-                                    style = Stroke(
-                                        width = 2.5.dp.toPx(),
-                                        pathEffect = captureDashEffect,
-                                    ),
-                                )
-                            }
+                            val outerStrokeColor = colors.bgCanvas.copy(alpha = 0.45f)
+                            val innerStrokeColor = colors.accentRadar
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .drawWithCache {
+                                        val padX = size.width * PREVIEW_CAPTURE_INSET_X
+                                        val padY = size.height * PREVIEW_CAPTURE_INSET_Y
+                                        val rectTopLeft = Offset(padX, padY)
+                                        val rectSize = Size(size.width - padX * 2, size.height - padY * 2)
+                                        val outerStroke = Stroke(width = 4.5.dp.toPx())
+                                        val innerStroke = Stroke(
+                                            width = 2.5.dp.toPx(),
+                                            pathEffect = captureDashEffect,
+                                        )
+                                        onDrawBehind {
+                                            drawRect(
+                                                color = outerStrokeColor,
+                                                topLeft = rectTopLeft,
+                                                size = rectSize,
+                                                style = outerStroke,
+                                            )
+                                            drawRect(
+                                                color = innerStrokeColor,
+                                                topLeft = rectTopLeft,
+                                                size = rectSize,
+                                                style = innerStroke,
+                                            )
+                                        }
+                                    },
+                            )
                         }
                         val previewBadgeLabel = selectedRegionName ?: viewportLabel
                         if (!previewBadgeLabel.isNullOrBlank()) {
@@ -656,7 +678,7 @@ fun OfflineBasemapsScreenContent(
             }
 
             // 2. Persistent Basemaps storage meter
-            item {
+            item(contentType = "storage_meter") {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = colors.surfaceElevated,
@@ -711,14 +733,18 @@ fun OfflineBasemapsScreenContent(
 
             // 3. ACTIVE DOWNLOADS section
             if (activeDownloads.isNotEmpty()) {
-                item {
+                item(contentType = "section_header") {
                     Text(
                         text = stringResource(R.string.ui_active_downloads),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                     )
                 }
-                items(activeDownloads, key = { "active-${it.id}" }) { download ->
+                items(
+                    items = activeDownloads,
+                    key = { "active-${it.id}" },
+                    contentType = { "active_download" },
+                ) { download ->
                     ActiveDownloadCard(
                         download = download,
                         enabled = !isBusy,
@@ -731,7 +757,7 @@ fun OfflineBasemapsScreenContent(
             }
 
             // 4. SAVED REGIONS section
-            item {
+            item(contentType = "section_header") {
                 Text(
                     text = stringResource(R.string.ui_saved_regions),
                     style = MaterialTheme.typography.labelSmall,
@@ -740,7 +766,7 @@ fun OfflineBasemapsScreenContent(
             }
 
             if (savedRegions.isEmpty()) {
-                item {
+                item(contentType = "empty_placeholder") {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = colors.surfaceElevated,
@@ -757,7 +783,11 @@ fun OfflineBasemapsScreenContent(
                     }
                 }
             } else {
-                items(savedRegions, key = { "saved-${it.id}" }) { region ->
+                items(
+                    items = savedRegions,
+                    key = { "saved-${it.id}" },
+                    contentType = { "saved_region" },
+                ) { region ->
                     SavedRegionRow(
                         region = region,
                         enabled = !isBusy,
@@ -1028,7 +1058,7 @@ private fun DownloadOptionsDialog(
                         color = colors.textPrimary,
                     )
                     SegmentedOptionRow(
-                        options = OfflineZoomPreset.entries.map { it to it.label },
+                        options = OfflineZoomPresetOptions,
                         selectedOption = selectedZoomPreset,
                         onSelect = onSelectZoomPreset,
                         modifier = Modifier.fillMaxWidth(),
@@ -1132,6 +1162,9 @@ private fun CreateRegionDialog(
     )
 }
 
+private val OfflineZoomPresetOptions: List<Pair<OfflineZoomPreset, String>> =
+    OfflineZoomPreset.entries.map { it to it.label }
+
 private const val PREVIEW_CAPTURE_INSET_X = 0.14f
 private const val PREVIEW_CAPTURE_INSET_Y = 0.14f
 private const val OFFLINE_SELECTED_BOUNDS_SOURCE_ID = "geosweep-offline-selected-bounds-source"
@@ -1206,11 +1239,14 @@ private fun OfflineViewportMapPreview(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val accentColorHex = String.format(
-        Locale.US,
-        "#%06X",
-        0xFFFFFF and GeoSweepThemeTokens.colors.accentRadar.toArgb(),
-    )
+    val accentColor = GeoSweepThemeTokens.colors.accentRadar
+    val accentColorHex = remember(accentColor) {
+        String.format(
+            Locale.US,
+            "#%06X",
+            0xFFFFFF and accentColor.toArgb(),
+        )
+    }
 
     val initialCenterLat = initialBounds?.let { (it.south + it.north) / 2.0 } ?: 39.0707
     val initialCenterLon = initialBounds?.let { (it.west + it.east) / 2.0 } ?: -75.5602

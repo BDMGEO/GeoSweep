@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
@@ -161,11 +162,12 @@ fun DiagnosticsSheet(
     val alertDismissState by resolvedDismissController.state.collectAsState()
     var localFeedback by remember { mutableStateOf<String?>(null) }
     var isExportingLog by remember { mutableStateOf(false) }
-    var clockEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val clockEpochMsState = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val clockEpochMsProvider = remember { { clockEpochMsState.longValue } }
 
     LaunchedEffect(activeBackoff) {
         while (true) {
-            clockEpochMs = System.currentTimeMillis()
+            clockEpochMsState.longValue = System.currentTimeMillis()
             val delayMs = if (activeBackoff != null) 1_000L else 15_000L
             delay(delayMs)
         }
@@ -177,9 +179,14 @@ fun DiagnosticsSheet(
         }
         ?: 0L
 
-    val activeCooldownAlerts = remember(activeBackoff, resolvedBackoffSeconds, clockEpochMs, localFeedback) {
+    // Only read clockEpochMsState in this scope when a backoff cooldown countdown is active;
+    // otherwise the failure banner reads clockEpochMsProvider() directly in its own scope.
+    val cooldownClockEpochMs = if (activeBackoff != null) clockEpochMsState.longValue else 0L
+
+    val activeCooldownAlerts = remember(activeBackoff, resolvedBackoffSeconds, cooldownClockEpochMs, localFeedback) {
+        val nowMs = clockEpochMsState.longValue
         SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldowns().mapNotNull { entry ->
-            val remSec = (((entry.retryUntilEpochMs - clockEpochMs) + 999L) / 1000L).toInt()
+            val remSec = (((entry.retryUntilEpochMs - nowMs) + 999L) / 1000L).toInt()
             if (remSec <= 0) {
                 null
             } else {
@@ -200,6 +207,10 @@ fun DiagnosticsSheet(
         activeCooldownAlerts.map { entry ->
             "${entry.host} (${entry.sanitizedRemainingSeconds}s)"
         }
+    }
+
+    val sortedLayerCacheStats = remember(layerCacheStats) {
+        layerCacheStats.toSortedMap().values.toList()
     }
 
     val ephemeralBytes = remember(layerCacheStats, localFeedback) {
@@ -223,7 +234,7 @@ fun DiagnosticsSheet(
 
     val uiState = remember(
         networkStats,
-        layerCacheStats,
+        sortedLayerCacheStats,
         renderPerfStats,
         timeSliceHealthState,
         catalogSource,
@@ -237,6 +248,7 @@ fun DiagnosticsSheet(
         retainedSixHourFrames,
         persistentBytes,
         isCheckingEndpoints,
+        isExportingLog,
         localFeedback,
         endpointCheckMessage,
     ) {
@@ -253,21 +265,49 @@ fun DiagnosticsSheet(
             ephemeralCacheBytes = ephemeralBytes,
             retainedSixHourFrames = retainedSixHourFrames,
             persistentBasemapsBytes = persistentBytes,
-            layerCacheStats = layerCacheStats,
+            layerCacheStats = emptyMap(),
             isCheckingEndpoints = isCheckingEndpoints,
             feedbackMessage = endpointCheckMessage ?: localFeedback,
-            nowEpochMs = clockEpochMs,
+            nowEpochMs = clockEpochMsState.longValue,
         ).copy(
+            layerCacheStats = sortedLayerCacheStats,
             renderPerfStats = renderPerfStats,
             timeSliceHealth = timeSliceHealthState,
             isExportingLog = isExportingLog,
         )
     }
 
-    DiagnosticsSheet(
+    val latestUiState by rememberUpdatedState(uiState)
+    val onExportRedactedLog = remember(context, diagnosticsLogger) {
+        {
+            val exported = exportRedactedDiagnosticsLog(context, diagnosticsLogger, latestUiState)
+            localFeedback = if (exported) {
+                "Copied redacted diagnostics log to clipboard."
+            } else {
+                "Unable to access clipboard for diagnostics export."
+            }
+        }
+    }
+    val onShareRedactedLog = remember(context, diagnosticsLogger) {
+        {
+            isExportingLog = true
+            val shared = try {
+                shareRedactedDiagnosticsLog(context, diagnosticsLogger, latestUiState)
+            } finally {
+                isExportingLog = false
+            }
+            localFeedback = if (shared) {
+                "Opened share sheet for redacted diagnostics log."
+            } else {
+                "Unable to open share sheet for diagnostics export."
+            }
+        }
+    }
+
+    DiagnosticsSheetInternal(
         state = uiState,
         alertDismissState = alertDismissState,
-        clockEpochMs = clockEpochMs,
+        clockEpochMsProvider = clockEpochMsProvider,
         isDarkTheme = isDarkTheme,
         onDismissFailureAlert = { alert -> resolvedDismissController.dismissFailure(alert) },
         onDismissCooldownAlert = { alert -> resolvedDismissController.dismissCooldown(alert) },
@@ -320,27 +360,8 @@ fun DiagnosticsSheet(
             PerfTrace.reset()
             localFeedback = "Rendering timing samples reset."
         },
-        onExportRedactedLog = {
-            val exported = exportRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
-            localFeedback = if (exported) {
-                "Copied redacted diagnostics log to clipboard."
-            } else {
-                "Unable to access clipboard for diagnostics export."
-            }
-        },
-        onShareRedactedLog = {
-            isExportingLog = true
-            val shared = try {
-                shareRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
-            } finally {
-                isExportingLog = false
-            }
-            localFeedback = if (shared) {
-                "Opened share sheet for redacted diagnostics log."
-            } else {
-                "Unable to open share sheet for diagnostics export."
-            }
-        },
+        onExportRedactedLog = onExportRedactedLog,
+        onShareRedactedLog = onShareRedactedLog,
         onCopyFeedbackDetail = { detail ->
             val copied = copyDiagnosticMessageToClipboard(context, detail)
             if (!copied) {
@@ -379,6 +400,56 @@ fun DiagnosticsSheet(
     onDismissCooldownAlert: (RateLimitCooldownAlert) -> Unit = {},
     onRestoreHiddenCooldowns: () -> Unit = {},
 ) {
+    val latestClockEpochMs by rememberUpdatedState(clockEpochMs)
+    val clockEpochMsProvider = remember { { latestClockEpochMs } }
+    DiagnosticsSheetInternal(
+        state = state,
+        onClearEphemeralCache = onClearEphemeralCache,
+        onExportRedactedLog = onExportRedactedLog,
+        onShareRedactedLog = onShareRedactedLog,
+        onCopyFeedbackDetail = onCopyFeedbackDetail,
+        onRunEndpointCheck = onRunEndpointCheck,
+        onDismiss = onDismiss,
+        onClearLayerCache = onClearLayerCache,
+        onClearAllLayerCaches = onClearAllLayerCaches,
+        onResetNetworkStats = onResetNetworkStats,
+        onResetCacheCounters = onResetCacheCounters,
+        onResetRenderPerf = onResetRenderPerf,
+        onRetryTimeSlice = onRetryTimeSlice,
+        onRetryAllTimeSliceGaps = onRetryAllTimeSliceGaps,
+        alertDismissState = alertDismissState,
+        clockEpochMsProvider = clockEpochMsProvider,
+        isDarkTheme = isDarkTheme,
+        onDismissFailureAlert = onDismissFailureAlert,
+        onDismissCooldownAlert = onDismissCooldownAlert,
+        onRestoreHiddenCooldowns = onRestoreHiddenCooldowns,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DiagnosticsSheetInternal(
+    state: DiagnosticsUiState,
+    onClearEphemeralCache: () -> Unit,
+    onExportRedactedLog: () -> Unit,
+    onRunEndpointCheck: () -> Unit,
+    onDismiss: () -> Unit,
+    onShareRedactedLog: () -> Unit = {},
+    onCopyFeedbackDetail: (String) -> Unit = {},
+    onClearLayerCache: (String) -> Unit = {},
+    onClearAllLayerCaches: () -> Unit = {},
+    onResetNetworkStats: () -> Unit = {},
+    onResetCacheCounters: () -> Unit = {},
+    onResetRenderPerf: () -> Unit = {},
+    onRetryTimeSlice: (TimeSliceDiagnostic) -> Unit = {},
+    onRetryAllTimeSliceGaps: () -> Unit = {},
+    alertDismissState: DiagnosticsAlertDismissState = DiagnosticsAlertDismissState(),
+    clockEpochMsProvider: () -> Long = { System.currentTimeMillis() },
+    isDarkTheme: Boolean = GeoSweepThemeTokens.colors.bgCanvas == NightBgCanvas,
+    onDismissFailureAlert: (RecentFailureAlert) -> Unit = {},
+    onDismissCooldownAlert: (RateLimitCooldownAlert) -> Unit = {},
+    onRestoreHiddenCooldowns: () -> Unit = {},
+) {
     val colors = GeoSweepThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -388,7 +459,7 @@ fun DiagnosticsSheet(
         containerColor = colors.surfaceGlass.copy(alpha = 0.97f),
         tonalElevation = 0.dp,
     ) {
-        DiagnosticsSheetContent(
+        DiagnosticsSheetContentInternal(
             state = state,
             onClearEphemeralCache = onClearEphemeralCache,
             onExportRedactedLog = onExportRedactedLog,
@@ -404,7 +475,7 @@ fun DiagnosticsSheet(
             onRetryTimeSlice = onRetryTimeSlice,
             onRetryAllTimeSliceGaps = onRetryAllTimeSliceGaps,
             alertDismissState = alertDismissState,
-            clockEpochMs = clockEpochMs,
+            clockEpochMsProvider = clockEpochMsProvider,
             isDarkTheme = isDarkTheme,
             onDismissFailureAlert = onDismissFailureAlert,
             onDismissCooldownAlert = onDismissCooldownAlert,
@@ -437,6 +508,57 @@ fun DiagnosticsSheetContent(
     onDismissCooldownAlert: (RateLimitCooldownAlert) -> Unit = {},
     onRestoreHiddenCooldowns: () -> Unit = {},
 ) {
+    val latestClockEpochMs by rememberUpdatedState(clockEpochMs)
+    val clockEpochMsProvider = remember { { latestClockEpochMs } }
+    DiagnosticsSheetContentInternal(
+        state = state,
+        onClearEphemeralCache = onClearEphemeralCache,
+        onExportRedactedLog = onExportRedactedLog,
+        onRunEndpointCheck = onRunEndpointCheck,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        onShareRedactedLog = onShareRedactedLog,
+        onCopyFeedbackDetail = onCopyFeedbackDetail,
+        onClearLayerCache = onClearLayerCache,
+        onClearAllLayerCaches = onClearAllLayerCaches,
+        onResetNetworkStats = onResetNetworkStats,
+        onResetCacheCounters = onResetCacheCounters,
+        onResetRenderPerf = onResetRenderPerf,
+        onRetryTimeSlice = onRetryTimeSlice,
+        onRetryAllTimeSliceGaps = onRetryAllTimeSliceGaps,
+        alertDismissState = alertDismissState,
+        clockEpochMsProvider = clockEpochMsProvider,
+        isDarkTheme = isDarkTheme,
+        onDismissFailureAlert = onDismissFailureAlert,
+        onDismissCooldownAlert = onDismissCooldownAlert,
+        onRestoreHiddenCooldowns = onRestoreHiddenCooldowns,
+    )
+}
+
+@Composable
+private fun DiagnosticsSheetContentInternal(
+    state: DiagnosticsUiState,
+    onClearEphemeralCache: () -> Unit,
+    onExportRedactedLog: () -> Unit,
+    onRunEndpointCheck: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    onShareRedactedLog: () -> Unit = {},
+    onCopyFeedbackDetail: (String) -> Unit = {},
+    onClearLayerCache: (String) -> Unit = {},
+    onClearAllLayerCaches: () -> Unit = {},
+    onResetNetworkStats: () -> Unit = {},
+    onResetCacheCounters: () -> Unit = {},
+    onResetRenderPerf: () -> Unit = {},
+    onRetryTimeSlice: (TimeSliceDiagnostic) -> Unit = {},
+    onRetryAllTimeSliceGaps: () -> Unit = {},
+    alertDismissState: DiagnosticsAlertDismissState = DiagnosticsAlertDismissState(),
+    clockEpochMsProvider: () -> Long = { System.currentTimeMillis() },
+    isDarkTheme: Boolean = GeoSweepThemeTokens.colors.bgCanvas == NightBgCanvas,
+    onDismissFailureAlert: (RecentFailureAlert) -> Unit = {},
+    onDismissCooldownAlert: (RateLimitCooldownAlert) -> Unit = {},
+    onRestoreHiddenCooldowns: () -> Unit = {},
+) {
     val colors = GeoSweepThemeTokens.colors
     val transportDotColor = when {
         state.isOffline -> colors.statusError
@@ -444,6 +566,18 @@ fun DiagnosticsSheetContent(
         else -> colors.statusLive
     }
     val meteringColor = if (state.isUnmetered) colors.statusLive else colors.statusWarn
+    val formattedRenderPerfStats = remember(state.renderPerfStats) {
+        state.renderPerfStats.map { entry ->
+            FormattedPerfStatLine(
+                displayName = formatPerfSectionDisplayName(entry.name),
+                sampleCountText = "${entry.count} ${if (entry.count == 1L) "sample" else "samples"}",
+                lastText = "Last: ${"%.2f".format(java.util.Locale.US, entry.lastMs)} ms",
+                avgText = "Avg: ${"%.2f".format(java.util.Locale.US, entry.avgMs)} ms",
+                maxText = "Max: ${"%.2f".format(java.util.Locale.US, entry.maxMs)} ms",
+                isSlowMax = entry.maxMs >= 16.7,
+            )
+        }
+    }
 
     Column(
         modifier = modifier
@@ -588,10 +722,10 @@ fun DiagnosticsSheetContent(
                     value = formatBandwidth(state.downstreamKbps, state.upstreamKbps),
                     valueColor = colors.textPrimary,
                 )
-                DiagnosticsRecentFailureBanner(
+                LiveRecentFailureBanner(
                     alert = state.recentFailureAlert,
                     visible = alertDismissState.isFailureVisible(state.recentFailureAlert),
-                    nowEpochMs = clockEpochMs,
+                    clockEpochMsProvider = clockEpochMsProvider,
                     onDismiss = onDismissFailureAlert,
                     onRetry = { onRunEndpointCheck() },
                     isRetrying = state.isCheckingEndpoints,
@@ -808,14 +942,14 @@ fun DiagnosticsSheetContent(
                         Text(stringResource(R.string.ui_reset_render_perf), maxLines = 1)
                     }
                 }
-                if (state.renderPerfStats.isEmpty()) {
+                if (formattedRenderPerfStats.isEmpty()) {
                     Text(
                         text = stringResource(R.string.ui_no_render_samples_yet),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                 } else {
-                    state.renderPerfStats.forEachIndexed { index, entry ->
+                    formattedRenderPerfStats.forEachIndexed { index, formatted ->
                         if (index > 0) {
                             HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                         }
@@ -826,7 +960,7 @@ fun DiagnosticsSheetContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = formatPerfSectionDisplayName(entry.name),
+                                    text = formatted.displayName,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.textPrimary,
                                     maxLines = 1,
@@ -834,7 +968,7 @@ fun DiagnosticsSheetContent(
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
-                                    text = "${entry.count} ${if (entry.count == 1L) "sample" else "samples"}",
+                                    text = formatted.sampleCountText,
                                     style = GeoSweepMonoStyles.coordinateBadge,
                                     color = colors.textSecondary,
                                     maxLines = 1,
@@ -847,23 +981,23 @@ fun DiagnosticsSheetContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Last: ${"%.2f".format(java.util.Locale.US, entry.lastMs)} ms",
+                                    text = formatted.lastText,
                                     style = GeoSweepMonoStyles.coordinateBadge,
                                     color = colors.textSecondary,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
                                 Text(
-                                    text = "Avg: ${"%.2f".format(java.util.Locale.US, entry.avgMs)} ms",
+                                    text = formatted.avgText,
                                     style = GeoSweepMonoStyles.coordinateBadge,
                                     color = colors.textSecondary,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
                                 Text(
-                                    text = "Max: ${"%.2f".format(java.util.Locale.US, entry.maxMs)} ms",
+                                    text = formatted.maxText,
                                     style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = if (entry.maxMs >= 16.7) colors.statusWarn else colors.statusLive,
+                                    color = if (formatted.isSlowMax) colors.statusWarn else colors.statusLive,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
@@ -896,6 +1030,38 @@ fun DiagnosticsSheetContent(
             modifier = Modifier.padding(bottom = 16.dp),
         )
     }
+}
+
+private data class FormattedPerfStatLine(
+    val displayName: String,
+    val sampleCountText: String,
+    val lastText: String,
+    val avgText: String,
+    val maxText: String,
+    val isSlowMax: Boolean,
+)
+
+@Composable
+private fun LiveRecentFailureBanner(
+    alert: RecentFailureAlert?,
+    visible: Boolean,
+    clockEpochMsProvider: () -> Long,
+    onDismiss: (RecentFailureAlert) -> Unit,
+    onRetry: ((RecentFailureAlert) -> Unit)?,
+    isRetrying: Boolean,
+    variant: DiagnosticsAlertVariant,
+    isDarkTheme: Boolean,
+) {
+    DiagnosticsRecentFailureBanner(
+        alert = alert,
+        visible = visible,
+        nowEpochMs = clockEpochMsProvider(),
+        onDismiss = onDismiss,
+        onRetry = onRetry,
+        isRetrying = isRetrying,
+        variant = variant,
+        isDarkTheme = isDarkTheme,
+    )
 }
 
 @Composable

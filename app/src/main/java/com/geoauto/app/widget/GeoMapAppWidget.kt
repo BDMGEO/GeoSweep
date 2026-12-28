@@ -252,14 +252,18 @@ private fun WidgetMapContent(
     viewport: WidgetViewport,
     snapshotBitmap: android.graphics.Bitmap?
 ) {
-    val openMapIntent = Intent(context, MainActivity::class.java).apply {
-        putExtra("lat", viewport.latitude)
-        putExtra("lon", viewport.longitude)
-        putExtra("zoom", viewport.zoom.toDouble())
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    val openMapIntent = remember(context, viewport.latitude, viewport.longitude, viewport.zoom) {
+        Intent(context, MainActivity::class.java).apply {
+            putExtra("lat", viewport.latitude)
+            putExtra("lon", viewport.longitude)
+            putExtra("zoom", viewport.zoom.toDouble())
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
     }
 
-    val clock = android.text.format.DateFormat.getTimeFormat(context)
+    val clock = remember(context) {
+        android.text.format.DateFormat.getTimeFormat(context)
+    }
     val (pillBg, pillTextColor, pillLabel) = resolveStatusPillVisuals(
         feedMode = viewport.feedMode,
         offlineCached = viewport.offlineCached,

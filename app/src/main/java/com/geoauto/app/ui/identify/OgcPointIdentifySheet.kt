@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,6 +117,7 @@ fun PointIdentifySheetContent(
         is PointIdentifyUiState.Success -> state.crs84Point
         is PointIdentifyUiState.Error -> state.crs84Point
     }
+    val formattedPoint = remember(crs84Point) { formatDisplayCrs84Point(crs84Point) }
 
     Column(
         modifier = modifier
@@ -138,7 +141,7 @@ fun PointIdentifySheetContent(
                 border = BorderStroke(1.dp, colors.accentRadar.copy(alpha = 0.35f)),
             ) {
                 Text(
-                    text = formatDisplayCrs84Point(crs84Point),
+                    text = formattedPoint,
                     style = GeoSweepMonoStyles.coordinateBadge,
                     color = colors.accentRadar,
                     maxLines = 1,
@@ -151,7 +154,7 @@ fun PointIdentifySheetContent(
         when (state) {
             is PointIdentifyUiState.Loading -> {
                 val pulseTransition = rememberInfiniteTransition(label = "identifySkeletonPulse")
-                val skeletonAlpha by pulseTransition.animateFloat(
+                val skeletonAlphaState = pulseTransition.animateFloat(
                     initialValue = 0.28f,
                     targetValue = 0.56f,
                     animationSpec = infiniteRepeatable(
@@ -160,6 +163,7 @@ fun PointIdentifySheetContent(
                     ),
                     label = "skeletonAlpha",
                 )
+                val alphaProvider = remember(skeletonAlphaState) { { skeletonAlphaState.value } }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     repeat(2) {
                         Row(
@@ -168,7 +172,7 @@ fun PointIdentifySheetContent(
                         ) {
                             repeat(2) {
                                 SkeletonTelemetryCard(
-                                    alpha = skeletonAlpha,
+                                    alphaProvider = alphaProvider,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -227,7 +231,7 @@ fun PointIdentifySheetContent(
             }
 
             is PointIdentifyUiState.Success -> {
-                val rows = state.readings.take(4).chunked(2)
+                val rows = remember(state.readings) { state.readings.take(4).chunked(2) }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     rows.forEach { rowItems ->
                         Row(
@@ -345,7 +349,7 @@ private fun TelemetryCard(
 
 @Composable
 private fun SkeletonTelemetryCard(
-    alpha: Float,
+    alphaProvider: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val colors = GeoSweepThemeTokens.colors
@@ -368,22 +372,25 @@ private fun SkeletonTelemetryCard(
                     modifier = Modifier
                         .width(56.dp)
                         .height(12.dp)
+                        .graphicsLayer { alpha = alphaProvider() }
                         .clip(RoundedCornerShape(4.dp))
-                        .background(colors.borderSubtle.copy(alpha = alpha)),
+                        .background(colors.borderSubtle),
                 )
                 Box(
                     modifier = Modifier
                         .size(16.dp)
+                        .graphicsLayer { alpha = alphaProvider() }
                         .clip(CircleShape)
-                        .background(colors.borderSubtle.copy(alpha = alpha)),
+                        .background(colors.borderSubtle),
                 )
             }
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.75f)
                     .height(26.dp)
+                    .graphicsLayer { alpha = alphaProvider() }
                     .clip(RoundedCornerShape(6.dp))
-                    .background(colors.borderSubtle.copy(alpha = alpha)),
+                    .background(colors.borderSubtle),
             )
         }
     }

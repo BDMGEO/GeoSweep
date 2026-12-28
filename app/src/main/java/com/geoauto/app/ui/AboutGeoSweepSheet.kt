@@ -87,6 +87,12 @@ fun AboutGeoSweepSheet(
     var importStatus by remember { mutableStateOf<String?>(null) }
     var importIsError by remember { mutableStateOf(false) }
     var pendingOpaquePathConfig by remember { mutableStateOf<PortableConfig?>(null) }
+    val displayEndpoint = remember(activeEndpoint) {
+        sanitizeEndpointForDisplay(activeEndpoint)
+    }
+    val layerHosts = remember(activeLayers) {
+        activeLayers.map { layer -> extractHost(layer.urlTemplate) ?: "Configured host" }
+    }
 
     fun exportPortableConfig(config: PortableConfig, reviewedUrls: Set<String> = emptySet()) {
         runCatching {
@@ -204,7 +210,7 @@ fun AboutGeoSweepSheet(
                 )
                 AttributionRow(
                     label = "OGC Endpoint",
-                    value = sanitizeEndpointForDisplay(activeEndpoint)
+                    value = displayEndpoint
                 )
                 if (activeLayers.isNotEmpty()) {
                     HorizontalDivider(
@@ -217,8 +223,8 @@ fun AboutGeoSweepSheet(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    activeLayers.forEach { layer ->
-                        val host = extractHost(layer.urlTemplate) ?: "Configured host"
+                    activeLayers.forEachIndexed { index, layer ->
+                        val host = layerHosts[index]
                         val stateLabel = if (layer.enabled) "Active" else "Hidden"
                         Text(
                             text = "• ${layer.name} ($stateLabel) — $host",
@@ -406,8 +412,11 @@ fun AboutGeoSweepSheet(
     }
 
     pendingOpaquePathConfig?.let { config ->
-        val reviewedUrls = config.endpoints.map { it.url }
-            .filter(PortableConfigCodec::requiresPathConfirmation).toSet()
+        val reviewedUrls = remember(config) {
+            config.endpoints.map { it.url }
+                .filter(PortableConfigCodec::requiresPathConfirmation)
+                .toSet()
+        }
         AlertDialog(
             onDismissRequest = { pendingOpaquePathConfig = null },
             title = { Text(stringResource(R.string.privacy_opaque_path_title)) },

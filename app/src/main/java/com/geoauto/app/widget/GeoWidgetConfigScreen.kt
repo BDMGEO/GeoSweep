@@ -3,6 +3,8 @@ package com.geoauto.app.widget
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -66,6 +70,18 @@ import kotlin.math.tan
 private const val PREVIEW_TILE_SIZE_PX = 256
 private const val MIN_CONFIG_ZOOM = 6f
 private const val MAX_CONFIG_ZOOM = 12f
+
+private val PreviewCardShape = RoundedCornerShape(20.dp)
+private val PillShape = RoundedCornerShape(999.dp)
+private val CoordBadgeShape = RoundedCornerShape(8.dp)
+private val CoordKeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+private val TabularNumTextStyle = TextStyle(fontFeatureSettings = "tnum")
+private val LocateReticleStroke = Stroke(2f)
+
+private class GestureCommitState {
+    var pendingCenter: Boolean = false
+    var pendingZoom: Boolean = false
+}
 
 @Composable
 fun GeoWidgetConfigScreen(
@@ -103,6 +119,53 @@ fun GeoWidgetConfigScreen(
     val previewLon = if (pinnedPairValid) pinnedLonVal!! else safeFallbackLon
     val previewZoom = settings.zoomLevel.coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM)
 
+    val currentSettings by rememberUpdatedState(settings)
+    val currentOnSettingsChange by rememberUpdatedState(onSettingsChange)
+    val currentFallbackLat by rememberUpdatedState(safeFallbackLat)
+    val currentFallbackLon by rememberUpdatedState(safeFallbackLon)
+
+    val onViewportChange = remember {
+        { newLat: Double?, newLon: Double?, newZoom: Float? ->
+            var updated = currentSettings
+            if (newLat != null && newLon != null) {
+                latInput = formatCoordInput(newLat)
+                lonInput = formatCoordInput(newLon)
+                updated = updated.copy(
+                    locationSource = WidgetLocationSource.PINNED_COORDINATE,
+                    pinnedLabel = if (updated.pinnedLabel.isBlank() ||
+                        updated.pinnedLabel == "Current Location"
+                    ) {
+                        "Pinned Location"
+                    } else {
+                        updated.pinnedLabel
+                    },
+                    pinnedLat = newLat,
+                    pinnedLon = newLon,
+                )
+            }
+            if (newZoom != null) {
+                updated = updated.copy(
+                    zoomLevel = newZoom.coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM),
+                )
+            }
+            currentOnSettingsChange(updated)
+        }
+    }
+    val onLocateCenter = remember {
+        {
+            latInput = formatCoordInput(currentFallbackLat)
+            lonInput = formatCoordInput(currentFallbackLon)
+            currentOnSettingsChange(
+                currentSettings.copy(
+                    locationSource = WidgetLocationSource.CURRENT_GPS,
+                    pinnedLabel = "Current Location",
+                    pinnedLat = null,
+                    pinnedLon = null,
+                ),
+            )
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -124,43 +187,8 @@ fun GeoWidgetConfigScreen(
             showBlueLocationDot = settings.showBlueLocationDot,
             startInLiveMode = settings.startInLiveMode,
             unitSystem = unitSystem,
-            onViewportChange = { newLat, newLon, newZoom ->
-                var updated = settings
-                if (newLat != null && newLon != null) {
-                    latInput = formatCoordInput(newLat)
-                    lonInput = formatCoordInput(newLon)
-                    updated = updated.copy(
-                        locationSource = WidgetLocationSource.PINNED_COORDINATE,
-                        pinnedLabel = if (updated.pinnedLabel.isBlank() ||
-                            updated.pinnedLabel == "Current Location"
-                        ) {
-                            "Pinned Location"
-                        } else {
-                            updated.pinnedLabel
-                        },
-                        pinnedLat = newLat,
-                        pinnedLon = newLon,
-                    )
-                }
-                if (newZoom != null) {
-                    updated = updated.copy(
-                        zoomLevel = newZoom.coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM),
-                    )
-                }
-                onSettingsChange(updated)
-            },
-            onLocateCenter = {
-                latInput = formatCoordInput(safeFallbackLat)
-                lonInput = formatCoordInput(safeFallbackLon)
-                onSettingsChange(
-                    settings.copy(
-                        locationSource = WidgetLocationSource.CURRENT_GPS,
-                        pinnedLabel = "Current Location",
-                        pinnedLat = null,
-                        pinnedLon = null,
-                    ),
-                )
-            },
+            onViewportChange = onViewportChange,
+            onLocateCenter = onLocateCenter,
         )
 
         // 1. Location Mode
@@ -236,8 +264,8 @@ fun GeoWidgetConfigScreen(
                         placeholder = { Text("39.0707") },
                         isError = latInput.isNotBlank() && (parsedLat == null || parsedLat !in -85.0..85.0),
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                        textStyle = TextStyle(fontFeatureSettings = "tnum"),
+                        keyboardOptions = CoordKeyboardOptions,
+                        textStyle = TabularNumTextStyle,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
@@ -253,8 +281,8 @@ fun GeoWidgetConfigScreen(
                         placeholder = { Text("-75.5602") },
                         isError = lonInput.isNotBlank() && (parsedLon == null || parsedLon !in -180.0..180.0),
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                        textStyle = TextStyle(fontFeatureSettings = "tnum"),
+                        keyboardOptions = CoordKeyboardOptions,
+                        textStyle = TabularNumTextStyle,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -342,13 +370,25 @@ private fun WidgetPreviewMapCard(
     val density = LocalDensity.current.density
     val zoomInt = zoomLevel.roundToInt().coerceIn(MIN_CONFIG_ZOOM.toInt(), MAX_CONFIG_ZOOM.toInt())
 
-    val currentLat by rememberUpdatedState(centerLat)
-    val currentLon by rememberUpdatedState(centerLon)
-    val currentZoom by rememberUpdatedState(zoomLevel)
+    var localLat by remember { mutableStateOf(centerLat) }
+    var localLon by remember { mutableStateOf(centerLon) }
+    var localZoom by remember { mutableStateOf(zoomLevel) }
+    var isGesturing by remember { mutableStateOf(false) }
+    val gestureState = remember { GestureCommitState() }
+
+    LaunchedEffect(centerLat, centerLon, zoomLevel, isGesturing) {
+        if (!isGesturing) {
+            localLat = centerLat
+            localLon = centerLon
+            localZoom = zoomLevel
+        }
+    }
+
     val currentOnViewportChange by rememberUpdatedState(onViewportChange)
 
-    val previewShape = RoundedCornerShape(20.dp)
-    val tileSizePx = (PREVIEW_TILE_SIZE_PX * (density * 0.5f).coerceIn(1f, 1.5f)).roundToInt()
+    val tileSizePx = remember(density) {
+        (PREVIEW_TILE_SIZE_PX * (density * 0.5f).coerceIn(1f, 1.5f)).roundToInt()
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -360,47 +400,70 @@ private fun WidgetPreviewMapCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
-                .clip(previewShape)
+                .clip(PreviewCardShape)
                 .background(Color(0xFF000000))
-                .border(1.dp, Color(0xFF334155), previewShape)
+                .border(1.dp, Color(0xFF334155), PreviewCardShape)
                 .semantics { contentDescription = "Widget map preview" }
+                .pointerInput(gestureState) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        isGesturing = true
+                        try {
+                            do {
+                                val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                            } while (event.changes.any { it.pressed })
+                        } finally {
+                            val commitCenter = gestureState.pendingCenter
+                            val commitZoom = gestureState.pendingZoom
+                            gestureState.pendingCenter = false
+                            gestureState.pendingZoom = false
+                            if (commitCenter || commitZoom) {
+                                currentOnViewportChange(
+                                    if (commitCenter) localLat else null,
+                                    if (commitCenter) localLon else null,
+                                    if (commitZoom) localZoom else null,
+                                )
+                            }
+                            isGesturing = false
+                        }
+                    }
+                }
                 .pointerInput(tileSizePx) {
                     detectTransformGestures { _, pan, gestureZoom, _ ->
-                        val activeZoom = currentZoom.roundToInt()
+                        val activeZoom = localZoom.roundToInt()
                             .coerceIn(MIN_CONFIG_ZOOM.toInt(), MAX_CONFIG_ZOOM.toInt())
-                        val nextCenter = if (pan.x != 0f || pan.y != 0f) {
-                            panPreviewCenter(
-                                lat = currentLat,
-                                lon = currentLon,
+                        if (pan.x != 0f || pan.y != 0f) {
+                            val (nextLat, nextLon) = panPreviewCenter(
+                                lat = localLat,
+                                lon = localLon,
                                 zoom = activeZoom,
                                 dragDxPx = pan.x,
                                 dragDyPx = pan.y,
                                 tileSizePx = tileSizePx,
                             )
-                        } else {
-                            null
+                            localLat = nextLat
+                            localLon = nextLon
+                            gestureState.pendingCenter = true
                         }
-                        val nextZoom = if (gestureZoom != 1f && gestureZoom.isFinite()) {
+                        if (gestureZoom != 1f && gestureZoom.isFinite()) {
                             val delta = when {
                                 gestureZoom > 1.06f -> 0.25f
                                 gestureZoom < 0.94f -> -0.25f
                                 else -> 0f
                             }
                             if (delta != 0f) {
-                                (currentZoom + delta).coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM)
-                            } else {
-                                null
+                                localZoom = (localZoom + delta).coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM)
+                                gestureState.pendingZoom = true
                             }
-                        } else {
-                            null
-                        }
-                        if (nextCenter != null || nextZoom != null) {
-                            currentOnViewportChange(nextCenter?.first, nextCenter?.second, nextZoom)
                         }
                     }
                 },
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
+                val drawLat = localLat
+                val drawLon = localLon
+                val drawZoomInt = localZoom.roundToInt()
+                    .coerceIn(MIN_CONFIG_ZOOM.toInt(), MAX_CONFIG_ZOOM.toInt())
                 val canvasWidth = size.width.roundToInt().coerceAtLeast(1)
                 val canvasHeight = size.height.roundToInt().coerceAtLeast(1)
                 val centerX = size.width / 2f
@@ -428,9 +491,9 @@ private fun WidgetPreviewMapCard(
                             canvas = nativeCanvas,
                             width = canvasWidth,
                             height = canvasHeight,
-                            centerLatitude = centerLat,
-                            centerLongitude = centerLon,
-                            zoom = zoomInt,
+                            centerLatitude = drawLat,
+                            centerLongitude = drawLon,
+                            zoom = drawZoomInt,
                             tileSizePx = tileSizePx,
                         )
                     }
@@ -439,8 +502,8 @@ private fun WidgetPreviewMapCard(
                     val safeDrawOverlays = WidgetSnapshotRenderer.shouldDrawLocationOverlays(
                         showRangeRings = showRangeRings,
                         showBlueLocationDot = showBlueLocationDot,
-                        latitude = centerLat,
-                        longitude = centerLon,
+                        latitude = drawLat,
+                        longitude = drawLon,
                     )
                     if (safeDrawOverlays) {
                         WidgetLocationOverlayRenderer.drawOverlays(
@@ -455,10 +518,10 @@ private fun WidgetPreviewMapCard(
                                     canvas = nativeCanvas,
                                     centerPxX = centerX,
                                     centerPxY = centerY,
-                                    latitude = centerLat,
-                                    zoom = zoomInt,
+                                    latitude = drawLat,
+                                    zoom = drawZoomInt,
                                     tileSizePx = tileSizePx,
-                                    longitude = centerLon,
+                                    longitude = drawLon,
                                     unitSystem = unitSystem,
                                 )
                             },
@@ -485,7 +548,7 @@ private fun WidgetPreviewMapCard(
                 Spacer(modifier = Modifier.weight(1f))
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(PillShape)
                         .background(
                             if (startInLiveMode) Color(0xFF10B981) else Color(0xE61E293B),
                         )
@@ -501,28 +564,16 @@ private fun WidgetPreviewMapCard(
             }
 
             // Preview-only coordinates + zoom badge (not shown on home-screen widget)
-            Box(
+            PreviewCoordinateBadge(
+                latProvider = { localLat },
+                lonProvider = { localLon },
+                zoomIntProvider = {
+                    localZoom.roundToInt().coerceIn(MIN_CONFIG_ZOOM.toInt(), MAX_CONFIG_ZOOM.toInt())
+                },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(10.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xCC0F172A))
-                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = String.format(
-                        Locale.US,
-                        "%.3f, %.3f · Z%d",
-                        centerLat,
-                        centerLon,
-                        zoomInt,
-                    ),
-                    color = Color(0xFFE2E8F0),
-                    fontSize = 11.sp,
-                    style = TextStyle(fontFeatureSettings = "tnum"),
-                )
-            }
+                    .padding(10.dp),
+            )
 
             // Compact locate & zoom controls (>= 48.dp touch targets)
             Column(
@@ -535,14 +586,22 @@ private fun WidgetPreviewMapCard(
                 PreviewMapButton(
                     description = "Zoom in",
                     enabled = zoomLevel < MAX_CONFIG_ZOOM,
-                    onClick = { onViewportChange(null, null, (zoomInt + 1).toFloat().coerceAtMost(MAX_CONFIG_ZOOM)) },
+                    onClick = {
+                        val nextZoom = (zoomInt + 1).toFloat().coerceAtMost(MAX_CONFIG_ZOOM)
+                        localZoom = nextZoom
+                        currentOnViewportChange(null, null, nextZoom)
+                    },
                 ) {
                     Text("+", color = Color(0xFFF8FAFC), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
                 PreviewMapButton(
                     description = "Zoom out",
                     enabled = zoomLevel > MIN_CONFIG_ZOOM,
-                    onClick = { onViewportChange(null, null, (zoomInt - 1).toFloat().coerceAtLeast(MIN_CONFIG_ZOOM)) },
+                    onClick = {
+                        val nextZoom = (zoomInt - 1).toFloat().coerceAtLeast(MIN_CONFIG_ZOOM)
+                        localZoom = nextZoom
+                        currentOnViewportChange(null, null, nextZoom)
+                    },
                 ) {
                     Text("−", color = Color(0xFFF8FAFC), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
@@ -554,7 +613,12 @@ private fun WidgetPreviewMapCard(
                     Canvas(modifier = Modifier.size(16.dp)) {
                         val c = Offset(size.width / 2f, size.height / 2f)
                         val stroke = Color(0xFF38BDF8)
-                        drawCircle(color = stroke, radius = size.minDimension * 0.30f, center = c, style = Stroke(2f))
+                        drawCircle(
+                            color = stroke,
+                            radius = size.minDimension * 0.30f,
+                            center = c,
+                            style = LocateReticleStroke,
+                        )
                         drawCircle(color = stroke, radius = 2.5f, center = c)
                         drawLine(stroke, Offset(c.x, 0f), Offset(c.x, size.height * 0.22f), strokeWidth = 2f)
                         drawLine(stroke, Offset(c.x, size.height * 0.78f), Offset(c.x, size.height), strokeWidth = 2f)
@@ -564,6 +628,35 @@ private fun WidgetPreviewMapCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PreviewCoordinateBadge(
+    latProvider: () -> Double,
+    lonProvider: () -> Double,
+    zoomIntProvider: () -> Int,
+    modifier: Modifier = Modifier,
+) {
+    val lat = latProvider()
+    val lon = lonProvider()
+    val zoomInt = zoomIntProvider()
+    val coordText = remember(lat, lon, zoomInt) {
+        String.format(Locale.US, "%.3f, %.3f · Z%d", lat, lon, zoomInt)
+    }
+    Box(
+        modifier = modifier
+            .clip(CoordBadgeShape)
+            .background(Color(0xCC0F172A))
+            .border(1.dp, Color(0xFF334155), CoordBadgeShape)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = coordText,
+            color = Color(0xFFE2E8F0),
+            fontSize = 11.sp,
+            style = TabularNumTextStyle,
+        )
     }
 }
 

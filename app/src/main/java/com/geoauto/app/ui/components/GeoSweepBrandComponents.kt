@@ -10,7 +10,6 @@ import android.widget.ImageView
 import androidx.annotation.RawRes
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +32,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -59,6 +59,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val EmblemRadialCore = Color(0xFF162A4A)
+private val EmblemBackdropColors = listOf(EmblemRadialCore, SweepNavy950)
+private val EmblemSweepWedgeColors = listOf(
+    SweepCyan400.copy(alpha = 0.45f),
+    SweepCyan400.copy(alpha = 0.14f)
+)
+private val EmblemRingSpecs = listOf(
+    0.84f to 0.30f,
+    0.60f to 0.48f,
+    0.36f to 0.70f
+)
+private val EmblemBeamAngleRad = Math.toRadians(-28.0)
 
 /**
  * Static Supercell v2 brand emblem rendered via Compose Canvas: radial navy backdrop,
@@ -70,83 +81,99 @@ fun GeoSweepEmblem(
     modifier: Modifier = Modifier,
     size: Dp = 32.dp
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val diameter = this.size.minDimension
-        val radius = diameter / 2f
-        val center = Offset(this.size.width / 2f, this.size.height / 2f)
+    Spacer(
+        modifier = modifier
+            .size(size)
+            .drawWithCache {
+                val diameter = this.size.minDimension
+                val radius = diameter / 2f
+                val center = Offset(this.size.width / 2f, this.size.height / 2f)
 
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(EmblemRadialCore, SweepNavy950),
-                center = center,
-                radius = radius
-            ),
-            radius = radius,
-            center = center
-        )
+                val backdropBrush = Brush.radialGradient(
+                    colors = EmblemBackdropColors,
+                    center = center,
+                    radius = radius
+                )
 
-        val ringStroke = 1.dp.toPx()
-        listOf(0.84f to 0.30f, 0.60f to 0.48f, 0.36f to 0.70f).forEach { (fraction, alpha) ->
-            drawCircle(
-                color = SweepCyan400.copy(alpha = alpha),
-                radius = radius * fraction,
-                center = center,
-                style = Stroke(width = ringStroke)
-            )
-        }
+                val ringStrokeWidth = 1.dp.toPx()
+                val ringStroke = Stroke(width = ringStrokeWidth)
 
-        // Upper-right radar sweep wedge (-90 deg = 12 o'clock to 0 deg = 3 o'clock)
-        val sweepRadius = radius * 0.88f
-        drawArc(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    SweepCyan400.copy(alpha = 0.45f),
-                    SweepCyan400.copy(alpha = 0.14f)
-                ),
-                center = center,
-                radius = sweepRadius
-            ),
-            startAngle = -90f,
-            sweepAngle = 90f,
-            useCenter = true,
-            topLeft = Offset(center.x - sweepRadius, center.y - sweepRadius),
-            size = Size(sweepRadius * 2f, sweepRadius * 2f)
-        )
+                // Upper-right radar sweep wedge (-90 deg = 12 o'clock to 0 deg = 3 o'clock)
+                val sweepRadius = radius * 0.88f
+                val sweepBrush = Brush.radialGradient(
+                    colors = EmblemSweepWedgeColors,
+                    center = center,
+                    radius = sweepRadius
+                )
+                val sweepTopLeft = Offset(center.x - sweepRadius, center.y - sweepRadius)
+                val sweepSize = Size(sweepRadius * 2f, sweepRadius * 2f)
 
-        // Leading sweep beam line at -28 deg (upper-right quadrant)
-        val beamAngleRad = Math.toRadians(-28.0)
-        drawLine(
-            color = SweepCyan400,
-            start = center,
-            end = Offset(
-                x = center.x + (sweepRadius * cos(beamAngleRad)).toFloat(),
-                y = center.y + (sweepRadius * sin(beamAngleRad)).toFloat()
-            ),
-            strokeWidth = (1.5f).dp.toPx(),
-            cap = StrokeCap.Round
-        )
+                // Leading sweep beam line at -28 deg (upper-right quadrant)
+                val beamEnd = Offset(
+                    x = center.x + (sweepRadius * cos(EmblemBeamAngleRad)).toFloat(),
+                    y = center.y + (sweepRadius * sin(EmblemBeamAngleRad)).toFloat()
+                )
+                val beamStrokeWidth = (1.5f).dp.toPx()
 
-        // Outer border ring
-        drawCircle(
-            color = SweepBorder,
-            radius = radius - ringStroke / 2f,
-            center = center,
-            style = Stroke(width = ringStroke)
-        )
+                val outerBorderRadius = radius - ringStrokeWidth / 2f
+                val puckRadius = (radius * 0.19f).coerceAtLeast(3.dp.toPx())
+                val puckCollarRadius = puckRadius + 1.5.dp.toPx()
 
-        // Location puck dot with crisp white collar
-        val puckRadius = (radius * 0.19f).coerceAtLeast(3.dp.toPx())
-        drawCircle(
-            color = Color.White,
-            radius = puckRadius + 1.5.dp.toPx(),
-            center = center
-        )
-        drawCircle(
-            color = SweepBlue600,
-            radius = puckRadius,
-            center = center
-        )
-    }
+                onDrawBehind {
+                    drawCircle(
+                        brush = backdropBrush,
+                        radius = radius,
+                        center = center
+                    )
+
+                    EmblemRingSpecs.forEach { (fraction, alpha) ->
+                        drawCircle(
+                            color = SweepCyan400.copy(alpha = alpha),
+                            radius = radius * fraction,
+                            center = center,
+                            style = ringStroke
+                        )
+                    }
+
+                    drawArc(
+                        brush = sweepBrush,
+                        startAngle = -90f,
+                        sweepAngle = 90f,
+                        useCenter = true,
+                        topLeft = sweepTopLeft,
+                        size = sweepSize
+                    )
+
+                    drawLine(
+                        color = SweepCyan400,
+                        start = center,
+                        end = beamEnd,
+                        strokeWidth = beamStrokeWidth,
+                        cap = StrokeCap.Round
+                    )
+
+                    // Outer border ring
+                    drawCircle(
+                        color = SweepBorder,
+                        radius = outerBorderRadius,
+                        center = center,
+                        style = ringStroke
+                    )
+
+                    // Location puck dot with crisp white collar
+                    drawCircle(
+                        color = Color.White,
+                        radius = puckCollarRadius,
+                        center = center
+                    )
+                    drawCircle(
+                        color = SweepBlue600,
+                        radius = puckRadius,
+                        center = center
+                    )
+                }
+            }
+    )
 }
 
 /**

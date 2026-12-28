@@ -27,10 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +51,33 @@ import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.NightBgCanvas
 import java.util.Locale
 
+private val CardShape = RoundedCornerShape(18.dp)
+private val InsetCardShape = RoundedCornerShape(12.dp)
+private val RetryAllButtonShape = RoundedCornerShape(10.dp)
+private val RetrySliceButtonShape = RoundedCornerShape(8.dp)
+private val AccentBarShape = RoundedCornerShape(2.dp)
+private val PillShape = RoundedCornerShape(999.dp)
+private val RetryAllButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+private val RetrySliceButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+private val KpiValueTextStyle = TimeSliceTabularStyle.copy(
+    fontSize = 18.sp,
+    fontWeight = FontWeight.Bold,
+)
+private val InspectorMetaTextStyle = TimeSliceTabularStyle.copy(fontSize = 12.sp)
+private val BadgePillTextStyle = TimeSliceTabularStyle.copy(
+    fontSize = 11.sp,
+    fontWeight = FontWeight.Bold,
+)
+
+private data class TimeSliceHealthSummary(
+    val activeCoveragePercent: Int,
+    val readyHistoryCount: Int,
+    val totalGapCount: Int,
+    val averageLoadSeconds: Float?,
+    val activeWindowFrameIndex: Int,
+    val activeHistoryFrameIndex: Int,
+)
+
 /**
  * Top-level Diagnostics card displaying per-slice radar coverage, active-window vertical
  * tile-load progress, 6-hour 72-slice pixel history, and a tap/drag slice inspector.
@@ -70,12 +95,13 @@ fun TimeSliceHealthCard(
 ) {
     val colors = TimeSliceHealthPalette.current(isDarkHud)
     val allSlices = state.allSlices
+    val cardBorder = remember(colors.border) { BorderStroke(1.dp, colors.border) }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = CardShape,
         color = colors.cardSurface,
-        border = BorderStroke(1.dp, colors.border),
+        border = cardBorder,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -126,24 +152,65 @@ fun TimeSliceHealthCard(
                 return@Column
             }
 
+            val summary = remember(state) {
+                TimeSliceHealthSummary(
+                    activeCoveragePercent = state.activeCoveragePercent,
+                    readyHistoryCount = state.readyHistoryCount,
+                    totalGapCount = state.totalGapCount,
+                    averageLoadSeconds = state.averageLoadSeconds,
+                    activeWindowFrameIndex = state.activeWindowFrameIndex,
+                    activeHistoryFrameIndex = state.activeHistoryFrameIndex,
+                )
+            }
             val defaultSelection = remember(allSlices) {
                 val latestGap = allSlices.indexOfLast { it.isGapOrPartial }
                 if (latestGap >= 0) latestGap else allSlices.lastIndex
             }
-            var selectedHistoryIndex by remember(allSlices.size) { mutableIntStateOf(defaultSelection) }
-            val clampedHistoryIndex = selectedHistoryIndex.coerceIn(0, allSlices.lastIndex)
-            val selectedSlice = allSlices[clampedHistoryIndex]
-
-            val selectedActiveIndex = state.activeWindowSlices.indexOfFirst {
-                it.epochMillis == selectedSlice.epochMillis
+            val selectedHistoryIndexState = remember(allSlices.size) { mutableIntStateOf(defaultSelection) }
+            val activeIndexByEpoch = remember(state.activeWindowSlices) {
+                HashMap<Long, Int>(state.activeWindowSlices.size).apply {
+                    state.activeWindowSlices.forEachIndexed { index, slice ->
+                        putIfAbsent(slice.epochMillis, index)
+                    }
+                }
+            }
+            val historyIndexByEpoch = remember(allSlices) {
+                HashMap<Long, Int>(allSlices.size).apply {
+                    allSlices.forEachIndexed { index, slice ->
+                        putIfAbsent(slice.epochMillis, index)
+                    }
+                }
+            }
+            val selectedHistoryIndexProvider = remember(allSlices.size, selectedHistoryIndexState) {
+                { selectedHistoryIndexState.intValue.coerceIn(0, allSlices.lastIndex) }
+            }
+            val selectedActiveIndexProvider = remember(activeIndexByEpoch, allSlices, selectedHistoryIndexState) {
+                {
+                    val clampedIdx = selectedHistoryIndexState.intValue.coerceIn(0, allSlices.lastIndex)
+                    activeIndexByEpoch[allSlices[clampedIdx].epochMillis] ?: -1
+                }
+            }
+            val activeWindowPlaybackProvider = remember(summary) { { summary.activeWindowFrameIndex } }
+            val historyPlaybackProvider = remember(summary) { { summary.activeHistoryFrameIndex } }
+            val onSelectActiveSlice: (Int) -> Unit = remember(state.activeWindowSlices, historyIndexByEpoch, selectedHistoryIndexState) {
+                { activeIdx: Int ->
+                    val tappedEpoch = state.activeWindowSlices[activeIdx].epochMillis
+                    val mappedIdx = historyIndexByEpoch[tappedEpoch]
+                    if (mappedIdx != null) {
+                        selectedHistoryIndexState.intValue = mappedIdx
+                    }
+                }
+            }
+            val onSelectHistorySlice = remember(selectedHistoryIndexState) {
+                { idx: Int -> selectedHistoryIndexState.intValue = idx }
             }
 
             // 2. Inset 3-Column KPI Strip (NASA POWER pattern)
             KpiMetricsStrip(
-                coveragePercent = state.activeCoveragePercent,
-                readyCount = state.readyHistoryCount,
-                gapCount = state.totalGapCount,
-                averageLoadSeconds = state.averageLoadSeconds,
+                coveragePercent = summary.activeCoveragePercent,
+                readyCount = summary.readyHistoryCount,
+                gapCount = summary.totalGapCount,
+                averageLoadSeconds = summary.averageLoadSeconds,
                 colors = colors,
             )
 
@@ -161,14 +228,10 @@ fun TimeSliceHealthCard(
                     )
                     ActiveWindowSliceStrip(
                         slices = state.activeWindowSlices,
-                        selectedIndex = selectedActiveIndex,
-                        activePlaybackIndex = state.activeWindowFrameIndex,
+                        selectedIndexProvider = selectedActiveIndexProvider,
+                        activePlaybackIndexProvider = activeWindowPlaybackProvider,
                         colors = colors,
-                        onSelectSlice = { activeIdx ->
-                            val tappedEpoch = state.activeWindowSlices[activeIdx].epochMillis
-                            val mappedIdx = allSlices.indexOfFirst { it.epochMillis == tappedEpoch }
-                            if (mappedIdx >= 0) selectedHistoryIndex = mappedIdx
-                        },
+                        onSelectSlice = onSelectActiveSlice,
                     )
                 }
             }
@@ -186,18 +249,19 @@ fun TimeSliceHealthCard(
                 )
                 HistoryPixelCellStrip(
                     slices = allSlices,
-                    selectedIndex = clampedHistoryIndex,
-                    activePlaybackIndex = state.activeHistoryFrameIndex,
+                    selectedIndexProvider = selectedHistoryIndexProvider,
+                    activePlaybackIndexProvider = historyPlaybackProvider,
                     colors = colors,
-                    onSelectSlice = { idx -> selectedHistoryIndex = idx },
+                    onSelectSlice = onSelectHistorySlice,
                 )
             }
 
-            // 5. Pinned Selected-Slice Inspector Box
-            SelectedSliceInspectorBox(
-                slice = selectedSlice,
+            // 5. Pinned Selected-Slice Inspector Box (isolated child reads selected index)
+            SelectedSliceInspectorSection(
+                allSlices = allSlices,
+                selectedIndexProvider = selectedHistoryIndexProvider,
                 colors = colors,
-                onRetrySlice = { onRetrySlice(selectedSlice) },
+                onRetrySlice = onRetrySlice,
             )
 
             // 6. Legend + Optional Bulk Retry Gaps Button (FlowRow reflows cleanly at 2.0x font scale)
@@ -217,19 +281,22 @@ fun TimeSliceHealthCard(
                     SliceLegendDot(stringResource(R.string.diag_time_slice_legend_gap), colors.gap, colors.textSecondary)
                 }
 
-                if (state.totalGapCount > 0) {
+                if (summary.totalGapCount > 0) {
+                    val retryAllBorder = remember(colors.loading) {
+                        BorderStroke(1.dp, colors.loading.copy(alpha = 0.65f))
+                    }
                     Spacer(Modifier.width(8.dp))
                     OutlinedButton(
                         onClick = onRetryAllGaps,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .defaultMinSize(minHeight = 36.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        border = BorderStroke(1.dp, colors.loading.copy(alpha = 0.65f)),
+                        shape = RetryAllButtonShape,
+                        contentPadding = RetryAllButtonPadding,
+                        border = retryAllBorder,
                     ) {
                         Text(
-                            text = stringResource(R.string.diag_time_slice_retry_gaps_format, state.totalGapCount),
+                            text = stringResource(R.string.diag_time_slice_retry_gaps_format, summary.totalGapCount),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.loading,
@@ -255,11 +322,13 @@ private fun KpiMetricsStrip(
         else -> colors.gap
     }
 
+    val insetBorder = remember(colors.subtleDivider) { BorderStroke(1.dp, colors.subtleDivider) }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = InsetCardShape,
         color = colors.insetSurface,
-        border = BorderStroke(1.dp, colors.subtleDivider),
+        border = insetBorder,
     ) {
         Row(
             modifier = Modifier
@@ -275,10 +344,7 @@ private fun KpiMetricsStrip(
             ) {
                 Text(
                     text = "$coveragePercent%",
-                    style = TimeSliceTabularStyle.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    style = KpiValueTextStyle,
                     color = coverageColor,
                     maxLines = 1,
                 )
@@ -312,10 +378,7 @@ private fun KpiMetricsStrip(
                             append("$gapCount")
                         }
                     },
-                    style = TimeSliceTabularStyle.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    style = KpiValueTextStyle,
                     maxLines = 1,
                 )
             }
@@ -334,10 +397,7 @@ private fun KpiMetricsStrip(
             ) {
                 Text(
                     text = averageLoadSeconds?.let { String.format(Locale.US, "%.2f s", it) } ?: "—",
-                    style = TimeSliceTabularStyle.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    style = KpiValueTextStyle,
                     color = colors.textPrimary,
                     maxLines = 1,
                 )
@@ -367,6 +427,21 @@ private fun KpiCell(
         )
         valueContent()
     }
+}
+
+@Composable
+private fun SelectedSliceInspectorSection(
+    allSlices: List<TimeSliceDiagnostic>,
+    selectedIndexProvider: () -> Int,
+    colors: TimeSliceHealthColors,
+    onRetrySlice: (TimeSliceDiagnostic) -> Unit,
+) {
+    val selectedSlice = allSlices[selectedIndexProvider()]
+    SelectedSliceInspectorBox(
+        slice = selectedSlice,
+        colors = colors,
+        onRetrySlice = { onRetrySlice(selectedSlice) },
+    )
 }
 
 @Composable
@@ -410,11 +485,13 @@ private fun SelectedSliceInspectorBox(
         slice.status == TimeSliceStatus.PARTIAL ||
         slice.status == TimeSliceStatus.QUEUED
 
+    val insetBorder = remember(colors.subtleDivider) { BorderStroke(1.dp, colors.subtleDivider) }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = InsetCardShape,
         color = colors.insetSurface,
-        border = BorderStroke(1.dp, colors.subtleDivider),
+        border = insetBorder,
     ) {
         Row(
             modifier = Modifier
@@ -428,7 +505,7 @@ private fun SelectedSliceInspectorBox(
                 modifier = Modifier
                     .width(4.dp)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(AccentBarShape)
                     .background(accent),
             )
 
@@ -451,7 +528,7 @@ private fun SelectedSliceInspectorBox(
 
                 Text(
                     text = "${stringResource(R.string.diag_time_slice_tiles_format, slice.loadedTiles, slice.totalTiles)}  ·  $loadLabel  ·  $speedLabel",
-                    style = TimeSliceTabularStyle.copy(fontSize = 12.sp),
+                    style = InspectorMetaTextStyle,
                     color = colors.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -472,6 +549,7 @@ private fun SelectedSliceInspectorBox(
                     )
 
                     if (canRetry) {
+                        val retrySliceBorder = remember(colors.border) { BorderStroke(1.dp, colors.border) }
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton(
                             onClick = onRetrySlice,
@@ -481,9 +559,9 @@ private fun SelectedSliceInspectorBox(
                                 .semantics {
                                     contentDescription = retryA11y
                                 },
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            border = BorderStroke(1.dp, colors.border),
+                            shape = RetrySliceButtonShape,
+                            contentPadding = RetrySliceButtonPadding,
+                            border = retrySliceBorder,
                         ) {
                             Text(
                                 text = stringResource(R.string.diag_time_slice_retry),
@@ -506,10 +584,11 @@ private fun FreshnessBadgePill(
     colors: TimeSliceHealthColors,
 ) {
     val tint = if (isStale) colors.partial else colors.ready
+    val pillBorder = remember(tint) { BorderStroke(1.dp, tint.copy(alpha = 0.50f)) }
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = PillShape,
         color = tint.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.50f)),
+        border = pillBorder,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -524,10 +603,7 @@ private fun FreshnessBadgePill(
             )
             Text(
                 text = label,
-                style = TimeSliceTabularStyle.copy(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
+                style = BadgePillTextStyle,
                 color = tint,
                 maxLines = 1,
             )

@@ -35,6 +35,8 @@ import com.geoauto.app.temporal.TimeSliceDiagnostic
 import com.geoauto.app.temporal.TimeSliceStatus
 import kotlin.math.floor
 
+private val TimeSliceAxisLabelStyle = TimeSliceTabularStyle.copy(fontSize = 10.sp)
+
 /**
  * Pure hit-testing helper mapping a horizontal Canvas X coordinate to a slice index.
  */
@@ -53,6 +55,29 @@ fun ActiveWindowSliceStrip(
     slices: List<TimeSliceDiagnostic>,
     selectedIndex: Int,
     activePlaybackIndex: Int,
+    colors: TimeSliceHealthColors,
+    onSelectSlice: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ActiveWindowSliceStrip(
+        slices = slices,
+        selectedIndexProvider = { selectedIndex },
+        activePlaybackIndexProvider = { activePlaybackIndex },
+        colors = colors,
+        onSelectSlice = onSelectSlice,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Deferred-state overload of [ActiveWindowSliceStrip] that reads selection and playback
+ * indices only inside the Canvas `onDraw` block to avoid recomposing during drags.
+ */
+@Composable
+fun ActiveWindowSliceStrip(
+    slices: List<TimeSliceDiagnostic>,
+    selectedIndexProvider: () -> Int,
+    activePlaybackIndexProvider: () -> Int,
     colors: TimeSliceHealthColors,
     onSelectSlice: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -84,6 +109,8 @@ fun ActiveWindowSliceStrip(
                         }
                     },
             ) {
+                val selectedIndex = selectedIndexProvider()
+                val activePlaybackIndex = activePlaybackIndexProvider()
                 val barHeight = size.height - 8.dp.toPx()
                 val gapPx = if (slices.size <= 10) 7.dp.toPx() else 3.dp.toPx()
                 val radiusPx = if (slices.size <= 10) 7.dp.toPx() else 3.dp.toPx()
@@ -91,6 +118,13 @@ fun ActiveWindowSliceStrip(
                 val cellWidth = ((size.width - totalGap) / slices.size).coerceAtLeast(4f)
                 val innerPad = if (cellWidth >= 20f) 2.5.dp.toPx() else 1.dp.toPx()
                 val corner = CornerRadius(radiusPx, radiusPx)
+                val selectedStroke = Stroke(width = 2.dp.toPx())
+                val defaultStroke = Stroke(width = 1.25.dp.toPx())
+                val warningStroke = Stroke(
+                    width = 1.6.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                )
 
                 slices.forEachIndexed { index, slice ->
                     val left = index * (cellWidth + gapPx)
@@ -158,6 +192,7 @@ fun ActiveWindowSliceStrip(
                                     center = Offset(left + cellWidth / 2f, barHeight / 2f),
                                     sideLength = (cellWidth * 0.42f).coerceIn(10f, 18.dp.toPx()),
                                     color = colors.gap,
+                                    stroke = warningStroke,
                                 )
                             } else {
                                 drawRoundRect(
@@ -186,7 +221,7 @@ fun ActiveWindowSliceStrip(
                         topLeft = Offset(left, 0f),
                         size = Size(cellWidth, barHeight),
                         cornerRadius = corner,
-                        style = Stroke(width = if (isSelected) 2.dp.toPx() else 1.25.dp.toPx()),
+                        style = if (isSelected) selectedStroke else defaultStroke,
                     )
 
                     // Active playback playhead dot directly under matching frame
@@ -221,7 +256,7 @@ private fun ActiveWindowAxisLabels(
                     text = slice.relativeLabel,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
-                    style = TimeSliceTabularStyle.copy(fontSize = 10.sp),
+                    style = TimeSliceAxisLabelStyle,
                     color = colors.textSecondary,
                     maxLines = 1,
                 )
@@ -235,17 +270,17 @@ private fun ActiveWindowAxisLabels(
         ) {
             Text(
                 text = slices.first().relativeLabel,
-                style = TimeSliceTabularStyle.copy(fontSize = 10.sp),
+                style = TimeSliceAxisLabelStyle,
                 color = colors.textSecondary,
             )
             Text(
                 text = mid,
-                style = TimeSliceTabularStyle.copy(fontSize = 10.sp),
+                style = TimeSliceAxisLabelStyle,
                 color = colors.textSecondary,
             )
             Text(
                 text = slices.last().relativeLabel,
-                style = TimeSliceTabularStyle.copy(fontSize = 10.sp),
+                style = TimeSliceAxisLabelStyle,
                 color = colors.textSecondary,
             )
         }
@@ -261,6 +296,31 @@ fun HistoryPixelCellStrip(
     slices: List<TimeSliceDiagnostic>,
     selectedIndex: Int,
     activePlaybackIndex: Int,
+    colors: TimeSliceHealthColors,
+    onSelectSlice: (Int) -> Unit,
+    barHeight: Dp = 32.dp,
+    modifier: Modifier = Modifier,
+) {
+    HistoryPixelCellStrip(
+        slices = slices,
+        selectedIndexProvider = { selectedIndex },
+        activePlaybackIndexProvider = { activePlaybackIndex },
+        colors = colors,
+        onSelectSlice = onSelectSlice,
+        barHeight = barHeight,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Deferred-state overload of [HistoryPixelCellStrip] that reads selection and playback
+ * indices only inside the Canvas `onDraw` block to avoid recomposing during drags.
+ */
+@Composable
+fun HistoryPixelCellStrip(
+    slices: List<TimeSliceDiagnostic>,
+    selectedIndexProvider: () -> Int,
+    activePlaybackIndexProvider: () -> Int,
     colors: TimeSliceHealthColors,
     onSelectSlice: (Int) -> Unit,
     barHeight: Dp = 32.dp,
@@ -291,12 +351,15 @@ fun HistoryPixelCellStrip(
                         }
                     },
             ) {
+                val selectedIndex = selectedIndexProvider()
+                val activePlaybackIndex = activePlaybackIndexProvider()
                 val drawHeight = barHeight.toPx()
                 val gapPx = if (slices.size > 48) 1.5.dp.toPx() else 2.5.dp.toPx()
                 val totalGap = gapPx * (slices.size - 1).coerceAtLeast(0)
                 val cellWidth = ((size.width - totalGap) / slices.size).coerceAtLeast(1.5f)
                 val radiusPx = (cellWidth * 0.35f).coerceIn(0.75f, 2.dp.toPx())
                 val corner = CornerRadius(radiusPx, radiusPx)
+                val selectedStroke = Stroke(width = 1.5.dp.toPx())
 
                 slices.forEachIndexed { index, slice ->
                     val left = index * (cellWidth + gapPx)
@@ -309,14 +372,29 @@ fun HistoryPixelCellStrip(
                         cornerRadius = corner,
                     )
 
-                    val (fillColor, fillFraction) = when (slice.status) {
-                        TimeSliceStatus.READY -> colors.ready to 1f
-                        TimeSliceStatus.LOADING -> colors.loading to
-                            slice.loadProgress.coerceIn(0.20f, 1f)
-                        TimeSliceStatus.PARTIAL -> colors.partial to
-                            slice.loadProgress.coerceIn(0.40f, 0.92f)
-                        TimeSliceStatus.GAP_FAILED -> colors.gap to 1f
-                        TimeSliceStatus.QUEUED -> colors.queuedStub.copy(alpha = 0.55f) to 0.14f
+                    val fillColor: Color
+                    val fillFraction: Float
+                    when (slice.status) {
+                        TimeSliceStatus.READY -> {
+                            fillColor = colors.ready
+                            fillFraction = 1f
+                        }
+                        TimeSliceStatus.LOADING -> {
+                            fillColor = colors.loading
+                            fillFraction = slice.loadProgress.coerceIn(0.20f, 1f)
+                        }
+                        TimeSliceStatus.PARTIAL -> {
+                            fillColor = colors.partial
+                            fillFraction = slice.loadProgress.coerceIn(0.40f, 0.92f)
+                        }
+                        TimeSliceStatus.GAP_FAILED -> {
+                            fillColor = colors.gap
+                            fillFraction = 1f
+                        }
+                        TimeSliceStatus.QUEUED -> {
+                            fillColor = colors.queuedStub.copy(alpha = 0.55f)
+                            fillFraction = 0.14f
+                        }
                     }
 
                     val fillH = (drawHeight * fillFraction).coerceAtLeast(2f)
@@ -334,7 +412,7 @@ fun HistoryPixelCellStrip(
                             topLeft = Offset(left - 0.75f, -0.75f),
                             size = Size(cellWidth + 1.5f, drawHeight + 1.5f),
                             cornerRadius = corner,
-                            style = Stroke(width = 1.5.dp.toPx()),
+                            style = selectedStroke,
                         )
                     }
 
@@ -368,7 +446,7 @@ fun HistoryPixelCellStrip(
                 axisLabels.forEach { label ->
                     Text(
                         text = label,
-                        style = TimeSliceTabularStyle.copy(fontSize = 10.sp),
+                        style = TimeSliceAxisLabelStyle,
                         color = colors.textSecondary,
                         maxLines = 1,
                     )
@@ -383,6 +461,7 @@ private fun DrawScope.drawWarningTriangle(
     center: Offset,
     sideLength: Float,
     color: Color,
+    stroke: Stroke,
 ) {
     val halfW = sideLength / 2f
     val height = sideLength * 0.866f
@@ -397,11 +476,7 @@ private fun DrawScope.drawWarningTriangle(
     drawPath(
         path = path,
         color = color,
-        style = Stroke(
-            width = 1.6.dp.toPx(),
-            cap = StrokeCap.Round,
-            join = StrokeJoin.Round,
-        ),
+        style = stroke,
     )
 
     // Exclamation vertical stroke + dot

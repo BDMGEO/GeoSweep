@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,52 +78,52 @@ data class DiagnosticsAlertColors(
     val accentLinkText: Color,
 )
 
+private val DarkDiagnosticsAlertColors = DiagnosticsAlertColors(
+    failureContainer = Color(0x2EEF4444),
+    failureBorder = Color(0x73EF4444),
+    failureBadgeContainer = Color(0x4DEF4444),
+    failureBadgeContent = Color(0xFFFECACA),
+    failureIcon = Color(0xFFF87171),
+    failurePrimaryText = Color(0xFFF8FAFC),
+    failureSecondaryText = Color(0xFFCBD5E1),
+    retryContainer = Color(0xFF1E293B),
+    retryBorder = Color(0xFF475569),
+    retryContent = Color(0xFFF8FAFC),
+    cooldownContainer = Color(0x2BF59E0B),
+    cooldownBorder = Color(0x73F59E0B),
+    cooldownIcon = Color(0xFFFBBF24),
+    cooldownPrimaryText = Color(0xFFF8FAFC),
+    cooldownSecondaryText = Color(0xFFCBD5E1),
+    dismissIcon = Color(0xFFCBD5E1),
+    clearStatusText = Color(0xFF10B981),
+    mutedLabelText = Color(0xFF94A3B8),
+    accentLinkText = Color(0xFF38BDF8),
+)
+
+private val LightDiagnosticsAlertColors = DiagnosticsAlertColors(
+    failureContainer = Color(0xFFFEF2F2),
+    failureBorder = Color(0xFFFCA5A5),
+    failureBadgeContainer = Color(0xFFFEE2E2),
+    failureBadgeContent = Color(0xFF991B1B),
+    failureIcon = Color(0xFFDC2626),
+    failurePrimaryText = Color(0xFF0F172A),
+    failureSecondaryText = Color(0xFF475569),
+    retryContainer = Color(0xFFFFFFFF),
+    retryBorder = Color(0xFFCBD5E1),
+    retryContent = Color(0xFF0F172A),
+    cooldownContainer = Color(0xFFFFFBEB),
+    cooldownBorder = Color(0xFFFCD34D),
+    cooldownIcon = Color(0xFFB45309),
+    cooldownPrimaryText = Color(0xFF0F172A),
+    cooldownSecondaryText = Color(0xFF475569),
+    dismissIcon = Color(0xFF475569),
+    clearStatusText = Color(0xFF059669),
+    mutedLabelText = Color(0xFF475569),
+    accentLinkText = Color(0xFF0369A1),
+)
+
 fun diagnosticsAlertColors(isDarkTheme: Boolean): DiagnosticsAlertColors =
-    if (isDarkTheme) {
-        DiagnosticsAlertColors(
-            failureContainer = Color(0x2EEF4444),
-            failureBorder = Color(0x73EF4444),
-            failureBadgeContainer = Color(0x4DEF4444),
-            failureBadgeContent = Color(0xFFFECACA),
-            failureIcon = Color(0xFFF87171),
-            failurePrimaryText = Color(0xFFF8FAFC),
-            failureSecondaryText = Color(0xFFCBD5E1),
-            retryContainer = Color(0xFF1E293B),
-            retryBorder = Color(0xFF475569),
-            retryContent = Color(0xFFF8FAFC),
-            cooldownContainer = Color(0x2BF59E0B),
-            cooldownBorder = Color(0x73F59E0B),
-            cooldownIcon = Color(0xFFFBBF24),
-            cooldownPrimaryText = Color(0xFFF8FAFC),
-            cooldownSecondaryText = Color(0xFFCBD5E1),
-            dismissIcon = Color(0xFFCBD5E1),
-            clearStatusText = Color(0xFF10B981),
-            mutedLabelText = Color(0xFF94A3B8),
-            accentLinkText = Color(0xFF38BDF8),
-        )
-    } else {
-        DiagnosticsAlertColors(
-            failureContainer = Color(0xFFFEF2F2),
-            failureBorder = Color(0xFFFCA5A5),
-            failureBadgeContainer = Color(0xFFFEE2E2),
-            failureBadgeContent = Color(0xFF991B1B),
-            failureIcon = Color(0xFFDC2626),
-            failurePrimaryText = Color(0xFF0F172A),
-            failureSecondaryText = Color(0xFF475569),
-            retryContainer = Color(0xFFFFFFFF),
-            retryBorder = Color(0xFFCBD5E1),
-            retryContent = Color(0xFF0F172A),
-            cooldownContainer = Color(0xFFFFFBEB),
-            cooldownBorder = Color(0xFFFCD34D),
-            cooldownIcon = Color(0xFFB45309),
-            cooldownPrimaryText = Color(0xFF0F172A),
-            cooldownSecondaryText = Color(0xFF475569),
-            dismissIcon = Color(0xFF475569),
-            clearStatusText = Color(0xFF059669),
-            mutedLabelText = Color(0xFF475569),
-            accentLinkText = Color(0xFF0369A1),
-        )
-    }
+    if (isDarkTheme) DarkDiagnosticsAlertColors else LightDiagnosticsAlertColors
 
 private val AlertCardShape = RoundedCornerShape(12.dp)
 private val BadgeShape = RoundedCornerShape(6.dp)
@@ -196,14 +197,17 @@ private fun ActionableFailureCard(
 ) {
     val fontScale = LocalDensity.current.fontScale
     val stackActionsBelow = fontScale >= 1.4f
-    val relativeAge = alert.formatRelativeAge(nowEpochMs)
-    val subtitle = buildString {
-        append(stringResource(R.string.diag_failure_subtitle_prefix))
-        append(" · ")
-        append(relativeAge)
-        if (!alert.host.isNullOrBlank()) {
+    val subtitlePrefix = stringResource(R.string.diag_failure_subtitle_prefix)
+    val subtitle = remember(alert, nowEpochMs, subtitlePrefix) {
+        val relativeAge = alert.formatRelativeAge(nowEpochMs)
+        buildString {
+            append(subtitlePrefix)
             append(" · ")
-            append(alert.host)
+            append(relativeAge)
+            if (!alert.host.isNullOrBlank()) {
+                append(" · ")
+                append(alert.host)
+            }
         }
     }
     val retryLabel = stringResource(R.string.diag_action_retry)
@@ -427,9 +431,15 @@ fun DiagnosticsRateLimitCooldownSection(
     isDarkTheme: Boolean = isSystemInDarkTheme(),
 ) {
     val colors = diagnosticsAlertColors(isDarkTheme)
-    val currentlyActive = activeCooldowns.filter { it.isActive }
-    val visibleAlerts = dismissState.visibleCooldowns(currentlyActive)
-    val hiddenAlerts = dismissState.hiddenActiveCooldowns(currentlyActive)
+    val currentlyActive = remember(activeCooldowns) {
+        activeCooldowns.filter { it.isActive }
+    }
+    val visibleAlerts = remember(dismissState, currentlyActive) {
+        dismissState.visibleCooldowns(currentlyActive)
+    }
+    val hiddenAlerts = remember(dismissState, currentlyActive) {
+        dismissState.hiddenActiveCooldowns(currentlyActive)
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -471,7 +481,9 @@ fun DiagnosticsRateLimitCooldownSection(
         }
 
         if (hiddenAlerts.isNotEmpty()) {
-            val maxRemaining = hiddenAlerts.maxOf { it.sanitizedRemainingSeconds }
+            val maxRemaining = remember(hiddenAlerts) {
+                hiddenAlerts.maxOf { it.sanitizedRemainingSeconds }
+            }
             val summaryText = if (hiddenAlerts.size == 1) {
                 stringResource(R.string.diag_cooldown_hidden_single, maxRemaining)
             } else {
