@@ -24,5 +24,5 @@ pygeoapi rejects with HTTP 400 (`f=json` is required).
 ## Caveats
 
 - `AntimeridianRingSplitter.splitAtAntimeridian` splits open/closed polylines at ±180° into `MultiLineString` segments rather than closed polygons; polar cap polygons remain out of scope.
-- `FairUseBackoffInterceptor`'s local cooldown synthesizes an HTTP 429 response without a network call until `Retry-After` expires (clamped to 1–300 s, default 10 s).
+- `FairUseBackoffInterceptor`'s local cooldown synthesizes an HTTP 429 response without a network call until `Retry-After` expires (clamped to 1–300 s, default 10 s). Enforcement uses monotonic `clockElapsedMs()`, while `cooldownExpiryEpochMsByHost` stores a stable display expiry timestamp for `DiagnosticsSheet`'s dismissible cooldown banners so dismissing a banner never alters or bypasses active backoff.
 - `RotatingGeoJsonlLogger` writes local RFC 8142 `.geojsonl` files under app-private `files/drive_tracks/` only when the user enables `"Record local drive tracks"` (off by default), and those files plus preferences are excluded from Android cloud backups and device transfers.

@@ -2,6 +2,36 @@
 
 **Last Updated:** December 27, 2026
 
+## December 27 Diagnostics Alert Messaging Redesign
+
+Replaced the bare red `Recent failure:` text in **Network & Transport** and the colliding,
+truncated `Rate-Limit Cooldown:Cooldown ... (mesonet.agron....` row in **OGC Catalog & Backoff**
+with structured, dual-theme, dismissible alert banners (`DiagnosticsAlertModels.kt`,
+`DiagnosticsAlertDismissStore.kt`, `DiagnosticsAlertBanners.kt`, `DiagnosticsAlertPreviews.kt`).
+
+Implemented:
+- Captured `lastFailureEpochMs`, `lastFailureHost`, and `lastFailureStatusCode` once in
+  `NetworkTelemetryStore.recordRequest(...)` (populated by `TelemetryInterceptor` and cleared on
+  `resetSessionStats()`).
+- Added `cooldownExpiryEpochMsByHost` alongside the monotonic `cooldownUntilByHost` map in
+  `FairUseBackoffInterceptor` so `BackoffCooldownState.retryUntilEpochMs` remains stable across
+  1-second ticks while enforcement stays strictly monotonic (`clockElapsedMs()`).
+- Hoisted `DiagnosticsAlertDismissController` in `MainActivity` beside `showNetworkDiagnostics` so
+  dismissals persist across sheet close/reopen without mutating `FairUseBackoffInterceptor` timers,
+  session counters, or redacted log exports. `Reset Network` and `Reset Cache Counters` clear
+  dismissal state.
+- Propagated `isDarkTheme = useDarkTheme` from `MainActivity` and defaulted `DiagnosticsSheet` to
+  `GeoSweepThemeTokens.colors.bgCanvas == NightBgCanvas`.
+
+Verification status:
+- **Build & unit verified:** `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`,
+  `:app:lintVitalPlayRelease`, `:app:assemblePlayDebug`, and `:app:assembleSideloadDebug` passed
+  (`DiagnosticsAlertStateTest`: 8/8 per flavor; `DiagnosticsHelpersTest`: 6/6 per flavor).
+- **Pending runtime/device QA:** Night HUD and Daylight visual captures (active, Clear, and
+  dismissed `Active (<n>s) · Show` states), `1.75x–2.0x` font-scale wrapping (`Retry` stacking and
+  full hostname wrap), TalkBack pass (verifying no per-second countdown announcements), and live
+  HTTP 429 cooldown dismiss/restore verification.
+
 ## December 27 Radar Time-Slice Health Diagnostics card
 
 Integrated the top-level **Radar Time-Slice Health** card (`TimeSliceHealthCard`,

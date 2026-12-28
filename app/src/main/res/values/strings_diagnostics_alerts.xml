@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Network & Transport recent failure alert -->
+    <string name="diag_badge_failure">FAILURE</string>
+    <string name="diag_failure_subtitle_prefix">Recent failure</string>
+    <string name="diag_failure_compact_format">Recent Failure: %1$s</string>
+    <string name="diag_action_retry">Retry</string>
+    <string name="diag_cd_retry_failed_request">Retry failed network request</string>
+    <string name="diag_cd_dismiss_failure_alert">Dismiss recent failure alert</string>
+
+    <!-- OGC Catalog & Backoff rate-limit cooldown alert -->
+    <string name="diag_label_rate_limit_cooldown">Rate-Limit Cooldown</string>
+    <string name="diag_status_clear">Clear</string>
+    <string name="diag_cooldown_headline_format">Rate-Limit Cooldown: %1$ds</string>
+    <string name="diag_cooldown_host_format">Host: %1$s</string>
+    <string name="diag_cooldown_compact_format">Rate-Limit Cooldown: %1$ds (%2$s)</string>
+    <string name="diag_cooldown_hidden_single">Active (%1$ds)</string>
+    <string name="diag_cooldown_hidden_multiple">%1$d active (%2$ds)</string>
+    <string name="diag_action_show">Show</string>
+    <string name="diag_cd_dismiss_cooldown_alert">Dismiss rate-limit cooldown notice for %1$s</string>
+</resources>

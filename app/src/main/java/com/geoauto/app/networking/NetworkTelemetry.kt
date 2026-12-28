@@ -27,6 +27,9 @@ data class NetworkStats(
     val sessionRequests: Int = 0,
     val recentFailureCount: Int = 0,
     val lastFailure: String? = null,
+    val lastFailureEpochMs: Long = 0L,
+    val lastFailureHost: String? = null,
+    val lastFailureStatusCode: Int? = null,
     val recentFailures: List<String> = emptyList()
 )
 
@@ -65,7 +68,10 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
         bytesDownloaded: Long,
         bytesUploaded: Long,
         success: Boolean,
-        failureReason: String? = null
+        failureReason: String? = null,
+        failureHost: String? = null,
+        failureStatusCode: Int? = null,
+        failureEpochMs: Long = System.currentTimeMillis()
     ) {
         synchronized(lock) {
             val current = _state.value
@@ -88,6 +94,9 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
                     sessionRequests = current.sessionRequests + 1,
                     recentFailureCount = failures.size,
                     lastFailure = if (success) current.lastFailure else failures.peekLast(),
+                    lastFailureEpochMs = if (success) current.lastFailureEpochMs else failureEpochMs,
+                    lastFailureHost = if (success) current.lastFailureHost else failureHost?.takeIf { it.isNotBlank() },
+                    lastFailureStatusCode = if (success) current.lastFailureStatusCode else failureStatusCode,
                     recentFailures = failures.toList().takeLast(RECENT_FAILURE_EXPORT_LIMIT)
                 )
             )
@@ -108,6 +117,9 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
                     sessionRequests = 0,
                     recentFailureCount = 0,
                     lastFailure = null,
+                    lastFailureEpochMs = 0L,
+                    lastFailureHost = null,
+                    lastFailureStatusCode = null,
                     recentFailures = emptyList()
                 )
             )
@@ -140,7 +152,9 @@ class TelemetryInterceptor(
                 latencyMs = elapsed,
                 bytesDownloaded = bytes,
                 bytesUploaded = uploaded,
-                success = response.isSuccessful
+                success = response.isSuccessful,
+                failureHost = if (response.isSuccessful) null else request.url.host,
+                failureStatusCode = if (response.isSuccessful) null else response.code
             )
             response
         } catch (error: Exception) {
@@ -151,7 +165,9 @@ class TelemetryInterceptor(
                 bytesDownloaded = 0L,
                 bytesUploaded = uploaded,
                 success = false,
-                failureReason = safeMessage
+                failureReason = safeMessage,
+                failureHost = request.url.host,
+                failureStatusCode = null
             )
             throw error
         }

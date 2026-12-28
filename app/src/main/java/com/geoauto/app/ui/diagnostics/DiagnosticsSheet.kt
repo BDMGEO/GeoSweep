@@ -43,9 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +86,7 @@ import com.geoauto.app.ui.theme.GeoSweepMonoStyles
 import com.geoauto.app.ui.theme.GeoSweepShapes
 import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
+import com.geoauto.app.ui.theme.NightBgCanvas
 import com.geoauto.app.ui.theme.ThemeMode
 import kotlin.math.roundToInt
 
@@ -99,6 +102,7 @@ data class DiagnosticsUiState(
     val downstreamKbps: Int = 0,
     val upstreamKbps: Int = 0,
     val lastFailure: String? = null,
+    val recentFailureAlert: RecentFailureAlert? = null,
     val recentFailures: List<String> = emptyList(),
     val catalogVerified: Boolean = true,
     val catalogVersion: String = "bundled",
@@ -106,6 +110,7 @@ data class DiagnosticsUiState(
     val backoffStatusLabel: String = "Clear",
     val backoffHost: String? = null,
     val activeBackoffHosts: List<String> = emptyList(),
+    val activeCooldownAlerts: List<RateLimitCooldownAlert> = emptyList(),
     val isBackoffActive: Boolean = false,
     val serverClockOffsetMs: Long = 0L,
     val ephemeralCacheMb: Int = 0,
@@ -137,6 +142,8 @@ fun DiagnosticsSheet(
         null
     },
     timeSliceRetryCoordinator: TimeSliceRetryCoordinator? = null,
+    alertDismissController: DiagnosticsAlertDismissController? = null,
+    isDarkTheme: Boolean = GeoSweepThemeTokens.colors.bgCanvas == NightBgCanvas,
     onRunEndpointCheck: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -152,7 +159,18 @@ fun DiagnosticsSheet(
     }
     val persistentBytes by offlineCacheManager.storageUsedBytes.collectAsState()
     val activeBackoff by SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldown.collectAsState()
+    val resolvedDismissController = alertDismissController ?: remember { DiagnosticsAlertDismissController() }
+    val alertDismissState by resolvedDismissController.state.collectAsState()
     var localFeedback by remember { mutableStateOf<String?>(null) }
+    var clockEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(activeBackoff) {
+        while (true) {
+            clockEpochMs = System.currentTimeMillis()
+            val delayMs = if (activeBackoff != null) 1_000L else 15_000L
+            delay(delayMs)
+        }
+    }
 
     val resolvedBackoffSeconds = backoffCooldownSeconds
         ?: activeBackoff?.let {
@@ -160,11 +178,28 @@ fun DiagnosticsSheet(
         }
         ?: 0L
 
-    val activeBackoffHosts = remember(activeBackoff, resolvedBackoffSeconds, localFeedback) {
-        val nowEpochMs = System.currentTimeMillis()
-        SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldowns().map { entry ->
-            val remSec = (((entry.retryUntilEpochMs - nowEpochMs) + 999L) / 1000L).coerceAtLeast(1L)
-            "${entry.host} (${remSec}s)"
+    val activeCooldownAlerts = remember(activeBackoff, resolvedBackoffSeconds, clockEpochMs, localFeedback) {
+        SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldowns().mapNotNull { entry ->
+            val remSec = (((entry.retryUntilEpochMs - clockEpochMs) + 999L) / 1000L).toInt()
+            if (remSec <= 0) {
+                null
+            } else {
+                RateLimitCooldownAlert(
+                    host = DiagnosticsAlertSanitizer.sanitizeHost(entry.host),
+                    remainingSeconds = remSec,
+                    expiresAtEpochMs = entry.retryUntilEpochMs,
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(activeCooldownAlerts) {
+        resolvedDismissController.pruneExpiredCooldowns(activeCooldownAlerts)
+    }
+
+    val activeBackoffHosts = remember(activeCooldownAlerts) {
+        activeCooldownAlerts.map { entry ->
+            "${entry.host} (${entry.sanitizedRemainingSeconds}s)"
         }
     }
 
@@ -198,6 +233,7 @@ fun DiagnosticsSheet(
         resolvedBackoffSeconds,
         activeBackoff?.host,
         activeBackoffHosts,
+        activeCooldownAlerts,
         ephemeralBytes,
         retainedSixHourFrames,
         persistentBytes,
@@ -213,6 +249,7 @@ fun DiagnosticsSheet(
             backoffCooldownSeconds = resolvedBackoffSeconds,
             backoffHost = activeBackoff?.host,
             activeBackoffHosts = activeBackoffHosts,
+            activeCooldownAlerts = activeCooldownAlerts,
             serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
             ephemeralCacheBytes = ephemeralBytes,
             retainedSixHourFrames = retainedSixHourFrames,
@@ -220,6 +257,7 @@ fun DiagnosticsSheet(
             layerCacheStats = layerCacheStats,
             isCheckingEndpoints = isCheckingEndpoints,
             feedbackMessage = endpointCheckMessage ?: localFeedback,
+            nowEpochMs = clockEpochMs,
         ).copy(
             renderPerfStats = renderPerfStats,
             timeSliceHealth = timeSliceHealthState,
@@ -228,6 +266,12 @@ fun DiagnosticsSheet(
 
     DiagnosticsSheet(
         state = uiState,
+        alertDismissState = alertDismissState,
+        clockEpochMs = clockEpochMs,
+        isDarkTheme = isDarkTheme,
+        onDismissFailureAlert = { alert -> resolvedDismissController.dismissFailure(alert) },
+        onDismissCooldownAlert = { alert -> resolvedDismissController.dismissCooldown(alert) },
+        onRestoreHiddenCooldowns = { resolvedDismissController.restoreAllCooldowns() },
         onClearEphemeralCache = {
             val result = clearEphemeralCaches(context, cacheStats)
             timeSliceHealthTracker?.onResetStats()
@@ -243,11 +287,13 @@ fun DiagnosticsSheet(
         },
         onResetNetworkStats = {
             networkMonitor.resetSessionStats()
+            resolvedDismissController.clearAllDismissals()
             localFeedback = "Network session stats reset."
         },
         onResetCacheCounters = {
             cacheStats.resetSessionCounters()
             timeSliceHealthTracker?.onResetStats()
+            resolvedDismissController.clearAllDismissals()
             localFeedback = "Tile cache hit/miss counters reset."
         },
         onRetryTimeSlice = { slice ->
@@ -314,6 +360,12 @@ fun DiagnosticsSheet(
     onResetRenderPerf: () -> Unit = {},
     onRetryTimeSlice: (TimeSliceDiagnostic) -> Unit = {},
     onRetryAllTimeSliceGaps: () -> Unit = {},
+    alertDismissState: DiagnosticsAlertDismissState = DiagnosticsAlertDismissState(),
+    clockEpochMs: Long = System.currentTimeMillis(),
+    isDarkTheme: Boolean = GeoSweepThemeTokens.colors.bgCanvas == NightBgCanvas,
+    onDismissFailureAlert: (RecentFailureAlert) -> Unit = {},
+    onDismissCooldownAlert: (RateLimitCooldownAlert) -> Unit = {},
+    onRestoreHiddenCooldowns: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -338,6 +390,12 @@ fun DiagnosticsSheet(
             onResetRenderPerf = onResetRenderPerf,
             onRetryTimeSlice = onRetryTimeSlice,
             onRetryAllTimeSliceGaps = onRetryAllTimeSliceGaps,
+            alertDismissState = alertDismissState,
+            clockEpochMs = clockEpochMs,
+            isDarkTheme = isDarkTheme,
+            onDismissFailureAlert = onDismissFailureAlert,
+            onDismissCooldownAlert = onDismissCooldownAlert,
+            onRestoreHiddenCooldowns = onRestoreHiddenCooldowns,
         )
     }
 }
@@ -358,6 +416,12 @@ fun DiagnosticsSheetContent(
     onResetRenderPerf: () -> Unit = {},
     onRetryTimeSlice: (TimeSliceDiagnostic) -> Unit = {},
     onRetryAllTimeSliceGaps: () -> Unit = {},
+    alertDismissState: DiagnosticsAlertDismissState = DiagnosticsAlertDismissState(),
+    clockEpochMs: Long = System.currentTimeMillis(),
+    isDarkTheme: Boolean = GeoSweepThemeTokens.colors.bgCanvas == NightBgCanvas,
+    onDismissFailureAlert: (RecentFailureAlert) -> Unit = {},
+    onDismissCooldownAlert: (RateLimitCooldownAlert) -> Unit = {},
+    onRestoreHiddenCooldowns: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
     val transportDotColor = when {
@@ -510,13 +574,16 @@ fun DiagnosticsSheetContent(
                     value = formatBandwidth(state.downstreamKbps, state.upstreamKbps),
                     valueColor = colors.textPrimary,
                 )
-                state.lastFailure?.takeIf { it.isNotBlank() }?.let { failure ->
-                    Text(
-                        text = "Recent failure: $failure",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.statusError,
-                    )
-                }
+                DiagnosticsRecentFailureBanner(
+                    alert = state.recentFailureAlert,
+                    visible = alertDismissState.isFailureVisible(state.recentFailureAlert),
+                    nowEpochMs = clockEpochMs,
+                    onDismiss = onDismissFailureAlert,
+                    onRetry = { onRunEndpointCheck() },
+                    isRetrying = state.isCheckingEndpoints,
+                    variant = DiagnosticsAlertVariant.ACTIONABLE_CARD,
+                    isDarkTheme = isDarkTheme,
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -591,10 +658,13 @@ fun DiagnosticsSheetContent(
                     valueColor = colors.textPrimary,
                 )
                 HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                DiagKeyValueRow(
-                    label = stringResource(R.string.ui_fair_use_backoff),
-                    value = state.backoffStatusLabel,
-                    valueColor = if (state.isBackoffActive) colors.statusWarn else colors.statusLive,
+                DiagnosticsRateLimitCooldownSection(
+                    activeCooldowns = state.activeCooldownAlerts,
+                    dismissState = alertDismissState,
+                    onDismissCooldown = onDismissCooldownAlert,
+                    onRestoreHiddenCooldowns = onRestoreHiddenCooldowns,
+                    variant = DiagnosticsAlertVariant.ACTIONABLE_CARD,
+                    isDarkTheme = isDarkTheme,
                 )
             }
         }
@@ -911,6 +981,7 @@ fun buildDiagnosticsUiState(
     backoffCooldownSeconds: Long = 0L,
     backoffHost: String? = null,
     activeBackoffHosts: List<String> = emptyList(),
+    activeCooldownAlerts: List<RateLimitCooldownAlert> = emptyList(),
     serverClockOffsetMs: Long = 0L,
     ephemeralCacheBytes: Long = 0L,
     retainedSixHourFrames: Int = 0,
@@ -918,6 +989,7 @@ fun buildDiagnosticsUiState(
     layerCacheStats: Map<String, LayerCacheStats> = emptyMap(),
     isCheckingEndpoints: Boolean = false,
     feedbackMessage: String? = null,
+    nowEpochMs: Long = System.currentTimeMillis(),
 ): DiagnosticsUiState {
     val transportLabel = when (networkStats.transport) {
         NetworkTransport.WIFI -> "Wi-Fi"
@@ -935,6 +1007,28 @@ fun buildDiagnosticsUiState(
     } else {
         "Clear"
     }
+    val resolvedCooldownAlerts = if (activeCooldownAlerts.isNotEmpty()) {
+        activeCooldownAlerts
+    } else if (backoffActive) {
+        listOfNotNull(
+            DiagnosticsAlertSanitizer.parseLegacyCooldownText(
+                rawText = backoffLabel,
+                nowEpochMs = nowEpochMs,
+            )
+        )
+    } else {
+        emptyList()
+    }
+    val recentFailureAlert = networkStats.lastFailure
+        ?.takeIf { it.isNotBlank() }
+        ?.let { failure ->
+            DiagnosticsAlertSanitizer.createFailureAlert(
+                rawMessage = failure,
+                occurredAtEpochMs = networkStats.lastFailureEpochMs.takeIf { it > 0L } ?: nowEpochMs,
+                rawHostOrUrl = networkStats.lastFailureHost,
+                httpStatusCode = networkStats.lastFailureStatusCode,
+            )
+        }
     return DiagnosticsUiState(
         transportLabel = transportLabel,
         isOffline = networkStats.transport == NetworkTransport.OFFLINE,
@@ -947,6 +1041,7 @@ fun buildDiagnosticsUiState(
         downstreamKbps = networkStats.downstreamKbps,
         upstreamKbps = networkStats.upstreamKbps,
         lastFailure = networkStats.lastFailure,
+        recentFailureAlert = recentFailureAlert,
         recentFailures = networkStats.recentFailures,
         catalogVerified = catalogSource == CatalogSource.REMOTE_VERIFIED,
         catalogVersion = catalogVersion.ifBlank { "bundled" },
@@ -954,6 +1049,7 @@ fun buildDiagnosticsUiState(
         backoffStatusLabel = backoffLabel,
         backoffHost = sanitizedBackoffHost,
         activeBackoffHosts = activeBackoffHosts,
+        activeCooldownAlerts = resolvedCooldownAlerts,
         isBackoffActive = backoffActive,
         serverClockOffsetMs = serverClockOffsetMs,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
@@ -1213,7 +1309,15 @@ private fun DiagnosticsDaylightPreview() {
                     latencyMs = 88,
                     catalogVerified = false,
                     activeBasemapLabel = "OpenFreeMap Liberty",
-                    backoffStatusLabel = "Cooldown 24s",
+                    backoffStatusLabel = "Cooldown 24s (mesonet.agron.iastate.edu)",
+                    backoffHost = "mesonet.agron.iastate.edu",
+                    activeCooldownAlerts = listOf(
+                        RateLimitCooldownAlert(
+                            host = "mesonet.agron.iastate.edu",
+                            remainingSeconds = 24,
+                            expiresAtEpochMs = System.currentTimeMillis() + 24_000L,
+                        ),
+                    ),
                     isBackoffActive = true,
                     ephemeralCacheMb = 14,
                     persistentBasemapsMb = 96,

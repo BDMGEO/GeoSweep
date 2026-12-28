@@ -32,6 +32,7 @@ class FairUseBackoffInterceptor(
 ) : Interceptor {
 
     private val cooldownUntilByHost = ConcurrentHashMap<String, Long>()
+    private val cooldownExpiryEpochMsByHost = ConcurrentHashMap<String, Long>()
     private val consecutiveIoFailuresByHost = ConcurrentHashMap<String, AtomicInteger>()
     private val lastServerSkewMs = AtomicLong(0L)
 
@@ -60,13 +61,21 @@ class FairUseBackoffInterceptor(
     fun activeCooldowns(): List<BackoffCooldownState> {
         val nowElapsedMs = clockElapsedMs()
         val nowEpochMs = clockEpochMs()
-        cooldownUntilByHost.entries.removeIf { it.value <= nowElapsedMs }
+        val expiredKeys = cooldownUntilByHost.entries
+            .filter { it.value <= nowElapsedMs }
+            .map { it.key }
+        expiredKeys.forEach { key ->
+            cooldownUntilByHost.remove(key)
+            cooldownExpiryEpochMsByHost.remove(key)
+        }
         return cooldownUntilByHost.entries
             .sortedByDescending { it.value }
             .map { (key, untilMs) ->
+                val stableExpiry = cooldownExpiryEpochMsByHost[key]
+                    ?: (nowEpochMs + (untilMs - nowElapsedMs))
                 BackoffCooldownState(
                     host = key.substringBeforeLast(':').ifBlank { key },
-                    retryUntilEpochMs = nowEpochMs + (untilMs - nowElapsedMs),
+                    retryUntilEpochMs = stableExpiry,
                 )
             }
     }
@@ -107,7 +116,9 @@ class FairUseBackoffInterceptor(
                 .body("Rate limited".toResponseBody("text/plain".toMediaType()))
                 .build()
         } else if (cooldownUntil > 0L) {
-            cooldownUntilByHost.remove(hostKey, cooldownUntil)
+            if (cooldownUntilByHost.remove(hostKey, cooldownUntil)) {
+                cooldownExpiryEpochMsByHost.remove(hostKey)
+            }
             refreshActiveCooldown(nowMs)
         }
 
@@ -161,27 +172,47 @@ class FairUseBackoffInterceptor(
 
     private fun tripCooldown(host: String, hostKey: String, nowMs: Long, cooldownSeconds: Long) {
         evictExpiredAndBoundCooldowns(nowMs)
-        cooldownUntilByHost[hostKey] = nowMs + (cooldownSeconds * 1000L)
+        val cooldownMs = cooldownSeconds * 1000L
+        cooldownUntilByHost[hostKey] = nowMs + cooldownMs
+        cooldownExpiryEpochMsByHost[hostKey] = clockEpochMs() + cooldownMs
         refreshActiveCooldown(nowMs, fallbackHost = host)
     }
 
     private fun refreshActiveCooldown(nowMs: Long, fallbackHost: String? = null) {
-        cooldownUntilByHost.entries.removeIf { it.value <= nowMs }
+        val expiredKeys = cooldownUntilByHost.entries
+            .filter { it.value <= nowMs }
+            .map { it.key }
+        expiredKeys.forEach { key ->
+            cooldownUntilByHost.remove(key)
+            cooldownExpiryEpochMsByHost.remove(key)
+        }
         val longest = cooldownUntilByHost.entries.maxByOrNull { it.value }
         _activeCooldown.value = longest?.let { (key, untilMs) ->
             val displayHost = key.substringBeforeLast(':').ifBlank { fallbackHost ?: key }
-            BackoffCooldownState(host = displayHost, retryUntilEpochMs = clockEpochMs() + (untilMs - nowMs))
+            val stableExpiry = cooldownExpiryEpochMsByHost[key]
+                ?: (clockEpochMs() + (untilMs - nowMs))
+            BackoffCooldownState(host = displayHost, retryUntilEpochMs = stableExpiry)
         }
     }
 
     private fun evictExpiredAndBoundCooldowns(nowMs: Long) {
-        cooldownUntilByHost.entries.removeIf { it.value <= nowMs }
+        val expiredKeys = cooldownUntilByHost.entries
+            .filter { it.value <= nowMs }
+            .map { it.key }
+        expiredKeys.forEach { key ->
+            cooldownUntilByHost.remove(key)
+            cooldownExpiryEpochMsByHost.remove(key)
+        }
         if (cooldownUntilByHost.size >= MAX_TRACKED_HOSTS) {
             val overflow = cooldownUntilByHost.size - MAX_TRACKED_HOSTS + 1
             cooldownUntilByHost.entries
                 .sortedBy { it.value }
                 .take(overflow)
-                .forEach { entry -> cooldownUntilByHost.remove(entry.key, entry.value) }
+                .forEach { entry ->
+                    if (cooldownUntilByHost.remove(entry.key, entry.value)) {
+                        cooldownExpiryEpochMsByHost.remove(entry.key)
+                    }
+                }
         }
     }
 

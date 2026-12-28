@@ -529,6 +529,9 @@ private fun GeoSweepPhoneRoot(
 
     var showOgcLayerManager by remember { mutableStateOf(false) }
     var showNetworkDiagnostics by remember { mutableStateOf(false) }
+    val diagnosticsAlertDismissController = remember {
+        com.geoauto.app.ui.diagnostics.DiagnosticsAlertDismissController()
+    }
     var showAboutSheet by remember { mutableStateOf(false) }
     var showIdentifySheet by remember { mutableStateOf(false) }
     var identifyCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
@@ -2122,6 +2125,8 @@ private fun GeoSweepPhoneRoot(
                     endpointCheckMessage = endpointCheckMessage,
                     timeSliceHealthTracker = AppServicesContainer.timeSliceHealthTracker,
                     timeSliceRetryCoordinator = retryCoordinator,
+                    alertDismissController = diagnosticsAlertDismissController,
+                    isDarkTheme = useDarkTheme,
                     onRunEndpointCheck = {
                         if (isCheckingEndpoints) return@DiagnosticsSheet
                         isCheckingEndpoints = true
