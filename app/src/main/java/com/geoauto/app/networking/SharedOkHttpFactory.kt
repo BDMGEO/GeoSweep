@@ -103,7 +103,7 @@ object SharedOkHttpFactory {
                 cache.evictAll()
                 com.geoauto.app.offline.OfflineCacheManager.ephemeralTileCacheDir(context)
                     .resolve("temporal_frame_cache_v1.json").delete()
-                migration.edit().putBoolean("private_response_purge_v1", true).apply()
+                migration.edit().putBoolean("private_response_purge_v1", true).commit()
             } catch (error: Exception) {
                 // Keep the cache; the purge is retried on next process start.
                 runCatching {

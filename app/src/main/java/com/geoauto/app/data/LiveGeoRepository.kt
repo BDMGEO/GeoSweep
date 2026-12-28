@@ -45,6 +45,11 @@ internal fun shouldRetainPosition(fine: Boolean, hasFix: Boolean, accuracyMeters
     accuracyMeters != null && (!accuracyMeters.isFinite() || accuracyMeters < 0f ||
         (fine && hasFix && accuracyMeters > 250f))
 
+internal fun shouldStopForCallbackFailure(
+    failureGeneration: Long,
+    currentGeneration: Long
+): Boolean = failureGeneration == currentGeneration
+
 internal fun isLocationSampleFresh(
     sampleElapsedRealtimeMs: Long,
     nowElapsedRealtimeMs: Long,
@@ -407,10 +412,12 @@ object LiveGeoRepository {
         val client: com.google.android.gms.location.FusedLocationProviderClient
         val callback: LocationCallback
         val fine: Boolean
+        val generation: Long
         synchronized(lock) {
             client = fusedClient ?: return
             callback = locationCallback ?: return
             fine = lastFinePermission
+            generation = callbackGeneration
         }
         try {
             client.requestLocationUpdates(
@@ -418,12 +425,24 @@ object LiveGeoRepository {
                 callback,
                 Looper.getMainLooper()
             ).addOnFailureListener {
-                synchronized(lock) { stopLocationUpdatesLocked() }
+                synchronized(lock) {
+                    if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
+                        stopLocationUpdatesLocked()
+                    }
+                }
             }
         } catch (_: SecurityException) {
-            synchronized(lock) { stopLocationUpdatesLocked() }
+            synchronized(lock) {
+                if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
+                    stopLocationUpdatesLocked()
+                }
+            }
         } catch (_: RuntimeException) {
-            synchronized(lock) { stopLocationUpdatesLocked() }
+            synchronized(lock) {
+                if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
+                    stopLocationUpdatesLocked()
+                }
+            }
         }
     }
 

@@ -9,6 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 
 enum class CatalogSource {
     REMOTE_VERIFIED,
@@ -137,6 +138,7 @@ class CatalogRepository(
     private val remoteSignatureUrl: String = DEFAULT_REMOTE_SIGNATURE_URL,
     private val currentAppVersion: String = BuildConfig.VERSION_NAME,
 ) {
+    private val cacheLock = Any()
     private val cachedCatalogFile = File(cacheDir, "cached_catalog_v1.json")
     private val cachedSigFile = File(cacheDir, "cached_catalog_v1.json.sig")
     private val cachedEtagFile = File(cacheDir, "cached_catalog_v1.etag")
@@ -175,25 +177,41 @@ class CatalogRepository(
         require(it.isHttps) { "Catalog URLs must use https: $url" }
     }
 
-    private fun fetchAndVerifyRemote(): CatalogLoadResult? {
+    private fun fetchAndVerifyRemote(allowNotModifiedRetry: Boolean = true): CatalogLoadResult? {
         val catalogUrl = requireHttps(remoteCatalogUrl)
         val sigUrl = requireHttps(remoteSignatureUrl)
 
         val request = Request.Builder().url(catalogUrl).header("Accept", "application/json")
-        val etag = if (cachedEtagFile.exists()) cachedEtagFile.readText().trim() else ""
-        if (etag.isNotEmpty() && cachedCatalogFile.exists() && cachedSigFile.exists()) {
-            request.header("If-None-Match", etag)
+        if (allowNotModifiedRetry) {
+            val etag = synchronized(cacheLock) {
+                if (cachedEtagFile.exists() && cachedCatalogFile.exists() && cachedSigFile.exists()) {
+                    runCatching { cachedEtagFile.readText().trim() }.getOrDefault("")
+                } else {
+                    ""
+                }
+            }
+            if (etag.isNotEmpty()) {
+                request.header("If-None-Match", etag)
+            }
         }
 
-        httpClient.newCall(request.build()).execute().use { response ->
+        val retryWithoutEtag = httpClient.newCall(request.build()).execute().use { response ->
             if (response.code == 304) {
-                val cached = loadCachedCatalog() ?: return null
-                return CatalogLoadResult(
-                    catalog = cached,
-                    source = CatalogSource.LOCAL_CACHE_NOT_MODIFIED,
-                    diagnosticCode = "CATALOG_HTTP_304_NOT_MODIFIED",
-                    updateRequired = isAppUpdateRequired(currentAppVersion, cached.minSupportedAppVersion),
-                )
+                val cached = loadCachedCatalog()
+                if (cached != null) {
+                    return CatalogLoadResult(
+                        catalog = cached,
+                        source = CatalogSource.LOCAL_CACHE_NOT_MODIFIED,
+                        diagnosticCode = "CATALOG_HTTP_304_NOT_MODIFIED",
+                        updateRequired = isAppUpdateRequired(currentAppVersion, cached.minSupportedAppVersion),
+                    )
+                }
+                synchronized(cacheLock) {
+                    if (cachedEtagFile.exists()) {
+                        cachedEtagFile.delete()
+                    }
+                }
+                return@use allowNotModifiedRetry
             }
             if (!response.isSuccessful) return null
             val contentType = response.header("Content-Type")?.lowercase().orEmpty()
@@ -209,10 +227,17 @@ class CatalogRepository(
             if (sig.isEmpty() || !signatureVerifier.verify(payload, sig)) return null
 
             val parsed = OgcCatalogParser.parseAndValidate(payload.decodeToString())
-            cacheDir.mkdirs()
-            cachedCatalogFile.writeBytes(payload)
-            cachedSigFile.writeText(sig)
-            response.header("ETag")?.let { cachedEtagFile.writeText(it) }
+            val responseEtag = response.header("ETag")?.trim()?.takeIf { it.isNotEmpty() }
+            synchronized(cacheLock) {
+                cacheDir.mkdirs()
+                writeFileAtomically(cachedSigFile, sig.toByteArray(Charsets.UTF_8))
+                writeFileAtomically(cachedCatalogFile, payload)
+                if (responseEtag != null) {
+                    writeFileAtomically(cachedEtagFile, responseEtag.toByteArray(Charsets.UTF_8))
+                } else if (cachedEtagFile.exists()) {
+                    cachedEtagFile.delete()
+                }
+            }
             return CatalogLoadResult(
                 catalog = parsed,
                 source = CatalogSource.REMOTE_VERIFIED,
@@ -220,21 +245,51 @@ class CatalogRepository(
                 updateRequired = isAppUpdateRequired(currentAppVersion, parsed.minSupportedAppVersion),
             )
         }
+        return if (retryWithoutEtag) {
+            fetchAndVerifyRemote(allowNotModifiedRetry = false)
+        } else {
+            null
+        }
     }
 
     private fun loadCachedCatalog(): OgcCatalogDocument? {
-        if (!cachedCatalogFile.exists() || !cachedSigFile.exists()) return null
+        val (cachedBytes, cachedSig) = synchronized(cacheLock) {
+            if (!cachedCatalogFile.exists() || !cachedSigFile.exists()) return null
+            runCatching {
+                if (cachedCatalogFile.length() > MAX_CATALOG_BYTES || cachedSigFile.length() > MAX_SIGNATURE_BYTES) {
+                    return null
+                }
+                cachedCatalogFile.readBytes() to cachedSigFile.readText().trim()
+            }.getOrNull() ?: return null
+        }
         return runCatching {
-            if (cachedCatalogFile.length() > MAX_CATALOG_BYTES || cachedSigFile.length() > MAX_SIGNATURE_BYTES) {
-                return null
-            }
-            val cachedBytes = cachedCatalogFile.readBytes()
-            val cachedSig = cachedSigFile.readText().trim()
             if (cachedSig.isEmpty() || !signatureVerifier.verify(cachedBytes, cachedSig)) {
                 return null
             }
             OgcCatalogParser.parseAndValidate(cachedBytes.decodeToString())
         }.getOrNull()
+    }
+
+    private fun writeFileAtomically(target: File, bytes: ByteArray) {
+        val parent = target.parentFile ?: cacheDir
+        parent.mkdirs()
+        val tempFile = File(parent, "${target.name}.tmp")
+        try {
+            tempFile.writeBytes(bytes)
+            if (!tempFile.renameTo(target)) {
+                if (target.exists() && !target.delete()) {
+                    throw IOException("Failed to delete existing file before replace: ${target.name}")
+                }
+                if (!tempFile.renameTo(target)) {
+                    throw IOException("Failed to move temp file into place: ${target.name}")
+                }
+            }
+        } catch (t: Throwable) {
+            if (tempFile.exists()) {
+                tempFile.delete()
+            }
+            throw t
+        }
     }
 
     private fun readBoundedBytes(body: ResponseBody, maxBytes: Int): ByteArray? {

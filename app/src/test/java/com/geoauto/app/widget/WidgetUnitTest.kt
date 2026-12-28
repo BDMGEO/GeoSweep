@@ -7,6 +7,8 @@ import com.geoauto.app.config.MeasurementSystem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -158,8 +160,8 @@ class WidgetUnitTest {
     }
 
     @Test
-    fun widgetRefreshesAppendPerWidgetToPreventConcurrentFrameWrites() {
-        assertEquals(ExistingWorkPolicy.APPEND_OR_REPLACE, WidgetSnapshotWorker.oneTimeWorkPolicy())
+    fun widgetRefreshesReplacePerWidgetToAvoidDuplicateWorkStacking() {
+        assertEquals(ExistingWorkPolicy.REPLACE, WidgetSnapshotWorker.oneTimeWorkPolicy())
         assertEquals("geosweep_widget_42", WidgetSnapshotWorker.uniqueWorkName(42))
         assertTrue(WidgetSnapshotWorker.shouldRetryOfflineFallback(0))
         assertTrue(WidgetSnapshotWorker.shouldRetryOfflineFallback(2))
@@ -543,5 +545,33 @@ class WidgetUnitTest {
             java.time.Instant.parse("2026-12-24T05:15:00Z"),
             WidgetSnapshotRenderer.parseHttpTimestamp(withDateOnly)
         )
+    }
+
+    @Test
+    fun concurrentAdjustZoomInDataStoreAccumulatesWithoutLostUpdates() = runBlocking {
+        val dsDir = tempFolder.newFolder("ds_concurrent_zoom")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = scope,
+            produceFile = { File(dsDir, "widget_zoom_test.preferences_pb") }
+        )
+        try {
+            val appWidgetId = 303
+            // Starting zoom defaults to 10; 5 concurrent +1 edits should reach 15 (within [2, 17]).
+            val jobs = (1..5).map {
+                async(Dispatchers.IO) {
+                    WidgetViewportStore.adjustZoomInDataStore(dataStore, appWidgetId, delta = 1)
+                }
+            }
+            jobs.awaitAll()
+            assertEquals(15, WidgetViewportStore.getFromDataStore(dataStore, appWidgetId).zoom)
+
+            // Consecutive negative deltas should also accumulate cleanly back down.
+            WidgetViewportStore.adjustZoomInDataStore(dataStore, appWidgetId, delta = -2)
+            WidgetViewportStore.adjustZoomInDataStore(dataStore, appWidgetId, delta = -3)
+            assertEquals(10, WidgetViewportStore.getFromDataStore(dataStore, appWidgetId).zoom)
+        } finally {
+            scope.cancel()
+        }
     }
 }

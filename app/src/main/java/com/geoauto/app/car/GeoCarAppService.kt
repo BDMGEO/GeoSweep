@@ -159,10 +159,11 @@ class GeoCarSession(
             enforceParkGate = BuildConfig.ENFORCE_CAR_PARK_GATE,
         ) { isMoving ->
             weatherScreen.isMoving = isMoving
-            rendererBridge?.setVehicleMoving(isMoving)
-            if (isMoving && weatherScreen.isPlaying) {
+            val bridge = rendererBridge
+            if (bridge != null) {
+                bridge.setVehicleMoving(isMoving)
+            } else if (isMoving && weatherScreen.isPlaying) {
                 weatherScreen.isPlaying = false
-                rendererBridge?.snapToLatestStaticFrame()
             }
         }
 
@@ -205,9 +206,9 @@ class GeoCarSession(
         if (locationServiceStarted) return
 
         try {
-            LocationForegroundService.start(carContext)
-            locationServiceStarted = true
-            setLocationNotice(false)
+            val started = LocationForegroundService.start(carContext)
+            locationServiceStarted = started
+            setLocationNotice(!started)
         } catch (error: SecurityException) {
             Log.w(TAG, "Location foreground service could not start; check location permissions.", error)
             setLocationNotice(true)

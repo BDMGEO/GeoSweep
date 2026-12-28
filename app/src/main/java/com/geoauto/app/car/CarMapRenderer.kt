@@ -98,6 +98,24 @@ internal fun calculateStableInsets(
     )
 }
 
+internal fun shouldExecuteStyleRetry(
+    closed: Boolean,
+    retryMapGeneration: Int,
+    currentMapGeneration: Int,
+    hasActiveStyle: Boolean,
+    retryRequestGeneration: Long,
+    currentRequestGeneration: Long,
+    retryIsDarkMode: Boolean,
+    appliedStyleIsDark: Boolean?,
+    currentIsDarkMode: Boolean
+): Boolean =
+    !closed &&
+        retryMapGeneration == currentMapGeneration &&
+        !hasActiveStyle &&
+        retryRequestGeneration == currentRequestGeneration &&
+        appliedStyleIsDark == retryIsDarkMode &&
+        currentIsDarkMode == retryIsDarkMode
+
 internal object CarThermalFpsPolicy {
     const val BASE_MAX_FPS = 30
     const val THROTTLED_MAX_FPS = 10
@@ -135,6 +153,7 @@ internal class CarMapRenderer(
     private val locationOverlayManager = LocationAndRangeOverlayManager()
     private var timelineStamp: CarTimelineStampView? = null
     private var temporalController: TemporalPlaybackController? = null
+    private var previousCloseJob: Job? = null
     private var temporalStateJob: Job? = null
     private var temporalLoadJob: Job? = null
     private var surfaceWidth = 0
@@ -146,6 +165,7 @@ internal class CarMapRenderer(
     private var mapViewStarted = false
     private var mapViewResumed = false
     private var generation = 0
+    private var styleRequestGeneration = 0L
     private var styleLoadRetries = 0
     private var styleRetryJob: Job? = null
     private var closed = false
@@ -240,6 +260,7 @@ internal class CarMapRenderer(
         val loadedMap = map ?: return
         val view = mapView ?: return
         if (appliedStyleIsDark != isDarkMode) {
+            styleLoadRetries = 0
             applyMapStyle(loadedMap, view, generation, isDarkMode, resetCamera = false)
         }
     }
@@ -477,11 +498,25 @@ internal class CarMapRenderer(
             if (closed || mapGeneration != generation || mapView !== view) return@addOnDidFailLoadingMapListener
             if (activeStyle == null && styleLoadRetries < MAX_STYLE_LOAD_RETRIES && styleRetryJob?.isActive != true) {
                 val attempt = ++styleLoadRetries
+                val retryStyleIsDark = currentIsDarkMode
+                val retryRequestGeneration = styleRequestGeneration
                 styleRetryJob = rendererScope.launch {
                     delay(attempt * 2_000L)
-                    if (!closed && mapGeneration == generation && activeStyle == null) {
+                    if (
+                        shouldExecuteStyleRetry(
+                            closed = closed,
+                            retryMapGeneration = mapGeneration,
+                            currentMapGeneration = generation,
+                            hasActiveStyle = activeStyle != null,
+                            retryRequestGeneration = retryRequestGeneration,
+                            currentRequestGeneration = styleRequestGeneration,
+                            retryIsDarkMode = retryStyleIsDark,
+                            appliedStyleIsDark = appliedStyleIsDark,
+                            currentIsDarkMode = currentIsDarkMode
+                        )
+                    ) {
                         val loadedMap = map ?: return@launch
-                        applyMapStyle(loadedMap, view, mapGeneration, currentIsDarkMode, resetCamera = false)
+                        applyMapStyle(loadedMap, view, mapGeneration, retryStyleIsDark, resetCamera = false)
                     }
                 }
             } else if (activeStyle == null) {
@@ -502,10 +537,18 @@ internal class CarMapRenderer(
         isDarkMode: Boolean,
         resetCamera: Boolean
     ) {
+        styleRetryJob?.cancel()
+        styleRetryJob = null
+        val requestGeneration = ++styleRequestGeneration
         val styleUrl = if (isDarkMode) DARK_STYLE_URL else LIGHT_STYLE_URL
         appliedStyleIsDark = isDarkMode
         loadedMap.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
-            if (closed || mapGeneration != generation || mapView !== view) return@setStyle
+            if (
+                closed ||
+                mapGeneration != generation ||
+                mapView !== view ||
+                requestGeneration != styleRequestGeneration
+            ) return@setStyle
             styleLoadRetries = 0
             styleRetryJob?.cancel()
             styleRetryJob = null
@@ -638,6 +681,7 @@ internal class CarMapRenderer(
 
     private fun destroyDisplay() {
         generation += 1
+        styleRequestGeneration += 1
         styleRetryJob?.cancel()
         styleRetryJob = null
         styleLoadRetries = 0
@@ -716,6 +760,7 @@ internal class CarMapRenderer(
 
     private fun startTemporalPlayback(style: Style) {
         disposeTemporalPlayback()
+        val pendingClose = previousCloseJob
         val httpClient = if (AppServicesContainer.isInitialized) {
             AppServicesContainer.httpClient
         } else {
@@ -756,6 +801,7 @@ internal class CarMapRenderer(
         }
         temporalLoadJob = rendererScope.launch {
             try {
+                pendingClose?.join()
                 val initialWindow = if (AppServicesContainer.isInitialized) {
                     AppServicesContainer.preferencesStore.nexradHistoryWindow.value
                 } else {
@@ -825,7 +871,9 @@ internal class CarMapRenderer(
         val controller = temporalController
         temporalController = null
         if (controller != null) {
-            rendererScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val priorCloseJob = previousCloseJob
+            previousCloseJob = rendererScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                priorCloseJob?.join()
                 controller.close()
             }
         }

@@ -23,6 +23,8 @@ class GeoSweepPreferencesStore(
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
     )
 
+    private val lock = Any()
+
     private val _themeMode = MutableStateFlow(readThemeMode())
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
@@ -64,68 +66,94 @@ class GeoSweepPreferencesStore(
     val temporalOverlayOpacity: StateFlow<Float> = _temporalOverlayOpacity.asStateFlow()
 
     fun setThemeMode(mode: ThemeMode) {
-        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
-        _themeMode.value = mode
+        synchronized(lock) {
+            prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+            _themeMode.value = mode
+        }
     }
 
     fun setUnitSystem(system: MeasurementSystem) {
-        prefs.edit().putString(KEY_UNIT_SYSTEM, system.name).apply()
-        _unitSystem.value = system
+        synchronized(lock) {
+            prefs.edit().putString(KEY_UNIT_SYSTEM, system.name).apply()
+            _unitSystem.value = system
+        }
     }
 
     fun setNexradHistoryWindow(window: NexradHistoryWindow) {
-        prefs.edit().putString(KEY_NEXRAD_HISTORY_WINDOW, window.name).apply()
-        _nexradHistoryWindow.value = window
+        synchronized(lock) {
+            prefs.edit().putString(KEY_NEXRAD_HISTORY_WINDOW, window.name).apply()
+            _nexradHistoryWindow.value = window
+        }
     }
 
     fun setNexradEnabled(enabled: Boolean) {
-        val editor = prefs.edit().putBoolean(KEY_NEXRAD_ENABLED, enabled)
-        if (enabled && _activeTemporalOverlayIds.value.isNotEmpty()) {
-            editor.putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, emptySet())
-            _activeTemporalOverlayIds.value = emptySet()
+        synchronized(lock) {
+            val clearOverlays = enabled && _activeTemporalOverlayIds.value.isNotEmpty()
+            val editor = prefs.edit().putBoolean(KEY_NEXRAD_ENABLED, enabled)
+            if (clearOverlays) {
+                editor.putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, emptySet())
+            }
+            editor.apply()
+            _nexradEnabled.value = enabled
+            if (clearOverlays) {
+                _activeTemporalOverlayIds.value = emptySet()
+            }
         }
-        editor.apply()
-        _nexradEnabled.value = enabled
     }
 
     fun setNexradOpacity(opacity: Float) {
         val clamped = clampOpacity(opacity, DEFAULT_NEXRAD_OPACITY)
-        prefs.edit().putFloat(KEY_NEXRAD_OPACITY, clamped).apply()
-        _nexradOpacity.value = clamped
+        synchronized(lock) {
+            prefs.edit().putFloat(KEY_NEXRAD_OPACITY, clamped).apply()
+            _nexradOpacity.value = clamped
+        }
     }
 
     fun setBasemapEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_BASEMAP_ENABLED, enabled).apply()
-        _basemapEnabled.value = enabled
+        synchronized(lock) {
+            prefs.edit().putBoolean(KEY_BASEMAP_ENABLED, enabled).apply()
+            _basemapEnabled.value = enabled
+        }
     }
 
     fun setBasemapOpacity(opacity: Float) {
         val clamped = clampOpacity(opacity, DEFAULT_BASEMAP_OPACITY)
-        prefs.edit().putFloat(KEY_BASEMAP_OPACITY, clamped).apply()
-        _basemapOpacity.value = clamped
+        synchronized(lock) {
+            prefs.edit().putFloat(KEY_BASEMAP_OPACITY, clamped).apply()
+            _basemapOpacity.value = clamped
+        }
     }
 
     fun setActivePlaybackLayerName(name: String) {
         val normalized = normalizePlaybackLayerName(name)
-        prefs.edit().putString(KEY_ACTIVE_PLAYBACK_LAYER, normalized).apply()
-        _activePlaybackLayerName.value = normalized
+        synchronized(lock) {
+            prefs.edit().putString(KEY_ACTIVE_PLAYBACK_LAYER, normalized).apply()
+            _activePlaybackLayerName.value = normalized
+        }
     }
 
     fun setActiveTemporalOverlayIds(ids: Set<String>) {
         val snapshot = ids.toSet()
-        val editor = prefs.edit().putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, snapshot)
-        if (snapshot.isNotEmpty() && _nexradEnabled.value) {
-            editor.putBoolean(KEY_NEXRAD_ENABLED, false)
-            _nexradEnabled.value = false
+        synchronized(lock) {
+            val disableNexrad = snapshot.isNotEmpty() && _nexradEnabled.value
+            val editor = prefs.edit().putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, snapshot)
+            if (disableNexrad) {
+                editor.putBoolean(KEY_NEXRAD_ENABLED, false)
+            }
+            editor.apply()
+            _activeTemporalOverlayIds.value = snapshot
+            if (disableNexrad) {
+                _nexradEnabled.value = false
+            }
         }
-        editor.apply()
-        _activeTemporalOverlayIds.value = snapshot
     }
 
     fun setTemporalOverlayOpacity(opacity: Float) {
         val clamped = clampOpacity(opacity, DEFAULT_TEMPORAL_OVERLAY_OPACITY)
-        prefs.edit().putFloat(KEY_TEMPORAL_OVERLAY_OPACITY, clamped).apply()
-        _temporalOverlayOpacity.value = clamped
+        synchronized(lock) {
+            prefs.edit().putFloat(KEY_TEMPORAL_OVERLAY_OPACITY, clamped).apply()
+            _temporalOverlayOpacity.value = clamped
+        }
     }
 
     private fun readThemeMode(): ThemeMode {

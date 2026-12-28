@@ -3,6 +3,7 @@ package com.geoauto.app.map
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.offline.VectorStyleLayerType
+import java.lang.ref.WeakReference
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
@@ -16,12 +17,17 @@ import org.maplibre.android.style.sources.VectorSource
 
 class OgcLayerStyleController {
     private var appliedLayers: List<MapLayerConfig> = emptyList()
+    private var appliedStyleRef: WeakReference<Style>? = null
 
     fun apply(style: Style, layers: List<MapLayerConfig>) {
         PerfTrace.section("geosweep.ogcLayers.apply") { applyInternal(style, layers) }
     }
 
     private fun applyInternal(style: Style, layers: List<MapLayerConfig>) {
+        if (appliedStyleRef?.get() !== style) {
+            appliedLayers = emptyList()
+            appliedStyleRef = WeakReference(style)
+        }
         val previousEnabled = appliedLayers.filter { it.enabled }
         val nextEnabled = layers.filter { it.enabled }
         val orderChanged = previousEnabled.map { it.id } != nextEnabled.map { it.id }
@@ -75,6 +81,7 @@ class OgcLayerStyleController {
 
     fun reset() {
         appliedLayers = emptyList()
+        appliedStyleRef = null
     }
 
     private fun addLayer(style: Style, config: MapLayerConfig) {

@@ -172,6 +172,39 @@ class NexradHistoryWindowAndPreferencesTest {
         assertEquals(false, prefs.getBoolean(GeoSweepPreferencesStore.KEY_NEXRAD_ENABLED, true))
     }
 
+    @Test
+    fun mutualExclusionTogglingPreservesStateFlowsAndSharedPreferences() {
+        val prefs = InMemorySharedPreferences()
+        val store = GeoSweepPreferencesStore(prefs)
+
+        store.setActiveTemporalOverlayIds(setOf("goes-east"))
+        assertEquals(false, store.nexradEnabled.value)
+        assertEquals(setOf("goes-east"), store.activeTemporalOverlayIds.value)
+        assertEquals(false, prefs.getBoolean(GeoSweepPreferencesStore.KEY_NEXRAD_ENABLED, true))
+        assertEquals(
+            setOf("goes-east"),
+            prefs.getStringSet(GeoSweepPreferencesStore.KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, mutableSetOf()),
+        )
+
+        store.setNexradEnabled(true)
+        assertEquals(true, store.nexradEnabled.value)
+        assertEquals(emptySet<String>(), store.activeTemporalOverlayIds.value)
+        assertEquals(true, prefs.getBoolean(GeoSweepPreferencesStore.KEY_NEXRAD_ENABLED, false))
+        assertEquals(
+            emptySet<String>(),
+            prefs.getStringSet(GeoSweepPreferencesStore.KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, mutableSetOf("stale")),
+        )
+
+        store.setActiveTemporalOverlayIds(setOf("goes-east"))
+        assertEquals(false, store.nexradEnabled.value)
+        assertEquals(setOf("goes-east"), store.activeTemporalOverlayIds.value)
+        assertEquals(false, prefs.getBoolean(GeoSweepPreferencesStore.KEY_NEXRAD_ENABLED, true))
+        assertEquals(
+            setOf("goes-east"),
+            prefs.getStringSet(GeoSweepPreferencesStore.KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, mutableSetOf()),
+        )
+    }
+
     private class InMemorySharedPreferences : SharedPreferences {
         private val values = linkedMapOf<String, Any?>()
         private val listeners = linkedSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()

@@ -11,6 +11,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -32,6 +34,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URLDecoder
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.PI
@@ -143,9 +146,11 @@ class OfflineCacheManager(
     val regionLimit: Int get() = limits.maxRegions
 
     private var offlineManager: OfflineManager? = null
-    private val nativeRegions = mutableMapOf<Long, OfflineRegion>()
-    private val observers = mutableMapOf<Long, OfflineRegion.OfflineRegionObserver>()
-    private val regionErrors = mutableMapOf<Long, String>()
+    private val nativeRegions = ConcurrentHashMap<Long, OfflineRegion>()
+    private val observers = ConcurrentHashMap<Long, OfflineRegion.OfflineRegionObserver>()
+    private val regionErrors = ConcurrentHashMap<Long, String>()
+    private val regionControlLock = Any()
+    private val controlEpochGuard = RegionControlEpochGuard()
 
     suspend fun createRegion(request: OfflineRegionRequest): Long = mutex.withLock {
         _lastError.value = null
@@ -320,7 +325,10 @@ class OfflineCacheManager(
     suspend fun pause(regionId: Long) = mutex.withLock {
         withContext(Dispatchers.Main.immediate) {
             val region = requireRegion(regionId)
-            region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            synchronized(regionControlLock) {
+                controlEpochGuard.advance(regionId)
+                region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            }
             runCatching { OfflineDownloadScheduler.cancelDownload(appContext, regionId) }
             refreshOnMain(manager())
         }
@@ -328,51 +336,70 @@ class OfflineCacheManager(
 
     /** Pause native MapLibre work synchronously from JobService's main-thread stop callback. */
     fun pauseFromDownloadJob(regionId: Long) {
-        nativeRegions[regionId]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+        synchronized(regionControlLock) {
+            controlEpochGuard.advance(regionId)
+            nativeRegions[regionId]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+        }
     }
 
     suspend fun failDownloadFromJob(regionId: Long, message: String) = mutex.withLock {
         withContext(Dispatchers.Main.immediate) {
             val region = nativeRegions[regionId] ?: return@withContext
-            region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            synchronized(regionControlLock) {
+                controlEpochGuard.advance(regionId)
+                region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            }
             regionErrors[regionId] = message
             refreshOnMain(manager())
         }
     }
 
-    suspend fun resume(regionId: Long, scheduleJob: Boolean = true) = mutex.withLock {
-        val estimatedBytes = withContext(Dispatchers.Main.immediate) {
-            metadataLong(requireRegion(regionId), META_ESTIMATED_BYTES)
-        }
-        val wifiUnmeteredOnly = withContext(Dispatchers.Main.immediate) {
-            metadataBoolean(requireRegion(regionId), META_WIFI_UNMETERED_ONLY, true)
-        }
-        if (!withContext(Dispatchers.IO) { diskSpaceChecker(estimatedBytes) }) {
-            val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES + (1024L * 1024L) - 1L) / (1024L * 1024L)
-            val message = "Insufficient disk space to resume download. At least $requiredMb MB free (including 150 MB headroom) is required."
-            _lastError.value = message
-            throw IllegalStateException(message)
-        }
-        withContext(Dispatchers.Main.immediate) {
-            val region = requireRegion(regionId)
-            regionErrors.remove(regionId)
-            normalizeRegionMetadataIfNeeded(region)
-            if (scheduleJob) {
-                // Stay inactive until the scheduler confirms the required network is available.
-                region.setDownloadState(OfflineRegion.STATE_INACTIVE)
-                check(
-                    OfflineDownloadScheduler.scheduleDownload(
-                        context = appContext,
-                        regionId = regionId,
-                        regionName = metadataString(region, META_NAME).ifBlank { "Offline region $regionId" },
-                        estimatedBytes = estimatedBytes,
-                        wifiUnmeteredOnly = wifiUnmeteredOnly
-                    )
-                ) { "Offline download could not be scheduled." }
-            } else {
-                region.setDownloadState(OfflineRegion.STATE_ACTIVE)
+    suspend fun resume(regionId: Long, scheduleJob: Boolean = true) {
+        val resumeEpoch = controlEpochGuard.currentEpoch(regionId)
+        mutex.withLock {
+            val estimatedBytes = withContext(Dispatchers.Main.immediate) {
+                metadataLong(requireRegion(regionId), META_ESTIMATED_BYTES)
             }
-            refreshOnMain(manager())
+            val wifiUnmeteredOnly = withContext(Dispatchers.Main.immediate) {
+                metadataBoolean(requireRegion(regionId), META_WIFI_UNMETERED_ONLY, true)
+            }
+            if (!withContext(Dispatchers.IO) { diskSpaceChecker(estimatedBytes) }) {
+                val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES + (1024L * 1024L) - 1L) / (1024L * 1024L)
+                val message = "Insufficient disk space to resume download. At least $requiredMb MB free (including 150 MB headroom) is required."
+                _lastError.value = message
+                throw IllegalStateException(message)
+            }
+            withContext(Dispatchers.Main.immediate) {
+                val region = requireRegion(regionId)
+                normalizeRegionMetadataIfNeeded(region)
+                if (scheduleJob) {
+                    regionErrors.remove(regionId)
+                    // Stay inactive until the scheduler confirms the required network is available.
+                    region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    check(
+                        OfflineDownloadScheduler.scheduleDownload(
+                            context = appContext,
+                            regionId = regionId,
+                            regionName = metadataString(region, META_NAME).ifBlank { "Offline region $regionId" },
+                            estimatedBytes = estimatedBytes,
+                            wifiUnmeteredOnly = wifiUnmeteredOnly
+                        )
+                    ) { "Offline download could not be scheduled." }
+                } else {
+                    val activated = synchronized(regionControlLock) {
+                        if (controlEpochGuard.shouldActivate(regionId, resumeEpoch)) {
+                            region.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (activated) {
+                        regionErrors.remove(regionId)
+                    }
+                }
+                refreshOnMain(manager())
+            }
         }
     }
 
@@ -386,9 +413,12 @@ class OfflineCacheManager(
             suspendCancellableCoroutine<Unit> { continuation ->
                 mgr.resetDatabase(object : OfflineManager.FileSourceCallback {
                     override fun onSuccess() {
-                        nativeRegions.clear()
-                        observers.clear()
-                        regionErrors.clear()
+                        synchronized(regionControlLock) {
+                            controlEpochGuard.clear()
+                            nativeRegions.clear()
+                            observers.clear()
+                            regionErrors.clear()
+                        }
                         _lastError.value = null
                         if (continuation.isActive) continuation.resume(Unit)
                     }
@@ -432,9 +462,12 @@ class OfflineCacheManager(
             region.setDownloadState(OfflineRegion.STATE_INACTIVE)
             runCatching { OfflineDownloadScheduler.cancelDownload(appContext, regionId) }
             deleteNativeRegion(region)
-            nativeRegions.remove(regionId)
-            observers.remove(regionId)
-            regionErrors.remove(regionId)
+            synchronized(regionControlLock) {
+                controlEpochGuard.advance(regionId)
+                nativeRegions.remove(regionId)
+                observers.remove(regionId)
+                regionErrors.remove(regionId)
+            }
             if (stylePath.isNotBlank()) {
                 deleteOfflineStyleFileIfContained(
                     stylePath = stylePath,
@@ -562,11 +595,13 @@ class OfflineCacheManager(
                 if (!summary.isActive) {
                     summary
                 } else {
-                    nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    synchronized(regionControlLock) {
+                        controlEpochGuard.advance(summary.id)
+                        nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    }
                     runCatching { OfflineDownloadScheduler.cancelDownload(appContext, summary.id) }
-                    val message = "Paused at the configured offline storage limit."
-                    regionErrors[summary.id] = message
-                    summary.copy(isActive = false, error = message)
+                    regionErrors[summary.id] = STORAGE_LIMIT_PAUSED_MESSAGE
+                    summary.copy(isActive = false, error = STORAGE_LIMIT_PAUSED_MESSAGE)
                 }
             }
             _regions.value = boundedSummaries.sortedBy { it.name.lowercase() }
@@ -579,30 +614,76 @@ class OfflineCacheManager(
         if (observers.containsKey(region.id)) return
         val observer = object : OfflineRegion.OfflineRegionObserver {
             override fun onStatusChanged(status: OfflineRegionStatus) {
-                val updated = _regions.value
-                    .filterNot { it.id == region.id }
-                    .plus(summaryFromStatus(region, status))
-                publish(updated)
+                if (!nativeRegions.containsKey(region.id)) return
+                val summary = summaryFromStatus(region, status)
+                val newList = _regions.updateAndGet { current ->
+                    if (!nativeRegions.containsKey(region.id)) return@updateAndGet current
+                    val updated = current
+                        .filterNot { it.id == region.id }
+                        .plus(summary)
+                    val completedBytes = updated.sumOf { it.completedBytes }
+                    if (completedBytes >= limits.maxStoredBytes) {
+                        updated.map { item ->
+                            if (!item.isActive) {
+                                item
+                            } else {
+                                item.copy(isActive = false, error = STORAGE_LIMIT_PAUSED_MESSAGE)
+                            }
+                        }.sortedBy { it.name.lowercase() }
+                    } else {
+                        updated.sortedBy { it.name.lowercase() }
+                    }
+                }
+                if (!nativeRegions.containsKey(region.id)) return
+                val completedBytes = newList.sumOf { it.completedBytes }
+                _storageUsedBytes.value = completedBytes
+                if (completedBytes >= limits.maxStoredBytes) {
+                    _lastError.value = "Offline storage budget reached; active downloads are being paused."
+                    newList.forEach { item ->
+                        if (item.error == STORAGE_LIMIT_PAUSED_MESSAGE) {
+                            regionErrors[item.id] = STORAGE_LIMIT_PAUSED_MESSAGE
+                            synchronized(regionControlLock) {
+                                controlEpochGuard.advance(item.id)
+                                nativeRegions[item.id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                            }
+                            runCatching { OfflineDownloadScheduler.cancelDownload(appContext, item.id) }
+                        }
+                    }
+                }
             }
 
             override fun onError(error: org.maplibre.android.offline.OfflineRegionError) {
+                if (!nativeRegions.containsKey(region.id)) return
                 regionErrors[region.id] = error.message
-                _regions.value = _regions.value.map {
-                    if (it.id == region.id) it.copy(error = error.message) else it
+                _regions.update { current ->
+                    if (!nativeRegions.containsKey(region.id)) return@update current
+                    current.map {
+                        if (it.id == region.id) it.copy(error = error.message) else it
+                    }
                 }
             }
 
             override fun mapboxTileCountLimitExceeded(limit: Long) {
+                if (!nativeRegions.containsKey(region.id)) return
                 val message = "MapLibre offline tile limit reached ($limit)."
                 regionErrors[region.id] = message
-                region.setDownloadState(OfflineRegion.STATE_INACTIVE)
-                _regions.value = _regions.value.map {
-                    if (it.id == region.id) it.copy(isActive = false, error = message) else it
+                synchronized(regionControlLock) {
+                    controlEpochGuard.advance(region.id)
+                    if (nativeRegions.containsKey(region.id)) {
+                        region.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    }
+                }
+                _regions.update { current ->
+                    if (!nativeRegions.containsKey(region.id)) return@update current
+                    current.map {
+                        if (it.id == region.id) it.copy(isActive = false, error = message) else it
+                    }
                 }
             }
         }
-        observers[region.id] = observer
-        region.setObserver(observer)
+        if (observers.putIfAbsent(region.id, observer) == null) {
+            region.setObserver(observer)
+        }
     }
 
     private suspend fun listOfflineRegions(manager: OfflineManager): List<OfflineRegion> =
@@ -683,6 +764,7 @@ class OfflineCacheManager(
 
     companion object {
         private const val TAG = "OfflineCacheManager"
+        private const val STORAGE_LIMIT_PAUSED_MESSAGE = "Paused at the configured offline storage limit."
         const val BASEMAPS_DIRECTORY = "basemaps"
         const val EPHEMERAL_TILES_DIRECTORY = "ogc_tiles"
         const val DEFAULT_DISK_HEADROOM_BYTES = 150L * 1024L * 1024L
@@ -1033,4 +1115,24 @@ internal object OfflineStyleFileServer {
     }
 
     private const val CLIENT_READ_TIMEOUT_MS = 5_000
+}
+
+/**
+ * Tracks a monotonic per-region control epoch so a synchronous pause/stop from
+ * JobScheduler prevents an in-flight resume coroutine from reactivating the region.
+ */
+internal class RegionControlEpochGuard {
+    private val epochs = ConcurrentHashMap<Long, Long>()
+
+    fun currentEpoch(regionId: Long): Long = epochs[regionId] ?: 0L
+
+    fun advance(regionId: Long): Long =
+        epochs.compute(regionId) { _, current -> (current ?: 0L) + 1L } ?: 1L
+
+    fun shouldActivate(regionId: Long, expectedEpoch: Long): Boolean =
+        currentEpoch(regionId) == expectedEpoch
+
+    fun clear() {
+        epochs.clear()
+    }
 }

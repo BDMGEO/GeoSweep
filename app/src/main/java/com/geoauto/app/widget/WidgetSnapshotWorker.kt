@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class WidgetSnapshotWorker(
@@ -36,10 +37,14 @@ class WidgetSnapshotWorker(
         val requestedWidgetId = inputData.getInt(KEY_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val forceRefresh = inputData.getBoolean(KEY_FORCE_REFRESH, false)
         val keepPausedAfterLoad = inputData.getBoolean(KEY_KEEP_PAUSED_AFTER_LOAD, false)
+        val fetchToken = inputData.getString(KEY_FETCH_TOKEN)
 
         if (!AppServicesContainer.isInitialized) {
             if (BootHealth.isSafeModePersisted(applicationContext)) {
-                if (keepPausedAfterLoad && requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                if (keepPausedAfterLoad &&
+                    requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID &&
+                    consumeIfMatchingFetchToken(requestedWidgetId, fetchToken)
+                ) {
                     WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
                     WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
                     publishWidgetUpdate(applicationContext, requestedWidgetId)
@@ -56,9 +61,13 @@ class WidgetSnapshotWorker(
                 forceRefresh = forceRefresh,
                 keepPausedAfterLoad = keepPausedAfterLoad,
                 skipPaused = !keepPausedAfterLoad,
+                fetchToken = fetchToken,
             )
         } finally {
-            if (keepPausedAfterLoad && requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            if (keepPausedAfterLoad &&
+                requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID &&
+                consumeIfMatchingFetchToken(requestedWidgetId, fetchToken)
+            ) {
                 WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
                 WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
                 publishWidgetUpdate(applicationContext, requestedWidgetId)
@@ -75,9 +84,25 @@ class WidgetSnapshotWorker(
         const val KEY_APP_WIDGET_ID = "app_widget_id"
         const val KEY_FORCE_REFRESH = "force_refresh"
         const val KEY_KEEP_PAUSED_AFTER_LOAD = "keep_paused_after_load"
+        const val KEY_FETCH_TOKEN = "fetch_token"
         private const val UNIQUE_PERIODIC_WORK = "geoauto_widget_periodic_refresh"
         private const val ACTION_RENDER_AWAIT_TIMEOUT_MS = 8_000L
         private val immediateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val activeSingleFrameTokens = ConcurrentHashMap<Int, String>()
+
+        internal fun registerSingleFrameFetchToken(appWidgetId: Int, token: String) {
+            if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID || token.isBlank()) return
+            activeSingleFrameTokens[appWidgetId] = token
+        }
+
+        internal fun consumeIfMatchingFetchToken(appWidgetId: Int, fetchToken: String?): Boolean {
+            if (fetchToken.isNullOrBlank()) return true
+            return activeSingleFrameTokens.remove(appWidgetId, fetchToken)
+        }
+
+        internal fun clearSingleFrameFetchTokensForTest() {
+            activeSingleFrameTokens.clear()
+        }
 
         private fun installedWidgetIds(context: Context): IntArray =
             AppWidgetManager.getInstance(context)
@@ -95,6 +120,7 @@ class WidgetSnapshotWorker(
             forceRefresh: Boolean = false,
             keepPausedAfterLoad: Boolean = false,
             skipPaused: Boolean = false,
+            fetchToken: String? = null,
         ): Boolean {
             val appContext = context.applicationContext
             val installedIds = installedWidgetIds(appContext)
@@ -126,7 +152,7 @@ class WidgetSnapshotWorker(
                     WidgetSnapshotRenderer.markFailedIfInstalled(appContext, widgetId)
                     anyOfflineFallback = true
                 } finally {
-                    if (keepPausedAfterLoad) {
+                    if (keepPausedAfterLoad && consumeIfMatchingFetchToken(widgetId, fetchToken)) {
                         WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
                         WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
                     }
@@ -195,8 +221,12 @@ class WidgetSnapshotWorker(
             context: Context,
             appWidgetId: Int,
             keepPausedAfterLoad: Boolean = true,
+            fetchToken: String? = null,
         ) {
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(context, appWidgetId)) return
+            if (keepPausedAfterLoad && !fetchToken.isNullOrBlank()) {
+                registerSingleFrameFetchToken(appWidgetId, fetchToken)
+            }
             val request = OneTimeWorkRequestBuilder<WidgetSnapshotWorker>()
                 .setConstraints(connectedConstraints())
                 .setInputData(
@@ -204,6 +234,7 @@ class WidgetSnapshotWorker(
                         KEY_APP_WIDGET_ID to appWidgetId,
                         KEY_FORCE_REFRESH to true,
                         KEY_KEEP_PAUSED_AFTER_LOAD to keepPausedAfterLoad,
+                        KEY_FETCH_TOKEN to fetchToken,
                     ),
                 )
                 .build()
@@ -252,8 +283,8 @@ class WidgetSnapshotWorker(
 
         /**
          * Renders and publishes the widget snapshot immediately in-process (bypassing
-         * JobScheduler latency and working offline from disk cache) while also enqueuing
-         * `NetworkType.CONNECTED` WorkManager recovery if offline fallback or process death occurs.
+         * JobScheduler latency and working offline from disk cache) and enqueues
+         * `NetworkType.CONNECTED` WorkManager recovery only if offline fallback occurs.
          */
         fun refreshNow(
             context: Context,
@@ -262,7 +293,6 @@ class WidgetSnapshotWorker(
         ) {
             val appContext = context.applicationContext
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(appContext, appWidgetId)) return
-            enqueueNow(appContext, appWidgetId)
             immediateScope.launch {
                 val offlineFallback = runCatching {
                     renderAndPublishWidgets(appContext, appWidgetId, forceRefresh)
@@ -319,7 +349,7 @@ class WidgetSnapshotWorker(
         internal fun normalizePeriodicInterval(intervalMinutes: Long): Long =
             intervalMinutes.coerceAtLeast(15L)
 
-        internal fun oneTimeWorkPolicy(): ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE
+        internal fun oneTimeWorkPolicy(): ExistingWorkPolicy = ExistingWorkPolicy.REPLACE
 
         internal fun shouldRetryOfflineFallback(runAttemptCount: Int): Boolean =
             runAttemptCount < MAX_OFFLINE_FALLBACK_RETRIES

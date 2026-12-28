@@ -1,6 +1,8 @@
 package com.geoauto.app.car
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CarMapRendererStableAreaTest {
@@ -47,6 +49,88 @@ class CarMapRendererStableAreaTest {
         assertEquals(
             StableInsets(0, 0, 0, 0),
             calculateStableInsets(0, 1080, 100, 50, 100, 50)
+        )
+    }
+
+    @Test
+    fun styleRetryExecutesOnlyWhenGenerationAndThemeStillMatch() {
+        assertTrue(
+            shouldExecuteStyleRetry(
+                closed = false,
+                retryMapGeneration = 1,
+                currentMapGeneration = 1,
+                hasActiveStyle = false,
+                retryRequestGeneration = 2L,
+                currentRequestGeneration = 2L,
+                retryIsDarkMode = true,
+                appliedStyleIsDark = true,
+                currentIsDarkMode = true
+            )
+        )
+        assertFalse(
+            shouldExecuteStyleRetry(
+                closed = false,
+                retryMapGeneration = 1,
+                currentMapGeneration = 1,
+                hasActiveStyle = false,
+                retryRequestGeneration = 2L,
+                currentRequestGeneration = 3L,
+                retryIsDarkMode = true,
+                appliedStyleIsDark = true,
+                currentIsDarkMode = true
+            )
+        )
+        assertFalse(
+            shouldExecuteStyleRetry(
+                closed = false,
+                retryMapGeneration = 1,
+                currentMapGeneration = 1,
+                hasActiveStyle = false,
+                retryRequestGeneration = 2L,
+                currentRequestGeneration = 2L,
+                retryIsDarkMode = true,
+                appliedStyleIsDark = false,
+                currentIsDarkMode = false
+            )
+        )
+        assertFalse(
+            shouldExecuteStyleRetry(
+                closed = false,
+                retryMapGeneration = 1,
+                currentMapGeneration = 2,
+                hasActiveStyle = false,
+                retryRequestGeneration = 2L,
+                currentRequestGeneration = 2L,
+                retryIsDarkMode = true,
+                appliedStyleIsDark = true,
+                currentIsDarkMode = true
+            )
+        )
+        assertFalse(
+            shouldExecuteStyleRetry(
+                closed = false,
+                retryMapGeneration = 1,
+                currentMapGeneration = 1,
+                hasActiveStyle = true,
+                retryRequestGeneration = 2L,
+                currentRequestGeneration = 2L,
+                retryIsDarkMode = true,
+                appliedStyleIsDark = true,
+                currentIsDarkMode = true
+            )
+        )
+        assertFalse(
+            shouldExecuteStyleRetry(
+                closed = true,
+                retryMapGeneration = 1,
+                currentMapGeneration = 1,
+                hasActiveStyle = false,
+                retryRequestGeneration = 2L,
+                currentRequestGeneration = 2L,
+                retryIsDarkMode = true,
+                appliedStyleIsDark = true,
+                currentIsDarkMode = true
+            )
         )
     }
 }

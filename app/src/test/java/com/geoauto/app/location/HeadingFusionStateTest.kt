@@ -2,8 +2,12 @@ package com.geoauto.app.location
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 class HeadingFusionStateTest {
     @Test
@@ -197,5 +201,76 @@ class HeadingFusionStateTest {
             null,
             deriveCourseFromDisplacement(39.0, -75.0, 1_000L, 39.001, -75.0, 1_000L)
         )
+    }
+
+    @Test
+    fun concurrentLocationAndCompassUpdatesRemainFiniteWithoutExceptions() {
+        val state = HeadingFusionState()
+        val startLatch = CountDownLatch(1)
+        val doneLatch = CountDownLatch(2)
+        val failure = AtomicReference<Throwable?>(null)
+        val iterations = 1_000
+
+        val locationThread = Thread {
+            try {
+                startLatch.await()
+                for (i in 1..iterations) {
+                    val mode = if (i % 3 == 0) HeadingMode.GPS_ONLY else HeadingMode.AUTO
+                    state.onLocationUpdate(
+                        hasBearing = true,
+                        hasSpeed = true,
+                        speedMetersPerSecond = if (i % 2 == 0) 5.0f else 0.5f,
+                        bearingDegrees = (i * 7f) % 360f,
+                        mode = mode,
+                        nowMs = i * 100L
+                    )
+                    if (i % 10 == 0) {
+                        state.setMode(mode)
+                    }
+                    val current = state.heading.value.trueHeadingDegrees
+                    check(current.isFinite() && current in 0f..<360f) {
+                        "Invalid heading from location thread: $current"
+                    }
+                }
+            } catch (t: Throwable) {
+                failure.compareAndSet(null, t)
+            } finally {
+                doneLatch.countDown()
+            }
+        }
+
+        val compassThread = Thread {
+            try {
+                startLatch.await()
+                for (i in 1..iterations) {
+                    if (state.shouldProcessCompass(HeadingMode.AUTO, i * 100L)) {
+                        state.onCompassHeading((i * 13f) % 360f)
+                    } else {
+                        state.onCompassHeading((i * 5f - 180f))
+                    }
+                    if (i % 25 == 0) {
+                        state.onCompassAccuracyChanged(i % 50 == 0)
+                    }
+                    val current = state.heading.value.trueHeadingDegrees
+                    check(current.isFinite() && current in 0f..<360f) {
+                        "Invalid heading from compass thread: $current"
+                    }
+                }
+            } catch (t: Throwable) {
+                failure.compareAndSet(null, t)
+            } finally {
+                doneLatch.countDown()
+            }
+        }
+
+        locationThread.start()
+        compassThread.start()
+        startLatch.countDown()
+
+        assertTrue("Concurrent test timed out", doneLatch.await(10, TimeUnit.SECONDS))
+        assertNull("Unexpected failure during concurrent updates: ${failure.get()}", failure.get())
+        val finalHeading = state.heading.value.trueHeadingDegrees
+        assertTrue("Final heading must be finite", finalHeading.isFinite())
+        assertTrue("Final heading out of range: $finalHeading", finalHeading in 0f..<360f)
     }
 }

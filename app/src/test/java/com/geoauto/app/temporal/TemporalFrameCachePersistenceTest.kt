@@ -222,6 +222,35 @@ class TemporalFrameCachePersistenceTest {
         assertEquals(256, reader.cachedFrameCount(now = now))
     }
 
+    @Test
+    fun fileIndexPrunesCorruptedInvalidTimestampEntriesAndRemovesStaleKey() {
+        val now = Instant.parse("2026-12-14T06:00:00Z")
+        val corruptKey = "iem-nexrad-n0q|corrupt"
+        val validKey = "iem-nexrad-n0q|valid"
+        val recentEpoch = now.minus(Duration.ofMinutes(10)).epochSecond
+
+        // Mixed file: one key with only invalid entries and one key with a valid timestamp.
+        indexFile.writeText(
+            """{"$corruptKey":["bad",null,{}],"$validKey":[$recentEpoch]}""",
+            Charsets.UTF_8
+        )
+        val reader = FileTemporalFrameCacheIndex(indexFile)
+        assertTrue(reader.pruneExpired(now) > 0)
+        assertEquals(1, reader.cachedFrameCount(now = now))
+        val persistedAfterMixedPrune = indexFile.readText(Charsets.UTF_8)
+        assertFalse(persistedAfterMixedPrune.contains(corruptKey))
+        assertTrue(persistedAfterMixedPrune.contains(validKey))
+
+        // Corrupt-only file: pruning removes the stale key and deletes the empty index file.
+        indexFile.writeText(
+            """{"$corruptKey":["not-a-timestamp",null,{}]}""",
+            Charsets.UTF_8
+        )
+        assertTrue(reader.pruneExpired(now) > 0)
+        assertFalse(indexFile.exists())
+        assertEquals(0, reader.cachedFrameCount(now = now))
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)

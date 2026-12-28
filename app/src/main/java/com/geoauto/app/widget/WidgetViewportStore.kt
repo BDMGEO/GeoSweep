@@ -220,16 +220,20 @@ object WidgetViewportStore {
         dLonFactor: Double,
         appWidgetId: Int = DEFAULT_APP_WIDGET_ID
     ) {
-        val current = get(context, appWidgetId)
-        // Scale pan step inversely with Web Mercator zoom level
-        val spanDeg = 180.0 / (1 shl current.zoom.coerceIn(2, 17))
-        updateCenter(
-            context = context,
-            lat = current.latitude + (spanDeg * dLatFactor),
-            lon = current.longitude + (spanDeg * dLonFactor),
-            followGps = false,
-            appWidgetId = appWidgetId
-        )
+        context.widgetDataStore.edit { prefs ->
+            val currentZoom = prefs[zoomKey(appWidgetId)] ?: 10
+            val currentLat = prefs[latKey(appWidgetId)] ?: 39.0707
+            val currentLon = prefs[lonKey(appWidgetId)] ?: -75.5602
+            // Scale pan step inversely with Web Mercator zoom level
+            val spanDeg = 180.0 / (1 shl currentZoom.coerceIn(2, 17))
+            val (boundedLat, boundedLon) = normalizeCenter(
+                currentLat + (spanDeg * dLatFactor),
+                currentLon + (spanDeg * dLonFactor)
+            )
+            prefs[latKey(appWidgetId)] = boundedLat
+            prefs[lonKey(appWidgetId)] = boundedLon
+            prefs[followGpsKey(appWidgetId)] = false
+        }
     }
 
     suspend fun adjustZoom(
@@ -245,9 +249,9 @@ object WidgetViewportStore {
         appWidgetId: Int,
         delta: Int
     ) {
-        val current = getFromDataStore(dataStore, appWidgetId)
         dataStore.edit { prefs ->
-            prefs[zoomKey(appWidgetId)] = normalizeZoom(current.zoom + delta)
+            val currentZoom = prefs[zoomKey(appWidgetId)] ?: 10
+            prefs[zoomKey(appWidgetId)] = normalizeZoom(currentZoom + delta)
         }
     }
 

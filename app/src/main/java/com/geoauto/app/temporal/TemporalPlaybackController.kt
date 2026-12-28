@@ -8,11 +8,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -195,8 +197,10 @@ class TemporalPlaybackController(
     private var activeTargetIndex: Int = 0
     private var lastTimelineAnchor: Instant = Instant.now()
     private var generation = 0L
+    private var playbackGeneration = 0L
     private var preloadJob: Job? = null
     private var playbackJob: Job? = null
+    private var seekJob: Job? = null
     private var lazyRetryJob: Job? = null
 
     val mountedFrameCount: Int
@@ -210,15 +214,18 @@ class TemporalPlaybackController(
         val currentFrames: List<TemporalFrame>
         val config: TemporalLayerConfig?
         val currentIdx: Int
+        val expectedGeneration: Long
         synchronized(lock) {
             framePool.severePressure = severe
             currentFrames = frames
             config = layer
             currentIdx = _state.value.currentFrameIndex
+            expectedGeneration = generation
         }
         if (config != null && currentFrames.isNotEmpty()) {
             withContext(mapDispatcher) {
                 synchronized(lock) {
+                    if (generation != expectedGeneration) return@synchronized
                     framePool.syncWindow(
                         frames = currentFrames,
                         activeIndex = currentIdx,
@@ -234,7 +241,7 @@ class TemporalPlaybackController(
                     }
                 }
             }
-            activateIfAvailable(currentIdx)
+            activateIfAvailable(currentIdx, expectedGeneration)
         }
     }
 
@@ -252,12 +259,15 @@ class TemporalPlaybackController(
         val nextGeneration: Long
         synchronized(lock) {
             generation += 1
+            playbackGeneration += 1
             nextGeneration = generation
             preloadJob?.cancel()
             playbackJob?.cancel()
+            seekJob?.cancel()
             lazyRetryJob?.cancel()
             preloadJob = null
             playbackJob = null
+            seekJob = null
             lazyRetryJob = null
         }
 
@@ -351,7 +361,7 @@ class TemporalPlaybackController(
         }
 
         if (initialToActivate != null) {
-            activateIfAvailable(initialToActivate)
+            activateIfAvailable(initialToActivate, nextGeneration)
         }
 
         if (pendingIndices.isNotEmpty()) {
@@ -561,20 +571,24 @@ class TemporalPlaybackController(
             jobToStart?.start()
         }
         if (activeFrameToDrop != null) {
-            activateIfAvailable(nextCurrentIndex)
+            activateIfAvailable(nextCurrentIndex, nextGeneration)
         }
     }
 
     fun play() {
         synchronized(lock) {
             if (frames.isEmpty() || _state.value.isPlaying) return
+            playbackGeneration += 1
+            val expectedPlaybackGeneration = playbackGeneration
             _state.update { it.copy(isPlaying = true) }
-            playbackJob = scope.launch { playbackLoop() }
+            playbackJob?.cancel()
+            playbackJob = scope.launch { playbackLoop(expectedPlaybackGeneration) }
         }
     }
 
     fun pause() {
         synchronized(lock) {
+            playbackGeneration += 1
             _state.update { it.copy(isPlaying = false) }
             playbackJob?.cancel()
             playbackJob = null
@@ -582,17 +596,17 @@ class TemporalPlaybackController(
     }
 
     fun seekTo(index: Int) {
-        val boundedIndex: Int
         synchronized(lock) {
             if (frames.isEmpty()) return
             val rawBounded = index.coerceIn(0, frames.lastIndex)
             val firstPlayable = firstAvailableIndexLocked()
             // Never allow seeking into empty/unloaded slices before the first available timestep.
-            boundedIndex = if (firstPlayable != null && rawBounded < firstPlayable) {
+            val boundedIndex = if (firstPlayable != null && rawBounded < firstPlayable) {
                 firstPlayable
             } else {
                 rawBounded
             }
+            val expectedGeneration = generation
             activeTargetIndex = boundedIndex
             val isUnloaded = availability[boundedIndex] == null
             _state.update { current ->
@@ -601,10 +615,11 @@ class TemporalPlaybackController(
                     isBuffering = isUnloaded
                 )
             }
-        }
-        scope.launch {
-            activateIfAvailable(boundedIndex)
-            syncWindowTo(boundedIndex)
+            seekJob?.cancel()
+            seekJob = scope.launch {
+                activateIfAvailable(boundedIndex, expectedGeneration)
+                syncWindowTo(boundedIndex, expectedGeneration)
+            }
         }
     }
 
@@ -634,11 +649,14 @@ class TemporalPlaybackController(
     suspend fun close() {
         synchronized(lock) {
             generation += 1
+            playbackGeneration += 1
             preloadJob?.cancel()
             playbackJob?.cancel()
+            seekJob?.cancel()
             lazyRetryJob?.cancel()
             preloadJob = null
             playbackJob = null
+            seekJob = null
             lazyRetryJob = null
         }
         withContext(mapDispatcher) {
@@ -657,12 +675,28 @@ class TemporalPlaybackController(
         }
     }
 
-    private suspend fun playbackLoop() {
-        while (_state.value.isPlaying) {
-            val current = _state.value
-            val currentFrames = synchronized(lock) { frames }
+    private suspend fun playbackLoop(expectedPlaybackGeneration: Long) {
+        while (currentCoroutineContext().isActive) {
+            val current: PlaybackState
+            val currentFrames: List<TemporalFrame>
+            val expectedGeneration: Long
+            synchronized(lock) {
+                if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) {
+                    return
+                }
+                current = _state.value
+                currentFrames = frames
+                expectedGeneration = generation
+            }
             if (currentFrames.isEmpty()) {
-                pause()
+                synchronized(lock) {
+                    if (playbackGeneration == expectedPlaybackGeneration) {
+                        playbackGeneration += 1
+                        _state.update { it.copy(isPlaying = false) }
+                        playbackJob?.cancel()
+                        playbackJob = null
+                    }
+                }
                 return
             }
 
@@ -670,19 +704,30 @@ class TemporalPlaybackController(
             // slices (including not-yet-loaded history before the first loaded timestep) are
             // skipped so the loop never shows an empty map.
             val nextIndex = synchronized(lock) {
+                if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) {
+                    return
+                }
                 nextPlayableIndex(current.currentFrameIndex, currentFrames.size)
             }
             if (nextIndex == null) {
-                synchronized(lock) { _state.update { it.copy(isBuffering = true) } }
+                synchronized(lock) {
+                    if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) {
+                        return
+                    }
+                    _state.update { it.copy(isBuffering = true) }
+                }
                 delay(100L)
                 continue
             }
             synchronized(lock) {
+                if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) {
+                    return
+                }
                 activeTargetIndex = nextIndex
                 _state.update { it.copy(currentFrameIndex = nextIndex, isBuffering = false) }
             }
-            activateIfAvailable(nextIndex)
-            syncWindowTo(nextIndex)
+            activateIfAvailable(nextIndex, expectedGeneration)
+            syncWindowTo(nextIndex, expectedGeneration)
             val duration = (frameDurationMs / current.playbackSpeed.multiplier).toLong().coerceAtLeast(1L)
             delay(duration)
             if (nextIndex == lastAvailableIndexSnapshot(currentFrames.size)) {
@@ -797,7 +842,7 @@ class TemporalPlaybackController(
         )
     }
 
-    private suspend fun onFramePreloaded(
+    internal suspend fun onFramePreloaded(
         expectedGeneration: Long,
         index: Int,
         result: FrameAvailability,
@@ -809,6 +854,9 @@ class TemporalPlaybackController(
         val indexToActivate: Int?
         synchronized(lock) {
             if (generation != expectedGeneration || index !in frames.indices) return
+            if (fromLazyRetry && availability[index] == FrameAvailability.AVAILABLE && result != FrameAvailability.AVAILABLE) {
+                return
+            }
             // Snapshot from availability before mutating so concurrent completions cannot
             // observe stale _state.value while another worker is inside activateIfAvailable().
             val prevLatestPlayable = latestAvailableIndexLocked()
@@ -869,7 +917,7 @@ class TemporalPlaybackController(
             }
         }
         if (indexToActivate != null) {
-            activateIfAvailable(indexToActivate)
+            activateIfAvailable(indexToActivate, expectedGeneration)
             synchronized(lock) {
                 if (generation == expectedGeneration && frames.isNotEmpty()) {
                     publishPreloadStateLocked(activeTargetIndex.coerceIn(0, frames.lastIndex))
@@ -937,21 +985,32 @@ class TemporalPlaybackController(
             delay(backoffMs)
             val config: TemporalLayerConfig
             val targets: List<Pair<Int, TemporalFrame>>
+            var skipPass = false
             synchronized(lock) {
                 if (generation != expectedGeneration) return
-                config = layer ?: return
-                targets = frames.indices
-                    .filter { idx ->
-                        val status = availability[idx]
-                        status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
-                    }
-                    .sortedDescending()
-                    .map { idx -> idx to frames[idx] }
+                if (preloadJob?.isActive == true) {
+                    skipPass = true
+                    config = layer ?: return
+                    targets = emptyList()
+                } else {
+                    config = layer ?: return
+                    targets = frames.indices
+                        .filter { idx ->
+                            val status = availability[idx]
+                            status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
+                        }
+                        .sortedDescending()
+                        .map { idx -> idx to frames[idx] }
+                }
             }
+            if (skipPass) continue
             if (targets.isEmpty()) return
             for ((idx, frame) in targets) {
-                val stillSameGeneration = synchronized(lock) { generation == expectedGeneration }
-                if (!stillSameGeneration) return
+                val stillSameGenerationAndIdle = synchronized(lock) {
+                    if (generation != expectedGeneration) return
+                    preloadJob?.isActive != true
+                }
+                if (!stillSameGenerationAndIdle) break
                 val result = try {
                     preloader.preload(config, frame)
                 } catch (cancelled: CancellationException) {
@@ -964,10 +1023,11 @@ class TemporalPlaybackController(
         }
     }
 
-    private suspend fun syncWindowTo(index: Int) {
+    private suspend fun syncWindowTo(index: Int, expectedGeneration: Long) {
         val config: TemporalLayerConfig
         val currentFrames: List<TemporalFrame>
         synchronized(lock) {
+            if (generation != expectedGeneration) return
             config = layer ?: return
             currentFrames = frames
             if (index !in currentFrames.indices) return
@@ -975,7 +1035,11 @@ class TemporalPlaybackController(
         withContext(mapDispatcher) {
             try {
                 synchronized(lock) {
-                    if (layer == config && frames === currentFrames && activeTargetIndex == index) {
+                    if (generation == expectedGeneration &&
+                        layer == config &&
+                        frames === currentFrames &&
+                        activeTargetIndex == index
+                    ) {
                         framePool.syncWindow(
                             frames = currentFrames,
                             activeIndex = index,
@@ -997,11 +1061,14 @@ class TemporalPlaybackController(
         }
     }
 
-    private suspend fun activateIfAvailable(index: Int) {
+    private suspend fun activateIfAvailable(index: Int, expectedGeneration: Long) {
         withContext(mapDispatcher) {
             try {
                 synchronized(lock) {
-                    if (activeTargetIndex != index || availability[index] != FrameAvailability.AVAILABLE) {
+                    if (generation != expectedGeneration ||
+                        activeTargetIndex != index ||
+                        availability[index] != FrameAvailability.AVAILABLE
+                    ) {
                         return@withContext
                     }
                     val config = layer ?: return@withContext

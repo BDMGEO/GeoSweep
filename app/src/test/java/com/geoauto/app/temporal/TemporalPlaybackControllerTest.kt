@@ -532,6 +532,145 @@ class TemporalPlaybackControllerTest {
         }
     }
 
+    @Test
+    fun staleSeekDoesNotActivateFrameAfterLoadTimeline() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = listOf(start, start.plusSeconds(300L))
+        val mapDispatcher = HoldableMapDispatcher()
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = mapDispatcher,
+            lazyRetryInitialDelayMs = 0L
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == 2 }
+            awaitCondition { port.opacities[frameLayerId(timestamps[1])] == 1f }
+
+            // Hold the map-dispatcher task emitted by the stale seekTo(0).
+            mapDispatcher.holdNext = true
+            controller.seekTo(0)
+            awaitCondition { mapDispatcher.heldCount() == 1 }
+            mapDispatcher.holdNext = false
+
+            // Reload a new timeline (bumping generation) before the stale seek runs on mapDispatcher.
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == 2 }
+            awaitCondition { port.opacities[frameLayerId(timestamps[1])] == 1f }
+
+            val opacityEventsBefore = port.opacityCalls.size
+            val addedSpecsBefore = port.addedSpecs.size
+
+            // Execute the stale seekTo(0) task; generation check must ignore it.
+            mapDispatcher.releaseAll()
+            delay(50L)
+
+            assertEquals(opacityEventsBefore, port.opacityCalls.size)
+            assertEquals(addedSpecsBefore, port.addedSpecs.size)
+            assertEquals(1, controller.state.value.currentFrameIndex)
+            assertEquals(1f, port.opacities[frameLayerId(timestamps[1])] ?: 0f, 0f)
+        } finally {
+            mapDispatcher.releaseAll()
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun rapidPauseAndPlayDoesNotRunDuplicatePlaybackLoops() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = (0L until 4L).map { start.plusSeconds(it * 300L) }
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = Dispatchers.Unconfined,
+            frameDurationMs = 40L,
+            lazyRetryInitialDelayMs = 0L
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == timestamps.size }
+            awaitCondition { port.opacities[frameLayerId(timestamps.last())] == 1f }
+            controller.setLoopPause(0L)
+            port.opacityCalls.clear()
+
+            repeat(10) {
+                controller.play()
+                controller.pause()
+            }
+            controller.play()
+            delay(220L)
+            controller.pause()
+
+            val activeTransitions = port.opacityCalls.count { it.second == 1f }
+            delay(120L)
+            val transitionsAfterPause = port.opacityCalls.count { it.second == 1f }
+
+            assertTrue("Expected playback to advance at least twice, got $activeTransitions", activeTransitions >= 2)
+            assertTrue("Duplicate playback loops detected: $activeTransitions transitions in 220ms", activeTransitions <= 12)
+            assertEquals("Paused playback continued advancing", activeTransitions, transitionsAfterPause)
+        } finally {
+            controller.pause()
+            controller.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun lazyRetryResultDoesNotDowngradeAvailableFrame() = runBlocking {
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val timestamps = listOf(start, start.plusSeconds(300L))
+        val port = RecordingLayerPort()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val controller = TemporalPlaybackController(
+            scope = scope,
+            layerPort = port,
+            preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
+            mapDispatcher = Dispatchers.Unconfined,
+            lazyRetryInitialDelayMs = 0L
+        )
+
+        try {
+            controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            awaitCondition { controller.state.value.framesLoaded == 2 }
+            assertTrue(controller.state.value.missingFrameIndices.isEmpty())
+            assertNull(controller.tileErrorMessage.value)
+
+            // First loadTimeline() on a fresh controller installs generation 1.
+            controller.onFramePreloaded(
+                expectedGeneration = 1L,
+                index = 0,
+                result = FrameAvailability.FAILED,
+                fromLazyRetry = true
+            )
+            assertEquals(2, controller.state.value.framesLoaded)
+            assertTrue(controller.state.value.missingFrameIndices.isEmpty())
+            assertNull(controller.tileErrorMessage.value)
+
+            controller.onFramePreloaded(
+                expectedGeneration = 1L,
+                index = 0,
+                result = FrameAvailability.MISSING,
+                fromLazyRetry = true
+            )
+            assertEquals(2, controller.state.value.framesLoaded)
+            assertTrue(controller.state.value.missingFrameIndices.isEmpty())
+            assertNull(controller.tileErrorMessage.value)
+        } finally {
+            controller.close()
+            scope.cancel()
+        }
+    }
+
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(3_000L) {
             while (!condition()) delay(5L)
@@ -551,8 +690,33 @@ class TemporalPlaybackControllerTest {
     private fun radarLayerId(timestamp: Instant): String =
         "iem-nexrad-n0q-${timestamp.epochSecond}-${timestamp.nano}-layer"
 
+    private class HoldableMapDispatcher : kotlinx.coroutines.CoroutineDispatcher() {
+        private val held = java.util.ArrayDeque<Runnable>()
+        @Volatile var holdNext = false
+
+        override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+            synchronized(held) {
+                if (holdNext) {
+                    held.addLast(block)
+                    return
+                }
+            }
+            block.run()
+        }
+
+        fun heldCount(): Int = synchronized(held) { held.size }
+
+        fun releaseAll() {
+            while (true) {
+                val task = synchronized(held) { held.pollFirst() } ?: break
+                task.run()
+            }
+        }
+    }
+
     private class RecordingLayerPort : MapLibreTemporalLayerPort {
         val opacities = ConcurrentHashMap<String, Float>()
+        val opacityCalls = CopyOnWriteArrayList<Pair<String, Float>>()
         val mounted = ConcurrentHashMap.newKeySet<String>()
         val addedSpecs = CopyOnWriteArrayList<TemporalRasterFrameSpec>()
         val removed = CopyOnWriteArrayList<Pair<String, String>>()
@@ -567,6 +731,7 @@ class TemporalPlaybackControllerTest {
 
         override fun setRasterOpacity(rasterLayerId: String, opacity: Float) {
             opacities[rasterLayerId] = opacity
+            opacityCalls += rasterLayerId to opacity
         }
 
         override fun removeRasterFrame(sourceId: String, rasterLayerId: String) {

@@ -185,6 +185,13 @@ class LiveGeoRepositoryTest {
         assertFalse(LiveGeoRepository.state.value.hasCachedLocation)
     }
 
+    @Test
+    fun callbackFailureStopsUpdatesOnlyForMatchingGeneration() {
+        assertTrue(shouldStopForCallbackFailure(failureGeneration = 3L, currentGeneration = 3L))
+        assertFalse(shouldStopForCallbackFailure(failureGeneration = 2L, currentGeneration = 3L))
+        assertFalse(shouldStopForCallbackFailure(failureGeneration = 4L, currentGeneration = 3L))
+    }
+
     private class InMemoryLastKnownLocationStore(
         initial: Pair<Double, Double>?
     ) : LastKnownLocationStore {

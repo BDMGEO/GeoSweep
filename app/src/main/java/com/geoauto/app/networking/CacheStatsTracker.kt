@@ -13,9 +13,9 @@ import okio.Buffer
 import okio.BufferedSource
 import okio.ForwardingSource
 import okio.buffer
-import java.util.Collections
 import java.util.LinkedHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 enum class CachePolicy {
     OFFLINE_CACHEABLE,
@@ -57,11 +57,14 @@ class CacheStatsTracker internal constructor(
     )
 
     private val lock = Any()
-    private val perLayerBytes = Collections.synchronizedMap(LinkedHashMap<String, Long>())
-    private val perLayerTiles = Collections.synchronizedMap(LinkedHashMap<String, Long>())
-    private val stats = Collections.synchronizedMap(LinkedHashMap<String, LayerCacheStats>())
+    private var clearGeneration: Long = 0L
+    private val perLayerBytes = LinkedHashMap<String, Long>()
+    private val perLayerTiles = LinkedHashMap<String, Long>()
+    private val stats = LinkedHashMap<String, LayerCacheStats>()
     private val _state = MutableStateFlow<Map<String, LayerCacheStats>>(emptyMap())
     val state: StateFlow<Map<String, LayerCacheStats>> = _state.asStateFlow()
+
+    internal fun currentClearGeneration(): Long = synchronized(lock) { clearGeneration }
 
     fun registerLayer(
         layerId: String,
@@ -88,10 +91,12 @@ class CacheStatsTracker internal constructor(
         layerId: String,
         response: Response,
         success: Boolean,
-        bytesOverride: Long? = null
+        bytesOverride: Long? = null,
+        expectedGeneration: Long? = null
     ) {
         if (layerId.isBlank()) return
         synchronized(lock) {
+            if (expectedGeneration != null && expectedGeneration != clearGeneration) return
             val old = stats[layerId] ?: LayerCacheStats(
                 layerId = layerId,
                 layerName = formatLayerDisplayName(layerId),
@@ -114,9 +119,14 @@ class CacheStatsTracker internal constructor(
         }
     }
 
-    fun addLayerBytes(layerId: String, bytes: Long) {
+    fun addLayerBytes(
+        layerId: String,
+        bytes: Long,
+        expectedGeneration: Long? = null
+    ) {
         if (layerId.isBlank() || bytes <= 0L) return
         synchronized(lock) {
+            if (expectedGeneration != null && expectedGeneration != clearGeneration) return
             val old = stats[layerId] ?: return
             val updatedBytes = (perLayerBytes[layerId] ?: 0L) + bytes
             perLayerBytes[layerId] = updatedBytes
@@ -152,6 +162,9 @@ class CacheStatsTracker internal constructor(
     }
 
     fun clearLayerCache(layerId: String): CacheClearResult {
+        synchronized(lock) {
+            clearGeneration += 1L
+        }
         resetSessionCounters(layerId)
         // OkHttp exposes eviction only as a whole HTTP cache operation; URL-level eviction
         // is not public API. Evicting it does not delete saved MapLibre offline regions.
@@ -181,6 +194,9 @@ class CacheStatsTracker internal constructor(
     }
 
     fun clearAllLayerCaches(): CacheClearResult {
+        synchronized(lock) {
+            clearGeneration += 1L
+        }
         resetSessionCounters()
         val cache: Cache = cacheProvider()
         return try {
@@ -222,6 +238,7 @@ class CacheTrackingInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val explicitLayerId = request.header("X-GeoAuto-Layer-Id").orEmpty()
+        val generation = tracker.currentClearGeneration()
         return try {
             val response = chain.proceed(request)
             val layerId = if (explicitLayerId.isNotBlank()) {
@@ -238,7 +255,8 @@ class CacheTrackingInterceptor(
                         layerId = layerId,
                         response = response,
                         success = response.isSuccessful,
-                        bytesOverride = knownBytes ?: 0L
+                        bytesOverride = knownBytes ?: 0L,
+                        expectedGeneration = generation
                     )
                     response
                 } else {
@@ -248,11 +266,12 @@ class CacheTrackingInterceptor(
                         layerId = layerId,
                         response = response,
                         success = response.isSuccessful,
-                        bytesOverride = 0L
+                        bytesOverride = 0L,
+                        expectedGeneration = generation
                     )
                     response.newBuilder()
                         .body(CountingResponseBody(body) { readBytes ->
-                            tracker.addLayerBytes(layerId, readBytes)
+                            tracker.addLayerBytes(layerId, readBytes, expectedGeneration = generation)
                         })
                         .build()
                 }
@@ -285,14 +304,14 @@ class CacheTrackingInterceptor(
         private val onComplete: (Long) -> Unit
     ) : ResponseBody() {
         private val reported = AtomicBoolean(false)
-        private var totalRead = 0L
+        private val totalRead = AtomicLong(0L)
 
         private val countingSource: BufferedSource by lazy {
             object : ForwardingSource(delegate.source()) {
                 override fun read(sink: Buffer, byteCount: Long): Long {
                     val read = super.read(sink, byteCount)
                     if (read > 0L) {
-                        totalRead += read
+                        totalRead.addAndGet(read)
                     } else if (read == -1L) {
                         reportOnce()
                     }
@@ -311,8 +330,9 @@ class CacheTrackingInterceptor(
         }
 
         private fun reportOnce() {
-            if (reported.compareAndSet(false, true) && totalRead > 0L) {
-                onComplete(totalRead)
+            val bytes = totalRead.get()
+            if (reported.compareAndSet(false, true) && bytes > 0L) {
+                onComplete(bytes)
             }
         }
     }

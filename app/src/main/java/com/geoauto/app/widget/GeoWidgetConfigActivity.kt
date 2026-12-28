@@ -84,13 +84,16 @@ class GeoWidgetConfigActivity : ComponentActivity() {
                 WidgetSnapshotWorker.schedulePeriodicUpdates(applicationContext, appWidgetId)
                 WidgetSnapshotWorker.refreshNow(applicationContext, appWidgetId, forceRefresh = true)
             } else {
+                val fetchToken = java.util.UUID.randomUUID().toString()
                 WidgetSnapshotWorker.cancelPeriodicUpdates(applicationContext, appWidgetId)
+                WidgetSnapshotWorker.registerSingleFrameFetchToken(appWidgetId, fetchToken)
                 WidgetViewportStore.setFetchingSingleFrame(applicationContext, appWidgetId, true)
                 WidgetSnapshotWorker.publishWidgetUpdate(applicationContext, appWidgetId)
                 WidgetSnapshotWorker.enqueueSingleLatestFrame(
                     context = applicationContext,
                     appWidgetId = appWidgetId,
                     keepPausedAfterLoad = true,
+                    fetchToken = fetchToken,
                 )
             }
 

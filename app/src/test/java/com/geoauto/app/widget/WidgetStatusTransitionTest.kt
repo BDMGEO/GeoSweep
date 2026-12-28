@@ -156,4 +156,52 @@ class WidgetStatusTransitionTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun singleFrameFetchToken_staleTokenDoesNotClearNewerFetch() {
+        WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        val widgetId = 77
+        try {
+            WidgetSnapshotWorker.registerSingleFrameFetchToken(widgetId, "token-old")
+            // A newer tap replaces the active token
+            WidgetSnapshotWorker.registerSingleFrameFetchToken(widgetId, "token-new")
+
+            // Stale worker finishing must NOT clear the active fetch state
+            assertFalse(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, "token-old"))
+
+            // Matching worker finishing DOES clear it, and only once
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, "token-new"))
+            assertFalse(WidgetSnapshotWorker.consumeIfMatchingFetchToken(widgetId, "token-new"))
+        } finally {
+            WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        }
+    }
+
+    @Test
+    fun singleFrameFetchToken_matchingTokenClearsOnlyItsWidget() {
+        WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        try {
+            WidgetSnapshotWorker.registerSingleFrameFetchToken(1, "token-1")
+            WidgetSnapshotWorker.registerSingleFrameFetchToken(2, "token-2")
+
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(1, "token-1"))
+            // Sibling widget token remains intact
+            assertFalse(WidgetSnapshotWorker.consumeIfMatchingFetchToken(2, "token-1"))
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(2, "token-2"))
+        } finally {
+            WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        }
+    }
+
+    @Test
+    fun singleFrameFetchToken_nullOrBlankFallsBackGracefully() {
+        WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        try {
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(99, null))
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(99, ""))
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(99, "   "))
+        } finally {
+            WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        }
+    }
 }

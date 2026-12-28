@@ -412,4 +412,73 @@ class CatalogRepositoryTest {
             cache.deleteRecursively()
         }
     }
+
+    @Test
+    fun http200WithoutEtagDeletesPreviouslyCachedEtag() {
+        val p = pair()
+        val cache = Files.createTempDirectory("catalog_etag_clear").toFile()
+        try {
+            val sig = sign(p, validJson.toByteArray())
+            val etagFile = File(cache, "cached_catalog_v1.etag")
+            val first = repo(p, client(validJson, sig, etag = "\"v1\""), cache).resolveCatalog()
+            assertEquals(CatalogSource.REMOTE_VERIFIED, first.source)
+            assertEquals("\"v1\"", etagFile.readText())
+
+            val seen = mutableListOf<okhttp3.Request>()
+            val second = repo(p, client(validJson, sig, etag = null, seen = seen), cache).resolveCatalog()
+            assertEquals(CatalogSource.REMOTE_VERIFIED, second.source)
+            assertEquals("\"v1\"", seen.first().header("If-None-Match"))
+            assertFalse(etagFile.exists())
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun http304WithCorruptedCacheClearsEtagAndRetriesOnceWithoutIfNoneMatch() {
+        val p = pair()
+        val cache = Files.createTempDirectory("catalog_304_retry").toFile()
+        try {
+            val sig = sign(p, validJson.toByteArray())
+            val etagFile = File(cache, "cached_catalog_v1.etag")
+            val cachedJsonFile = File(cache, "cached_catalog_v1.json")
+            assertEquals(
+                CatalogSource.REMOTE_VERIFIED,
+                repo(p, client(validJson, sig, etag = "\"v1\""), cache).resolveCatalog().source,
+            )
+            // Corrupt local cached payload so 304 cache verification fails.
+            cachedJsonFile.writeText(validJson.replace("NOAA / IEM", "CORRUPTED"))
+
+            val catalogRequests = mutableListOf<okhttp3.Request>()
+            val retryClient = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+                val req = chain.request()
+                val isSig = req.url.encodedPath.endsWith(".sig")
+                val b = Response.Builder().request(req).protocol(Protocol.HTTP_1_1)
+                if (isSig) {
+                    b.code(200).message("ok")
+                        .body(sig.toResponseBody("text/plain".toMediaType()))
+                } else {
+                    catalogRequests.add(req)
+                    if (catalogRequests.size == 1) {
+                        b.code(304).message("nm").body("".toResponseBody())
+                    } else {
+                        b.code(200).message("ok")
+                            .header("ETag", "\"v2\"")
+                            .body(validJson.toResponseBody("application/json".toMediaType()))
+                    }
+                }
+                b.build()
+            }).build()
+
+            val result = repo(p, retryClient, cache).resolveCatalog()
+            assertEquals(CatalogSource.REMOTE_VERIFIED, result.source)
+            assertEquals(2, catalogRequests.size)
+            assertEquals("\"v1\"", catalogRequests[0].header("If-None-Match"))
+            assertNull(catalogRequests[1].header("If-None-Match"))
+            assertEquals("\"v2\"", etagFile.readText())
+            assertEquals(validJson, cachedJsonFile.readText())
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
 }

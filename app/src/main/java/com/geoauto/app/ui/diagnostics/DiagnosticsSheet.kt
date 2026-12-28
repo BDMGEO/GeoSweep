@@ -1225,17 +1225,13 @@ private fun clearEphemeralCaches(
     context: Context,
     cacheStats: CacheStatsTracker,
 ): String {
-    val httpCleared = runCatching {
-        SharedOkHttpFactory.sharedCache(context).evictAll()
-        true
-    }.getOrDefault(false)
+    val httpCleared = cacheStats.clearAllLayerCaches().success
     val tileDirCleared = runCatching {
         OfflineCacheManager.clearEphemeralTileCache(context)
     }.getOrDefault(false)
     if (AppServicesContainer.isInitialized) {
         runCatching { AppServicesContainer.temporalFrameCache.clear() }
     }
-    cacheStats.resetSessionCounters()
     return if (httpCleared || tileDirCleared) {
         "Ephemeral radar cache cleared; saved offline basemaps preserved."
     } else {

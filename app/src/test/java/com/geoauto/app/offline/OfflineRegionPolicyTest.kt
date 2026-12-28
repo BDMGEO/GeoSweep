@@ -353,4 +353,53 @@ class OfflineRegionPolicyTest {
             directory.deleteRecursively()
         }
     }
+
+    @Test
+    fun regionControlEpochGuardPreventsStaleResumeAfterPause() {
+        val guard = RegionControlEpochGuard()
+        val regionA = 1L
+        val regionB = 2L
+
+        val initialA = guard.currentEpoch(regionA)
+        val initialB = guard.currentEpoch(regionB)
+        assertTrue(guard.shouldActivate(regionA, initialA))
+        assertTrue(guard.shouldActivate(regionB, initialB))
+
+        // Simulated pauseFromDownloadJob racing with an in-flight resume for regionA.
+        val afterPauseA = guard.advance(regionA)
+        assertFalse(guard.shouldActivate(regionA, initialA))
+        assertTrue(guard.shouldActivate(regionA, afterPauseA))
+        // Other regions remain unaffected.
+        assertTrue(guard.shouldActivate(regionB, initialB))
+
+        // Resetting clears tracked epochs.
+        guard.clear()
+        assertEquals(0L, guard.currentEpoch(regionA))
+        assertTrue(guard.shouldActivate(regionA, 0L))
+    }
+
+    @Test
+    fun downloadSchedulerTracksCancelledStateAndEvictsOldestWhenBounded() {
+        val baseId = 90_000
+        try {
+            assertFalse(OfflineDownloadScheduler.isCancelled(baseId))
+            OfflineDownloadScheduler.markCancelled(baseId)
+            assertTrue(OfflineDownloadScheduler.isCancelled(baseId))
+            assertTrue(OfflineDownloadScheduler.consumeCancelled(baseId))
+            assertFalse(OfflineDownloadScheduler.isCancelled(baseId))
+
+            // Fill past the 256-entry bound and confirm FIFO eviction keeps newer entries.
+            for (i in 0 until 260) {
+                OfflineDownloadScheduler.markCancelled(baseId + i)
+            }
+            assertFalse(OfflineDownloadScheduler.isCancelled(baseId))
+            assertFalse(OfflineDownloadScheduler.isCancelled(baseId + 3))
+            assertTrue(OfflineDownloadScheduler.isCancelled(baseId + 4))
+            assertTrue(OfflineDownloadScheduler.isCancelled(baseId + 259))
+        } finally {
+            for (i in 0 until 260) {
+                OfflineDownloadScheduler.consumeCancelled(baseId + i)
+            }
+        }
+    }
 }

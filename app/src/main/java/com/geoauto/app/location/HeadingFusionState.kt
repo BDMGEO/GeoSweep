@@ -7,6 +7,7 @@ import kotlin.math.abs
 
 /** Android-independent state and transitions used by [HeadingSensorFusion]. */
 internal class HeadingFusionState {
+    private val lock = Any()
     private val _heading = MutableStateFlow(HeadingReading())
     val heading: StateFlow<HeadingReading> = _heading.asStateFlow()
 
@@ -19,8 +20,10 @@ internal class HeadingFusionState {
     private var compassAccuracyReliable: Boolean = false
 
     fun setMode(mode: HeadingMode) {
-        if (mode == HeadingMode.GPS_ONLY) {
-            lastGpsCourseDegrees?.let { emitGpsCourse(it) }
+        synchronized(lock) {
+            if (mode == HeadingMode.GPS_ONLY) {
+                lastGpsCourseDegrees?.let { emitGpsCourse(it) }
+            }
         }
     }
 
@@ -32,46 +35,54 @@ internal class HeadingFusionState {
         mode: HeadingMode,
         nowMs: Long
     ) {
-        val safeSpeed = if (hasSpeed && speedMetersPerSecond.isFinite() && speedMetersPerSecond >= 0f) {
-            speedMetersPerSecond
-        } else {
-            0f
-        }
-        val wasDriving = inDrivingHeadingMode
-        inDrivingHeadingMode = when {
-            !hasSpeed -> false
-            wasDriving -> safeSpeed > EXIT_DRIVING_SPEED_MPS
-            else -> safeSpeed >= ENTER_DRIVING_SPEED_MPS
-        }
-        if (wasDriving && !inDrivingHeadingMode && mode == HeadingMode.AUTO) {
-            lastGpsCourseTimeMs = 0L
-        }
-
-        if (hasBearing && inDrivingHeadingMode) {
-            lastGpsCourseTimeMs = nowMs
-            lastGpsCourseDegrees = bearingDegrees
-            if (mode != HeadingMode.COMPASS_ONLY) {
-                val alpha = if (mode == HeadingMode.AUTO) GPS_AUTO_SMOOTHING_ALPHA else SMOOTHING_ALPHA
-                emitSmoothed(bearingDegrees, "GPS_COURSE", alpha)
+        synchronized(lock) {
+            val safeSpeed = if (hasSpeed && speedMetersPerSecond.isFinite() && speedMetersPerSecond >= 0f) {
+                speedMetersPerSecond
+            } else {
+                0f
             }
-        } else if (mode == HeadingMode.GPS_ONLY && hasBearing) {
-            lastGpsCourseDegrees = bearingDegrees
-            lastGpsCourseTimeMs = nowMs
-            emitGpsCourse(bearingDegrees)
+            val wasDriving = inDrivingHeadingMode
+            inDrivingHeadingMode = when {
+                !hasSpeed -> false
+                wasDriving -> safeSpeed > EXIT_DRIVING_SPEED_MPS
+                else -> safeSpeed >= ENTER_DRIVING_SPEED_MPS
+            }
+            if (wasDriving && !inDrivingHeadingMode && mode == HeadingMode.AUTO) {
+                lastGpsCourseTimeMs = 0L
+            }
+
+            if (hasBearing && inDrivingHeadingMode) {
+                lastGpsCourseTimeMs = nowMs
+                lastGpsCourseDegrees = bearingDegrees
+                if (mode != HeadingMode.COMPASS_ONLY) {
+                    val alpha = if (mode == HeadingMode.AUTO) GPS_AUTO_SMOOTHING_ALPHA else SMOOTHING_ALPHA
+                    emitSmoothed(bearingDegrees, "GPS_COURSE", alpha)
+                }
+            } else if (mode == HeadingMode.GPS_ONLY && hasBearing) {
+                lastGpsCourseDegrees = bearingDegrees
+                lastGpsCourseTimeMs = nowMs
+                emitGpsCourse(bearingDegrees)
+            }
         }
     }
 
     fun shouldProcessCompass(mode: HeadingMode, nowMs: Long): Boolean =
-        mode != HeadingMode.GPS_ONLY &&
-            !(mode == HeadingMode.AUTO && isGpsCourseFresh(nowMs))
+        synchronized(lock) {
+            mode != HeadingMode.GPS_ONLY &&
+                !(mode == HeadingMode.AUTO && isGpsCourseFresh(nowMs))
+        }
 
     fun onCompassHeading(degrees: Float) {
-        emitSmoothed(degrees, "COMPASS")
+        synchronized(lock) {
+            emitSmoothed(degrees, "COMPASS")
+        }
     }
 
     fun onCompassAccuracyChanged(isReliable: Boolean) {
-        compassAccuracyReliable = isReliable
-        _heading.value = _heading.value.copy(isCompassAccuracyReliable = isReliable)
+        synchronized(lock) {
+            compassAccuracyReliable = isReliable
+            _heading.value = _heading.value.copy(isCompassAccuracyReliable = isReliable)
+        }
     }
 
     private fun isGpsCourseFresh(nowMs: Long): Boolean =

@@ -34,11 +34,13 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object OfflineDownloadScheduler {
     private const val TAG = "OfflineDownloadScheduler"
+    private const val MAX_CANCELLED_JOB_IDS = 256
     internal const val JOB_ID_BASE = 4100
     internal const val EXTRA_REGION_ID = "region_id"
     internal const val EXTRA_REGION_NAME = "region_name"
     internal const val EXTRA_ESTIMATED_BYTES = "estimated_bytes"
-    private val cancelledJobIds = ConcurrentHashMap.newKeySet<Int>()
+    private val cancelledJobLock = Any()
+    private val cancelledJobIds = LinkedHashSet<Int>()
 
     fun jobIdForRegion(regionId: Long): Int =
         JOB_ID_BASE + (regionId.toInt() and 0x000FFFFF)
@@ -84,7 +86,9 @@ object OfflineDownloadScheduler {
         estimatedBytes: Long,
         wifiUnmeteredOnly: Boolean = false
     ): Boolean {
-        cancelledJobIds.remove(jobIdForRegion(regionId))
+        synchronized(cancelledJobLock) {
+            cancelledJobIds.remove(jobIdForRegion(regionId))
+        }
         val appContext = context.applicationContext
         val scheduler = appContext.getSystemService(JobScheduler::class.java) ?: return false
         return try {
@@ -110,13 +114,23 @@ object OfflineDownloadScheduler {
     }
 
     internal fun markCancelled(jobId: Int) {
-        if (cancelledJobIds.size >= 256 && !cancelledJobIds.contains(jobId)) {
-            cancelledJobIds.firstOrNull()?.let { cancelledJobIds.remove(it) }
+        synchronized(cancelledJobLock) {
+            if (cancelledJobIds.size >= MAX_CANCELLED_JOB_IDS && jobId !in cancelledJobIds) {
+                val iterator = cancelledJobIds.iterator()
+                if (iterator.hasNext()) {
+                    iterator.next()
+                    iterator.remove()
+                }
+            }
+            cancelledJobIds.add(jobId)
         }
-        cancelledJobIds.add(jobId)
     }
 
-    internal fun consumeCancelled(jobId: Int): Boolean = cancelledJobIds.remove(jobId)
+    internal fun consumeCancelled(jobId: Int): Boolean =
+        synchronized(cancelledJobLock) { cancelledJobIds.remove(jobId) }
+
+    internal fun isCancelled(jobId: Int): Boolean =
+        synchronized(cancelledJobLock) { jobId in cancelledJobIds }
 }
 
 /**
@@ -129,6 +143,9 @@ class OfflineDownloadJobService : JobService() {
 
     override fun onStartJob(params: JobParameters?): Boolean {
         if (params == null) return false
+        if (OfflineDownloadScheduler.isCancelled(params.jobId)) {
+            return false
+        }
 
         val regionId = params.extras.getLong(OfflineDownloadScheduler.EXTRA_REGION_ID, -1L)
         val regionName = params.extras.getString(OfflineDownloadScheduler.EXTRA_REGION_NAME)
@@ -156,6 +173,9 @@ class OfflineDownloadJobService : JobService() {
                     if (regionId > 0L) {
                         val target = summaries.firstOrNull { it.id == regionId }
                         if (target != null && !target.isComplete && !target.isActive && target.error == null) {
+                            if (OfflineDownloadScheduler.isCancelled(params.jobId)) {
+                                return@launch
+                            }
                             // The job's network constraint has been met. Activate MapLibre directly.
                             manager.resume(regionId, scheduleJob = false)
                         }

@@ -18,6 +18,7 @@ import com.geoauto.app.R
 import com.geoauto.app.data.LiveGeoRepository
 
 class LocationForegroundService : Service() {
+    private val locationConsumer = Any()
     private var hasLocationLease = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -69,7 +70,7 @@ class LocationForegroundService : Service() {
             return START_NOT_STICKY
         }
 
-        if (!LiveGeoRepository.acquireLocationUpdates(this, LOCATION_CONSUMER)) {
+        if (!LiveGeoRepository.acquireLocationUpdates(this, locationConsumer)) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf(startId)
         } else {
@@ -80,7 +81,7 @@ class LocationForegroundService : Service() {
 
     private fun stopTracking() {
         if (hasLocationLease) {
-            LiveGeoRepository.releaseLocationUpdates(LOCATION_CONSUMER)
+            LiveGeoRepository.releaseLocationUpdates(locationConsumer)
             hasLocationLease = false
         }
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
@@ -134,7 +135,6 @@ class LocationForegroundService : Service() {
         private const val NOTIFICATION_CHANNEL_ID = "live_location"
         private const val NOTIFICATION_ID = 1001
         private const val STOP_REQUEST_CODE = 1002
-        private val LOCATION_CONSUMER = Any()
 
         internal fun hasForegroundLocationPermission(context: Context): Boolean =
             ContextCompat.checkSelfPermission(
@@ -202,10 +202,10 @@ class LocationForegroundService : Service() {
          * Background starts additionally require ACCESS_BACKGROUND_LOCATION and remain
          * subject to Android's foreground-service start restrictions.
          */
-        fun start(context: Context) {
+        fun start(context: Context): Boolean {
             val intent = Intent(context, LocationForegroundService::class.java)
                 .setAction(ACTION_START)
-            startIfPermitted(
+            return startIfPermitted(
                 hasPermission = { hasForegroundLocationPermission(context) },
                 startForegroundServiceAction = {
                     ContextCompat.startForegroundService(context, intent)

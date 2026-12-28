@@ -6,6 +6,7 @@ import java.io.File
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
+import java.util.logging.Logger
 
 /**
  * Persistent history of successful temporal raster endpoint probes. A recorded timestamp
@@ -147,7 +148,10 @@ class FileTemporalFrameCacheIndex(
             val valid = ArrayList<Long>(entryLimit)
             for (i in 0 until entryLimit) {
                 val epochSec = array.optLong(i, Long.MIN_VALUE)
-                if (epochSec == Long.MIN_VALUE) continue
+                if (epochSec == Long.MIN_VALUE) {
+                    pruned += 1
+                    continue
+                }
                 if (Instant.ofEpochSecond(epochSec).isBefore(cutoff)) {
                     pruned += 1
                 } else {
@@ -157,8 +161,8 @@ class FileTemporalFrameCacheIndex(
             val deduped = valid.distinct().sorted().takeLast(MAX_TIMESTAMPS_PER_KEY)
             if (deduped.isNotEmpty()) {
                 result[key] = deduped
-            } else if (array.length() > 0) {
-                pruned += 0
+            } else if (array.length() > 0 && pruned == 0) {
+                pruned += array.length()
             }
         }
         enforceMaxKeysLocked(result, protectedKey = null)
@@ -200,10 +204,12 @@ class FileTemporalFrameCacheIndex(
         runCatching {
             tmpFile.writeText(json, Charsets.UTF_8)
             if (!tmpFile.renameTo(indexFile)) {
+                LOGGER.warning("Temporal frame cache temp rename failed; retrying after removing existing index")
                 if (indexFile.exists()) {
                     indexFile.delete()
                 }
                 if (!tmpFile.renameTo(indexFile)) {
+                    LOGGER.warning("Temporal frame cache atomic rename failed; discarding temp file")
                     // Do not fall back to non-atomic direct writes; discard temp file gracefully.
                     tmpFile.delete()
                 }
@@ -227,6 +233,7 @@ class FileTemporalFrameCacheIndex(
         const val MAX_TIMESTAMPS_PER_KEY = 256
         const val MAX_KEYS = 16
         const val MAX_PARSED_KEYS = 64
+        private val LOGGER: Logger = Logger.getLogger(FileTemporalFrameCacheIndex::class.java.name)
         private val FILE_LOCKS = java.util.concurrent.ConcurrentHashMap<String, Any>()
 
         fun lockFor(file: File): Any {

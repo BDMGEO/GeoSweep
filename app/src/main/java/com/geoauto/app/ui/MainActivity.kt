@@ -505,6 +505,10 @@ private fun GeoSweepPhoneRoot(
     var styleLoadGeneration by remember(mapView) { mutableIntStateOf(0) }
     var styleRetryNonce by remember(mapView) { mutableIntStateOf(0) }
     var styleLoadRetries by remember(mapView) { mutableIntStateOf(0) }
+    var styleRetryJob by remember(mapView) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var endpointCheckJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var endpointCheckGeneration by remember { mutableIntStateOf(0) }
+    var onStopWidgetRefreshJob by remember(mapView) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val locationOverlayManager = remember(mapView) { LocationAndRangeOverlayManager() }
     val ogcLayerStyleController = remember(mapView) { OgcLayerStyleController() }
 
@@ -679,6 +683,8 @@ private fun GeoSweepPhoneRoot(
         var destroyed = false
 
         fun onStart() {
+            onStopWidgetRefreshJob?.cancel()
+            onStopWidgetRefreshJob = null
             if (!started) {
                 mapView.onStart()
                 started = true
@@ -729,7 +735,8 @@ private fun GeoSweepPhoneRoot(
             LiveGeoRepository.releaseLocationUpdates(ownerToken)
             val appCtx = context.applicationContext
             if (WidgetSnapshotWorker.hasInstalledWidgets(appCtx)) {
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
+                onStopWidgetRefreshJob?.cancel()
+                onStopWidgetRefreshJob = compositionScope.launch(Dispatchers.IO) {
                     if (fallbackLat != null && fallbackLon != null) {
                         runCatching {
                             WidgetViewportStore.recordAppFallbackCenter(appCtx, fallbackLat, fallbackLon)
@@ -774,19 +781,35 @@ private fun GeoSweepPhoneRoot(
                 mapView.onDestroy()
                 destroyed = true
             }
+            styleRetryJob?.cancel()
+            styleRetryJob = null
+            endpointCheckJob?.cancel()
+            endpointCheckJob = null
+            onStopWidgetRefreshJob?.cancel()
+            onStopWidgetRefreshJob = null
             mapViewDisposed = true
             onMapViewDisposed(mapView)
         }
+    }
+
+    LaunchedEffect(useDarkTheme) {
+        styleRetryJob?.cancel()
+        styleRetryJob = null
+        styleLoadRetries = 0
     }
 
     LaunchedEffect(mapLibreMap, useDarkTheme, styleRetryNonce) {
         val map = mapLibreMap ?: return@LaunchedEffect
         val styleUri = if (useDarkTheme) DARK_STYLE_URI else LIGHT_STYLE_URI
         val requestGeneration = ++styleLoadGeneration
+        styleRetryJob?.cancel()
+        styleRetryJob = null
         activeStyle = null
         map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
             if (requestGeneration != styleLoadGeneration || mapViewDisposed) return@setStyle
             styleLoadRetries = 0
+            styleRetryJob?.cancel()
+            styleRetryJob = null
             ogcLayerStyleController.reset()
             installMapOverlays(
                 style = style,
@@ -1008,7 +1031,12 @@ private fun GeoSweepPhoneRoot(
             temporalPlaybackController = controller
             if (pendingAutoPlay) {
                 pendingAutoPlay = false
-                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                val currentState = latestState.value
+                val movingNow = currentState.hasGpsFix && CarMotionPlaybackGate.evaluateIsMoving(
+                    speedMps = currentState.speedMps,
+                    enforceParkGate = BuildConfig.ENFORCE_CAR_PARK_GATE,
+                )
+                if (!movingNow && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                     controller.play()
                 }
             }
@@ -1681,11 +1709,18 @@ private fun GeoSweepPhoneRoot(
                                         addOnDidFailLoadingMapListener { error ->
                                             if (!error.contains("fonts/", ignoreCase = true)) {
                                                 mapTileErrorBanner = error.ifBlank { "Map tile load degraded" }
-                                                if (activeStyle == null && styleLoadRetries < MAX_STYLE_LOAD_RETRIES) {
+                                                if (latestActiveStyle.value == null &&
+                                                    styleLoadRetries < MAX_STYLE_LOAD_RETRIES &&
+                                                    styleRetryJob?.isActive != true
+                                                ) {
+                                                    val scheduledGeneration = styleLoadGeneration
                                                     val attempt = ++styleLoadRetries
-                                                    compositionScope.launch {
+                                                    styleRetryJob = compositionScope.launch {
                                                         delay(attempt * 2_000L)
-                                                        if (!mapViewDisposed && activeStyle == null) {
+                                                        if (!mapViewDisposed &&
+                                                            latestActiveStyle.value == null &&
+                                                            styleLoadGeneration == scheduledGeneration
+                                                        ) {
                                                             styleRetryNonce += 1
                                                         }
                                                     }
@@ -2094,21 +2129,52 @@ private fun GeoSweepPhoneRoot(
             }
 
             if (showNetworkDiagnostics) {
-                val retryCoordinator = remember(temporalPlaybackController, playbackLayer, nexradEnabled) {
+                val retryCoordinator = remember(temporalPlaybackController, playbackLayer, nexradEnabled, nexradOpacity, nexradHistoryWindow) {
                     object : TimeSliceRetryCoordinator {
-                        override fun retrySlice(epochMillis: Long) {
+                        private fun triggerRefreshOrReload() {
                             if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) return
                             temporalPlaybackController?.clearTileError()
                             mapTileErrorBanner = null
-                            playbackRetryNonce += 1
+                            val controller = temporalPlaybackController
+                            val currentTimestamps = controller?.state?.value?.timestamps.orEmpty()
+                            if (controller != null &&
+                                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE &&
+                                nexradEnabled &&
+                                currentTimestamps.isNotEmpty()
+                            ) {
+                                val radarConfig = TemporalLayerConfig(
+                                    layerId = "iem-nexrad-n0q",
+                                    layerName = "IEM NEXRAD N0Q",
+                                    tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+                                    cadence = IemRadarTimeline.CADENCE,
+                                    maxFrames = 73,
+                                    opacity = nexradOpacity,
+                                    wmsTimeParameter = true,
+                                )
+                                compositionScope.launch {
+                                    controller.refreshTimeline(
+                                        radarConfig,
+                                        IemRadarTimeline.range(
+                                            IemRadarTimeline.liveEndFromDeviceClock(
+                                                Instant.now(),
+                                                SharedOkHttpFactory.serverClockOffsetMs(),
+                                            ),
+                                            nexradHistoryWindow.duration,
+                                        ),
+                                    )
+                                }
+                            } else {
+                                playbackRetryNonce += 1
+                            }
+                        }
+
+                        override fun retrySlice(epochMillis: Long) {
+                            triggerRefreshOrReload()
                         }
 
                         override fun retryAllGaps(epochsMillis: List<Long>) {
                             if (epochsMillis.isEmpty()) return
-                            if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) return
-                            temporalPlaybackController?.clearTileError()
-                            mapTileErrorBanner = null
-                            playbackRetryNonce += 1
+                            triggerRefreshOrReload()
                         }
                     }
                 }
@@ -2129,22 +2195,38 @@ private fun GeoSweepPhoneRoot(
                     isDarkTheme = useDarkTheme,
                     onRunEndpointCheck = {
                         if (isCheckingEndpoints) return@DiagnosticsSheet
+                        val checkedUrl = state.ogcBaseUrl
+                        val requestGen = ++endpointCheckGeneration
+                        endpointCheckJob?.cancel()
                         isCheckingEndpoints = true
                         endpointCheckMessage = null
-                        compositionScope.launch {
-                            val result = OgcEndpointDiscoveryClient(
-                                httpClient = AppServicesContainer.httpClient,
-                                baseUrl = state.ogcBaseUrl,
-                                credentialProvider = AppServicesContainer.credentialProvider,
-                            ).discoverCollections()
-                            isCheckingEndpoints = false
-                            endpointCheckMessage = result.fold(
-                                onSuccess = { list -> "Endpoint OK (${list.size} collections discovered)." },
-                                onFailure = { err -> err.message ?: "Endpoint check failed." },
-                            )
+                        endpointCheckJob = compositionScope.launch {
+                            try {
+                                val result = OgcEndpointDiscoveryClient(
+                                    httpClient = AppServicesContainer.httpClient,
+                                    baseUrl = checkedUrl,
+                                    credentialProvider = AppServicesContainer.credentialProvider,
+                                ).discoverCollections()
+                                if (endpointCheckGeneration == requestGen && latestState.value.ogcBaseUrl == checkedUrl) {
+                                    endpointCheckMessage = result.fold(
+                                        onSuccess = { list -> "Endpoint OK (${list.size} collections discovered)." },
+                                        onFailure = { err -> err.message ?: "Endpoint check failed." },
+                                    )
+                                }
+                            } finally {
+                                if (endpointCheckGeneration == requestGen) {
+                                    isCheckingEndpoints = false
+                                }
+                            }
                         }
                     },
-                    onDismiss = { showNetworkDiagnostics = false },
+                    onDismiss = {
+                        endpointCheckGeneration += 1
+                        endpointCheckJob?.cancel()
+                        endpointCheckJob = null
+                        isCheckingEndpoints = false
+                        showNetworkDiagnostics = false
+                    },
                 )
             }
 

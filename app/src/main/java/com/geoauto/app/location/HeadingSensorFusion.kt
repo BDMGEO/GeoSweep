@@ -100,14 +100,17 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
     private fun currentDisplayRotation(): Int =
         displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
 
+    private val fusionLock = Any()
     private val fusionState = HeadingFusionState()
     val heading: StateFlow<HeadingReading> = fusionState.heading
 
     @Volatile
     var mode: HeadingMode = HeadingMode.AUTO
         set(value) {
-            field = value
-            fusionState.setMode(value)
+            synchronized(fusionLock) {
+                field = value
+                fusionState.setMode(value)
+            }
         }
 
     private var lastLocation: Location? = null
@@ -122,7 +125,9 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
     private val orientationAngles = FloatArray(3)
 
     fun start() {
-        lastCompassSampleElapsedMs = 0L
+        synchronized(fusionLock) {
+            lastCompassSampleElapsedMs = 0L
+        }
         rotationSensor?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
         }
@@ -133,132 +138,141 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
     }
 
     fun onLocationUpdate(location: Location) {
-        val nowWallMs = System.currentTimeMillis()
-        val nowElapsedMs = SystemClock.elapsedRealtime()
-        val sampleElapsedMs = location.elapsedRealtimeNanos.takeIf { it > 0L }
-            ?.div(1_000_000L) ?: nowElapsedMs
-        val locationAgeMs = nowElapsedMs - sampleElapsedMs
-        if (locationAgeMs > MAX_LOCATION_SAMPLE_AGE_MS || locationAgeMs < -FUTURE_SAMPLE_TOLERANCE_MS) return
-        val previous = lastLocation
-        val previousElapsed = lastLocationElapsedMs
-        if (previous != null && sampleElapsedMs <= previousElapsed) return
+        synchronized(fusionLock) {
+            val nowWallMs = System.currentTimeMillis()
+            val nowElapsedMs = SystemClock.elapsedRealtime()
+            val sampleElapsedMs = location.elapsedRealtimeNanos.takeIf { it > 0L }
+                ?.div(1_000_000L) ?: nowElapsedMs
+            val locationAgeMs = nowElapsedMs - sampleElapsedMs
+            if (locationAgeMs > MAX_LOCATION_SAMPLE_AGE_MS || locationAgeMs < -FUTURE_SAMPLE_TOLERANCE_MS) return
+            val previous = lastLocation
+            val previousElapsed = lastLocationElapsedMs
+            if (previous != null && sampleElapsedMs <= previousElapsed) return
 
-        if (nowWallMs - lastDeclinationUpdateMs > DECLINATION_CACHE_TTL_MS || previous == null) {
-            cachedDeclinationDeg = GeomagneticField(
-                location.latitude.toFloat(),
-                location.longitude.toFloat(),
-                location.altitude.toFloat(),
-                nowWallMs
-            ).declination
-            lastDeclinationUpdateMs = nowWallMs
-        }
+            if (nowWallMs - lastDeclinationUpdateMs > DECLINATION_CACHE_TTL_MS || previous == null) {
+                cachedDeclinationDeg = GeomagneticField(
+                    location.latitude.toFloat(),
+                    location.longitude.toFloat(),
+                    location.altitude.toFloat(),
+                    nowWallMs
+                ).declination
+                lastDeclinationUpdateMs = nowWallMs
+            }
 
-        var hasBearing = location.hasBearing()
-        var hasSpeed = location.hasSpeed()
-        var speedMps = if (hasSpeed) location.speed else 0f
-        var bearingDeg = if (hasBearing) location.bearing else 0f
+            var hasBearing = location.hasBearing()
+            var hasSpeed = location.hasSpeed()
+            var speedMps = if (hasSpeed) location.speed else 0f
+            var bearingDeg = if (hasBearing) location.bearing else 0f
 
-        if ((!hasBearing || !hasSpeed || speedMps < WALKING_MOVEMENT_MPS) && previous != null && previousElapsed > 0L) {
-            val derived = deriveCourseFromDisplacement(
-                prevLat = previous.latitude,
-                prevLon = previous.longitude,
-                prevTimeMs = previousElapsed,
-                currLat = location.latitude,
-                currLon = location.longitude,
-                currTimeMs = sampleElapsedMs
-            )
-            if (derived != null) {
-                if (!hasBearing || speedMps < WALKING_MOVEMENT_MPS) {
-                    bearingDeg = derived.bearingDegrees
-                    hasBearing = true
-                }
-                if (!hasSpeed || derived.speedMetersPerSecond > speedMps) {
-                    speedMps = maxOf(speedMps, derived.speedMetersPerSecond)
-                    hasSpeed = true
+            if ((!hasBearing || !hasSpeed || speedMps < WALKING_MOVEMENT_MPS) && previous != null && previousElapsed > 0L) {
+                val derived = deriveCourseFromDisplacement(
+                    prevLat = previous.latitude,
+                    prevLon = previous.longitude,
+                    prevTimeMs = previousElapsed,
+                    currLat = location.latitude,
+                    currLon = location.longitude,
+                    currTimeMs = sampleElapsedMs
+                )
+                if (derived != null) {
+                    if (!hasBearing || speedMps < WALKING_MOVEMENT_MPS) {
+                        bearingDeg = derived.bearingDegrees
+                        hasBearing = true
+                    }
+                    if (!hasSpeed || derived.speedMetersPerSecond > speedMps) {
+                        speedMps = maxOf(speedMps, derived.speedMetersPerSecond)
+                        hasSpeed = true
+                    }
                 }
             }
-        }
 
-        if (previous == null || previous.distanceTo(location) >= 3.0f || nowElapsedMs - previousElapsed >= 4_000L) {
-            lastLocation = Location(location)
-            lastLocationElapsedMs = sampleElapsedMs
-        }
+            if (previous == null || previous.distanceTo(location) >= 3.0f || nowElapsedMs - previousElapsed >= 4_000L) {
+                lastLocation = Location(location)
+                lastLocationElapsedMs = sampleElapsedMs
+            }
 
-        fusionState.onLocationUpdate(
-            hasBearing = hasBearing,
-            hasSpeed = hasSpeed,
-            speedMetersPerSecond = speedMps,
-            bearingDegrees = bearingDeg,
-            mode = mode,
-            nowMs = nowWallMs - (nowElapsedMs - sampleElapsedMs).coerceAtLeast(0L)
-        )
+            fusionState.onLocationUpdate(
+                hasBearing = hasBearing,
+                hasSpeed = hasSpeed,
+                speedMetersPerSecond = speedMps,
+                bearingDegrees = bearingDeg,
+                mode = mode,
+                nowMs = nowWallMs - (nowElapsedMs - sampleElapsedMs).coerceAtLeast(0L)
+            )
+        }
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         val sensorType = event.sensor.type
-        if ((sensorType != Sensor.TYPE_ROTATION_VECTOR &&
-                sensorType != Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) ||
-            mode == HeadingMode.GPS_ONLY
+        if (sensorType != Sensor.TYPE_ROTATION_VECTOR &&
+            sensorType != Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR
         ) {
             return
         }
 
-        val nowElapsedMs = event.timestamp.takeIf { it > 0L }?.div(1_000_000L)
-            ?: SystemClock.elapsedRealtime()
-        if (lastCompassSampleElapsedMs != 0L &&
-            (nowElapsedMs <= lastCompassSampleElapsedMs ||
-                nowElapsedMs - lastCompassSampleElapsedMs < MIN_SENSOR_INTERVAL_MS)
-        ) {
-            return
-        }
-        val nowWallMs = System.currentTimeMillis()
-        val sampleAgeMs = SystemClock.elapsedRealtime() - nowElapsedMs
-        if (sampleAgeMs > MAX_SENSOR_SAMPLE_AGE_MS || sampleAgeMs < -FUTURE_SAMPLE_TOLERANCE_MS ||
-            !fusionState.shouldProcessCompass(mode, nowWallMs - sampleAgeMs)
-        ) return
-        lastCompassSampleElapsedMs = nowElapsedMs
-
-        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-
-        // 1. Remap hardware axes to current display rotation (portrait / landscape / reverse).
-        val (axisX, axisY) = when (currentDisplayRotation()) {
-            Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
-            Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
-            Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
-            else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
-        }
-        SensorManager.remapCoordinateSystem(rotationMatrix, axisX, axisY, screenMatrix)
-
-        // 2. Compensate for steep upright pitch (> ~45 deg, e.g. handheld viewing or dash mount)
-        // so the heading tracks the forward camera/user line-of-sight instead of flipping 180 deg.
-        val pitchUpComponent = screenMatrix[7]
-        val finalMatrix = when {
-            pitchUpComponent > UPRIGHT_TILT_SIN_THRESHOLD -> {
-                SensorManager.remapCoordinateSystem(
-                    screenMatrix,
-                    SensorManager.AXIS_X,
-                    SensorManager.AXIS_Z,
-                    tiltAdjustedMatrix
-                )
-                tiltAdjustedMatrix
+        val displayRotation = currentDisplayRotation()
+        synchronized(fusionLock) {
+            val currentMode = mode
+            if (currentMode == HeadingMode.GPS_ONLY) {
+                return
             }
-            pitchUpComponent < -UPRIGHT_TILT_SIN_THRESHOLD -> {
-                SensorManager.remapCoordinateSystem(
-                    screenMatrix,
-                    SensorManager.AXIS_X,
-                    SensorManager.AXIS_MINUS_Z,
-                    tiltAdjustedMatrix
-                )
-                tiltAdjustedMatrix
+
+            val nowElapsedMs = event.timestamp.takeIf { it > 0L }?.div(1_000_000L)
+                ?: SystemClock.elapsedRealtime()
+            if (lastCompassSampleElapsedMs != 0L &&
+                (nowElapsedMs <= lastCompassSampleElapsedMs ||
+                    nowElapsedMs - lastCompassSampleElapsedMs < MIN_SENSOR_INTERVAL_MS)
+            ) {
+                return
             }
-            else -> screenMatrix
+            val nowWallMs = System.currentTimeMillis()
+            val sampleAgeMs = SystemClock.elapsedRealtime() - nowElapsedMs
+            if (sampleAgeMs > MAX_SENSOR_SAMPLE_AGE_MS || sampleAgeMs < -FUTURE_SAMPLE_TOLERANCE_MS ||
+                !fusionState.shouldProcessCompass(currentMode, nowWallMs - sampleAgeMs)
+            ) return
+            lastCompassSampleElapsedMs = nowElapsedMs
+
+            SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+
+            // 1. Remap hardware axes to current display rotation (portrait / landscape / reverse).
+            val (axisX, axisY) = when (displayRotation) {
+                Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+            }
+            SensorManager.remapCoordinateSystem(rotationMatrix, axisX, axisY, screenMatrix)
+
+            // 2. Compensate for steep upright pitch (> ~45 deg, e.g. handheld viewing or dash mount)
+            // so the heading tracks the forward camera/user line-of-sight instead of flipping 180 deg.
+            val pitchUpComponent = screenMatrix[7]
+            val finalMatrix = when {
+                pitchUpComponent > UPRIGHT_TILT_SIN_THRESHOLD -> {
+                    SensorManager.remapCoordinateSystem(
+                        screenMatrix,
+                        SensorManager.AXIS_X,
+                        SensorManager.AXIS_Z,
+                        tiltAdjustedMatrix
+                    )
+                    tiltAdjustedMatrix
+                }
+                pitchUpComponent < -UPRIGHT_TILT_SIN_THRESHOLD -> {
+                    SensorManager.remapCoordinateSystem(
+                        screenMatrix,
+                        SensorManager.AXIS_X,
+                        SensorManager.AXIS_MINUS_Z,
+                        tiltAdjustedMatrix
+                    )
+                    tiltAdjustedMatrix
+                }
+                else -> screenMatrix
+            }
+
+            SensorManager.getOrientation(finalMatrix, orientationAngles)
+            val magneticAzimuthDeg = (Math.toDegrees(orientationAngles[0].toDouble()).toFloat() + 360f) % 360f
+            val trueAzimuthDeg = applyMagneticDeclination(magneticAzimuthDeg, cachedDeclinationDeg)
+
+            fusionState.onCompassHeading(trueAzimuthDeg)
         }
-
-        SensorManager.getOrientation(finalMatrix, orientationAngles)
-        val magneticAzimuthDeg = (Math.toDegrees(orientationAngles[0].toDouble()).toFloat() + 360f) % 360f
-        val trueAzimuthDeg = applyMagneticDeclination(magneticAzimuthDeg, cachedDeclinationDeg)
-
-        fusionState.onCompassHeading(trueAzimuthDeg)
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {

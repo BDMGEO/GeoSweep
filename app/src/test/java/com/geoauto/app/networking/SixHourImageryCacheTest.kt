@@ -516,4 +516,65 @@ class SixHourImageryCacheTest {
         assertEquals(0.125, stats?.diskSizeMb ?: 0.0, 0.0001)
         cache.close()
     }
+
+    @Test
+    fun staleGenerationUpdatesAreIgnoredAfterClearAllLayerCaches() {
+        val cache = Cache(tempCacheDir, 1024L * 1024L)
+        val tracker = CacheStatsTracker(cacheProvider = { cache })
+        val layerId = "temporal-iem-nexrad-n0q"
+        tracker.registerLayer(layerId, "NEXRAD Base Reflectivity", CachePolicy.OFFLINE_CACHEABLE)
+
+        val request = Request.Builder()
+            .url("https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?REQUEST=GetMap")
+            .build()
+        val response = Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .header("Content-Type", "image/png")
+            .body(ByteArray(1024).toResponseBody("image/png".toMediaType()))
+            .build()
+
+        val staleGeneration = tracker.currentClearGeneration()
+        tracker.recordResponse(
+            layerId = layerId,
+            response = response,
+            success = true,
+            bytesOverride = 1024L * 1024L,
+            expectedGeneration = staleGeneration
+        )
+        assertEquals(1L, tracker.state.value[layerId]?.cachedTileCount)
+        assertEquals(1.0, tracker.state.value[layerId]?.diskSizeMb ?: 0.0, 0.0001)
+
+        val clearResult = tracker.clearAllLayerCaches()
+        assertTrue(clearResult.success)
+        assertEquals(0L, tracker.state.value[layerId]?.cachedTileCount)
+        assertEquals(0.0, tracker.state.value[layerId]?.diskSizeMb ?: 0.0, 0.0001)
+
+        tracker.recordResponse(
+            layerId = layerId,
+            response = response,
+            success = true,
+            bytesOverride = 512L * 1024L,
+            expectedGeneration = staleGeneration
+        )
+        tracker.addLayerBytes(
+            layerId = layerId,
+            bytes = 256L * 1024L,
+            expectedGeneration = staleGeneration
+        )
+        assertEquals(0L, tracker.state.value[layerId]?.cachedTileCount)
+        assertEquals(0.0, tracker.state.value[layerId]?.diskSizeMb ?: 0.0, 0.0001)
+
+        val currentGeneration = tracker.currentClearGeneration()
+        assertTrue(currentGeneration > staleGeneration)
+        tracker.addLayerBytes(
+            layerId = layerId,
+            bytes = 256L * 1024L,
+            expectedGeneration = currentGeneration
+        )
+        assertEquals(0.25, tracker.state.value[layerId]?.diskSizeMb ?: 0.0, 0.0001)
+        cache.close()
+    }
 }
