@@ -26,8 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,7 +55,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -120,6 +117,7 @@ data class DiagnosticsUiState(
     val renderPerfStats: List<PerfSectionStats> = emptyList(),
     val timeSliceHealth: TimeSliceHealthUiState = TimeSliceHealthUiState(),
     val isCheckingEndpoints: Boolean = false,
+    val isExportingLog: Boolean = false,
     val feedbackMessage: String? = null,
 )
 
@@ -162,6 +160,7 @@ fun DiagnosticsSheet(
     val resolvedDismissController = alertDismissController ?: remember { DiagnosticsAlertDismissController() }
     val alertDismissState by resolvedDismissController.state.collectAsState()
     var localFeedback by remember { mutableStateOf<String?>(null) }
+    var isExportingLog by remember { mutableStateOf(false) }
     var clockEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(activeBackoff) {
@@ -261,6 +260,7 @@ fun DiagnosticsSheet(
         ).copy(
             renderPerfStats = renderPerfStats,
             timeSliceHealth = timeSliceHealthState,
+            isExportingLog = isExportingLog,
         )
     }
 
@@ -329,11 +329,22 @@ fun DiagnosticsSheet(
             }
         },
         onShareRedactedLog = {
-            val shared = shareRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
+            isExportingLog = true
+            val shared = try {
+                shareRedactedDiagnosticsLog(context, diagnosticsLogger, uiState)
+            } finally {
+                isExportingLog = false
+            }
             localFeedback = if (shared) {
                 "Opened share sheet for redacted diagnostics log."
             } else {
                 "Unable to open share sheet for diagnostics export."
+            }
+        },
+        onCopyFeedbackDetail = { detail ->
+            val copied = copyDiagnosticMessageToClipboard(context, detail)
+            if (!copied) {
+                localFeedback = "Unable to access clipboard for diagnostics copy."
             }
         },
         onRunEndpointCheck = {
@@ -353,6 +364,7 @@ fun DiagnosticsSheet(
     onRunEndpointCheck: () -> Unit,
     onDismiss: () -> Unit,
     onShareRedactedLog: () -> Unit = {},
+    onCopyFeedbackDetail: (String) -> Unit = {},
     onClearLayerCache: (String) -> Unit = {},
     onClearAllLayerCaches: () -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
@@ -381,6 +393,7 @@ fun DiagnosticsSheet(
             onClearEphemeralCache = onClearEphemeralCache,
             onExportRedactedLog = onExportRedactedLog,
             onShareRedactedLog = onShareRedactedLog,
+            onCopyFeedbackDetail = onCopyFeedbackDetail,
             onRunEndpointCheck = onRunEndpointCheck,
             onDismiss = onDismiss,
             onClearLayerCache = onClearLayerCache,
@@ -409,6 +422,7 @@ fun DiagnosticsSheetContent(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onShareRedactedLog: () -> Unit = {},
+    onCopyFeedbackDetail: (String) -> Unit = {},
     onClearLayerCache: (String) -> Unit = {},
     onClearAllLayerCaches: () -> Unit = {},
     onResetNetworkStats: () -> Unit = {},
@@ -861,88 +875,26 @@ fun DiagnosticsSheetContent(
         }
 
         if (!state.feedbackMessage.isNullOrBlank()) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = colors.statusLive.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, colors.statusLive.copy(alpha = 0.45f)),
-            ) {
-                Text(
-                    text = state.feedbackMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+            val diagnosticsMessage = remember(state.feedbackMessage) {
+                mapDiagnosticsMessage(
+                    rawMessage = state.feedbackMessage,
+                    timestampUtc = formatDiagnosticsShortUtc(),
                 )
             }
+            DiagnosticsMessageCenter(
+                message = diagnosticsMessage,
+                onCopyDetail = onCopyFeedbackDetail,
+            )
         }
 
         // Bottom action row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max)
-                .padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val actionButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-            OutlinedButton(
-                onClick = onExportRedactedLog,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, colors.borderSubtle),
-                contentPadding = actionButtonPadding,
-            ) {
-                Text(
-                    text = stringResource(R.string.ui_export_redacted_log),
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            OutlinedButton(
-                onClick = onShareRedactedLog,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, colors.borderSubtle),
-                contentPadding = actionButtonPadding,
-            ) {
-                Text(
-                    text = "Share",
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
-            Button(
-                onClick = onRunEndpointCheck,
-                enabled = !state.isCheckingEndpoints,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentPrimary,
-                    contentColor = Color.White,
-                ),
-                contentPadding = actionButtonPadding,
-            ) {
-                Text(
-                    text = if (state.isCheckingEndpoints) "Checking…" else "Run Endpoint Check",
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        DiagnosticsFooterActions(
+            isChecking = state.isCheckingEndpoints,
+            isExporting = state.isExportingLog,
+            onShareRedactedLog = onShareRedactedLog,
+            onRunEndpointCheck = onRunEndpointCheck,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
     }
 }
 
@@ -1209,6 +1161,25 @@ fun formatRedactedDiagnosticsLog(
         }
     }
 )
+
+private fun copyDiagnosticMessageToClipboard(
+    context: Context,
+    text: String,
+): Boolean {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+    val clip = ClipData.newPlainText(
+        "GeoSweep Diagnostic Message",
+        DiagnosticsLogger.sanitizeSensitiveText(text),
+    ).apply {
+        description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+    }
+    return runCatching {
+        clipboard.setPrimaryClip(clip)
+        true
+    }.getOrDefault(false)
+}
 
 private fun exportRedactedDiagnosticsLog(
     context: Context,

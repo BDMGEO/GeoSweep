@@ -2,6 +2,37 @@
 
 **Last Updated:** December 27, 2026
 
+## December 27 Diagnostics Messaging Center & Two-Button Footer
+
+Replaced the legacy flat feedback box and 3-button footer (`Export Redacted Log`, `Share`, and
+`Run Endpoint Check`) in [`DiagnosticsSheet`](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt)
+with [`DiagnosticsMessageCenter`](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsMessagingCenter.kt)
+and `DiagnosticsFooterActions`.
+
+Implemented:
+- Added `DiagMessageSeverity` (`ERROR`, `WARNING`, `INFO`, and `SUCCESS`), `DiagnosticsMessage`,
+  `DiagnosticsMessageCenter`, `DiagnosticsFooterActions`, and `mapDiagnosticsMessage(...)` using
+  `GeoSweepThemeTokens.colors` (dual-theme Night HUD and Daylight contrast safety), existing
+  `GeoSweepIcons` / `ic_hud_alert_error`, and `tnum` monospace timestamps and details.
+- Mapped DNS/host failures (`UnknownHostException`, `Unable to resolve host`, `No address
+  associated with hostname`, `DNS lookup failed`, `EAI_NODATA`, and `EAI_NONAME`) to
+  `DiagMessageSeverity.ERROR` with the title `"DNS lookup failed"`, preserving the raw host/error
+  string in `detail` after `DiagnosticsLogger.sanitizeSensitiveText(...)` redaction.
+- Consolidated the footer to two equal-width `48.dp` single-line buttons (`Share Log` /
+  `Exporting…` and `Run Check` / `Checking…`) with `maxLines = 1`, `softWrap = false`,
+  `TextOverflow.Ellipsis`, and `BoxWithConstraints` step-down (`14.sp` -> `12.sp` below `340.dp`).
+- Added `copyDiagnosticMessageToClipboard(...)` (`android.content.extra.IS_SENSITIVE = true`) with a
+  `48.dp` copy target on the message card, and kept `onExportRedactedLog` on `DiagnosticsSheet`
+  overloads for backward compatibility.
+
+Verification status:
+- **Build & unit verified:** `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`,
+  `:app:lintVitalPlayRelease`, and `:app:compilePlayDebugAndroidTestKotlin` passed
+  (`DiagnosticsMessagingCenterMapperTest`: 4/4).
+- **Pending runtime/device QA:** Execute `DiagnosticsFooterLayoutTest` on an Android device or
+  emulator to confirm single-line footer rendering at `360.dp` width and `1.5x–2.0x` font scale,
+  plus visual Night HUD / Daylight checks of `DiagnosticsMessageCenter` expansion and copy action.
+
 ## December 27 Diagnostics Alert Messaging Redesign
 
 Replaced the bare red `Recent failure:` text in **Network & Transport** and the colliding,
