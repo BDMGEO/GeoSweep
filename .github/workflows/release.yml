@@ -145,7 +145,7 @@ jobs:
         run: (cd release-artifacts && sha256sum -c SHA256SUMS.txt)
 
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: false
           generate_release_notes: true
