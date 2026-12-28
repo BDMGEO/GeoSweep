@@ -56,7 +56,7 @@ $endpoints = @(
 )
 foreach ($ep in $endpoints) {
     try {
-        $resp = Invoke-WebRequest -Uri $ep.Url -Headers @{ "User-Agent" = "GeoSweep/1.0.0 (+https://geosweep.app; support@geosweep.app)" } -TimeoutSec 15 -UseBasicParsing
+        $resp = Invoke-WebRequest -Uri $ep.Url -Headers @{ "User-Agent" = "GeoSweep/1.0.1 (+https://geosweep.app; support@geosweep.app)" } -TimeoutSec 15 -UseBasicParsing
         Log-Line "- [PASS] $($ep.Name): HTTP $($resp.StatusCode) ($($resp.RawContentLength) bytes)"
     } catch {
         Log-Line "- [FAIL] $($ep.Name): $($_.Exception.Message)"

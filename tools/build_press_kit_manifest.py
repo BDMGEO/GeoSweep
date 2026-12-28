@@ -18,7 +18,7 @@ def main():
     manifest = {
         **existing,
         "product": existing.get("product", "GeoSweep"),
-        "version": existing.get("version", "1.0.0"),
+        "version": existing.get("version", "1.0.1"),
         "archive": "press-kit.zip",
         "sizeBytes": size_bytes,
         "sizeHuman": f"{size_bytes / (1024 * 1024):.2f} MB",

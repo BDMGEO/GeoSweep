@@ -17,7 +17,7 @@ Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator 
           
 
           
-            Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.0 shipping capabilities
+            Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.1 shipping capabilities
             from v1.1+ roadmap proposals. Check the [Capability Matrix](../features.html#capability-matrix)
             or [Changelog & Roadmap](../changelog.html) for current release status.
           

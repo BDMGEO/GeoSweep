@@ -74,7 +74,7 @@ Download `geosweep-<version>-sideload-release.apk` and `SHA256SUMS.txt` from [Gi
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS.txt
-apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk
+apksigner verify --verbose --print-certs geosweep-v1.0.1-sideload-release.apk
 ```
 
 Confirm that the SHA-256 certificate digest printed by `apksigner` matches the fingerprint published in the release notes and at [`https://geosweep.app/.well-known/assetlinks.json`](https://geosweep.app/.well-known/assetlinks.json).
@@ -102,8 +102,8 @@ GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and *
 
 See [docs/implementation-status.md](docs/implementation-status.md) for the authoritative boundary between **implemented**, **build/test verified**, and **runtime verified** features.
 
-- **Shipping v1.0.0 scope:** Phone HUD (Night and Daylight), Glance widgets, Android Auto `WEATHER` coexistence, 6-hour IEM N0Q playback (`STALE >= 10 min`), `OGC API - Tiles`, explicit `OGC API - EDR` Point Identify, offline basemaps (`127.0.0.1` loopback), Ed25519-signed catalogs, and Android Keystore AES-GCM credential storage.
-- **Planned v1.1+ roadmap (not in v1.0.0):** `PMTiles`, `GeoRecipe`, `OGC API - EDR /corridor`, vertical `z`-levels, and native `GeoJSON / OGC API - Features`.
+- **Shipping v1.0.1 scope:** Phone HUD (Night and Daylight), Glance widgets, Android Auto `WEATHER` coexistence, 6-hour IEM N0Q playback (`STALE >= 10 min`), `OGC API - Tiles`, explicit `OGC API - EDR` Point Identify, offline basemaps (`127.0.0.1` loopback), Ed25519-signed catalogs, and Android Keystore AES-GCM credential storage.
+- **Planned v1.1+ roadmap (not in v1.0.1):** `PMTiles`, `GeoRecipe`, `OGC API - EDR /corridor`, vertical `z`-levels, and native `GeoJSON / OGC API - Features`.
 
 <details>
 <summary><strong>Detailed Build, Emulator, and Hardware Verification Matrix</strong></summary>

@@ -427,7 +427,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
 ## Current Scope & Roadmap Boundaries
 
             
-              Planned for v1.1+ (not in v1.0.0): Heading-projected OGC API - EDR `LINESTRING`
+              Planned for v1.1+ (not in v1.0.1): Heading-projected OGC API - EDR `LINESTRING`
               corridor queries and interactive vertical `z`-level pressure and altitude selectors remain
               roadmap items tracked on the [Public Roadmap](../changelog.html#roadmap).
 
@@ -454,7 +454,7 @@ Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator 
           
 
           
-            Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.0 shipping capabilities
+            Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.1 shipping capabilities
             from v1.1+ roadmap proposals. Check the [Capability Matrix](../features.html#capability-matrix)
             or [Changelog & Roadmap](../changelog.html) for current release status.
           
@@ -1264,7 +1264,7 @@ JavaScript is disabled. All technical specifications, screenshots, and operator 
     
       
         
-          Open-Standards Earth Observation • v1.0.0
+          Open-Standards Earth Observation • v1.0.1
           
 
 # Live weather radar and storm distance rings—on your phone, home screen, and car dash.
@@ -1276,7 +1276,7 @@ JavaScript is disabled. All technical specifications, screenshots, and operator 
             OGC API - EDR so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
           
           
-            [Install Guide (v1.0.0 Pending)](./beta.html)
+            [Install Guide (v1.0.1)](./beta.html)
             [Connect an OGC Server](./docs/ogc-setup.html)
           
           
@@ -2369,25 +2369,25 @@ https://tiles.versatiles.org/assets/styles/colorful/style.json
 ---
 Source: https://geosweep.app/beta.html
 
-GitHub Releases Sideload • v1.0.0 Available
+GitHub Releases Sideload • v1.0.1 Available
         
 
 # Install GeoSweep for Android & Android Auto
 
         
 
-          GeoSweep v1.0.0 is distributed exclusively as signed APK releases via GitHub Releases (`sideload` flavor,
+          GeoSweep v1.0.1 is distributed exclusively as signed APK releases via GitHub Releases (`sideload` flavor,
           continuous 6-hour radar playback) with SHA-256 checksum verification, zero ad SDKs, and zero account sign-up walls.
           GeoSweep is not listed on Google Play or the Apple App Store, and there is no iOS build.
         
         
-          [Download v1.0.0 APK (GitHub Releases)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0)
+          [Download v1.0.1 APK (GitHub Releases)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1)
           Verify SHA-256 & apksigner
           [Report an Issue](https://github.com/BDMGEO/GeoSweep/issues/new/choose)
           [View Release Notes](./changelog.html)
         
         
-          v1.0.0 Published: Download `geosweep-v1.0.0-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.0)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0), then verify the SHA-256 checksum and signature below before installing. Subscribe to the [Atom Release Feed](./changelog.xml) for future updates.
+          v1.0.1 Published: Download `geosweep-v1.0.1-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.1)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1), then verify the SHA-256 checksum and signature below before installing. Subscribe to the [Atom Release Feed](./changelog.xml) for future updates.
         
         
           Testing Outside CONUS? US NEXRAD (IEM N0Q) covers North America; international testers can validate GOES-East IR, ECCC MSC GeoMet, and self-hosted `pygeoapi` endpoints in the [Public Feeds Directory](./catalog.html).
@@ -2409,13 +2409,13 @@ GitHub Releases Sideload • v1.0.0 Available
 
           
 
-Download `geosweep-v1.0.0-sideload-release.apk` and `SHA256SUMS.txt` directly from GitHub Releases, verify the signature, and enable Android Auto Unknown sources.
+Download `geosweep-v1.0.1-sideload-release.apk` and `SHA256SUMS.txt` directly from GitHub Releases, verify the signature, and enable Android Auto Unknown sources.
         
         
           
 1. 
             Download APK & Checksums
-            Fetch `geosweep-v1.0.0-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.0)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0).
+            Fetch `geosweep-v1.0.1-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.1)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1).
           
           
 2. 
@@ -2574,7 +2574,7 @@ Before installing a GitHub Release APK, compare its SHA-256 checksum against the
 sha256sum -c --ignore-missing SHA256SUMS.txt
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
-apksigner verify --verbose --print-certs geosweep-v1.0.0-sideload-release.apk
+apksigner verify --verbose --print-certs geosweep-v1.0.1-sideload-release.apk
 
 # Expected signer certificate SHA-256 (CN=Bradley Macpherson, OU=Android, O=GeoSweep)
 # 996598e84aaea449787cf3a13f824e8dcfc98c3837b75819f25937f25397b1c7

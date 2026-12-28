@@ -103,7 +103,7 @@ FACT_SHEET_MD = """# GeoSweep — Media Fact Sheet & Boilerplates
 | :--- | :--- |
 | **Product Name** | **GeoSweep** |
 | **Tagline** | *Real-time Earth observation on your phone, home screen, and dash.* |
-| **Current Build Baseline** | `v1.0.0` (`app.geosweep`, `versionCode = 10000`; GitHub Releases signed `sideload` APK; `.debug` suffix for side-by-side debug builds) |
+| **Current Build Baseline** | `v1.0.1` (`app.geosweep`, `versionCode = 10001`; GitHub Releases signed `sideload` APK; `.debug` suffix for side-by-side debug builds) |
 | **Project Website** | `https://geosweep.app/` |
 | **Platforms** | Android 8.0+ (API 26–36, `targetSdk = 36`), Android Auto (`androidx.car.app.category.WEATHER` / `MapWithContentTemplate`, `play` & `sideload` flavors), Resizable Jetpack Glance Home-Screen Widget (`4×2` & `2×2`) |
 | **Core Standards** | `OGC API - Tiles` (`WebMercatorQuad`, `{z}/{y}/{x}`), `OGC API - Environmental Data Retrieval (EDR)` (`CRS84` `POINT(lon lat)`, `f=json`, `CoverageJSON`), GeoJSON |

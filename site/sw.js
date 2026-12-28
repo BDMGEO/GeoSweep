@@ -1,5 +1,5 @@
-/* GeoSweep Offline-First Docs Service Worker (v7 — Stale-While-Revalidate, Zero Trackers) */
-const CACHE_NAME = "geosweep-docs-v7";
+/* GeoSweep Offline-First Docs Service Worker (v8 — Stale-While-Revalidate, Zero Trackers) */
+const CACHE_NAME = "geosweep-docs-v8";
 const CORE_PRECACHE_URLS = [
   "./",
   "./styles.css",
