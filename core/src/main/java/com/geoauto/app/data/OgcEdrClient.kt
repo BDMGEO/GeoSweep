@@ -376,7 +376,7 @@ class OgcEdrClient(
     companion object {
         const val MAX_EDR_BYTES = 512L * 1024L
 
-        internal suspend fun executeCancellable(call: Call): Response =
+        suspend fun executeCancellable(call: Call): Response =
             suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation {
                     runCatching { call.cancel() }
@@ -400,7 +400,7 @@ class OgcEdrClient(
                 })
             }
 
-        internal fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
+        fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
             val declared = body.contentLength()
             if (declared > maxBytes) return null
             val initialCapacity = if (declared in 1L..maxBytes) {
@@ -430,7 +430,7 @@ class OgcEdrClient(
             .addPathSegment(collectionId)
     }
 
-    internal fun buildPositionUrl(
+    fun buildPositionUrl(
         collectionId: String,
         lon: Double,
         lat: Double,
@@ -459,7 +459,7 @@ class OgcEdrClient(
     }
 }
 
-internal fun CoverageJson.toSummary(): String {
+fun CoverageJson.toSummary(): String {
     if (ranges.isEmpty()) return "CoverageJSON received"
     val rawSummary = ranges.map { (id, range) ->
         val unit = parameters[id]?.let { it.unitSymbol ?: it.unitLabel }?.takeIf { it.isNotBlank() }

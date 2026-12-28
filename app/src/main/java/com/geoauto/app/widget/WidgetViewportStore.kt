@@ -436,10 +436,12 @@ object WidgetViewportStore {
             } else {
                 settings.pinnedLabel.trim().ifBlank { "Pinned Location" }
             }
-            if (!followGps && settings.pinnedLat != null && settings.pinnedLon != null &&
-                settings.pinnedLat.isFinite() && settings.pinnedLon.isFinite()
+            val pinnedLat = settings.pinnedLat
+            val pinnedLon = settings.pinnedLon
+            if (!followGps && pinnedLat != null && pinnedLon != null &&
+                pinnedLat.isFinite() && pinnedLon.isFinite()
             ) {
-                val (boundedLat, boundedLon) = normalizeCenter(settings.pinnedLat, settings.pinnedLon)
+                val (boundedLat, boundedLon) = normalizeCenter(pinnedLat, pinnedLon)
                 prefs[latKey(appWidgetId)] = boundedLat
                 prefs[lonKey(appWidgetId)] = boundedLon
             }

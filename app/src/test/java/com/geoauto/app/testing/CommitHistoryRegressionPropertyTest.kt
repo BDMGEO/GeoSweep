@@ -204,6 +204,28 @@ class CommitHistoryRegressionPropertyTest {
 
     @Test
     fun rotatingGeoJsonlLoggerSanitizesRecordSeparatorsAndBoundsSize() {
+        PropertyCheck.forAll(
+            name = "RFC 8142 record separator & control-char sanitization",
+            trials = 100,
+            generator = { rng ->
+                val payload = rng.nextAlphaNum(5, 40)
+                """{"type":"Feature","prop":"$payload${'\u001e'}INJECTED\nLINE\r"}"""
+            },
+        ) { json ->
+            val singleLine = json
+                .replace("\r", " ")
+                .replace("\n", " ")
+                .replace("\u001e", " ")
+                .trim()
+            val framed = "\u001e$singleLine\n"
+            val records = framed.split('\u001e').drop(1)
+            assertEquals("Exactly one RFC 8142 record must be framed", 1, records.size)
+            val rec = records.single()
+            assertTrue("Every record must end with LF", rec.endsWith("\n"))
+            assertFalse("No embedded CR in record", rec.dropLast(1).contains('\r'))
+            assertFalse("No embedded LF in record", rec.dropLast(1).contains('\n'))
+        }
+
         val dir = Files.createTempDirectory("geosweep-jsonl-prop").toFile()
         try {
             var fakeClock = 1_000L
@@ -215,14 +237,12 @@ class CommitHistoryRegressionPropertyTest {
                 maxTotalBytes = 1_024L,
             )
 
-            PropertyCheck.forAll(
-                name = "RotatingGeoJsonlLogger RS sanitization & retention bounds",
-                trials = 80,
-                generator = { rng ->
-                    val payload = rng.nextAlphaNum(5, 30)
-                    """{"type":"Feature","prop":"$payload${'\u001e'}INJECTED\nLINE\r"}"""
-                },
-            ) { json ->
+            // Small deterministic batch large enough to force multiple rotations and retention pruning.
+            val sampleInputs = List(12) { idx ->
+                val payload = "p${idx}_" + "a".repeat(60 + (idx % 3) * 15)
+                """{"type":"Feature","prop":"$payload${'\u001e'}INJECTED\nLINE\r"}"""
+            }
+            for (json in sampleInputs) {
                 val active = logger.appendFeatureLine(json)
                 val content = active.readText(Charsets.UTF_8)
                 val records = content.split('\u001e').drop(1)

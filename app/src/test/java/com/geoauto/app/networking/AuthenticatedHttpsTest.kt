@@ -7,14 +7,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
 import java.net.InetAddress
 import java.net.ProtocolException
 import java.security.KeyStore
-import java.util.UUID
 import java.util.concurrent.FutureTask
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
@@ -22,24 +18,17 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 class AuthenticatedHttpsTest {
-    @get:Rule val temp = TemporaryFolder()
-
     @Test
     fun originCredentialIsSentOverTlsAndRedirectNeverReachesSecondOrigin() {
-        val storeFile = File(temp.root, "fixture.p12")
-        val password = UUID.randomUUID().toString()
-        val tool = if (File.separatorChar == '\\') "keytool.exe" else "keytool"
-        val process = ProcessBuilder(
-            File(System.getProperty("java.home"), "bin/$tool").path,
-            "-genkeypair", "-alias", "fixture", "-keyalg", "EC", "-validity", "1",
-            "-dname", "CN=localhost", "-ext", "SAN=ip:127.0.0.1", "-storetype", "PKCS12",
-            "-keystore", storeFile.path, "-storepass:env", "FIXTURE_PASSWORD"
-        ).apply { environment()["FIXTURE_PASSWORD"] = password }.start()
-        check(process.waitFor() == 0) { process.errorStream.bufferedReader().readText() }
+        // Static loopback-only unit-test fixture (CN=localhost, SAN=ip:127.0.0.1) stored under
+        // app/src/test/resources so it is never packaged into production APKs.
         val store = KeyStore.getInstance("PKCS12")
-        storeFile.inputStream().use { store.load(it, password.toCharArray()) }
+        val fixtureStream = checkNotNull(
+            javaClass.classLoader?.getResourceAsStream(FIXTURE_RESOURCE)
+        ) { "Missing test TLS fixture: $FIXTURE_RESOURCE" }
+        fixtureStream.use { store.load(it, FIXTURE_PASSWORD.toCharArray()) }
         val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
-        keys.init(store, password.toCharArray())
+        keys.init(store, FIXTURE_PASSWORD.toCharArray())
         val trusts = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
         trusts.init(store)
         val tls = SSLContext.getInstance("TLS")
@@ -98,5 +87,11 @@ class AuthenticatedHttpsTest {
             source.close()
             destination.close()
         }
+    }
+
+    private companion object {
+        const val FIXTURE_RESOURCE = "loopback-test-fixture.p12"
+        // Password for the unit-test-only loopback certificate in app/src/test/resources.
+        const val FIXTURE_PASSWORD = "geosweep-test-only"
     }
 }

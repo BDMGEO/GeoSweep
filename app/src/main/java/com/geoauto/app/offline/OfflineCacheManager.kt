@@ -922,6 +922,7 @@ internal object OfflineStyleFileServer {
         private set
 
     val isRunning: Boolean get() = server?.isClosed == false
+    val localPort: Int get() = server?.takeIf { !it.isClosed }?.localPort ?: -1
     val activeClientCount: Int get() = synchronized(clientLock) { activeClients.size }
 
     @Synchronized fun stop() {
@@ -939,7 +940,7 @@ internal object OfflineStyleFileServer {
         acceptThread = null
     }
 
-    @Synchronized fun start(directory: File, legacyDirectory: File? = null): Boolean {
+    @Synchronized fun start(directory: File, legacyDirectory: File? = null, port: Int = PORT): Boolean {
         if (server?.isClosed == false) return true
         stop()
         val socket = try {
@@ -947,14 +948,14 @@ internal object OfflineStyleFileServer {
                 try {
                     // Permit restart while closed HTTP connections are still in TIME_WAIT.
                     reuseAddress = true
-                    bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), PORT), 16)
+                    bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port), 16)
                 } catch (error: Exception) {
                     runCatching { close() }
                     throw error
                 }
             }
         } catch (error: Exception) {
-            lastStartError = "Offline style server could not bind 127.0.0.1:$PORT; saved regions remain available for management."
+            lastStartError = "Offline style server could not bind 127.0.0.1:$port; saved regions remain available for management."
             logger.log(java.util.logging.Level.WARNING, lastStartError, error)
             return false
         }

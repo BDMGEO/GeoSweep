@@ -7,21 +7,42 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
+import org.junit.BeforeClass
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.Files
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.atomic.AtomicInteger
 
 class WidgetStatusTransitionTest {
 
-    @get:Rule
-    val tempFolder = TemporaryFolder()
+    companion object {
+        private lateinit var sharedTempRoot: File
+        private val subdirCounter = AtomicInteger(0)
+
+        @JvmStatic
+        @BeforeClass
+        fun setUpTempRoot() {
+            sharedTempRoot = Files.createTempDirectory("widget_status_transition_test_").toFile()
+        }
+
+        @JvmStatic
+        @AfterClass
+        fun tearDownTempRoot() {
+            if (::sharedTempRoot.isInitialized) {
+                sharedTempRoot.deleteRecursively()
+            }
+        }
+
+        private fun newTestSubdir(name: String): File =
+            File(sharedTempRoot, "${name}_${subdirCounter.incrementAndGet()}").apply { mkdirs() }
+    }
 
     @Test
     fun tappingLivePill_pausesAndCancelsPeriodicPolling() {
@@ -100,7 +121,7 @@ class WidgetStatusTransitionTest {
 
     @Test
     fun settingsPersistence_isolatesPerWidgetAndDeletesCleanly() = runBlocking {
-        val dsDir = tempFolder.newFolder("ds_settings")
+        val dsDir = newTestSubdir("ds_settings")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStore = PreferenceDataStoreFactory.create(
             scope = scope,

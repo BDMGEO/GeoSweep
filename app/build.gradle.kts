@@ -132,6 +132,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
@@ -161,15 +162,17 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation(composeBom)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// Serialize variant unit test tasks so loopback-port tests (OfflineStyleFileServer.PORT)
-// do not collide while keeping compilation, dexing, and packaging tasks fully parallel.
+// Keep single fork per Test task: suite only runs ~3-5s total, so multi-forking
+// multiplies cold JVM/OkHttp/JCE init overhead and saturates CPU across variants.
+// OfflineStyleFileServer tests use OS-assigned ephemeral ports (port = 0), so no mustRunAfter is needed.
 tasks.withType<Test>().configureEach {
-    val currentName = name
-    mustRunAfter(tasks.withType<Test>().matching { it.name < currentName })
+    jvmArgs("-XX:TieredStopAtLevel=1")
+    maxParallelForks = 1
 }

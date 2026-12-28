@@ -152,13 +152,13 @@ class TelemetryInterceptor(
     private val telemetry: NetworkTelemetryStore
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val started = android.os.SystemClock.elapsedRealtime()
+        val startedNs = System.nanoTime()
         val request = chain.request()
         val uploaded = request.body?.contentLength()?.coerceAtLeast(0L) ?: 0L
 
         return try {
             val response = chain.proceed(request)
-            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            val elapsed = (System.nanoTime() - startedNs) / 1_000_000L
             val reportedLength = response.body?.contentLength()?.coerceAtLeast(0L) ?: -1L
             val bytes = if (reportedLength >= 0L) reportedLength else 0L
             telemetry.recordRequest(
@@ -171,7 +171,7 @@ class TelemetryInterceptor(
             )
             response
         } catch (error: Exception) {
-            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            val elapsed = (System.nanoTime() - startedNs) / 1_000_000L
             val safeMessage = error::class.java.simpleName
             telemetry.recordRequest(
                 latencyMs = elapsed,

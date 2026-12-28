@@ -280,14 +280,14 @@ class OfflineRegionPolicyTest {
             .apply { writeText("{}") }
         val blocker = ServerSocket().apply {
             reuseAddress = true
-            bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), OfflineStyleFileServer.PORT), 1)
+            bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), 0), 1)
         }
         try {
-            assertFalse(OfflineStyleFileServer.start(directory))
+            assertFalse(OfflineStyleFileServer.start(directory, port = blocker.localPort))
             assertFalse(OfflineStyleFileServer.isRunning)
             assertTrue(OfflineStyleFileServer.lastStartError.orEmpty().contains("saved regions remain available"))
             assertEquals(
-                OfflineStyleFileServer.PORT,
+                8765,
                 URI(OfflineCacheManager.localOfflineStyleUrl(persistedStyle.name)).port
             )
             assertTrue(persistedStyle.isFile)
@@ -305,8 +305,8 @@ class OfflineRegionPolicyTest {
         val clients = mutableListOf<Socket>()
         val style = File(directory, "123e4567-e89b-12d3-a456-426614174000.json").apply { writeText("{}") }
         val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
-        fun requestStyle() {
-            Socket(loopback, OfflineStyleFileServer.PORT).use { client ->
+        fun requestStyle(port: Int) {
+            Socket(loopback, port).use { client ->
                 client.soTimeout = 5000
                 client.getOutputStream().write(
                     "GET /offline_styles/${style.name} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n".toByteArray(Charsets.US_ASCII)
@@ -317,10 +317,12 @@ class OfflineRegionPolicyTest {
             }
         }
         try {
-            val started = OfflineStyleFileServer.start(directory)
+            val started = OfflineStyleFileServer.start(directory, port = 0)
             assertTrue(OfflineStyleFileServer.lastStartError, started)
+            val boundPort = OfflineStyleFileServer.localPort
+            assertTrue(boundPort > 0)
             // A completed HTTP exchange leaves a server-side TCP connection in TIME_WAIT.
-            requestStyle()
+            requestStyle(boundPort)
             // Wait for the completed request's worker task to release its pool slot before saturating.
             var drainWaitCount = 0
             while (OfflineStyleFileServer.activeClientCount > 0 && drainWaitCount < 120) {
@@ -329,7 +331,7 @@ class OfflineRegionPolicyTest {
             }
             assertEquals(0, OfflineStyleFileServer.activeClientCount)
             repeat(OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS + OfflineStyleFileServer.MAX_QUEUED_CLIENTS + 4) {
-                clients += Socket(loopback, OfflineStyleFileServer.PORT)
+                clients += Socket(loopback, boundPort)
             }
             var waitCount = 0
             val expectedCapacity = OfflineStyleFileServer.MAX_CONCURRENT_CLIENTS +
@@ -342,10 +344,12 @@ class OfflineRegionPolicyTest {
             OfflineStyleFileServer.stop()
             assertFalse(OfflineStyleFileServer.isRunning)
             assertEquals(0, OfflineStyleFileServer.activeClientCount)
-            val restarted = OfflineStyleFileServer.start(directory)
+            val restarted = OfflineStyleFileServer.start(directory, port = 0)
             assertTrue(OfflineStyleFileServer.lastStartError, restarted)
             assertTrue(OfflineStyleFileServer.isRunning)
-            requestStyle()
+            val restartedPort = OfflineStyleFileServer.localPort
+            assertTrue(restartedPort > 0)
+            requestStyle(restartedPort)
         } finally {
             clients.forEach { runCatching { it.close() } }
             OfflineStyleFileServer.stop()

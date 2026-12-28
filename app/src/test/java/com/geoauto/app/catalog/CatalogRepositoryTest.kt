@@ -69,7 +69,7 @@ class CatalogRepositoryTest {
         etag: String? = null,
         status: Int = 200,
         seen: MutableList<okhttp3.Request>? = null,
-    ) = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+    ) = baseClient.newBuilder().addInterceptor(Interceptor { chain ->
         val req = chain.request()
         seen?.add(req)
         val isSig = req.url.encodedPath.endsWith(".sig")
@@ -101,7 +101,19 @@ class CatalogRepositoryTest {
         remoteSignatureUrl = "$catalogUrl.sig",
     )
 
-    private fun pair() = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+    private fun pair(): KeyPair = primaryKeyPair
+
+    companion object {
+        private val primaryKeyPair: KeyPair by lazy {
+            KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+        }
+        private val secondaryKeyPair: KeyPair by lazy {
+            KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+        }
+        private val baseClient: OkHttpClient by lazy {
+            OkHttpClient()
+        }
+    }
 
     @Test
     fun parserReadsModelAndAppliesDefaults() {
@@ -210,8 +222,8 @@ class CatalogRepositoryTest {
 
     @Test
     fun ed25519VerifierVerifiesValidSignatureAndRejectsTamperedWrongKeyOrLowApi() {
-        val pair = pair()
-        val wrongPair = pair()
+        val pair = primaryKeyPair
+        val wrongPair = secondaryKeyPair
         // X.509 SPKI DER for Ed25519 is 12-byte header + 32-byte raw public key.
         val spki = pair.public.encoded
         assertEquals(44, spki.size)
@@ -450,7 +462,7 @@ class CatalogRepositoryTest {
             cachedJsonFile.writeText(validJson.replace("NOAA / IEM", "CORRUPTED"))
 
             val catalogRequests = mutableListOf<okhttp3.Request>()
-            val retryClient = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val retryClient = baseClient.newBuilder().addInterceptor(Interceptor { chain ->
                 val req = chain.request()
                 val isSig = req.url.encodedPath.endsWith(".sig")
                 val b = Response.Builder().request(req).protocol(Protocol.HTTP_1_1)

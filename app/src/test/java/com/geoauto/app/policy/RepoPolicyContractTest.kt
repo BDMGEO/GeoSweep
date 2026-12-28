@@ -6,7 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
+import java.io.StringReader
+import java.util.concurrent.ConcurrentHashMap
 import javax.xml.parsers.DocumentBuilderFactory
+import org.xml.sax.InputSource
 
 /**
  * Executable architecture, security, packaging, and scope contracts replacing
@@ -14,26 +17,49 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 class RepoPolicyContractTest {
 
-    private val repoRoot: File by lazy {
-        val cwd = File(System.getProperty("user.dir") ?: ".").canonicalFile
-        generateSequence(cwd) { it.parentFile }
-            .firstOrNull { File(it, "settings.gradle.kts").isFile && File(it, "app/build.gradle.kts").isFile }
-            ?: error("Could not locate repository root from $cwd")
-    }
+    companion object {
+        private val repoRoot: File by lazy {
+            val cwd = File(System.getProperty("user.dir") ?: ".").canonicalFile
+            generateSequence(cwd) { it.parentFile }
+                .firstOrNull { File(it, "settings.gradle.kts").isFile && File(it, "app/build.gradle.kts").isFile }
+                ?: error("Could not locate repository root from $cwd")
+        }
 
-    private fun readRepoFile(relativePath: String): String {
-        val file = File(repoRoot, relativePath)
-        assertTrue("Missing expected repo file: $relativePath", file.isFile)
-        return file.readText(Charsets.UTF_8)
+        private val fileContentsCache = ConcurrentHashMap<String, String>()
+
+        private val mainKtSourceFiles: List<Pair<String, String>> by lazy {
+            listOf("app/src/main/java", "core/src/main/java")
+                .map { File(repoRoot, it) }
+                .filter { it.isDirectory }
+                .flatMap { mainDir ->
+                    mainDir.walkTopDown()
+                        .filter { it.isFile && it.extension == "kt" }
+                        .toList()
+                }
+                .map { file ->
+                    val relPath = file.relativeTo(repoRoot).invariantSeparatorsPath
+                    val content = fileContentsCache.computeIfAbsent(relPath) {
+                        file.readText(Charsets.UTF_8)
+                    }
+                    relPath to content
+                }
+        }
+
+        private fun readRepoFile(relativePath: String): String {
+            return fileContentsCache.computeIfAbsent(relativePath) { key ->
+                val file = File(repoRoot, key)
+                assertTrue("Missing expected repo file: $key", file.isFile)
+                file.readText(Charsets.UTF_8)
+            }
+        }
     }
 
     private fun parseXml(relativePath: String): Element {
-        val file = File(repoRoot, relativePath)
-        assertTrue("Missing expected XML file: $relativePath", file.isFile)
+        val xmlText = readRepoFile(relativePath)
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
         }
-        return factory.newDocumentBuilder().parse(file).documentElement
+        return factory.newDocumentBuilder().parse(InputSource(StringReader(xmlText))).documentElement
     }
 
     @Test
@@ -266,8 +292,7 @@ class RepoPolicyContractTest {
 
     @Test
     fun mainSourceCodePreservesSecurityAndLifecycleInvariants() {
-        val mainDir = File(repoRoot, "app/src/main/java")
-        val ktFiles = mainDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val ktFiles = mainKtSourceFiles
         assertTrue("Expected Kotlin source files under app/src/main/java", ktFiles.isNotEmpty())
 
         val forbiddenPatterns = listOf(
@@ -276,9 +301,7 @@ class RepoPolicyContractTest {
             "KEYCODE_BACK",
             "override fun onBackPressed("
         )
-        ktFiles.forEach { file ->
-            val content = file.readText(Charsets.UTF_8)
-            val relPath = file.relativeTo(repoRoot).invariantSeparatorsPath
+        ktFiles.forEach { (relPath, content) ->
             forbiddenPatterns.forEach { pattern ->
                 assertFalse(
                     "$relPath must not contain forbidden pattern: $pattern",
@@ -313,7 +336,7 @@ class RepoPolicyContractTest {
             mapLibreIdx < httpIdx
         )
 
-        val ringBuilder = readRepoFile("app/src/main/java/com/geoauto/app/map/RangeRingGeometryBuilder.kt")
+        val ringBuilder = readRepoFile("core/src/main/java/com/geoauto/app/map/RangeRingGeometryBuilder.kt")
         assertTrue(
             "RangeRingGeometryBuilder must use AntimeridianRingSplitter",
             ringBuilder.contains("AntimeridianRingSplitter")

@@ -43,7 +43,7 @@ class OgcCredentialInterceptor(
 
 }
 
-internal class CredentialRequestTag
+class CredentialRequestTag
 private data class InitialRequestOrigin(val url: HttpUrl)
 
 private fun HttpUrl.hasSameOrigin(other: HttpUrl): Boolean =
@@ -55,12 +55,12 @@ private fun OgcCredentialProvider.hasCredentialFor(url: HttpUrl): Boolean {
     return request.build().headers.size > 0
 }
 
-internal fun isIdentifyRequest(request: Request): Boolean =
+fun isIdentifyRequest(request: Request): Boolean =
     request.header("X-GeoAuto-Layer-Id") == "edr-identify" ||
         request.url.encodedPath.endsWith("/position", ignoreCase = true) ||
         request.url.queryParameterNames.any { it.equals("coords", ignoreCase = true) }
 
-internal object SensitiveRequestHeaders {
+object SensitiveRequestHeaders {
     private val sensitiveName = Regex("(?i).*(authorization|api[-_]?key|access[-_]?token|auth[-_]?token|credential|secret|password).*" )
 
     fun hasSensitiveHeader(request: Request): Boolean =

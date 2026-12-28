@@ -5,7 +5,7 @@ import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal object OgcCredentialAesGcmCodec {
+object OgcCredentialAesGcmCodec {
     const val IV_LENGTH = 12
     const val TAG_LENGTH_BITS = 128
 

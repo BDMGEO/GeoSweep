@@ -1,12 +1,16 @@
 package com.geoauto.app.temporal
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -18,6 +22,7 @@ import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TemporalPlaybackControllerTest {
     @Test
     fun fallbackEndIsFlooredToCadenceAndEndsAtSixHoursBeforeNow() {
@@ -105,14 +110,15 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun missingFramesAreSkippedWithoutBlockingPlayback() = runBlocking {
+    fun missingFramesAreSkippedWithoutBlockingPlayback() = runTest {
         val timestamps = listOf(
             Instant.parse("2026-12-05T12:00:00Z"),
             Instant.parse("2026-12-05T14:00:00Z"),
             Instant.parse("2026-12-05T18:00:00Z")
         )
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
@@ -120,7 +126,7 @@ class TemporalPlaybackControllerTest {
                 if (frame.timestamp == timestamps[1]) FrameAvailability.MISSING
                 else FrameAvailability.AVAILABLE
             },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             frameDurationMs = 250L
         )
 
@@ -153,19 +159,20 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun activeOpacitySwapsAndCloseRemovesEveryInstalledFrame() = runBlocking {
+    fun activeOpacitySwapsAndCloseRemovesEveryInstalledFrame() = runTest {
         val timestamps = listOf(
             Instant.parse("2026-12-05T12:00:00Z"),
             Instant.parse("2026-12-05T14:00:00Z"),
             Instant.parse("2026-12-05T18:00:00Z")
         )
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
-            mapDispatcher = Dispatchers.Unconfined
+            mapDispatcher = dispatcher
         )
 
         try {
@@ -196,16 +203,17 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun mountedLayersNeverExceedSlidingWindowCap() = runBlocking {
+    fun mountedLayersNeverExceedSlidingWindowCap() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 72L).map { start.plusSeconds(it * 300L) }
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val phoneController = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             isCarMode = false
         )
         val radarConfig = TemporalLayerConfig(
@@ -254,7 +262,7 @@ class TemporalPlaybackControllerTest {
                 scope = scope,
                 layerPort = carPort,
                 preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
-                mapDispatcher = Dispatchers.Unconfined,
+                mapDispatcher = dispatcher,
                 isCarMode = true
             )
             carController.loadTimeline(radarConfig, now = timestamps.last(), observedTimestamps = timestamps)
@@ -270,18 +278,19 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun tileErrorMessageSurfacesOnFailureAndClears() = runBlocking {
+    fun tileErrorMessageSurfacesOnFailureAndClears() = runTest {
         val timestamps = listOf(
             Instant.parse("2026-12-05T12:00:00Z"),
             Instant.parse("2026-12-05T12:05:00Z")
         )
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, _ -> FrameAvailability.FAILED },
-            mapDispatcher = Dispatchers.Unconfined
+            mapDispatcher = dispatcher
         )
 
         try {
@@ -298,12 +307,13 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun preloadsNewestToOldestAndBlocksEmptySlicesBeforeFirstTimestep() = runBlocking {
+    fun preloadsNewestToOldestAndBlocksEmptySlicesBeforeFirstTimestep() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 6L).map { start.plusSeconds(it * 300L) }
         val preloadOrder = CopyOnWriteArrayList<Instant>()
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         // Slices 0 and 1 before first available timestep (index 2) are empty/missing.
         val controller = TemporalPlaybackController(
             scope = scope,
@@ -313,7 +323,7 @@ class TemporalPlaybackControllerTest {
                 if (frame.timestamp < timestamps[2]) FrameAvailability.MISSING
                 else FrameAvailability.AVAILABLE
             },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             frameDurationMs = 40L,
             maxConcurrentPreloads = 1
         )
@@ -359,16 +369,17 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun atomicStateUpdatesPreserveSpeedLoopPauseAndPlaybackAcrossConcurrentChanges() = runBlocking {
+    fun atomicStateUpdatesPreserveSpeedLoopPauseAndPlaybackAcrossConcurrentChanges() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 6L).map { start.plusSeconds(it * 300L) }
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             frameDurationMs = 20L
         )
 
@@ -393,19 +404,20 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun expandingAndShrinkingHistoryWindowPreservesCurrentTimestampAndActivatesLatestInWindow() = runBlocking {
+    fun expandingAndShrinkingHistoryWindowPreservesCurrentTimestampAndActivatesLatestInWindow() = runTest {
         val end = Instant.parse("2026-12-05T18:00:00Z")
         val thirtyMin = IemRadarTimeline.range(end, Duration.ofMinutes(30)) // 6 frames
         val twoHours = IemRadarTimeline.range(end, Duration.ofHours(2)) // 24 frames
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, frame ->
                 if (frame.timestamp == end) FrameAvailability.MISSING else FrameAvailability.AVAILABLE
             },
-            mapDispatcher = Dispatchers.Unconfined
+            mapDispatcher = dispatcher
         )
         val radarConfig = TemporalLayerConfig(
             layerId = "iem-nexrad-n0q",
@@ -524,11 +536,12 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun closeCancelsActivePreloadAndLeavesCleanEmptyState() = runBlocking {
+    fun closeCancelsActivePreloadAndLeavesCleanEmptyState() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 4L).map { start.plusSeconds(it * 300L) }
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
@@ -536,13 +549,15 @@ class TemporalPlaybackControllerTest {
                 delay(500L)
                 FrameAvailability.AVAILABLE
             },
-            mapDispatcher = Dispatchers.Unconfined
+            mapDispatcher = dispatcher
         )
 
         try {
             controller.loadTimeline(config(), now = timestamps.last(), observedTimestamps = timestamps)
+            runCurrent()
             controller.close()
-            delay(50L)
+            advanceTimeBy(50L)
+            runCurrent()
             assertEquals(0, controller.state.value.totalFrames)
             assertEquals(0, controller.state.value.framesLoaded)
             assertFalse(controller.state.value.isPlaying)
@@ -552,8 +567,9 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun sameWindowRefreshPreservesPendingHistoryWhenNewestScanFailed() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    fun sameWindowRefreshPreservesPendingHistoryWhenNewestScanFailed() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val history = kotlinx.coroutines.CompletableDeferred<Unit>()
         val newest = Instant.parse("2026-12-05T12:30:00Z")
         val times = listOf(newest.minusSeconds(300), newest)
@@ -567,7 +583,7 @@ class TemporalPlaybackControllerTest {
                     FrameAvailability.AVAILABLE
                 }
             },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             lazyRetryInitialDelayMs = 0L
         )
         try {
@@ -583,12 +599,12 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun staleSeekDoesNotActivateFrameAfterLoadTimeline() = runBlocking {
+    fun staleSeekDoesNotActivateFrameAfterLoadTimeline() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = listOf(start, start.plusSeconds(300L))
         val mapDispatcher = HoldableMapDispatcher()
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
@@ -618,7 +634,8 @@ class TemporalPlaybackControllerTest {
 
             // Execute the stale seekTo(0) task; generation check must ignore it.
             mapDispatcher.releaseAll()
-            delay(50L)
+            advanceTimeBy(50L)
+            runCurrent()
 
             assertEquals(opacityEventsBefore, port.opacityCalls.size)
             assertEquals(addedSpecsBefore, port.addedSpecs.size)
@@ -632,16 +649,17 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun rapidPauseAndPlayDoesNotRunDuplicatePlaybackLoops() = runBlocking {
+    fun rapidPauseAndPlayDoesNotRunDuplicatePlaybackLoops() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = (0L until 4L).map { start.plusSeconds(it * 300L) }
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             frameDurationMs = 40L,
             lazyRetryInitialDelayMs = 0L
         )
@@ -658,11 +676,13 @@ class TemporalPlaybackControllerTest {
                 controller.pause()
             }
             controller.play()
-            delay(220L)
+            advanceTimeBy(220L)
+            runCurrent()
             controller.pause()
 
             val activeTransitions = port.opacityCalls.count { it.second == 1f }
-            delay(120L)
+            advanceTimeBy(120L)
+            runCurrent()
             val transitionsAfterPause = port.opacityCalls.count { it.second == 1f }
 
             assertTrue("Expected playback to advance at least twice, got $activeTransitions", activeTransitions >= 2)
@@ -676,12 +696,12 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun playbackFrameActivationDispatchedBeforePauseDoesNotEmitOpacityAfterPause() = runBlocking {
+    fun playbackFrameActivationDispatchedBeforePauseDoesNotEmitOpacityAfterPause() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = listOf(start, start.plusSeconds(300L))
         val mapDispatcher = HoldableMapDispatcher()
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
@@ -708,7 +728,8 @@ class TemporalPlaybackControllerTest {
             // Pause before mapDispatcher executes the already-dispatched activation.
             controller.pause()
             mapDispatcher.releaseAll()
-            delay(50L)
+            advanceTimeBy(50L)
+            runCurrent()
 
             assertEquals(
                 "Activation dispatched before pause must not emit setRasterOpacity(1f) after pause",
@@ -725,16 +746,17 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun lazyRetryResultDoesNotDowngradeAvailableFrame() = runBlocking {
+    fun lazyRetryResultDoesNotDowngradeAvailableFrame() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = listOf(start, start.plusSeconds(300L))
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
             preloader = TemporalFramePreloader { _, _ -> FrameAvailability.AVAILABLE },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             lazyRetryInitialDelayMs = 0L
         )
 
@@ -771,12 +793,12 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun setOpacityDoesNotUpdateStaleFrameAfterCloseOrLoadTimeline() = runBlocking {
+    fun setOpacityDoesNotUpdateStaleFrameAfterCloseOrLoadTimeline() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = listOf(start, start.plusSeconds(300L))
         val mapDispatcher = HoldableMapDispatcher()
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
@@ -802,7 +824,8 @@ class TemporalPlaybackControllerTest {
 
             val callsBeforeReloadRelease = port.opacityCalls.size
             mapDispatcher.releaseAll()
-            delay(50L)
+            advanceTimeBy(50L)
+            runCurrent()
 
             assertEquals(callsBeforeReloadRelease, port.opacityCalls.size)
             assertEquals(0.8f, port.opacities[frameLayerId(timestamps[1])] ?: 0f, 0f)
@@ -816,7 +839,8 @@ class TemporalPlaybackControllerTest {
             controller.close()
             val callsBeforeCloseRelease = port.opacityCalls.size
             mapDispatcher.releaseAll()
-            delay(50L)
+            advanceTimeBy(50L)
+            runCurrent()
 
             assertEquals(callsBeforeCloseRelease, port.opacityCalls.size)
         } finally {
@@ -827,13 +851,14 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
-    fun lazyRetryLoopDoesNotConsumeAttemptsWhilePreloadJobIsActive() = runBlocking {
+    fun lazyRetryLoopDoesNotConsumeAttemptsWhilePreloadJobIsActive() = runTest {
         val start = Instant.parse("2026-12-05T12:00:00Z")
         val timestamps = listOf(start, start.plusSeconds(300L))
         val historyGate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val newestCalls = java.util.concurrent.atomic.AtomicInteger(0)
         val port = RecordingLayerPort()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val controller = TemporalPlaybackController(
             scope = scope,
             layerPort = port,
@@ -849,7 +874,7 @@ class TemporalPlaybackControllerTest {
                     }
                 }
             },
-            mapDispatcher = Dispatchers.Unconfined,
+            mapDispatcher = dispatcher,
             maxConcurrentPreloads = 2,
             lazyRetryInitialDelayMs = 15L
         )
@@ -859,7 +884,8 @@ class TemporalPlaybackControllerTest {
             awaitCondition { newestCalls.get() == 1 }
 
             // Hold preloadJob active longer than 5 * lazyRetryInitialDelayMs (5 * 15ms = 75ms).
-            delay(180L)
+            advanceTimeBy(180L)
+            runCurrent()
             assertEquals("Lazy retry must not run while preloadJob is active", 1, newestCalls.get())
 
             // Once preloadJob finishes, lazy retry should still have its full attempts and recover frame 1.
@@ -874,9 +900,20 @@ class TemporalPlaybackControllerTest {
         }
     }
 
-    private suspend fun awaitCondition(condition: () -> Boolean) {
-        withTimeout(3_000L) {
-            while (!condition()) delay(5L)
+    private fun TestScope.awaitCondition(
+        timeoutMs: Long = 3_000L,
+        stepMs: Long = 5L,
+        condition: () -> Boolean
+    ) {
+        testScheduler.runCurrent()
+        var elapsed = 0L
+        while (!condition()) {
+            if (elapsed >= timeoutMs) {
+                throw AssertionError("Timed out after ${timeoutMs}ms (virtual time) waiting for condition")
+            }
+            testScheduler.advanceTimeBy(stepMs)
+            testScheduler.runCurrent()
+            elapsed += stepMs
         }
     }
 

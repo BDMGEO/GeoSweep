@@ -30,6 +30,8 @@ keystore.properties
 *.class
 *.crt
 *.p12
+# Public unit-test-only loopback TLS fixture (CN=localhost, SAN=127.0.0.1)
+!app/src/test/resources/loopback-test-fixture.p12
 build-output/
 
 # Other

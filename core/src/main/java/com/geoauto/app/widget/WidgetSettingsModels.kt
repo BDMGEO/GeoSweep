@@ -28,7 +28,7 @@ enum class StatusPillAction {
     FETCH_SINGLE_FRAME_AND_STAY_PAUSED,
 }
 
-internal fun resolveStatusPillAction(
+fun resolveStatusPillAction(
     feedMode: WidgetFeedMode,
     isFetchingSingleFrame: Boolean,
 ): StatusPillAction = when {

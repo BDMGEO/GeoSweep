@@ -266,7 +266,7 @@ class FairUseBackoffInterceptor(
         }
     }
 
-    internal fun trackedCooldownHostCount(): Int = synchronized(stateLock) { cooldownsByHost.size }
+    fun trackedCooldownHostCount(): Int = synchronized(stateLock) { cooldownsByHost.size }
 
     private fun parseRetryAfterSeconds(header: String?, nowMs: Long): Long? {
         if (header.isNullOrBlank()) return null

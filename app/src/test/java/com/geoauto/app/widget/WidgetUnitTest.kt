@@ -11,19 +11,41 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Rule
+import org.junit.BeforeClass
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.Files
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.hypot
 
 class WidgetUnitTest {
-    @get:Rule
-    val tempFolder = TemporaryFolder()
+
+    companion object {
+        private lateinit var sharedTempRoot: File
+        private val subdirCounter = AtomicInteger(0)
+
+        @JvmStatic
+        @BeforeClass
+        fun setUpTempRoot() {
+            sharedTempRoot = Files.createTempDirectory("widget_unit_test_").toFile()
+        }
+
+        @JvmStatic
+        @AfterClass
+        fun tearDownTempRoot() {
+            if (::sharedTempRoot.isInitialized) {
+                sharedTempRoot.deleteRecursively()
+            }
+        }
+
+        private fun newTestSubdir(name: String): File =
+            File(sharedTempRoot, "${name}_${subdirCounter.incrementAndGet()}").apply { mkdirs() }
+    }
     @Test
     fun viewportPersistenceNormalizesCenterZoomAndDimensions() {
         val (lat, lon) = WidgetViewportStore.normalizeCenter(90.0, 190.0)
@@ -362,7 +384,7 @@ class WidgetUnitTest {
 
     @Test
     fun perWidgetViewportIsolationAndDeletionPreserveSiblingInstances() = runBlocking {
-        val dsDir = tempFolder.newFolder("ds")
+        val dsDir = newTestSubdir("ds")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStore = PreferenceDataStoreFactory.create(
             scope = scope,
@@ -422,7 +444,7 @@ class WidgetUnitTest {
 
     @Test
     fun basemapConfigRejectsQueryParametersAndFragments(): Unit = runBlocking {
-        val dsDir = tempFolder.newFolder("ds_basemap")
+        val dsDir = newTestSubdir("ds_basemap")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStore = PreferenceDataStoreFactory.create(
             scope = scope,
@@ -467,7 +489,7 @@ class WidgetUnitTest {
 
     @Test
     fun basemapConfigRejectsMalformedOrDuplicateOgcPlaceholders(): Unit = runBlocking {
-        val dsDir = tempFolder.newFolder("ds_basemap_ogc")
+        val dsDir = newTestSubdir("ds_basemap_ogc")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStore = PreferenceDataStoreFactory.create(
             scope = scope,
@@ -511,7 +533,7 @@ class WidgetUnitTest {
 
     @Test
     fun observeViewportStreamEmitsAtomicRenderOutcomesAndAppFallbackCenter() = runBlocking {
-        val dsDir = tempFolder.newFolder("ds_observe")
+        val dsDir = newTestSubdir("ds_observe")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStore = PreferenceDataStoreFactory.create(
             scope = scope,
@@ -593,7 +615,7 @@ class WidgetUnitTest {
 
     @Test
     fun concurrentAdjustZoomInDataStoreAccumulatesWithoutLostUpdates() = runBlocking {
-        val dsDir = tempFolder.newFolder("ds_concurrent_zoom")
+        val dsDir = newTestSubdir("ds_concurrent_zoom")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStore = PreferenceDataStoreFactory.create(
             scope = scope,

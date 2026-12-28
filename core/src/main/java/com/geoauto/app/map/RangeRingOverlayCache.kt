@@ -1,7 +1,7 @@
 package com.geoauto.app.map
 
 /** Per-style ring-center cache; invalidating it makes the next visible update rebuild the rings. */
-internal class RangeRingOverlayCache {
+class RangeRingOverlayCache {
     var centerLatitude: Double = Double.NaN
         private set
     var centerLongitude: Double = Double.NaN

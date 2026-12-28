@@ -1149,7 +1149,10 @@ fun formatRedactedDiagnosticsLog(
         }
         val events = diagnosticsLogger.recentEvents()
         if (events.isNotEmpty()) {
-            val errors = events.count { !it.errorClass.isNullOrBlank() || (it.statusCode != null && it.statusCode >= 400) }
+            val errors = events.count {
+                val code = it.statusCode
+                !it.errorClass.isNullOrBlank() || (code != null && code >= 400)
+            }
             val timeouts = events.count { it.errorClass?.contains("Timeout", ignoreCase = true) == true }
             val cooldowns = events.count { it.isLocalCooldown }
             val cacheHits = events.count { it.fromCache }

@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "GeoAutoMap"
-include(":app")
+include(":core", ":app")
