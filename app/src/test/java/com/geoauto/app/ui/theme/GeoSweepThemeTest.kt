@@ -47,6 +47,8 @@ class GeoSweepThemeTest {
         assertTrue(wcagContrastRatio(LightGeoSweepExtendedColors.liveGreen, DaySurface) >= 4.5)
         assertTrue(wcagContrastRatio(LightGeoSweepExtendedColors.staleAmber, DaySurface) >= 4.5)
         assertTrue(wcagContrastRatio(LightGeoSweepExtendedColors.errorRed, DaySurface) >= 4.5)
+        assertTrue(wcagContrastRatio(GeoSweepLightColorScheme.error, DaySurface) >= 4.5)
+        assertTrue(wcagContrastRatio(GeoSweepLightColorScheme.onError, GeoSweepLightColorScheme.error) >= 4.5)
     }
 
     private fun wcagContrastRatio(foreground: Color, background: Color): Double {

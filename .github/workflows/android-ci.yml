@@ -24,6 +24,15 @@ jobs:
       - name: Validate static site and Markdown links
         run: python3 tools/validate_site.py
 
+      - name: Validate repo policy, QA matrix, catalog BOM, and agent-doc refs
+        run: python3 tools/validate_repo_policy.py
+
+      - name: Check site CSS WCAG AA contrast ratios
+        run: python3 tools/check_contrast.py
+
+      - name: Run Python tool regression tests
+        run: python3 -m unittest discover -s tools -p "test_*.py"
+
       - name: Check generated docs mirrors and llms-full.txt are up to date
         run: |
           python3 tools/build_llms_corpus.py

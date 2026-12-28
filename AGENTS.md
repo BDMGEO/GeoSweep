@@ -1,226 +1,44 @@
-# Agent handoff
+# Agent Handoff
 
-## Specialized Agent Guardrails (Read Before Editing)
+## Executable Guardrails (Run Before Claiming Done)
 
-Every coding, documentation, design, web, or QA agent working in this repository **must** read the relevant specialist module(s) in `.agents/` before making changes:
+Most repo invariants are enforced by code, tests, and CI rather than prose. Run the matching gate for files you touch:
 
-| Task Domain | Mandatory Module | Enforces |
+| Scope | Enforced By | What It Verifies |
 | :--- | :--- | :--- |
-| Copy, UI strings, docs, store text, print copy | [`.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md`](.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md) | Calm instrument-grade voice, Oxford commas, `OGC API - Tiles` / `OGC API - EDR`, PolyForm Noncommercial 1.0.0 (`open-standards, source-available`), banned-word blocklist |
-| UI themes, CSS, Compose, SVG marks, graphics, print | [`.agents/02_BRAND_CONSISTENCY_AND_COLOR_SYSTEM.md`](.agents/02_BRAND_CONSISTENCY_AND_COLOR_SYSTEM.md) | Supercell v2 6-band mark (`>= 0.25x` clear space), Night HUD & Daylight HEX/CMYK tokens, Okabe-Ito CUD palette, `tnum`, WCAG AA contrast (`>= 4.5:1`), approved HUD layout |
-| Specs, READMEs, feature lists, release notes, CTAs | [`.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md`](.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md) | `app.geosweep`, `targetSdk 36`, MapLibre `11.8.0`, Car App `1.7.0+` (`WEATHER`), `STALE >= 10 min`, GitHub Releases sideload-only CTAs, v1.1+ feature quarantine |
-| Kotlin, Compose, Glance, Android Auto, XML, Gradle | [`.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md`](.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md) | `16 KB` ELF alignment, APK v3 signing, `127.0.0.1`-only cleartext, SSRF/payload caps, Android Keystore AES-GCM, backup exclusions, API 36 runtime hardening |
-| `site/`, `tools/`, `.github/workflows/site-ci.yml` | [`.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md`](.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md) | Strict CSP (zero inline executable `<script>`, zero `'unsafe-inline'`), exact-1 Cloudflare beacon (`b8aab094006b4e148442457b24854258`), zero cookies, `https://geosweep.app/` canonicals, `/llms.txt` |
-| Tests, QA matrices, release readiness, screenshots | [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md) | Zero fabricated hashes/logs/captures, `[!] Blocked on External Asset` tagging, `-debug` screenshot rejection, 3-tier verification, 2-strike escape hatch |
+| Android architecture, security, manifest, Gradle, ProGuard, catalog | `app/src/test/java/com/geoauto/app/policy/RepoPolicyContractTest.kt` | `compileSdk`/`targetSdk = 36`, `app.geosweep`, `16 KB` `useLegacyPackaging = false`, APK v3 signing, `127.0.0.1`-only cleartext, backup exclusions, no `ACCESS_BACKGROUND_LOCATION` / ad SDKs / `EncryptedSharedPreferences` / `ALLOW_ALL_HOSTS_VALIDATOR`, `MapLibre.getInstance` ordering, UTF-8 no-BOM catalog, `AntimeridianRingSplitter` wiring |
+| Android theme & contrast | `app/src/test/java/com/geoauto/app/ui/theme/GeoSweepThemeTest.kt` | Calibrated `Color.kt` tokens, `tnum`, `48.dp` touch target, WCAG AA `>= 4.5:1` on `DaySurface` (including `GeoSweepLightColorScheme.error`) |
+| `site/`, `tools/`, `.github/workflows/deploy-pages.yml` | `python tools/validate_site.py` + `python tools/check_contrast.py` | Required files, zero inline executable `<script>`, CSP/headers, Cloudflare beacon count, canonical `https://geosweep.app/`, sitemap, Markdown links, WCAG AA CSS contrast |
+| Public docs, QA matrix, catalog BOM, agent-doc paths | `python tools/validate_repo_policy.py` | Banned/stale terms, `OGC API - Tiles` / `OGC API - EDR` spaced hyphens, `QA_TEST_MATRIX.csv` parity, no BOM on `default_ogc_catalog.json`, every backticked path in agent docs exists |
 
-### Universal Non-Negotiables (Always Active)
-- **Identity & Licensing:** Brand is `GeoSweep`, public package ID is `app.geosweep`, and license is **PolyForm Noncommercial 1.0.0** (always **"open-standards, source-available"**—never `"open source"` or `"license undecided"`).
-- **Truth Boundaries:** `STALE` threshold is `>= 10 min` (`StaleDataPolicy`); never present quarantined v1.1+ features (`PMTiles`, `GeoRecipe`, `EDR /corridor`, `4D z-levels`, native `GeoJSON / OGC API - Features`) as shipping v1.0.
-- **Privacy & Security:** Zero ad SDKs, zero analytics SDKs, zero website cookies, explicit-only EDR Identify, Android Keystore AES-GCM (never `EncryptedSharedPreferences`), and strict CSP with zero inline executable `<script>` tags on `site/`.
-- **Verification & Honesty:** Separate **implemented**, **build/test verified**, and **runtime verified** claims; never fabricate SHA-256 fingerprints, hardware captures, or pass logs; stop after two failed verification attempts and ask the owner.
+Specialist prose modules remain in `.agents/` **only** for judgment calls that cannot be checked statically (read the relevant file before editing that domain):
+- Copy/editorial voice: [`.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md`](.agents/01_TONE_LANGUAGE_AND_EDITORIAL.md)
+- Visual design & print judgment: [`.agents/02_BRAND_CONSISTENCY_AND_COLOR_SYSTEM.md`](.agents/02_BRAND_CONSISTENCY_AND_COLOR_SYSTEM.md)
+- Product scope, sideload track, open UX decisions: [`.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md`](.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md)
+- API 36 / Android Auto engineering judgment: [`.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md`](.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md)
+- Web security & GEO judgment: [`.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md`](.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md)
+- Anti-fabrication & 3-tier QA protocol: [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md)
 
-## Documentation
+## Irreducible Non-Negotiables
 
-- Start at [docs/README.md](docs/README.md) for the current documentation index.
-- Follow [docs/AGENTS.md](docs/AGENTS.md) when changing documentation. Keep
-  implementation status and verification claims aligned with the code and
-  observed test/runtime results.
-- Current architecture and known validation gaps are documented in
-  [docs/architecture.md](docs/architecture.md) and
-  [docs/implementation-status.md](docs/implementation-status.md).
-- The consolidated assessment history is in
-  [docs/findings.md](docs/findings.md); current implementation and validation
-  are in the architecture/status guides. Integrated code belongs in the
-  `app/` source tree; do not retain duplicate standalone source handoffs.
+- **Identity & License:** Brand is `GeoSweep`, public package ID is `app.geosweep`, and license is **PolyForm Noncommercial 1.0.0** — always **"open-standards, source-available"**, never `"open source"`.
+- **Truth Boundaries:** `STALE` threshold is `>= 10 min` (`StaleDataPolicy`). Never present v1.1+ features (`PMTiles`, `GeoRecipe`, `EDR /corridor`, `4D z-levels`, native `GeoJSON / OGC API - Features`) as shipping v1.0.
+- **Anti-Fabrication & Escalation:** Separate **implemented**, **build/test verified**, and **runtime verified**. Never fabricate SHA-256 fingerprints, logs, or hardware captures. Mark external gaps `[!] Blocked on External Asset`. Stop after **two failed verification attempts** and ask the owner.
+- **Shared Integration Points:** Avoid parallel edits to `LiveGeoRepository`, `AppServicesContainer`, `MainActivity`, `GeoCarAppService`/`CarMapRenderer`, `AndroidManifest.xml`, and Gradle files.
+- **Never Commit/Log Secrets:** Release signing reads `keystore.properties` (gitignored) or `GEOSWEEP_*` env vars; never enable global cleartext to bypass TLS.
 
-## Project layout and build
+## Project Layout & Toolchain
 
-- The Gradle Android application is the root project with one `:app` module.
-- Android code belongs under `app/src/main/java/com/geoauto/app/`; resources
-  belong under `app/src/main/res/`.
-- The app uses Android Gradle Plugin 8.7.2, Kotlin 2.0.21, Gradle wrapper 8.9,
-  Java 17, and Android SDK Platform 36.
-- The Windows development environment is Miniforge at
-  `%USERPROFILE%\miniforge3`; the `geoauto-android` environment contains
-  OpenJDK 17 and the Android SDK. See [docs/development.md](docs/development.md)
-  for setup and build commands.
-- With that toolchain, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`,
-  `:app:lintVitalPlayRelease`, `:app:assemblePlayDebug`, and
-  `:app:assembleSideloadDebug` pass locally (and signed `:app:assembleRelease` /
-  `:app:bundlePlayRelease` passed on prior release-secret runs). The debug APKs
-  are written to `app/build/outputs/apk/play/debug/app-play-debug.apk` and
-  `app/build/outputs/apk/sideload/debug/app-sideload-debug.apk`.
-- Release builds read signing config from `keystore.properties` (root project,
-  gitignored) or environment variables (`GEOSWEEP_STORE_FILE`,
-  `GEOSWEEP_STORE_PASSWORD`, `GEOSWEEP_KEY_ALIAS`, `GEOSWEEP_KEY_PASSWORD`),
-  and expose an optional 64-char hex Ed25519 catalog public key via
-  `GEOSWEEP_CATALOG_PUBKEY_HEX` (`BuildConfig.CATALOG_ED25519_PUBKEY_HEX`).
+- Single `:app` Gradle module; Android source under `app/src/main/java/com/geoauto/app/`; docs index at [docs/README.md](docs/README.md); architecture at [docs/architecture.md](docs/architecture.md); runtime truth at [docs/implementation-status.md](docs/implementation-status.md).
+- Windows toolchain: Miniforge at `%USERPROFILE%\miniforge3\envs\geoauto-android` (JDK 17 + Android SDK 36). See [docs/development.md](docs/development.md) and [START-EMULATOR.md](START-EMULATOR.md).
+- Primary local commands:
+  - `./gradlew :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug`
+  - `python tools/validate_site.py; python tools/validate_repo_policy.py; python tools/check_contrast.py; python -m unittest discover -s tools -p "test_*.py"`
 
-## Manual emulator handoff
+## Windows Emulator & Automation Quirks (Cannot Be Statically Checked)
 
-For user-facing instructions to build, start the emulator, install the APK,
-and launch GeoSweep, see [START-EMULATOR.md](START-EMULATOR.md).
-
-### Windows ADB recovery notes
-
-The API 35 AVD is named `GeoAuto_API_35` and is stored under
-`%USERPROFILE%\.android\avd`. If a normal launch fails with access-denied
-errors creating files such as `snapshot.lock.lock` or
-`emu-last-feature-flags.protobuf.lock`, ADB may never list the emulator and
-the SDK's `crashpad_handler.exe` may show an application-error dialog. Keep
-the AVD and its user data; do not delete its files or wipe its data to fix
-host-side lock access.
-
-Use the Miniforge SDK and a separate writable emulator user directory, then
-start the AVD read-only. In PowerShell from the repository root:
-
-```powershell
-$envRoot = "$env:USERPROFILE\miniforge3\envs\geoauto-android"
-$sdk = "$envRoot\Android\Sdk"
-$env:JAVA_HOME = "$envRoot\Library"
-$env:ANDROID_HOME = $sdk
-$env:ANDROID_SDK_ROOT = $sdk
-$env:ANDROID_USER_HOME = (Join-Path (Get-Location) ".emulator-user")
-$env:ANDROID_EMULATOR_HOME = $env:ANDROID_USER_HOME
-$env:Path = "$env:JAVA_HOME\bin;$sdk\platform-tools;$sdk\emulator;$env:Path"
-New-Item -ItemType Directory -Force -Path $env:ANDROID_USER_HOME | Out-Null
-& "$sdk\emulator\emulator.exe" -avd GeoAuto_API_35 `
-  -read-only -no-snapshot -no-window -no-audio -gpu swiftshader_indirect
-```
-
-Omit `-no-window` when the emulator UI should be visible; it is not required
-for the ADB device to be usable.
-
-The protected AVD definition still needs to be readable, and the emulator may
-need an approved elevated launch to access the profile lock files. Do not run
-multiple writable instances of this AVD. In another terminal, set the same
-SDK path and confirm it booted:
-
-```powershell
-$adb = "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk\platform-tools\adb.exe"
-& $adb devices -l
-& $adb -s emulator-5554 wait-for-device
-do {
-    Start-Sleep -Seconds 2
-    $boot = (& $adb -s emulator-5554 shell getprop sys.boot_completed).Trim()
-} while ($boot -ne "1")
-& $adb -s emulator-5554 shell getprop ro.build.version.sdk
-```
-
-The verified recovery produced serial `emulator-5554`, API level 35, and a
-working GeoSweep launch. Keep the emulator process running while delegated
-agents perform device checks; share the serial and observed boot/API state.
-
-### Emulator automation & SDK notes
-
-- **PowerShell `sdkmanager.bat` semicolon quoting**: Windows PowerShell 5.1
-  splits semicolon-delimited SDK package IDs passed directly to
-  `sdkmanager.bat`. Wrap the invocation in `cmd /c`, e.g.
-  `cmd /c "echo y | \`"$sdk\cmdline-tools\latest\bin\sdkmanager.bat\`" --sdk_root=\`"$sdk\`" \`"extras;google;auto\`""`.
-- **DHU vs `GeoAuto_API_35` image**: `extras;google;auto`
-  (`desktop-head-unit.exe` v2.0.0) is installed under
-  `%USERPROFILE%\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\`,
-  but the `GeoAuto_API_35` (`google_apis`) image ships only
-  `/product/priv-app/AndroidAutoStubPrebuilt` (`1.2.542030-stub`), which lacks a
-  head-unit server. Live DHU testing requires a Play-enabled emulator or
-  physical device with the full `com.google.android.projection.gearhead` app.
-- **`uiautomator dump` & Compose automation**:
-  - `rm -f` the remote `/sdcard/*.xml` file before running `uiautomator dump`
-    and retry if it fails, because MapLibre GL continuously renders frames and
-    can leave stale XML behind on transient idle-state timeouts.
-  - Check `adb shell dumpsys input_method` for `mInputShown=true` and dismiss
-    the IME before tapping lower-sheet buttons (`uiautomator` reports nodes
-    sitting behind the soft keyboard).
-  - Compose Material3 `Switch` nodes report `checkable="true"` on
-    `android.view.View` rather than `class="android.widget.Switch"`.
-  - `ModalBottomSheet` opens half-expanded (`y ~ 1348..2400`); scroll the
-    inner `Column` inside sheet bounds so buttons and feedback messages are
-    within the viewport.
-  - When polling `shared_prefs/geoauto_boot_health.xml` to test the 3-starts-in-10s
-    Safe Mode trigger, match `start_timestamps_ms">[0-9]{10,}` rather than
-    bare `[0-9]` (which false-matches `<?xml version='1.0'`).
-  - Multi-parameter `CoverageJSON` responses (`SST`, `AIRT`, `UWND`,
-    `VWND`) are bounded in `lastIdentifySummary`; use inland test coordinates
-    (e.g. `-105.0, 40.0`) when automating bottom-bar actions.
-
-To pass runtime results back to Copilot or a delegated agent, include:
-
-- The feature tested and exact UI steps, including any permissions granted.
-- Device serial, Android/API version, network state, and whether location was
-  simulated or from physical hardware.
-- Expected versus observed behavior, including the exact error text.
-- A screenshot attachment or a short, redacted `logcat` excerpt when useful.
-- Whether the result reproduced and any constraints (DNS, unavailable host,
-  launcher automation, or missing test credentials).
-
-Give an agent the active emulator serial if it should run ADB checks. If it
-cannot access the live device, attach or paste the observations and evidence;
-do not assume it can see the emulator UI. Never share credentials, tokens, or
-unredacted logs.
-
-## Integration constraints
-
-- `LiveGeoRepository`, `AppServicesContainer`, `MainActivity`,
-  `GeoCarAppService`/`CarMapRenderer`, the app manifest, and Gradle files are
-  shared integration points; avoid parallel edits to them.
-- Read [docs/architecture.md](docs/architecture.md) and the relevant
-  [implementation-status details](docs/implementation-status.md) before
-  changing shared state, lifecycle, caching, or car rendering.
-- Preserve OGC API - Tiles `{z}/{y}/{x}` order and EDR `POINT(lon lat)` order.
-- The configured pygeoapi demo EDR endpoint accepts `f=json`; requesting
-  `f=CoverageJSON` returns HTTP 400 (`Invalid format requested`). Keep the
-  request-format regression test when changing `OgcEdrClient`.
-- The Android 35 `GeoAuto_API_35` emulator launched the app and verified
-  simulated location, heading/rings, foreground location service, basemap
-  rendering, and Wi-Fi network metrics. This is not physical GNSS/sensor
-  validation. DNS and HTTPS access to the default `api.weather.gov` /
-  `https://edr.geosweep.app/collections/surface-weather` bridge
-  worked on this emulator, whereas legacy public demo endpoints (such as
-  `api.weather.gc.ca` `obs` or unverified `pygeoapi` demos) can return HTTP
-  400/500 (`invalid provider type`). Treat custom third-party EDR identify as
-  upstream-dependent unless verified against a controlled endpoint.
-- On `GeoAuto_API_35` (`emulator-5554`), runtime checks also verified:
-  - `SafeModeRecoveryScreen`: 3 rapid `force-stop`/start cycles within 10 s
-    triggered safe mode and all 4 recovery actions worked, clearing after 5 s
-    of healthy startup.
-  - `FairUseBackoffInterceptor`: an HTTP 429 (`Retry-After: 30`) from a local
-    `10.0.2.2` server triggered local per-host cooldown with zero extra network
-    calls on repeat taps.
-  - `CatalogRepository` + `Ed25519CatalogSignatureVerifier` (API 33+ gated):
-    `OgcLayerManagerSheet` displayed `"Catalog presets"` in bundled fallback
-    mode.
-  - Opt-in `RotatingGeoJsonlLogger` (`DriveTrackLoggingController`): off by
-    default (`files/drive_tracks` absent); enabling via `Network & Cache` +
-    simulated GPS wrote `drive_track_active.geojsonl`, and `"Delete all drive
-    tracks"` removed it.
-- Keep `app/src/main/assets/default_ogc_catalog.json` UTF-8 **without** a BOM
-  (`library/03-android-engineering/tools/sign_ogc_catalog.py` fails with `Unexpected UTF-8 BOM` on BOM-prefixed
-  JSON). Keep `CatalogLayerMapper` restricted to `{z}/{y}/{x}`
-  layers (`ZXY` temporal layers belong in the playback selector).
-- Keep `AntimeridianRingSplitter` wired into both `RangeRingGeometryBuilder`
-  (`MultiLineString` GeoJSON) and `WidgetLocationAndRingsDrawer`.
-- Keep `DriveTrackLoggingController` off by default, keep its in-app disclosure
-  and delete-all control in `SettingsAboutScreen`, and keep its
-  paths excluded in `backup_rules.xml` and `data_extraction_rules.xml`.
-- Launcher placement of the `GeoAutoMap` 4x2 widget succeeded and its controls
-  appeared; `WidgetResponsiveSizeBucketsAdapter` reconciles `110x110dp` (`2x2`),
-  `180x110dp` (`3x2`), `250x110dp` (`4x2`), and `250x220dp` (`4x4`). The
-  offline sheet opened, created a region via numeric `127.0.0.1` loopback
-  (`OfflineStyleFileServer`), and progressed live download (`338 / 417`
-  resources); 100% completion and Airplane Mode cutover remain pending hardware
-  verification. Use a numeric `127.0.0.1` loopback style URL
-  and keep `includeSubdomains="false"` on scoped cleartext domains (`127.0.0.1`,
-  `10.0.2.2`) in `network_security_config.xml` (`:app:lintVitalRelease` enforces
-  `includeSubdomains`). Android Auto DHU (`extras;google;auto`) is installed in
-  the SDK, but `GeoAuto_API_35` has only the Android Auto stub APK so live
-  head-unit validation remains unverified. The existing credential indicator
-  showed encrypted storage for the demo origin, but authenticated credential
-  use remains unverified because the demo endpoint is public and no test
-  credential endpoint was available. Check
-  [docs/implementation-status.md](docs/implementation-status.md) before
-  claiming otherwise.
-- Do not log credentials or store them in plaintext. Keep network security
-  scoped; never enable cleartext globally to work around TLS issues.
-- In `GeoAutoApplication`, initialize MapLibre with `MapLibre.getInstance(this)`
-  before registering the shared OkHttp client with
-  `HttpRequestUtil.setOkHttpClient(...)`.
+- **Read-only AVD lock recovery:** If `GeoAuto_API_35` fails with access-denied errors on `snapshot.lock.lock`, do **not** delete/wipe the AVD. Point `ANDROID_USER_HOME` and `ANDROID_EMULATOR_HOME` to `.\.emulator-user` and start `emulator.exe -avd GeoAuto_API_35 -read-only -no-snapshot -no-window -no-audio -gpu swiftshader_indirect`.
+- **PowerShell 5.1 `sdkmanager.bat` quoting:** Wrap semicolon-delimited SDK package IDs in `cmd /c` (PS 5.1 splits `;`).
+- **DHU limitation:** `GeoAuto_API_35` (`google_apis`) ships only `AndroidAutoStubPrebuilt` (`1.2.542030-stub`) without a head-unit server. Live DHU testing requires a Play-enabled image or physical Android 11+ device with full `com.google.android.projection.gearhead`.
+- **`uiautomator dump` & Compose:** Always `rm -f /sdcard/*.xml` first and retry (MapLibre GL continuous frames cause idle timeouts). Check `dumpsys input_method` for `mInputShown=true` before tapping lower-sheet controls. Compose Material3 `Switch` reports `checkable="true"` on `android.view.View`. `ModalBottomSheet` opens half-expanded; scroll inside sheet bounds. When polling `geoauto_boot_health.xml`, match `start_timestamps_ms">[0-9]{10,}` (bare `[0-9]` false-matches XML declaration). Use inland coords (e.g. `-105.0, 40.0`) for EDR bottom-bar checks.
+- **EDR endpoint quirk:** Pygeoapi demo accepts `f=json`, not `f=CoverageJSON` (HTTP 400). Legacy public demos can return HTTP 400/500; treat custom third-party EDR endpoints as upstream-dependent.

@@ -114,8 +114,8 @@ val GeoSweepLightColorScheme = lightColorScheme(
     surfaceContainerHighest = DayBorder,
     outline = DayBorder,
     outlineVariant = DaySurfaceVariant,
-    error = Color(0xFFF87171),
-    onError = NightBgCanvas,
+    error = DayStatusError,
+    onError = Color.White,
     errorContainer = Color(0xFFFEE2E2),
     onErrorContainer = Color(0xFF7F1D1D)
 )
