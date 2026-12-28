@@ -1386,41 +1386,42 @@ internal fun PerLayerTileCacheCard(
                                 )
                             }
                         }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min)
-                                .testTag("cache_action_row_${layer.layerId}"),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Column(
+                            val estimatedMetricsWidth = (maxWidth - 88.dp).coerceAtLeast(0.dp)
+                            val metricFontSize = when {
+                                estimatedMetricsWidth < 210.dp -> 10.sp
+                                estimatedMetricsWidth < 250.dp -> 11.sp
+                                else -> GeoSweepMonoStyles.coordinateBadge.fontSize
+                            }
+                            val metricStyle = GeoSweepMonoStyles.coordinateBadge.copy(
+                                fontSize = metricFontSize,
+                                lineHeight = (metricFontSize.value + 2f).sp,
+                                fontFeatureSettings = "tnum",
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            )
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .padding(vertical = 6.dp)
-                                    .testTag("cache_metrics_and_bar_${layer.layerId}"),
-                                verticalArrangement = Arrangement.SpaceBetween,
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min)
+                                    .testTag("cache_action_row_${layer.layerId}"),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                BoxWithConstraints(
+                                Column(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("cache_metrics_row_${layer.layerId}")
-                                        .semantics(mergeDescendants = true) {},
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .padding(vertical = 6.dp)
+                                        .testTag("cache_metrics_and_bar_${layer.layerId}"),
+                                    verticalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    val metricFontSize = when {
-                                        maxWidth < 210.dp -> 10.sp
-                                        maxWidth < 250.dp -> 11.sp
-                                        else -> GeoSweepMonoStyles.coordinateBadge.fontSize
-                                    }
-                                    val metricStyle = GeoSweepMonoStyles.coordinateBadge.copy(
-                                        fontSize = metricFontSize,
-                                        lineHeight = (metricFontSize.value + 2f).sp,
-                                        fontFeatureSettings = "tnum",
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                    )
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("cache_metrics_row_${layer.layerId}")
+                                            .semantics(mergeDescendants = true) {},
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
@@ -1452,24 +1453,24 @@ internal fun PerLayerTileCacheCard(
                                             modifier = Modifier.testTag("cache_hit_${layer.layerId}"),
                                         )
                                     }
+                                    LinearProgressIndicator(
+                                        progress = { hitRateFraction },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("cache_progress_${layer.layerId}"),
+                                        color = colors.accentPrimary,
+                                        trackColor = colors.borderSubtle.copy(alpha = 0.4f),
+                                    )
                                 }
-                                LinearProgressIndicator(
-                                    progress = { hitRateFraction },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("cache_progress_${layer.layerId}"),
-                                    color = colors.accentPrimary,
-                                    trackColor = colors.borderSubtle.copy(alpha = 0.4f),
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = { onClearLayerCache(layer.layerId) },
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, colors.borderSubtle),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                modifier = Modifier.testTag("cache_clear_btn_${layer.layerId}"),
-                            ) {
-                                Text(stringResource(R.string.ui_clear), maxLines = 1)
+                                OutlinedButton(
+                                    onClick = { onClearLayerCache(layer.layerId) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, colors.borderSubtle),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                    modifier = Modifier.testTag("cache_clear_btn_${layer.layerId}"),
+                                ) {
+                                    Text(stringResource(R.string.ui_clear), maxLines = 1)
+                                }
                             }
                         }
                     }

@@ -342,4 +342,49 @@ class RepoPolicyContractTest {
             ringBuilder.contains("AntimeridianRingSplitter")
         )
     }
+
+    @Test
+    fun uiSourcesNeverNestSubcomposeLayoutInsideIntrinsicSize() {
+        val subcomposeCallRegex = Regex("""\b(BoxWithConstraints|SubcomposeLayout|LazyColumn|LazyRow|LazyVerticalGrid|LazyHorizontalGrid|TabRow|ScrollableTabRow)\s*\(""")
+        val intrinsicSizeRegex = Regex("""\bIntrinsicSize\.(Min|Max)\b""")
+
+        val violations = mutableListOf<String>()
+        mainKtSourceFiles
+            .filter { (relPath, _) -> relPath.startsWith("app/src/main/java/com/geoauto/app/ui/") }
+            .forEach { (relPath, content) ->
+                val matches = intrinsicSizeRegex.findAll(content).toList()
+                for (match in matches) {
+                    // Walk forward from the IntrinsicSize call to the end of its enclosing modifier/composable body `{ ... }`.
+                    val openBraceIdx = content.indexOf('{', startIndex = match.range.last)
+                    if (openBraceIdx < 0) continue
+                    var depth = 0
+                    var closeBraceIdx = openBraceIdx
+                    for (i in openBraceIdx until content.length) {
+                        when (content[i]) {
+                            '{' -> depth++
+                            '}' -> {
+                                depth--
+                                if (depth == 0) {
+                                    closeBraceIdx = i
+                                    break
+                                }
+                            }
+                        }
+                    }
+                    if (closeBraceIdx <= openBraceIdx) continue
+                    val body = content.substring(openBraceIdx, closeBraceIdx + 1)
+                    val nested = subcomposeCallRegex.find(body)
+                    if (nested != null) {
+                        val line = content.substring(0, match.range.first).count { it == '\n' } + 1
+                        violations += "$relPath:$line nests ${nested.groupValues[1]} inside ${match.value}"
+                    }
+                }
+            }
+
+        assertTrue(
+            "SubcomposeLayout-backed composables must never be nested inside IntrinsicSize.Min/Max:\n" +
+                violations.joinToString("\n"),
+            violations.isEmpty()
+        )
+    }
 }
