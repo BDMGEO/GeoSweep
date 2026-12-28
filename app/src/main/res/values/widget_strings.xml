@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_geo_map_name">GeoSweep Live Map</string>
-    <string name="widget_geo_map_desc">Glanceable live weather radar, concentric distance rings, and quick refresh controls.</string>
+    <string name="widget_geo_map_desc">Glanceable live weather radar with interactive bandwidth controls and customizable overlays.</string>
+    <string name="widget_settings_title">Widget Settings</string>
 </resources>

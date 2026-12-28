@@ -33,7 +33,13 @@ data class WidgetViewport(
     val userAgent: String = WidgetViewportStore.DEFAULT_USER_AGENT,
     val lastRenderedEpochMs: Long = 0L,
     val offlineCached: Boolean = false,
-    val lastUpdatedMs: Long = 0L
+    val lastUpdatedMs: Long = 0L,
+    val feedMode: WidgetFeedMode = WidgetFeedMode.LIVE,
+    val isFetchingSingleFrame: Boolean = false,
+    val pinnedLabel: String = "Current Location",
+    val showRangeRings: Boolean = true,
+    val showBlueLocationDot: Boolean = true,
+    val startInLiveMode: Boolean = true,
 )
 
 object WidgetViewportStore {
@@ -88,6 +94,18 @@ object WidgetViewportStore {
         booleanPreferencesKey("widget_${appWidgetId}_offline_cached")
     private fun lastUpdatedMsKey(appWidgetId: Int) =
         longPreferencesKey("widget_${appWidgetId}_last_updated_ms")
+    private fun feedModeKey(appWidgetId: Int) =
+        stringPreferencesKey("widget_${appWidgetId}_feed_mode")
+    private fun fetchingSingleFrameKey(appWidgetId: Int) =
+        booleanPreferencesKey("widget_${appWidgetId}_fetching_single_frame")
+    private fun pinnedLabelKey(appWidgetId: Int) =
+        stringPreferencesKey("widget_${appWidgetId}_pinned_label")
+    private fun showRangeRingsKey(appWidgetId: Int) =
+        booleanPreferencesKey("widget_${appWidgetId}_show_range_rings")
+    private fun showBlueLocationDotKey(appWidgetId: Int) =
+        booleanPreferencesKey("widget_${appWidgetId}_show_blue_location_dot")
+    private fun startInLiveModeKey(appWidgetId: Int) =
+        booleanPreferencesKey("widget_${appWidgetId}_start_in_live_mode")
 
     private val appFallbackLatKey = doublePreferencesKey("widget_app_fallback_lat")
     private val appFallbackLonKey = doublePreferencesKey("widget_app_fallback_lon")
@@ -117,7 +135,15 @@ object WidgetViewportStore {
                 userAgent = prefs[userAgentKey(appWidgetId)] ?: DEFAULT_USER_AGENT,
                 lastRenderedEpochMs = prefs[lastRenderedKey(appWidgetId)] ?: 0L,
                 offlineCached = prefs[offlineCachedKey(appWidgetId)] ?: false,
-                lastUpdatedMs = prefs[lastUpdatedMsKey(appWidgetId)] ?: 0L
+                lastUpdatedMs = prefs[lastUpdatedMsKey(appWidgetId)] ?: 0L,
+                feedMode = prefs[feedModeKey(appWidgetId)]?.let { raw ->
+                    runCatching { WidgetFeedMode.valueOf(raw) }.getOrNull()
+                } ?: WidgetFeedMode.LIVE,
+                isFetchingSingleFrame = prefs[fetchingSingleFrameKey(appWidgetId)] ?: false,
+                pinnedLabel = prefs[pinnedLabelKey(appWidgetId)] ?: "Current Location",
+                showRangeRings = prefs[showRangeRingsKey(appWidgetId)] ?: true,
+                showBlueLocationDot = prefs[showBlueLocationDotKey(appWidgetId)] ?: true,
+                startInLiveMode = prefs[startInLiveModeKey(appWidgetId)] ?: true,
             )
         }.distinctUntilChanged()
 
@@ -364,12 +390,113 @@ object WidgetViewportStore {
         }
     }
 
+    suspend fun getSettings(
+        context: Context,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID,
+    ): WidgetSettings {
+        val vp = get(context, appWidgetId)
+        return WidgetSettings(
+            locationSource = if (vp.followGps) {
+                WidgetLocationSource.CURRENT_GPS
+            } else {
+                WidgetLocationSource.PINNED_COORDINATE
+            },
+            pinnedLabel = vp.pinnedLabel,
+            pinnedLat = if (vp.followGps) null else vp.latitude,
+            pinnedLon = if (vp.followGps) null else vp.longitude,
+            zoomLevel = vp.zoom.toFloat(),
+            showRangeRings = vp.showRangeRings,
+            showBlueLocationDot = vp.showBlueLocationDot,
+            startInLiveMode = vp.startInLiveMode,
+        )
+    }
+
+    suspend fun saveSettings(
+        context: Context,
+        appWidgetId: Int,
+        settings: WidgetSettings,
+    ) {
+        saveSettingsInDataStore(context.widgetDataStore, appWidgetId, settings)
+    }
+
+    internal suspend fun saveSettingsInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        settings: WidgetSettings,
+    ) {
+        dataStore.edit { prefs ->
+            val followGps = settings.locationSource == WidgetLocationSource.CURRENT_GPS
+            prefs[followGpsKey(appWidgetId)] = followGps
+            prefs[pinnedLabelKey(appWidgetId)] = if (followGps) {
+                "Current Location"
+            } else {
+                settings.pinnedLabel.trim().ifBlank { "Pinned Location" }
+            }
+            if (!followGps && settings.pinnedLat != null && settings.pinnedLon != null &&
+                settings.pinnedLat.isFinite() && settings.pinnedLon.isFinite()
+            ) {
+                val (boundedLat, boundedLon) = normalizeCenter(settings.pinnedLat, settings.pinnedLon)
+                prefs[latKey(appWidgetId)] = boundedLat
+                prefs[lonKey(appWidgetId)] = boundedLon
+            }
+            prefs[zoomKey(appWidgetId)] = normalizeZoom(kotlin.math.round(settings.zoomLevel).toInt())
+            prefs[showRangeRingsKey(appWidgetId)] = settings.showRangeRings
+            prefs[showBlueLocationDotKey(appWidgetId)] = settings.showBlueLocationDot
+            prefs[startInLiveModeKey(appWidgetId)] = settings.startInLiveMode
+        }
+    }
+
+    suspend fun getFeedMode(
+        context: Context,
+        appWidgetId: Int = DEFAULT_APP_WIDGET_ID,
+    ): WidgetFeedMode = get(context, appWidgetId).feedMode
+
+    suspend fun setFeedMode(
+        context: Context,
+        appWidgetId: Int,
+        mode: WidgetFeedMode,
+    ) {
+        setFeedModeInDataStore(context.widgetDataStore, appWidgetId, mode)
+    }
+
+    internal suspend fun setFeedModeInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        mode: WidgetFeedMode,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[feedModeKey(appWidgetId)] = mode.name
+        }
+    }
+
+    suspend fun setFetchingSingleFrame(
+        context: Context,
+        appWidgetId: Int,
+        fetching: Boolean,
+    ) {
+        setFetchingSingleFrameInDataStore(context.widgetDataStore, appWidgetId, fetching)
+    }
+
+    internal suspend fun setFetchingSingleFrameInDataStore(
+        dataStore: DataStore<Preferences>,
+        appWidgetId: Int,
+        fetching: Boolean,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[fetchingSingleFrameKey(appWidgetId)] = fetching
+        }
+    }
+
     suspend fun deleteWidgetState(context: Context, appWidgetId: Int) {
         deleteWidgetStateFromDataStore(
             dataStore = context.widgetDataStore,
             frameFile = frameFile(context, appWidgetId),
             appWidgetId = appWidgetId
         )
+        runCatching {
+            val altFile = File(context.filesDir, "widget_map_frame_${appWidgetId}.png")
+            if (altFile.exists()) altFile.delete()
+        }
     }
 
     internal suspend fun deleteWidgetStateFromDataStore(
@@ -389,6 +516,12 @@ object WidgetViewportStore {
             prefs.remove(lastRenderedKey(appWidgetId))
             prefs.remove(offlineCachedKey(appWidgetId))
             prefs.remove(lastUpdatedMsKey(appWidgetId))
+            prefs.remove(feedModeKey(appWidgetId))
+            prefs.remove(fetchingSingleFrameKey(appWidgetId))
+            prefs.remove(pinnedLabelKey(appWidgetId))
+            prefs.remove(showRangeRingsKey(appWidgetId))
+            prefs.remove(showBlueLocationDotKey(appWidgetId))
+            prefs.remove(startInLiveModeKey(appWidgetId))
         }
         runCatching {
             if (frameFile.exists()) {

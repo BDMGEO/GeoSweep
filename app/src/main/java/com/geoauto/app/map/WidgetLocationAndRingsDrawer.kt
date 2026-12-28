@@ -239,6 +239,84 @@ object WidgetLocationAndRingsDrawer {
         canvas.drawCircle(centerPxX, centerPxY, 9f, dotStrokePaint)
     }
 
+    /** Draws only the geodesic range rings and labels without the location puck/arrow. */
+    fun drawRingsOnly(
+        canvas: Canvas,
+        centerPxX: Float,
+        centerPxY: Float,
+        latitude: Double,
+        zoom: Int,
+        tileSizePx: Int = 256,
+        longitude: Double = 0.0,
+        unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL
+    ) {
+        require(latitude.isFinite() && latitude in -90.0..90.0)
+        require(longitude.isFinite() && longitude in -180.0..180.0)
+        require(tileSizePx > 0)
+
+        val casingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(110, 15, 23, 42)
+            style = Paint.Style.STROKE
+            strokeWidth = 4.2f
+        }
+        val ringPaints = listOf(
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(235, 56, 189, 248)
+                style = Paint.Style.STROKE
+                strokeWidth = 2.6f
+            },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(214, 56, 189, 248)
+                style = Paint.Style.STROKE
+                strokeWidth = 2.3f
+                pathEffect = DashPathEffect(floatArrayOf(14f, 8f), 0f)
+            },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(189, 56, 189, 248)
+                style = Paint.Style.STROKE
+                strokeWidth = 2.1f
+                pathEffect = DashPathEffect(floatArrayOf(11f, 8f), 0f)
+            }
+        )
+        val labelHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(15, 23, 42)
+            textSize = 18f
+            textAlign = Paint.Align.CENTER
+            style = Paint.Style.STROKE
+            strokeWidth = 4.5f
+            strokeJoin = Paint.Join.ROUND
+        }
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(56, 189, 248)
+            textSize = 18f
+            textAlign = Paint.Align.CENTER
+            style = Paint.Style.FILL
+        }
+
+        val projectedRings = buildProjectedRings(
+            centerPxX, centerPxY, latitude, longitude, zoom, tileSizePx,
+            rings = RangeRingGeometryBuilder.ringsFor(unitSystem)
+        )
+        projectedRings.forEachIndexed { ringIdx, ring ->
+            val ringPaint = ringPaints[ringIdx.coerceIn(0, ringPaints.lastIndex)]
+            for (segment in ring.segments) {
+                val points = segment.points
+                if (points.size < 2) continue
+                val ringPath = Path().apply {
+                    moveTo(points.first().first, points.first().second)
+                    for (index in 1 until points.size) {
+                        lineTo(points[index].first, points[index].second)
+                    }
+                }
+                canvas.drawPath(ringPath, casingPaint)
+                canvas.drawPath(ringPath, ringPaint)
+            }
+            val textBaselineY = ring.labelY - (labelPaint.ascent() + labelPaint.descent()) / 2f
+            canvas.drawText(ring.ringLabel, ring.labelX, textBaselineY, labelHaloPaint)
+            canvas.drawText(ring.ringLabel, ring.labelX, textBaselineY, labelPaint)
+        }
+    }
+
     private const val EARTH_EQUATORIAL_RADIUS_METERS = 6_378_137.0
     private const val MAX_MERCATOR_LAT = 85.05112878
     private const val MAX_SUPPORTED_ZOOM = 30

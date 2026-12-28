@@ -33,19 +33,38 @@ class WidgetSnapshotWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        val requestedWidgetId = inputData.getInt(KEY_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val forceRefresh = inputData.getBoolean(KEY_FORCE_REFRESH, false)
+        val keepPausedAfterLoad = inputData.getBoolean(KEY_KEEP_PAUSED_AFTER_LOAD, false)
+
         if (!AppServicesContainer.isInitialized) {
             if (BootHealth.isSafeModePersisted(applicationContext)) {
+                if (keepPausedAfterLoad && requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
+                    WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
+                    publishWidgetUpdate(applicationContext, requestedWidgetId)
+                }
                 return Result.success()
             }
             AppServicesContainer.initialize(applicationContext)
         }
-        val requestedWidgetId = inputData.getInt(KEY_APP_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val anyOfflineFallback = renderAndPublishWidgets(
-            context = applicationContext,
-            requestedWidgetId = requestedWidgetId,
-            forceRefresh = false
-        )
-        return if (anyOfflineFallback && shouldRetryOfflineFallback(runAttemptCount)) {
+
+        val anyOfflineFallback = try {
+            renderAndPublishWidgets(
+                context = applicationContext,
+                requestedWidgetId = requestedWidgetId,
+                forceRefresh = forceRefresh,
+                keepPausedAfterLoad = keepPausedAfterLoad,
+                skipPaused = !keepPausedAfterLoad,
+            )
+        } finally {
+            if (keepPausedAfterLoad && requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
+                WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
+                publishWidgetUpdate(applicationContext, requestedWidgetId)
+            }
+        }
+        return if (!keepPausedAfterLoad && anyOfflineFallback && shouldRetryOfflineFallback(runAttemptCount)) {
             Result.retry()
         } else {
             Result.success()
@@ -54,6 +73,8 @@ class WidgetSnapshotWorker(
 
     companion object {
         const val KEY_APP_WIDGET_ID = "app_widget_id"
+        const val KEY_FORCE_REFRESH = "force_refresh"
+        const val KEY_KEEP_PAUSED_AFTER_LOAD = "keep_paused_after_load"
         private const val UNIQUE_PERIODIC_WORK = "geoauto_widget_periodic_refresh"
         private const val ACTION_RENDER_AWAIT_TIMEOUT_MS = 8_000L
         private val immediateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -71,7 +92,9 @@ class WidgetSnapshotWorker(
         internal suspend fun renderAndPublishWidgets(
             context: Context,
             requestedWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
-            forceRefresh: Boolean = false
+            forceRefresh: Boolean = false,
+            keepPausedAfterLoad: Boolean = false,
+            skipPaused: Boolean = false,
         ): Boolean {
             val appContext = context.applicationContext
             val installedIds = installedWidgetIds(appContext)
@@ -85,6 +108,9 @@ class WidgetSnapshotWorker(
             var anyOfflineFallback = false
             for (widgetId in targetIds) {
                 if (!isInstalled(appContext, widgetId)) continue
+                if (skipPaused && WidgetViewportStore.getFeedMode(appContext, widgetId) == WidgetFeedMode.PAUSED) {
+                    continue
+                }
                 try {
                     val rendered = WidgetSnapshotRenderer.renderToCacheFile(
                         context = appContext,
@@ -99,6 +125,11 @@ class WidgetSnapshotWorker(
                 } catch (_: Exception) {
                     WidgetSnapshotRenderer.markFailedIfInstalled(appContext, widgetId)
                     anyOfflineFallback = true
+                } finally {
+                    if (keepPausedAfterLoad) {
+                        WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
+                        WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
+                    }
                 }
             }
             publishWidgetUpdate(appContext, requestedWidgetId)
@@ -143,16 +174,65 @@ class WidgetSnapshotWorker(
             WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName(appWidgetId))
         }
 
+        fun cancelPeriodicUpdates(context: Context, appWidgetId: Int) {
+            WorkManager.getInstance(context).cancelUniqueWork(uniquePeriodicWorkName(appWidgetId))
+        }
+
         fun cancelPeriodic(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_PERIODIC_WORK)
         }
 
         fun uniqueWorkName(appWidgetId: Int): String = "geosweep_widget_$appWidgetId"
 
+        fun uniquePeriodicWorkName(appWidgetId: Int): String = "geosweep_widget_periodic_$appWidgetId"
+
         fun connectedConstraints(): Constraints =
             Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
+
+        fun enqueueSingleLatestFrame(
+            context: Context,
+            appWidgetId: Int,
+            keepPausedAfterLoad: Boolean = true,
+        ) {
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(context, appWidgetId)) return
+            val request = OneTimeWorkRequestBuilder<WidgetSnapshotWorker>()
+                .setConstraints(connectedConstraints())
+                .setInputData(
+                    workDataOf(
+                        KEY_APP_WIDGET_ID to appWidgetId,
+                        KEY_FORCE_REFRESH to true,
+                        KEY_KEEP_PAUSED_AFTER_LOAD to keepPausedAfterLoad,
+                    ),
+                )
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                uniqueWorkName(appWidgetId),
+                ExistingWorkPolicy.REPLACE,
+                request,
+            )
+        }
+
+        fun schedulePeriodicUpdates(
+            context: Context,
+            appWidgetId: Int,
+            intervalMinutes: Long = 15L,
+        ) {
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(context, appWidgetId)) return
+            val request = PeriodicWorkRequestBuilder<WidgetSnapshotWorker>(
+                normalizePeriodicInterval(intervalMinutes),
+                TimeUnit.MINUTES,
+            )
+                .setConstraints(connectedConstraints())
+                .setInputData(workDataOf(KEY_APP_WIDGET_ID to appWidgetId))
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                uniquePeriodicWorkName(appWidgetId),
+                ExistingPeriodicWorkPolicy.UPDATE,
+                request,
+            )
+        }
 
         fun enqueueNow(
             context: Context,

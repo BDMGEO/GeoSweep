@@ -28,7 +28,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
@@ -55,7 +54,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.geoauto.app.R
-import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -65,10 +63,10 @@ import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Responsive Jetpack Glance radar widget:
- * - Compact 2x2 (110x110dp): Map snapshot + Header + LIVE/Offline pill only (zero action buttons).
- * - Medium 3x2 (180x110dp): Map snapshot + Header + single 48dp Sync action pill.
- * - Wide 4x2 / Expanded 4x4 (>=240dp width): Adds 4 equal-weight 48dp action buttons (Zoom Out, Zoom In, Recenter, Sync).
+ * Refined Jetpack Glance radar widget:
+ * - Full-bleed radar canvas with top ribbon only (bottom control bar removed across all sizes).
+ * - Tapping the map body deep-links into MainActivity centered on this widget's viewport.
+ * - Tapping the top-right status pill pauses LIVE polling or fetches only the single latest frame.
  */
 internal val WIDGET_SYNC_NONCE_KEY = longPreferencesKey("widget_snapshot_sync_nonce")
 
@@ -195,7 +193,7 @@ class GeoMapAppWidget : GlanceAppWidget() {
                 heightPx = initialViewport.heightPx
             )
         }
-        if (resized || !hasInitialFrame) {
+        if ((resized || !hasInitialFrame) && initialViewport.feedMode != WidgetFeedMode.PAUSED) {
             WidgetSnapshotWorker.refreshNow(appContext, appWidgetId)
         }
         provideContent {
@@ -239,10 +237,6 @@ private fun WidgetMapContent(
     viewport: WidgetViewport,
     snapshotBitmap: android.graphics.Bitmap?
 ) {
-    val size = LocalSize.current
-    val layoutTier = WidgetResponsiveSizeBucketsAdapter.classify(size)
-    val showWideControls = WidgetResponsiveSizeBucketsAdapter.showActionStrip(layoutTier)
-
     val openMapIntent = Intent(context, MainActivity::class.java).apply {
         putExtra("lat", viewport.latitude)
         putExtra("lon", viewport.longitude)
@@ -250,15 +244,18 @@ private fun WidgetMapContent(
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
 
-    val statusLabel = formatWidgetDisplayStatusPill(
+    val clock = android.text.format.DateFormat.getTimeFormat(context)
+    val (pillBg, pillTextColor, pillLabel) = resolveStatusPillVisuals(
+        feedMode = viewport.feedMode,
         offlineCached = viewport.offlineCached,
+        isFetchingSingleFrame = viewport.isFetchingSingleFrame,
         lastUpdatedMs = viewport.lastUpdatedMs,
-        clock = android.text.format.DateFormat.getTimeFormat(context)
+        clock = clock,
     )
-    val statusBackground = if (viewport.offlineCached) {
-        Color(0xFFF59E0B)
-    } else {
-        Color(0xFF10B981)
+    val pillHint = when {
+        viewport.isFetchingSingleFrame -> "Loading latest radar image."
+        viewport.feedMode == WidgetFeedMode.LIVE -> "Double tap to pause background updates."
+        else -> "Double tap to fetch latest radar image."
     }
 
     Box(
@@ -268,13 +265,13 @@ private fun WidgetMapContent(
             .background(ColorProvider(Color(0xFF090F1A)))
             .clickable(actionStartActivity(openMapIntent))
             .semantics {
-                contentDescription = "GeoSweep map widget, $statusLabel. Double tap to open GeoSweep."
+                contentDescription = "GeoSweep map widget, $pillLabel. Double tap to open GeoSweep."
             }
     ) {
         if (snapshotBitmap != null) {
             Image(
                 provider = ImageProvider(snapshotBitmap),
-                contentDescription = "GeoSweep live radar snapshot",
+                contentDescription = "GeoSweep radar snapshot",
                 contentScale = ContentScale.Crop,
                 modifier = GlanceModifier.fillMaxSize()
             )
@@ -286,7 +283,11 @@ private fun WidgetMapContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (showWideControls) "Tap Sync to load radar" else "GeoSweep Radar",
+                    text = if (viewport.feedMode == WidgetFeedMode.PAUSED) {
+                        "Tap pill to load radar"
+                    } else {
+                        "GeoSweep Radar"
+                    },
                     style = TextStyle(
                         color = ColorProvider(Color(0xFF94A3B8)),
                         fontSize = 11.sp,
@@ -300,7 +301,7 @@ private fun WidgetMapContent(
             modifier = GlanceModifier.fillMaxSize(),
             verticalAlignment = Alignment.Top
         ) {
-            // Top Header Row
+            // Top Header Row (interactive status pill only; bottom control bar removed)
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
@@ -329,100 +330,19 @@ private fun WidgetMapContent(
                 Box(
                     modifier = GlanceModifier
                         .cornerRadius(999.dp)
-                        .background(ColorProvider(statusBackground))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                        .background(ColorProvider(pillBg))
+                        .clickable(actionRunCallback<ToggleWidgetStatusAction>())
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .semantics { contentDescription = "$pillLabel. $pillHint" }
                 ) {
                     Text(
-                        text = statusLabel,
+                        text = pillLabel,
                         maxLines = 1,
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFF090F1A)),
+                            color = ColorProvider(pillTextColor),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
-                    )
-                }
-            }
-
-            Spacer(modifier = GlanceModifier.defaultWeight())
-
-            if (viewport.offlineCached && !showWideControls) {
-                Box(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                ) {
-                    Box(
-                        modifier = GlanceModifier
-                            .fillMaxWidth()
-                            .cornerRadius(10.dp)
-                            .background(ColorProvider(Color(0xCC090F1A)))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "Some map data is unavailable",
-                            maxLines = 2,
-                            style = TextStyle(
-                                color = ColorProvider(Color(0xFFF59E0B)),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        )
-                    }
-                }
-            }
-
-            if (showWideControls) {
-                Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    WidgetActionPill(
-                        label = "−",
-                        action = actionRunCallback<ZoomOutAction>(),
-                        accessibleLabel = "Zoom out widget map",
-                        modifier = GlanceModifier.defaultWeight(),
-                        fontSize = 15.sp
-                    )
-                    Spacer(modifier = GlanceModifier.width(6.dp))
-                    WidgetActionPill(
-                        label = "+",
-                        action = actionRunCallback<ZoomInAction>(),
-                        accessibleLabel = "Zoom in widget map",
-                        modifier = GlanceModifier.defaultWeight(),
-                        fontSize = 15.sp
-                    )
-                    Spacer(modifier = GlanceModifier.width(6.dp))
-                    WidgetActionPill(
-                        label = "GPS",
-                        action = actionRunCallback<RecenterWidgetAction>(),
-                        accessibleLabel = "Recenter widget map on GPS location",
-                        modifier = GlanceModifier.defaultWeight()
-                    )
-                    Spacer(modifier = GlanceModifier.width(6.dp))
-                    WidgetActionPill(
-                        label = "Sync",
-                        action = actionRunCallback<RefreshWidgetMapAction>(),
-                        accessibleLabel = "Refresh widget map snapshot",
-                        modifier = GlanceModifier.defaultWeight()
-                    )
-                }
-            } else if (layoutTier == WidgetLayoutTier.MEDIUM_3X2) {
-                Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    WidgetActionPill(
-                        label = "Sync",
-                        action = actionRunCallback<RefreshWidgetMapAction>(),
-                        accessibleLabel = "Refresh widget map snapshot",
-                        modifier = GlanceModifier.fillMaxWidth()
                     )
                 }
             }
@@ -430,31 +350,34 @@ private fun WidgetMapContent(
     }
 }
 
-@Composable
-private fun WidgetActionPill(
-    label: String,
-    action: Action,
-    accessibleLabel: String,
-    modifier: GlanceModifier,
-    fontSize: TextUnit = 12.sp
-) {
-    Box(
-        modifier = modifier
-            .height(48.dp)
-            .cornerRadius(12.dp)
-            .background(ColorProvider(Color(0xD91E293B)))
-            .clickable(action)
-            .semantics { contentDescription = accessibleLabel },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            maxLines = 1,
-            style = TextStyle(
-                color = ColorProvider(Color(0xFFF8FAFC)),
-                fontSize = fontSize,
-                fontWeight = FontWeight.Medium
-            )
+internal fun resolveStatusPillVisuals(
+    feedMode: WidgetFeedMode,
+    offlineCached: Boolean,
+    isFetchingSingleFrame: Boolean,
+    lastUpdatedMs: Long,
+    clock: DateFormat,
+): Triple<Color, Color, String> {
+    val timeText = if (lastUpdatedMs > 0L) clock.format(Date(lastUpdatedMs)) else null
+    return when {
+        isFetchingSingleFrame -> Triple(
+            Color(0xFF38BDF8),
+            Color(0xFF090F1A),
+            "LOADING...",
+        )
+        feedMode == WidgetFeedMode.PAUSED -> Triple(
+            Color(0xE61E293B),
+            Color(0xFFF8FAFC),
+            if (timeText != null) "PAUSED · $timeText" else "PAUSED",
+        )
+        feedMode == WidgetFeedMode.OFFLINE || offlineCached -> Triple(
+            Color(0xFFF59E0B),
+            Color(0xFF090F1A),
+            if (timeText != null) "Offline · $timeText" else "Offline - Cached",
+        )
+        else -> Triple(
+            Color(0xFF10B981),
+            Color(0xFF090F1A),
+            if (timeText != null) "LIVE $timeText" else "LIVE",
         )
     }
 }
@@ -469,55 +392,6 @@ internal fun formatWidgetDisplayStatusPill(offlineCached: Boolean, lastUpdatedMs
         if (timeText != null) "Offline - $timeText" else "Offline - Cached"
     } else {
         if (timeText != null) "LIVE $timeText" else "LIVE"
-    }
-}
-
-class RefreshWidgetMapAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        WidgetSnapshotWorker.refreshAndAwaitBounded(context, appWidgetId, forceRefresh = true)
-    }
-}
-
-class RecenterWidgetAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        val live = LiveGeoRepository.state.value
-        val hasLocation = live.hasGpsFix || live.hasCachedLocation
-        val fallback = if (!hasLocation) WidgetViewportStore.getAppFallbackCenter(context) else null
-        val existing = WidgetViewportStore.get(context, appWidgetId)
-        WidgetViewportStore.setFollowGps(
-            context = context,
-            enabled = true,
-            currentLat = when {
-                hasLocation -> live.latitude
-                fallback != null -> fallback.first
-                else -> existing.latitude
-            },
-            currentLon = when {
-                hasLocation -> live.longitude
-                fallback != null -> fallback.second
-                else -> existing.longitude
-            },
-            appWidgetId = appWidgetId
-        )
-        WidgetSnapshotWorker.refreshAndAwaitBounded(context, appWidgetId)
-    }
-}
-
-class ZoomInAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        WidgetViewportStore.adjustZoom(context, delta = 1, appWidgetId = appWidgetId)
-        WidgetSnapshotWorker.refreshAndAwaitBounded(context, appWidgetId)
-    }
-}
-
-class ZoomOutAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        WidgetViewportStore.adjustZoom(context, delta = -1, appWidgetId = appWidgetId)
-        WidgetSnapshotWorker.refreshAndAwaitBounded(context, appWidgetId)
     }
 }
 

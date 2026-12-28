@@ -275,9 +275,21 @@ object WidgetSnapshotRenderer {
                 zoom = zoom, tileSizePx = TILE_SIZE
             )
 
-            if (liveState.hasGpsFix) {
-                val gpsTileX = lonToTileX(liveState.longitude, zoom)
-                val gpsTileY = latToTileY(liveState.latitude, zoom)
+            val markerLat = if (storedViewport.followGps && liveState.hasGpsFix) {
+                liveState.latitude
+            } else {
+                viewport.latitude
+            }
+            val markerLon = if (storedViewport.followGps && liveState.hasGpsFix) {
+                liveState.longitude
+            } else {
+                viewport.longitude
+            }
+            val shouldDrawMarker = !storedViewport.followGps || liveState.hasGpsFix
+
+            if (shouldDrawMarker) {
+                val gpsTileX = lonToTileX(markerLon, zoom)
+                val gpsTileY = latToTileY(markerLat, zoom)
                 val worldTiles = (1 shl zoom).toDouble()
                 var deltaTileX = gpsTileX - centerTileX
                 if (deltaTileX > worldTiles / 2.0) {
@@ -289,18 +301,30 @@ object WidgetSnapshotRenderer {
                 val gpsPxY = ((gpsTileY - centerTileY) * TILE_SIZE + height / 2.0).toFloat()
 
                 if (gpsPxX in 0f..width.toFloat() && gpsPxY in 0f..height.toFloat()) {
-                    WidgetLocationAndRingsDrawer.drawRingsAndLocationPuck(
+                    val unitSystem = if (AppServicesContainer.isInitialized) {
+                        AppServicesContainer.preferencesStore.unitSystem.value
+                    } else MeasurementSystem.IMPERIAL
+                    val dotDensity = appContext.resources.displayMetrics.density.coerceAtLeast(1f) * 0.5f
+
+                    WidgetLocationOverlayRenderer.drawOverlays(
                         canvas = canvas,
-                        centerPxX = gpsPxX,
-                        centerPxY = gpsPxY,
-                        latitude = liveState.latitude,
-                        zoom = zoom,
-                        headingDegrees = liveState.fusedHeadingDegrees,
-                        tileSizePx = TILE_SIZE,
-                        longitude = liveState.longitude,
-                        unitSystem = if (AppServicesContainer.isInitialized) {
-                            AppServicesContainer.preferencesStore.unitSystem.value
-                        } else MeasurementSystem.IMPERIAL
+                        centerX = gpsPxX,
+                        centerY = gpsPxY,
+                        density = dotDensity,
+                        showRangeRings = storedViewport.showRangeRings,
+                        showBlueLocationDot = storedViewport.showBlueLocationDot,
+                        drawRangeRings = {
+                            WidgetLocationAndRingsDrawer.drawRingsOnly(
+                                canvas = canvas,
+                                centerPxX = gpsPxX,
+                                centerPxY = gpsPxY,
+                                latitude = markerLat,
+                                zoom = zoom,
+                                tileSizePx = TILE_SIZE,
+                                longitude = markerLon,
+                                unitSystem = unitSystem,
+                            )
+                        },
                     )
                 }
             }
