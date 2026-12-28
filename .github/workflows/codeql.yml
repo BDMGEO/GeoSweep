@@ -54,12 +54,13 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
-      # Kotlin requires a compiled build so CodeQL does not silently skip .kt files.
+      # Kotlin requires a fresh, uncached build so CodeQL traces kotlinc instead of
+      # skipping FROM-CACHE / configuration-cache tasks.
       - name: Compile Android Kotlin sources
         if: matrix.language == 'java-kotlin'
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:compilePlayDebugKotlin :app:compileSideloadDebugKotlin
+          ./gradlew --no-daemon --no-build-cache --no-configuration-cache :core:compileKotlin :app:compilePlayDebugKotlin :app:compileSideloadDebugKotlin
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
