@@ -16,7 +16,7 @@ Widgets, Geodesy & Accessibility
 
             
 
-              Built on Jetpack Glance `1.1.1` and WorkManager `2.9.1`,
+              Built on Jetpack Glance `1.1.1` and WorkManager `2.12.0`,
               GeoSweep's home-screen widget adapts automatically to launcher cell dimensions:
             
             
