@@ -143,4 +143,4 @@ Origin-scoped credential injection, Ed25519 catalog verification, scoped network
 
                 
 
-License disclosures for MapLibre Native 11.8.0 (BSD-2-Clause), Jetpack Compose, Car App Library 1.7.0, Glance 1.1.1, and OkHttp 4.12.0.
+License disclosures for MapLibre Native 13.8.1 (BSD-2-Clause), Jetpack Compose, Car App Library 1.7.0, Glance 1.1.1, and OkHttp 5.5.1.

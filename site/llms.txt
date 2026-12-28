@@ -1,6 +1,6 @@
 # GeoSweep
 
-> Open-standards, source-available, non-commercial Android and Android Auto weather radar and OGC telemetry viewer (`app.geosweep`) built on MapLibre Native 11.8.0, `OGC API - Tiles`, and `OGC API - EDR`.
+> Open-standards, source-available, non-commercial Android and Android Auto weather radar and OGC telemetry viewer (`app.geosweep`) built on MapLibre Native 13.8.1, `OGC API - Tiles`, and `OGC API - EDR`.
 
 Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Targets Android 8.0+ (API 26+) phones, Jetpack Glance widgets, and passive Android Auto `WEATHER` coexistence (`MapWithContentTemplate`) with zero ad or analytics SDKs.
 

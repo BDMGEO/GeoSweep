@@ -18,7 +18,7 @@ In-Vehicle & Offline Architecture
             
 
               `GeoCarAppService` and `GeoWeatherCarScreen` project a
-              MapLibre Native 11.8.0 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
+              MapLibre Native 13.8.1 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
               under `androidx.car.app.category.WEATHER` (`MapWithContentTemplate`, `minCarApiLevel = 7`):
             
             

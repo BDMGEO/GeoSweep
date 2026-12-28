@@ -13,7 +13,7 @@ Tracker for the Google Play **Closed testing** track (`app.geosweep`, `1.0.0`, `
 | Field | Value / Target |
 | :--- | :--- |
 | **Package ID / Version** | `app.geosweep` / `1.0.0-beta1` (`versionCode = 10000` baseline) |
-| **Target SDK / Min SDK** | `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26` |
+| **Target SDK / Min SDK** | `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26` |
 | **Play Track Name** | `Closed Beta v1` |
 | **Closed Test Opt-In URL** | `[PENDING_BETA_EXECUTION]` |
 | **Tester Feedback Form / Log** | `support@geosweep.app` / [`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md) / `[PENDING_BETA_EXECUTION]` |

@@ -229,6 +229,6 @@ Auto host behavior remains unverified (see [implementation status](implementatio
   require confirmation for long, opaque path segments containing letters and
   digits. This heuristic cannot identify every possible path secret.
 - Keep `namespace = "com.geoauto.app"` alongside `applicationId = "app.geosweep"` (`1.0.1`, `versionCode = 10001`,
-  `compileSdk`/`targetSdk = 36`) and `useLegacyPackaging = false` with 16 KB-aligned native `.so` libraries.
+  `compileSdk = 37.2` / `targetSdk = 36`) and `useLegacyPackaging = false` with 16 KB-aligned native `.so` libraries.
 - The project-level test and runtime evidence, including known limitations, is
   maintained in [implementation status](implementation-status.md).

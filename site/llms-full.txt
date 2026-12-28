@@ -24,7 +24,7 @@ In-Vehicle & Offline Architecture
             
 
               `GeoCarAppService` and `GeoWeatherCarScreen` project a
-              MapLibre Native 11.8.0 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
+              MapLibre Native 13.8.1 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
               under `androidx.car.app.category.WEATHER` (`MapWithContentTemplate`, `minCarApiLevel = 7`):
             
             
@@ -580,7 +580,7 @@ Origin-scoped credential injection, Ed25519 catalog verification, scoped network
 
                 
 
-License disclosures for MapLibre Native 11.8.0 (BSD-2-Clause), Jetpack Compose, Car App Library 1.7.0, Glance 1.1.1, and OkHttp 4.12.0.
+License disclosures for MapLibre Native 13.8.1 (BSD-2-Clause), Jetpack Compose, Car App Library 1.7.0, Glance 1.1.1, and OkHttp 5.5.1.
 
 
 ---
@@ -811,7 +811,7 @@ Temporal Playback Architecture
           
 
             Technical guide to GeoSweep's `TemporalPlaybackController`, preloaded
-            MapLibre Native 11.8.0 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
+            MapLibre Native 13.8.1 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
             (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored `STALE`
             feed-lag detection.
           
@@ -1295,7 +1295,7 @@ JavaScript is disabled. All technical specifications, screenshots, and operator 
           
             
               Phone • Portrait & Landscape
-              MapLibre Native 11.8.0
+              MapLibre Native 13.8.1
             
             
               
@@ -1435,7 +1435,7 @@ Your OGC layers, location puck, and range rings stay synchronized across your ph
 
             
 
-Full Jetpack Compose and MapLibre Native 11.8.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.
+Full Jetpack Compose and MapLibre Native 13.8.1 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.
           
           
             
@@ -1747,7 +1747,7 @@ Instrument Architecture & Capabilities
 
         
 
-          GeoSweep targets Android 8.0+ (API 26–36) on top of MapLibre Native 11.8.0, OGC API - Tiles,
+          GeoSweep targets Android 8.0+ (API 26–36) on top of MapLibre Native 13.8.1, OGC API - Tiles,
           and OGC API - Environmental Data Retrieval (EDR). Below is a technical breakdown of each surface,
           geospatial calculation, resilience guard, and shipping vs. roadmap scope.
         
@@ -1778,7 +1778,7 @@ Shared repository state in `LiveGeoRepository` and `AppServicesContainer` drives
 
             
 
-              Built with Jetpack Compose, Material 3 (`GeoSweepTheme`), and edge-to-edge MapLibre Native 11.8.0 rendering.
+              Built with Jetpack Compose, Material 3 (`GeoSweepTheme`), and edge-to-edge MapLibre Native 13.8.1 rendering.
               Supports Portrait and Landscape layouts, Colorblind-Safe (CUD) radar palettes, bounded expandable EDR `CoverageJSON`
               summaries, and sheets for OGC Layers, Offline Basemaps, Network & Cache Diagnostics, and Settings & About.
             
@@ -2455,7 +2455,7 @@ Download `geosweep-v1.0.1-sideload-release.apk` and `SHA256SUMS.txt` directly fr
               
 - Android 8.0 Oreo (`API 26`) or newer; targets Android 16 (`API 36`).
               
-- OpenGL ES 3.0+ GPU for MapLibre Native 11.8.0 vector and raster rendering.
+- OpenGL ES 3.0+ GPU for MapLibre Native 13.8.1 vector and raster rendering.
               
 - 16 KB ELF page-aligned native libraries for modern ARM64 devices.
               
@@ -2505,7 +2505,7 @@ Scan to open `https://geosweep.app/` on your Android device.
 
           
 
-Both Gradle flavors share the same MapLibre Native 11.8.0 engine and passive Android Auto `WEATHER` coexistence, differing only in motion-gated radar animation. Only the `sideload` APK is distributed via GitHub Releases.
+Both Gradle flavors share the same MapLibre Native 13.8.1 engine and passive Android Auto `WEATHER` coexistence, differing only in motion-gated radar animation. Only the `sideload` APK is distributed via GitHub Releases.
         
         
           
@@ -2976,13 +2976,13 @@ GeoSweep is built on open OGC geospatial standards and open-source software libr
 
 | Library / Component | Artifact & Version | License / Terms | Purpose in GeoSweep |
 | --- | --- | --- | --- |
-| MapLibre Native for Android | `org.maplibre.gl:android-sdk:11.8.0` | BSD-2-Clause | Native OpenGL map rendering, vector/raster tile layers, geodesic GeoJSON overlays, 16 KB page alignment, and offline region caching. |
-| AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle | Compose BOM `2024.10.01`, `activity-compose:1.9.3`, `lifecycle-runtime-ktx:2.8.7`, `lifecycle-viewmodel-compose:2.8.7` | Apache License 2.0 | Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets. |
+| MapLibre Native for Android | `org.maplibre.gl:android-sdk:13.8.1` | BSD-2-Clause | Native OpenGL map rendering, vector/raster tile layers, geodesic GeoJSON overlays, 16 KB page alignment, and offline region caching. |
+| AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle | Compose BOM `2026.12.00`, `activity-compose:1.9.3`, `lifecycle-runtime-ktx:2.8.7`, `lifecycle-viewmodel-compose:2.8.7` | Apache License 2.0 | Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets. |
 | Android for Cars App Library | `androidx.car.app:app:1.7.0`, `androidx.car.app:app-projected:1.7.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category, `MapWithContentTemplate`, `SurfaceCallback`, Coolwalk insets, and `ActionStrip` integration. |
 | Jetpack Glance | `androidx.glance:glance-appwidget:1.1.1`, `androidx.glance:glance-material3:1.1.1` | Apache License 2.0 | Resizable interactive Android home-screen `AppWidget` (`4×2` and `2×2`). |
 | AndroidX WorkManager & DataStore Preferences | `androidx.work:work-runtime-ktx:2.9.1`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
 | Google Play Services Location | `com.google.android.gms:play-services-location:21.3.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
-| OkHttp | `com.squareup.okhttp3:okhttp:4.12.0` | Apache License 2.0 | Shared HTTP/2 client, tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
+| OkHttp | `com.squareup.okhttp3:okhttp:5.5.1` | Apache License 2.0 | Shared HTTP/2 client, tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
 | Okio | `com.squareup.okio:okio-jvm:3.6.0` | Apache License 2.0 | Buffered I/O for networking and storage. |
 | Gson | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |
 | MapLibre Turf and GeoJSON | `org.maplibre.gl:android-sdk-turf:6.0.1`, `org.maplibre.gl:android-sdk-geojson:6.0.1` | Apache License 2.0 | Geometry calculations and data models. |
@@ -2992,7 +2992,7 @@ GeoSweep is built on open OGC geospatial standards and open-source software libr
 | Java annotations | `com.google.code.findbugs:jsr305:3.0.2`, `com.google.errorprone:error_prone_annotations:2.11.0`, `com.google.j2objc:j2objc-annotations:1.3`, `org.jspecify:jspecify:1.0.0` | Apache License 2.0 | Static analysis and nullability annotations. |
 | Checker Framework qualifiers | `org.checkerframework:checker-qual:3.12.0` | MIT | Type annotations used by dependencies. |
 | Kotlin Coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
-| Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib:2.0.21` | Apache License 2.0 | Kotlin standard runtime compiled into `sideloadReleaseRuntimeClasspath` (no third-party QR or analytics SDKs). |
+| Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib:2.5.0` | Apache License 2.0 | Kotlin standard runtime compiled into `sideloadReleaseRuntimeClasspath` (no third-party QR or analytics SDKs). |
 
       
 
