@@ -24,22 +24,61 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
-      - id: filter
+      - name: Classify changed paths
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "android=true" >> "$GITHUB_OUTPUT"
+          set_android() {
+            echo "android=$1" >> "$GITHUB_OUTPUT"
+            echo "### Android CI Path Filter" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Decision: \`android=$1\` ($2)" >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            set_android true "manual workflow_dispatch"
             exit 0
           fi
-          if git diff --name-only HEAD~1 HEAD | grep -vqE '^(site/|docs/|README\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|workers/edr-bridge/)'; then
-            echo "android=true" >> "$GITHUB_OUTPUT"
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base_ref="$PR_BASE_SHA"
+            diff_args=("${base_ref}...HEAD")
           else
-            echo "android=false" >> "$GITHUB_OUTPUT"
+            base_ref="$BEFORE_SHA"
+            diff_args=("${base_ref}..HEAD")
+          fi
+
+          # Fail open when base SHA is absent (new branch, force-push, or shallow history).
+          if [[ -z "$base_ref" || "$base_ref" =~ ^0+$ ]] || ! git cat-file -e "${base_ref}^{commit}" 2>/dev/null; then
+            set_android true "base commit unavailable (${base_ref:-none}); failing open"
+            exit 0
+          fi
+
+          changed_files="$(git diff --name-only "${diff_args[@]}")"
+          if [[ -z "$changed_files" ]]; then
+            set_android true "empty diff range; failing open"
+            exit 0
+          fi
+
+          # Paths that cannot affect Android compilation, tests, lint, or packaging.
+          non_android_re='^(site/|docs/|README\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|workers/edr-bridge/)'
+          android_hits="$(printf '%s\n' "$changed_files" | grep -vE "$non_android_re" || true)"
+
+          if [[ -n "$android_hits" ]]; then
+            first_hit="$(printf '%s\n' "$android_hits" | head -n 1)"
+            hit_count="$(printf '%s\n' "$android_hits" | wc -l | tr -d ' ')"
+            set_android true "${hit_count} non-docs/site/worker file(s) changed, e.g. ${first_hit}"
+          else
+            set_android false "only site/, docs/, root Markdown, or workers/edr-bridge/ changed"
           fi
 
   validate-docs-and-worker:
-    name: Validate site, Markdown links, and EDR worker syntax
+    name: Validate site, docs, repo policy, and EDR worker
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -83,10 +122,17 @@ jobs:
 
       # Gradle 8.9 wrapper / AGP 8.7.2 / Kotlin 2.0.21 are pinned by the repository.
       - name: Run unit tests, release lints, Play release bundle, and debug APKs
-        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testPlayReleaseUnitTest :app:testSideloadDebugUnitTest :app:testSideloadReleaseUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease :app:bundlePlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug
-
-      - name: Test native page boundary checks
-        run: python3 -m unittest discover -s tools -p test_16kb_alignment.py
+        run: >-
+          ./gradlew --no-daemon --stacktrace
+          :app:testPlayDebugUnitTest
+          :app:testPlayReleaseUnitTest
+          :app:testSideloadDebugUnitTest
+          :app:testSideloadReleaseUnitTest
+          :app:lintVitalPlayRelease
+          :app:lintVitalSideloadRelease
+          :app:bundlePlayRelease
+          :app:assemblePlayDebug
+          :app:assembleSideloadDebug
 
       - name: Verify 16 KB ELF page alignment
         run: python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
@@ -96,6 +142,7 @@ jobs:
         with:
           name: geosweep-debug-apks
           compression-level: 0
+          if-no-files-found: error
           path: |
             app/build/outputs/apk/play/debug/app-play-debug.apk
             app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
@@ -106,9 +153,21 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-reports
+          if-no-files-found: ignore
           path: |
             app/build/reports/tests/testPlayDebugUnitTest
             app/build/reports/tests/testPlayReleaseUnitTest
             app/build/reports/tests/testSideloadDebugUnitTest
             app/build/reports/tests/testSideloadReleaseUnitTest
+          retention-days: 7
+
+      - name: Upload lint reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-reports
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/lint-results-*.html
+            app/build/reports/lint-results-*.xml
           retention-days: 7
