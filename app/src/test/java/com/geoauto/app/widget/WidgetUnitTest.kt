@@ -640,4 +640,111 @@ class WidgetUnitTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun locationOverlaysDrawWheneverEnabledWithValidCoordinates() {
+        assertTrue(
+            WidgetSnapshotRenderer.shouldDrawLocationOverlays(
+                showRangeRings = true,
+                showBlueLocationDot = true,
+                latitude = 39.0707,
+                longitude = -75.5602,
+            )
+        )
+        assertTrue(
+            WidgetSnapshotRenderer.shouldDrawLocationOverlays(
+                showRangeRings = true,
+                showBlueLocationDot = false,
+                latitude = 39.0707,
+                longitude = -75.5602,
+            )
+        )
+        assertTrue(
+            WidgetSnapshotRenderer.shouldDrawLocationOverlays(
+                showRangeRings = false,
+                showBlueLocationDot = true,
+                latitude = 39.0707,
+                longitude = -75.5602,
+            )
+        )
+        assertFalse(
+            WidgetSnapshotRenderer.shouldDrawLocationOverlays(
+                showRangeRings = false,
+                showBlueLocationDot = false,
+                latitude = 39.0707,
+                longitude = -75.5602,
+            )
+        )
+        assertFalse(
+            WidgetSnapshotRenderer.shouldDrawLocationOverlays(
+                showRangeRings = true,
+                showBlueLocationDot = true,
+                latitude = Double.NaN,
+                longitude = -75.5602,
+            )
+        )
+        assertFalse(
+            WidgetSnapshotRenderer.shouldDrawLocationOverlays(
+                showRangeRings = true,
+                showBlueLocationDot = true,
+                latitude = 95.0,
+                longitude = -75.5602,
+            )
+        )
+    }
+
+    @Test
+    fun panPreviewCenterMovesOppositeDragAndWrapsAntimeridian() {
+        val (northLat, westLon) = panPreviewCenter(
+            lat = 39.0,
+            lon = -75.0,
+            zoom = 10,
+            dragDxPx = 128f,
+            dragDyPx = 128f,
+            tileSizePx = 256,
+        )
+        assertTrue("Dragging map down should pan north", northLat > 39.0)
+        assertTrue("Dragging map right should pan west", westLon < -75.0)
+
+        val (clampedLat, wrappedLon) = panPreviewCenter(
+            lat = 0.0,
+            lon = -179.9,
+            zoom = 6,
+            dragDxPx = 500f,
+            dragDyPx = 0f,
+            tileSizePx = 256,
+        )
+        assertEquals(0.0, clampedLat, 0.0001)
+        assertTrue("Longitude should wrap east of antimeridian", wrappedLon > 0.0)
+
+        val (safeNanLat, safeNanLon) = panPreviewCenter(
+            lat = 39.0,
+            lon = -75.0,
+            zoom = 10,
+            dragDxPx = Float.NaN,
+            dragDyPx = Float.POSITIVE_INFINITY,
+            tileSizePx = 256,
+        )
+        assertTrue(safeNanLat.isFinite() && safeNanLat in -85.0..85.0)
+        assertTrue(safeNanLon.isFinite() && safeNanLon in -180.0..180.0)
+    }
+
+    @Test
+    fun clearSingleFrameFetchTokenDropsActiveTokenWithoutAffectingSiblings() {
+        WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        try {
+            WidgetSnapshotWorker.registerSingleFrameFetchToken(10, "t-10")
+            WidgetSnapshotWorker.registerSingleFrameFetchToken(20, "t-20")
+            assertTrue(WidgetSnapshotWorker.hasActiveSingleFrameToken(10))
+            assertTrue(WidgetSnapshotWorker.hasActiveSingleFrameToken(20))
+
+            WidgetSnapshotWorker.clearSingleFrameFetchToken(10)
+            assertFalse(WidgetSnapshotWorker.hasActiveSingleFrameToken(10))
+            assertTrue(WidgetSnapshotWorker.hasActiveSingleFrameToken(20))
+            assertFalse(WidgetSnapshotWorker.consumeIfMatchingFetchToken(10, "t-10"))
+            assertTrue(WidgetSnapshotWorker.consumeIfMatchingFetchToken(20, "t-20"))
+        } finally {
+            WidgetSnapshotWorker.clearSingleFrameFetchTokensForTest()
+        }
+    }
 }

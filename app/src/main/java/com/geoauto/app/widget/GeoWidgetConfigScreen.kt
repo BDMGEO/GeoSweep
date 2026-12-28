@@ -1,12 +1,23 @@
 package com.geoauto.app.widget
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -14,19 +25,47 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.map.WidgetBoundaryOverlayDrawer
+import com.geoauto.app.map.WidgetLocationAndRingsDrawer
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.asinh
+import kotlin.math.atan
 import kotlin.math.roundToInt
+import kotlin.math.sinh
+import kotlin.math.tan
+
+private const val PREVIEW_TILE_SIZE_PX = 256
+private const val MIN_CONFIG_ZOOM = 6f
+private const val MAX_CONFIG_ZOOM = 12f
 
 @Composable
 fun GeoWidgetConfigScreen(
@@ -34,13 +73,19 @@ fun GeoWidgetConfigScreen(
     onSettingsChange: (WidgetSettings) -> Unit,
     onSaveWidget: (WidgetSettings) -> Unit,
     modifier: Modifier = Modifier,
+    fallbackCenterLat: Double = 39.0707,
+    fallbackCenterLon: Double = -75.5602,
+    unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL,
 ) {
     var latInput by remember(settings.locationSource) {
-        mutableStateOf(settings.pinnedLat?.toString().orEmpty())
+        mutableStateOf(settings.pinnedLat?.let { formatCoordInput(it) }.orEmpty())
     }
     var lonInput by remember(settings.locationSource) {
-        mutableStateOf(settings.pinnedLon?.toString().orEmpty())
+        mutableStateOf(settings.pinnedLon?.let { formatCoordInput(it) }.orEmpty())
     }
+
+    val safeFallbackLat = fallbackCenterLat.takeIf { it.isFinite() && it in -85.0..85.0 } ?: 39.0707
+    val safeFallbackLon = fallbackCenterLon.takeIf { it.isFinite() && it in -180.0..180.0 } ?: -75.5602
 
     val isPinned = settings.locationSource == WidgetLocationSource.PINNED_COORDINATE
     val parsedLat = latInput.trim().toDoubleOrNull()
@@ -48,6 +93,15 @@ fun GeoWidgetConfigScreen(
     val validPinnedCoords = parsedLat != null && parsedLat in -85.0..85.0 &&
         parsedLon != null && parsedLon in -180.0..180.0
     val canSave = !isPinned || validPinnedCoords
+
+    val pinnedLatVal = settings.pinnedLat
+    val pinnedLonVal = settings.pinnedLon
+    val pinnedPairValid = isPinned &&
+        pinnedLatVal != null && pinnedLatVal.isFinite() && pinnedLatVal in -85.0..85.0 &&
+        pinnedLonVal != null && pinnedLonVal.isFinite() && pinnedLonVal in -180.0..180.0
+    val previewLat = if (pinnedPairValid) pinnedLatVal!! else safeFallbackLat
+    val previewLon = if (pinnedPairValid) pinnedLonVal!! else safeFallbackLon
+    val previewZoom = settings.zoomLevel.coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM)
 
     Column(
         modifier = modifier
@@ -59,6 +113,54 @@ fun GeoWidgetConfigScreen(
         Text(
             text = "Widget Settings",
             style = MaterialTheme.typography.headlineSmall,
+        )
+
+        // Live interactive preview map matching home-screen widget framing
+        WidgetPreviewMapCard(
+            centerLat = previewLat,
+            centerLon = previewLon,
+            zoomLevel = previewZoom,
+            showRangeRings = settings.showRangeRings,
+            showBlueLocationDot = settings.showBlueLocationDot,
+            startInLiveMode = settings.startInLiveMode,
+            unitSystem = unitSystem,
+            onViewportChange = { newLat, newLon, newZoom ->
+                var updated = settings
+                if (newLat != null && newLon != null) {
+                    latInput = formatCoordInput(newLat)
+                    lonInput = formatCoordInput(newLon)
+                    updated = updated.copy(
+                        locationSource = WidgetLocationSource.PINNED_COORDINATE,
+                        pinnedLabel = if (updated.pinnedLabel.isBlank() ||
+                            updated.pinnedLabel == "Current Location"
+                        ) {
+                            "Pinned Location"
+                        } else {
+                            updated.pinnedLabel
+                        },
+                        pinnedLat = newLat,
+                        pinnedLon = newLon,
+                    )
+                }
+                if (newZoom != null) {
+                    updated = updated.copy(
+                        zoomLevel = newZoom.coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM),
+                    )
+                }
+                onSettingsChange(updated)
+            },
+            onLocateCenter = {
+                latInput = formatCoordInput(safeFallbackLat)
+                lonInput = formatCoordInput(safeFallbackLon)
+                onSettingsChange(
+                    settings.copy(
+                        locationSource = WidgetLocationSource.CURRENT_GPS,
+                        pinnedLabel = "Current Location",
+                        pinnedLat = null,
+                        pinnedLon = null,
+                    ),
+                )
+            },
         )
 
         // 1. Location Mode
@@ -75,10 +177,16 @@ fun GeoWidgetConfigScreen(
                 FilterChip(
                     selected = isPinned,
                     onClick = {
+                        val initialLat = settings.pinnedLat?.takeIf { it.isFinite() && it in -85.0..85.0 } ?: safeFallbackLat
+                        val initialLon = settings.pinnedLon?.takeIf { it.isFinite() && it in -180.0..180.0 } ?: safeFallbackLon
+                        latInput = formatCoordInput(initialLat)
+                        lonInput = formatCoordInput(initialLon)
                         onSettingsChange(
                             settings.copy(
                                 locationSource = WidgetLocationSource.PINNED_COORDINATE,
                                 pinnedLabel = settings.pinnedLabel.ifBlank { "Pinned Location" },
+                                pinnedLat = initialLat,
+                                pinnedLon = initialLon,
                             ),
                         )
                     },
@@ -98,7 +206,7 @@ fun GeoWidgetConfigScreen(
 
             if (isPinned) {
                 Text(
-                    text = "Enter a label and WGS84 coordinates (no saved-places picker is configured yet).",
+                    text = "Drag the preview map or enter WGS84 coordinates.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -156,20 +264,24 @@ fun GeoWidgetConfigScreen(
         // 2. Default Zoom (replaces removed +/- buttons)
         Column {
             Text(
-                text = "Map Zoom: Z${settings.zoomLevel.roundToInt()}",
+                text = "Map Zoom: Z${previewZoom.roundToInt()}",
                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
             )
             Slider(
-                value = settings.zoomLevel.coerceIn(6f, 12f),
+                value = previewZoom,
                 onValueChange = { onSettingsChange(settings.copy(zoomLevel = it)) },
-                valueRange = 6f..12f,
+                valueRange = MIN_CONFIG_ZOOM..MAX_CONFIG_ZOOM,
                 steps = 5,
             )
         }
 
         // 3. Buffer / Range Rings vs. Blue Dot Only
         SettingsToggleRow(
-            title = "Range Rings (1 mi, 2.5 mi, and 5 mi)",
+            title = if (unitSystem == MeasurementSystem.METRIC) {
+                "Range Rings (1.6 km, 4.0 km, and 8.0 km)"
+            } else {
+                "Range Rings (1 mi, 2.5 mi, and 5 mi)"
+            },
             subtitle = "Disable to keep the map clean with only your location dot",
             checked = settings.showRangeRings,
             onCheckedChange = { onSettingsChange(settings.copy(showRangeRings = it)) },
@@ -213,6 +325,304 @@ fun GeoWidgetConfigScreen(
         }
     }
 }
+
+@Composable
+private fun WidgetPreviewMapCard(
+    centerLat: Double,
+    centerLon: Double,
+    zoomLevel: Float,
+    showRangeRings: Boolean,
+    showBlueLocationDot: Boolean,
+    startInLiveMode: Boolean,
+    unitSystem: MeasurementSystem,
+    onViewportChange: (newLat: Double?, newLon: Double?, newZoom: Float?) -> Unit,
+    onLocateCenter: () -> Unit,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current.density
+    val zoomInt = zoomLevel.roundToInt().coerceIn(MIN_CONFIG_ZOOM.toInt(), MAX_CONFIG_ZOOM.toInt())
+
+    val currentLat by rememberUpdatedState(centerLat)
+    val currentLon by rememberUpdatedState(centerLon)
+    val currentZoom by rememberUpdatedState(zoomLevel)
+    val currentOnViewportChange by rememberUpdatedState(onViewportChange)
+
+    val previewShape = RoundedCornerShape(20.dp)
+    val tileSizePx = (PREVIEW_TILE_SIZE_PX * (density * 0.5f).coerceIn(1f, 1.5f)).roundToInt()
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Preview (drag to center, pinch or tap +/− to zoom)",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .clip(previewShape)
+                .background(Color(0xFF000000))
+                .border(1.dp, Color(0xFF334155), previewShape)
+                .semantics { contentDescription = "Widget map preview" }
+                .pointerInput(tileSizePx) {
+                    detectTransformGestures { _, pan, gestureZoom, _ ->
+                        val activeZoom = currentZoom.roundToInt()
+                            .coerceIn(MIN_CONFIG_ZOOM.toInt(), MAX_CONFIG_ZOOM.toInt())
+                        val nextCenter = if (pan.x != 0f || pan.y != 0f) {
+                            panPreviewCenter(
+                                lat = currentLat,
+                                lon = currentLon,
+                                zoom = activeZoom,
+                                dragDxPx = pan.x,
+                                dragDyPx = pan.y,
+                                tileSizePx = tileSizePx,
+                            )
+                        } else {
+                            null
+                        }
+                        val nextZoom = if (gestureZoom != 1f && gestureZoom.isFinite()) {
+                            val delta = when {
+                                gestureZoom > 1.06f -> 0.25f
+                                gestureZoom < 0.94f -> -0.25f
+                                else -> 0f
+                            }
+                            if (delta != 0f) {
+                                (currentZoom + delta).coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM)
+                            } else {
+                                null
+                            }
+                        } else {
+                            null
+                        }
+                        if (nextCenter != null || nextZoom != null) {
+                            currentOnViewportChange(nextCenter?.first, nextCenter?.second, nextZoom)
+                        }
+                    }
+                },
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val canvasWidth = size.width.roundToInt().coerceAtLeast(1)
+                val canvasHeight = size.height.roundToInt().coerceAtLeast(1)
+                val centerX = size.width / 2f
+                val centerY = size.height / 2f
+
+                // Subtle geographic reference grid so the preview stays informative even without coastline nearby
+                val gridColor = Color(0xFF1E293B)
+                val gridStep = 48.dp.toPx()
+                var gx = centerX % gridStep
+                while (gx < size.width) {
+                    drawLine(gridColor, Offset(gx, 0f), Offset(gx, size.height), strokeWidth = 1f)
+                    gx += gridStep
+                }
+                var gy = centerY % gridStep
+                while (gy < size.height) {
+                    drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
+                    gy += gridStep
+                }
+
+                drawIntoCanvas { composeCanvas ->
+                    val nativeCanvas = composeCanvas.nativeCanvas
+                    runCatching {
+                        WidgetBoundaryOverlayDrawer.drawBoundaries(
+                            context = context,
+                            canvas = nativeCanvas,
+                            width = canvasWidth,
+                            height = canvasHeight,
+                            centerLatitude = centerLat,
+                            centerLongitude = centerLon,
+                            zoom = zoomInt,
+                            tileSizePx = tileSizePx,
+                        )
+                    }
+
+                    val dotDensity = (density * 0.5f).coerceIn(1f, 1.8f)
+                    val safeDrawOverlays = WidgetSnapshotRenderer.shouldDrawLocationOverlays(
+                        showRangeRings = showRangeRings,
+                        showBlueLocationDot = showBlueLocationDot,
+                        latitude = centerLat,
+                        longitude = centerLon,
+                    )
+                    if (safeDrawOverlays) {
+                        WidgetLocationOverlayRenderer.drawOverlays(
+                            canvas = nativeCanvas,
+                            centerX = centerX,
+                            centerY = centerY,
+                            density = dotDensity,
+                            showRangeRings = showRangeRings,
+                            showBlueLocationDot = showBlueLocationDot,
+                            drawRangeRings = {
+                                WidgetLocationAndRingsDrawer.drawRingsOnly(
+                                    canvas = nativeCanvas,
+                                    centerPxX = centerX,
+                                    centerPxY = centerY,
+                                    latitude = centerLat,
+                                    zoom = zoomInt,
+                                    tileSizePx = tileSizePx,
+                                    longitude = centerLon,
+                                    unitSystem = unitSystem,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            // Matching widget top header ribbon preview
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xCC0F172A))
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .align(Alignment.TopCenter),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "GeoSweep",
+                    color = Color(0xFFF8FAFC),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (startInLiveMode) Color(0xFF10B981) else Color(0xE61E293B),
+                        )
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = if (startInLiveMode) "LIVE" else "PAUSED",
+                        color = if (startInLiveMode) Color(0xFF090F1A) else Color(0xFFF8FAFC),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
+            // Preview-only coordinates + zoom badge (not shown on home-screen widget)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xCC0F172A))
+                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = String.format(
+                        Locale.US,
+                        "%.3f, %.3f · Z%d",
+                        centerLat,
+                        centerLon,
+                        zoomInt,
+                    ),
+                    color = Color(0xFFE2E8F0),
+                    fontSize = 11.sp,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                )
+            }
+
+            // Compact locate & zoom controls (>= 48.dp touch targets)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PreviewMapButton(
+                    description = "Zoom in",
+                    enabled = zoomLevel < MAX_CONFIG_ZOOM,
+                    onClick = { onViewportChange(null, null, (zoomInt + 1).toFloat().coerceAtMost(MAX_CONFIG_ZOOM)) },
+                ) {
+                    Text("+", color = Color(0xFFF8FAFC), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                PreviewMapButton(
+                    description = "Zoom out",
+                    enabled = zoomLevel > MIN_CONFIG_ZOOM,
+                    onClick = { onViewportChange(null, null, (zoomInt - 1).toFloat().coerceAtLeast(MIN_CONFIG_ZOOM)) },
+                ) {
+                    Text("−", color = Color(0xFFF8FAFC), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                PreviewMapButton(
+                    description = "Center on current location",
+                    enabled = true,
+                    onClick = onLocateCenter,
+                ) {
+                    Canvas(modifier = Modifier.size(16.dp)) {
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val stroke = Color(0xFF38BDF8)
+                        drawCircle(color = stroke, radius = size.minDimension * 0.30f, center = c, style = Stroke(2f))
+                        drawCircle(color = stroke, radius = 2.5f, center = c)
+                        drawLine(stroke, Offset(c.x, 0f), Offset(c.x, size.height * 0.22f), strokeWidth = 2f)
+                        drawLine(stroke, Offset(c.x, size.height * 0.78f), Offset(c.x, size.height), strokeWidth = 2f)
+                        drawLine(stroke, Offset(0f, c.y), Offset(size.width * 0.22f, c.y), strokeWidth = 2f)
+                        drawLine(stroke, Offset(size.width * 0.78f, c.y), Offset(size.width, c.y), strokeWidth = 2f)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewMapButton(
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = Color(0xD90F172A),
+        modifier = Modifier
+            .size(48.dp)
+            .border(1.dp, Color(0xFF334155), CircleShape)
+            .semantics { contentDescription = description },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            content()
+        }
+    }
+}
+
+internal fun panPreviewCenter(
+    lat: Double,
+    lon: Double,
+    zoom: Int,
+    dragDxPx: Float,
+    dragDyPx: Float,
+    tileSizePx: Int = PREVIEW_TILE_SIZE_PX,
+): Pair<Double, Double> {
+    if (!lat.isFinite() || !lon.isFinite() || !dragDxPx.isFinite() || !dragDyPx.isFinite()) {
+        val safeLat = if (lat.isFinite()) lat.coerceIn(-85.0, 85.0) else 39.0707
+        val safeLon = if (lon.isFinite()) ((lon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0 else -75.5602
+        return safeLat to safeLon
+    }
+    val safeZoom = zoom.coerceIn(2, 17)
+    val worldTiles = (1 shl safeZoom).toDouble()
+    val safeTileSize = tileSizePx.coerceAtLeast(1).toDouble()
+    val centerTileX = (lon + 180.0) / 360.0 * worldTiles
+    val latRad = Math.toRadians(lat.coerceIn(-85.0, 85.0))
+    val centerTileY = (1.0 - asinh(tan(latRad)) / PI) / 2.0 * worldTiles
+
+    // Dragging the map right/down moves the camera left/up in Web Mercator tile coordinates.
+    val nextTileX = centerTileX - dragDxPx / safeTileSize
+    val nextTileY = (centerTileY - dragDyPx / safeTileSize).coerceIn(0.0, worldTiles)
+
+    val rawLon = nextTileX / worldTiles * 360.0 - 180.0
+    val wrappedLon = ((rawLon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+    val n = PI - 2.0 * PI * nextTileY / worldTiles
+    val nextLat = Math.toDegrees(atan(sinh(n))).coerceIn(-85.0, 85.0)
+    return nextLat to wrappedLon
+}
+
+private fun formatCoordInput(value: Double): String =
+    String.format(Locale.US, "%.4f", value)
 
 @Composable
 private fun SettingsToggleRow(

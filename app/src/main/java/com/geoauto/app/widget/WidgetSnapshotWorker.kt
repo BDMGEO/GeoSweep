@@ -64,13 +64,18 @@ class WidgetSnapshotWorker(
                 fetchToken = fetchToken,
             )
         } finally {
-            if (keepPausedAfterLoad &&
-                requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID &&
-                consumeIfMatchingFetchToken(requestedWidgetId, fetchToken)
-            ) {
-                WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
-                WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
-                publishWidgetUpdate(applicationContext, requestedWidgetId)
+            if (keepPausedAfterLoad && requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                if (consumeIfMatchingFetchToken(requestedWidgetId, fetchToken)) {
+                    WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
+                    WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
+                    publishWidgetUpdate(applicationContext, requestedWidgetId)
+                } else if (!hasActiveSingleFrameToken(requestedWidgetId) &&
+                    WidgetViewportStore.get(applicationContext, requestedWidgetId).isFetchingSingleFrame
+                ) {
+                    // Recover orphaned LOADING... state after process death without overwriting LIVE mode.
+                    WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
+                    publishWidgetUpdate(applicationContext, requestedWidgetId)
+                }
             }
         }
         return if (!keepPausedAfterLoad && anyOfflineFallback && shouldRetryOfflineFallback(runAttemptCount)) {
@@ -99,6 +104,13 @@ class WidgetSnapshotWorker(
             if (fetchToken.isNullOrBlank()) return !activeSingleFrameTokens.containsKey(appWidgetId)
             return activeSingleFrameTokens.remove(appWidgetId, fetchToken)
         }
+
+        internal fun clearSingleFrameFetchToken(appWidgetId: Int) {
+            activeSingleFrameTokens.remove(appWidgetId)
+        }
+
+        internal fun hasActiveSingleFrameToken(appWidgetId: Int): Boolean =
+            activeSingleFrameTokens.containsKey(appWidgetId)
 
         internal fun clearSingleFrameFetchTokensForTest() {
             activeSingleFrameTokens.clear()
@@ -152,9 +164,15 @@ class WidgetSnapshotWorker(
                     WidgetSnapshotRenderer.markFailedIfInstalled(appContext, widgetId)
                     anyOfflineFallback = true
                 } finally {
-                    if (keepPausedAfterLoad && consumeIfMatchingFetchToken(widgetId, fetchToken)) {
-                        WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
-                        WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
+                    if (keepPausedAfterLoad) {
+                        if (consumeIfMatchingFetchToken(widgetId, fetchToken)) {
+                            WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
+                            WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
+                        } else if (!hasActiveSingleFrameToken(widgetId) &&
+                            WidgetViewportStore.get(appContext, widgetId).isFetchingSingleFrame
+                        ) {
+                            WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
+                        }
                     }
                 }
             }
@@ -197,6 +215,7 @@ class WidgetSnapshotWorker(
         }
 
         fun cancelWidget(context: Context, appWidgetId: Int) {
+            clearSingleFrameFetchToken(appWidgetId)
             WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName(appWidgetId))
         }
 
@@ -295,10 +314,21 @@ class WidgetSnapshotWorker(
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(appContext, appWidgetId)) return
             immediateScope.launch {
                 val offlineFallback = runCatching {
-                    renderAndPublishWidgets(appContext, appWidgetId, forceRefresh)
+                    renderAndPublishWidgets(
+                        context = appContext,
+                        requestedWidgetId = appWidgetId,
+                        forceRefresh = forceRefresh,
+                        skipPaused = true,
+                    )
                 }.getOrDefault(true)
                 if (offlineFallback) {
-                    enqueueNow(appContext, appWidgetId)
+                    val isPausedOrFetching = appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && (
+                        hasActiveSingleFrameToken(appWidgetId) ||
+                            WidgetViewportStore.getFeedMode(appContext, appWidgetId) == WidgetFeedMode.PAUSED
+                        )
+                    if (!isPausedOrFetching) {
+                        enqueueNow(appContext, appWidgetId)
+                    }
                 }
             }
         }

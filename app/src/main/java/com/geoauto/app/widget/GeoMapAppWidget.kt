@@ -134,8 +134,10 @@ internal object WidgetDecodedBitmapCache {
     }
 
     fun invalidate(appWidgetId: Int) {
-        entries.remove(appWidgetId)
-        locks.remove(appWidgetId)
+        val lock = locks.computeIfAbsent(appWidgetId) { Any() }
+        synchronized(lock) {
+            entries.remove(appWidgetId)
+        }
     }
 }
 

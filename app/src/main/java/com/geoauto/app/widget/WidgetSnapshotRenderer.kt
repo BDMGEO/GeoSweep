@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.config.GeoSweepPreferencesStore
 import com.geoauto.app.config.MeasurementSystem
@@ -46,9 +45,6 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.StandardCopyOption
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -64,7 +60,7 @@ data class SnapshotRenderResult(
 
 /**
  * Offscreen Web Mercator (EPSG:3857) tile compositor for the home-screen Glance widget.
- * Composites raster imagery, bundled boundaries, a GPS puck, and a timestamp
+ * Composites raster imagery, bundled boundaries, range rings, and a GPS puck
  * onto a per-instance PNG under filesDir/widget_frames without touching OpenGL / MapLibre contexts.
  */
 object WidgetSnapshotRenderer {
@@ -126,12 +122,6 @@ object WidgetSnapshotRenderer {
             ?: if (preferences.nexradEnabled.value &&
                 preferences.activePlaybackLayerName.value != GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS
             ) DEFAULT_RADAR_TILE_TEMPLATE else ""
-        val overlayAttribution = when {
-            catalogLayer != null -> catalogLayer.attribution
-            customLayer != null -> customLayer.attributionText
-            overlayTemplate.isNotEmpty() -> "NOAA/NWS via IEM"
-            else -> ""
-        }
         val overlayOpacity = when {
             catalogLayer != null -> preferences.temporalOverlayOpacity.value
             customLayer != null -> customLayer.opacity
@@ -276,19 +266,18 @@ object WidgetSnapshotRenderer {
                 zoom = zoom, tileSizePx = TILE_SIZE
             )
 
-            val markerLat = if (storedViewport.followGps && liveState.hasGpsFix) {
-                liveState.latitude
-            } else {
-                viewport.latitude
-            }
-            val markerLon = if (storedViewport.followGps && liveState.hasGpsFix) {
-                liveState.longitude
-            } else {
-                viewport.longitude
-            }
-            val shouldDrawMarker = !storedViewport.followGps || liveState.hasGpsFix
+            // Draw range rings and blue location dot last so they always render on top of
+            // radar/imagery tiles and boundary lines at the resolved viewport center.
+            val markerLat = viewport.latitude
+            val markerLon = viewport.longitude
 
-            if (shouldDrawMarker) {
+            if (shouldDrawLocationOverlays(
+                    showRangeRings = storedViewport.showRangeRings,
+                    showBlueLocationDot = storedViewport.showBlueLocationDot,
+                    latitude = markerLat,
+                    longitude = markerLon,
+                )
+            ) {
                 val gpsTileX = lonToTileX(markerLon, zoom)
                 val gpsTileY = latToTileY(markerLat, zoom)
                 val worldTiles = (1 shl zoom).toDouble()
@@ -305,7 +294,7 @@ object WidgetSnapshotRenderer {
                     val unitSystem = if (AppServicesContainer.isInitialized) {
                         AppServicesContainer.preferencesStore.unitSystem.value
                     } else MeasurementSystem.IMPERIAL
-                    val dotDensity = appContext.resources.displayMetrics.density.coerceAtLeast(1f) * 0.5f
+                    val dotDensity = (appContext.resources.displayMetrics.density * 0.5f).coerceIn(1f, 1.8f)
 
                     WidgetLocationOverlayRenderer.drawOverlays(
                         canvas = canvas,
@@ -329,16 +318,6 @@ object WidgetSnapshotRenderer {
                     )
                 }
             }
-
-            drawBottomOverlayPills(
-                canvas = canvas,
-                width = width,
-                height = height,
-                context = appContext,
-                basemapTemplateUrl = "",
-                overlayAttribution = if (radarUnavailable) "Layer unavailable" else overlayAttribution,
-                timestampDate = Date.from(effectiveOverlayTimestamp)
-            )
 
             val tmpFile = File(outFile.parentFile, "${outFile.name}.${UUID.randomUUID()}.tmp")
             try {
@@ -470,6 +449,15 @@ object WidgetSnapshotRenderer {
             viewport.copy(latitude = fallbackLatitude, longitude = fallbackLongitude)
         else -> viewport
     }
+
+    internal fun shouldDrawLocationOverlays(
+        showRangeRings: Boolean,
+        showBlueLocationDot: Boolean,
+        latitude: Double,
+        longitude: Double,
+    ): Boolean = (showRangeRings || showBlueLocationDot) &&
+        latitude.isFinite() && latitude in -90.0..90.0 &&
+        longitude.isFinite() && longitude in -180.0..180.0
 
     private fun isValidCenterCoordinate(latitude: Double, longitude: Double): Boolean =
         latitude.isFinite() && latitude in -90.0..90.0 &&
@@ -688,145 +676,4 @@ object WidgetSnapshotRenderer {
         val latRad = Math.toRadians(lat.coerceIn(-85.0511, 85.0511))
         return (1.0 - asinh(tan(latRad)) / PI) / 2.0 * (1 shl zoom)
     }
-
-    private fun drawBottomOverlayPills(
-        canvas: Canvas,
-        width: Int,
-        height: Int,
-        context: Context,
-        basemapTemplateUrl: String,
-        overlayAttribution: String?,
-        timestampDate: Date = Date()
-    ) {
-        val isNarrow = width < 320
-        val outerMargin = if (isNarrow) 10f else 14f
-        val minGap = 8f
-        val pillHeight = if (isNarrow) 28f else 34f
-        val cornerRadius = if (isNarrow) 8f else 10f
-        val horizontalPad = if (isNarrow) 8f else 10f
-        val pillBottom = height - outerMargin
-        val pillTop = pillBottom - pillHeight
-        val availableWidth = (width - outerMargin * 2f).coerceAtLeast(0f)
-        if (availableWidth < 40f) return
-
-        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = SWEEP_BORDER
-            style = Paint.Style.STROKE
-            strokeWidth = 1.5f
-        }
-
-        // Right-aligned basemap attribution pill (always legible on widget frame)
-        val attrTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = SWEEP_TEXT_SECONDARY
-            textSize = if (isNarrow) 14f else 17f
-            typeface = Typeface.DEFAULT
-        }
-        val rawAttribution = listOfNotNull(
-            basemapTemplateUrl.takeIf(String::isNotBlank)?.let(WidgetViewportStore::basemapAttributionForTemplate),
-            overlayAttribution
-        ).joinToString(" \u00b7 ")
-        val maxAttrTextWidth = (availableWidth - horizontalPad * 2f).coerceAtLeast(0f)
-        val attrText = ellipsizeToWidth(rawAttribution, attrTextPaint, maxAttrTextWidth)
-        val attrTextWidth = attrTextPaint.measureText(attrText)
-        val attrPillWidth = (attrTextWidth + horizontalPad * 2f).coerceAtMost(availableWidth)
-        val attrRight = width - outerMargin
-        val attrLeft = attrRight - attrPillWidth
-        val attrRect = RectF(attrLeft, pillTop, attrRight, pillBottom)
-
-        val attrBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = SWEEP_SLATE_900_ATTR
-            style = Paint.Style.FILL
-        }
-        canvas.drawRoundRect(attrRect, cornerRadius, cornerRadius, attrBgPaint)
-        canvas.drawRoundRect(attrRect, cornerRadius, cornerRadius, strokePaint)
-        val attrFm = attrTextPaint.fontMetrics
-        val attrBaseline = attrRect.centerY() - (attrFm.ascent + attrFm.descent) / 2f
-        canvas.drawText(attrText, attrLeft + horizontalPad, attrBaseline, attrTextPaint)
-
-        // Left-aligned timestamp pill sized to never collide with attribution pill
-        val maxTimePillWidth = availableWidth - minGap - attrPillWidth
-        if (maxTimePillWidth < 44f) return
-
-        val timeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = if (isNarrow) 14.5f else 18f
-            typeface = Typeface.DEFAULT
-            fontFeatureSettings = "tnum"
-        }
-        val dotRadius = if (isNarrow) 3f else 4f
-        val dotSlot = dotRadius * 2f + 6f
-        val now = timestampDate
-        val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-        val fullPattern = if (is24Hour) "MMM d • HH:mm" else "MMM d • h:mm a"
-        val compactPattern = if (is24Hour) "HH:mm" else "h:mm a"
-        val fullTime = SimpleDateFormat(fullPattern, Locale.getDefault()).format(now)
-        val compactTime = SimpleDateFormat(compactPattern, Locale.getDefault()).format(now)
-
-        val fullWithDotWidth = horizontalPad * 2f + dotSlot + timeTextPaint.measureText(fullTime)
-        val fullNoDotWidth = horizontalPad * 2f + timeTextPaint.measureText(fullTime)
-        val compactWithDotWidth = horizontalPad * 2f + dotSlot + timeTextPaint.measureText(compactTime)
-
-        val showDot: Boolean
-        val timeText: String
-        when {
-            fullWithDotWidth <= maxTimePillWidth -> {
-                showDot = true
-                timeText = fullTime
-            }
-            fullNoDotWidth <= maxTimePillWidth -> {
-                showDot = false
-                timeText = fullTime
-            }
-            compactWithDotWidth <= maxTimePillWidth -> {
-                showDot = true
-                timeText = compactTime
-            }
-            else -> {
-                showDot = false
-                val maxTimeTextWidth = (maxTimePillWidth - horizontalPad * 2f).coerceAtLeast(0f)
-                timeText = ellipsizeToWidth(compactTime, timeTextPaint, maxTimeTextWidth)
-            }
-        }
-        if (timeText.isEmpty()) return
-
-        val timeContentWidth = timeTextPaint.measureText(timeText) + (if (showDot) dotSlot else 0f)
-        val timePillWidth = (horizontalPad * 2f + timeContentWidth).coerceAtMost(maxTimePillWidth)
-        val timeRect = RectF(outerMargin, pillTop, outerMargin + timePillWidth, pillBottom)
-
-        val timeBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = SWEEP_SLATE_900_TIME
-            style = Paint.Style.FILL
-        }
-        canvas.drawRoundRect(timeRect, cornerRadius, cornerRadius, timeBgPaint)
-        canvas.drawRoundRect(timeRect, cornerRadius, cornerRadius, strokePaint)
-
-        var textStartX = outerMargin + horizontalPad
-        if (showDot) {
-            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = SWEEP_CYAN_400
-                style = Paint.Style.FILL
-            }
-            canvas.drawCircle(textStartX + dotRadius, timeRect.centerY(), dotRadius, dotPaint)
-            textStartX += dotSlot
-        }
-        val timeFm = timeTextPaint.fontMetrics
-        val timeBaseline = timeRect.centerY() - (timeFm.ascent + timeFm.descent) / 2f
-        canvas.drawText(timeText, textStartX, timeBaseline, timeTextPaint)
-    }
-
-    private fun ellipsizeToWidth(text: String, paint: Paint, maxWidth: Float): String {
-        if (maxWidth <= 0f || text.isEmpty()) return ""
-        if (paint.measureText(text) <= maxWidth) return text
-        val ellipsis = "…"
-        val ellipsisWidth = paint.measureText(ellipsis)
-        if (ellipsisWidth > maxWidth) return ""
-        val count = paint.breakText(text, true, maxWidth - ellipsisWidth, null)
-        return if (count <= 0) ellipsis else text.substring(0, count).trimEnd() + ellipsis
-    }
-
-    private const val SWEEP_SLATE_900_TIME = 0xE40F172A.toInt()
-    private const val SWEEP_SLATE_900_ATTR = 0xD70F172A.toInt()
-    private const val SWEEP_BORDER = 0xFF334155.toInt()
-    private const val SWEEP_CYAN_400 = 0xFF38BDF8.toInt()
-    private const val SWEEP_TEXT_SECONDARY = 0xFFCBD5E1.toInt()
 }

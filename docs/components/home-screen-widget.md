@@ -37,10 +37,15 @@ status pill provides direct per-widget bandwidth control.
 - **Drop-in configuration (`APPWIDGET_CONFIGURE`, `reconfigurable`):**
   [`GeoWidgetConfigActivity.kt`](../../app/src/main/java/com/geoauto/app/widget/GeoWidgetConfigActivity.kt) /
   [`GeoWidgetConfigScreen.kt`](../../app/src/main/java/com/geoauto/app/widget/GeoWidgetConfigScreen.kt)
-  - Per-`appWidgetId` options: Location (`Follow GPS` or `Pick Location` with
-    inline WGS84 label/latitude/longitude fallback), Map Zoom (`Z6`–`Z12`),
-    independent `Range Rings` toggle, independent `Blue Location Dot` toggle,
-    and `Live Background Updates` default (`LIVE` vs. `PAUSED`).
+  - Per-`appWidgetId` options: interactive offline preview map
+    (`WidgetPreviewMapCard` using `WidgetBoundaryOverlayDrawer`,
+    `WidgetLocationAndRingsDrawer`, and `WidgetLocationOverlayRenderer` with
+    drag-to-pan, pinch-to-zoom, `48.dp` `+`/`−`/Center buttons, and a
+    preview-only coordinate/zoom badge), Location (`Follow GPS` or
+    `Pick Location` with inline WGS84 label/latitude/longitude fallback),
+    Map Zoom (`Z6`–`Z12`), independent `Range Rings` toggle, independent
+    `Blue Location Dot` toggle, and `Live Background Updates` default (`LIVE`
+    vs. `PAUSED`).
   - Registered in `AndroidManifest.xml` and wired in
     `res/xml/geo_map_widget_info.xml`.
 - **Receiver (`onDeleted` cleanup & paused-widget guard):**
@@ -55,10 +60,18 @@ status pill provides direct per-widget bandwidth control.
   [`WidgetSnapshotRenderer.kt`](../../app/src/main/java/com/geoauto/app/widget/WidgetSnapshotRenderer.kt) /
   [`WidgetLocationOverlayRenderer.kt`](../../app/src/main/java/com/geoauto/app/widget/WidgetLocationOverlayRenderer.kt) /
   [`WidgetLocationAndRingsDrawer.kt`](../../app/src/main/java/com/geoauto/app/map/WidgetLocationAndRingsDrawer.kt)
+  - Renders raster radar/imagery tiles first, then bundled offline vector
+    boundaries (`WidgetBoundaryOverlayDrawer`), and draws range rings and the
+    `#38BDF8` blue location dot **last** so they always appear on top of all
+    other map elements at the resolved viewport center (even when
+    `liveState.hasGpsFix` is false during background WorkManager renders).
   - Evaluates `showRangeRings` and `showBlueLocationDot` independently: both
     on renders concentric rings + `#38BDF8` dot; rings off + dot on renders a
     clean radar map with only the blue location dot and white border ring; both
     off renders a pure radar canvas.
+  - Bottom timestamp and source attribution pills have been removed from the
+    rendered snapshot bitmap; status and refresh time live solely in the top
+    header status pill.
   - Uses per-`appWidgetId` PNGs under `filesDir/widget_frames/frame_<id>.png`
     with bounded `Semaphore(6)` tile concurrency and offline flag preservation.
 - **Background refresh (`NetworkType.CONNECTED`):**
@@ -95,13 +108,17 @@ payloads through widget RemoteViews.
   and
   [`WidgetStatusTransitionTest.kt`](../../app/src/test/java/com/geoauto/app/widget/WidgetStatusTransitionTest.kt)
   cover viewport/settings isolation, per-`appWidgetId` cleanup, status pill
-  transitions, in-flight guards, Night HUD pill styling, User-Agent, and
-  basemap attribution mapping.
+  transitions, in-flight guards, Night HUD pill styling, User-Agent,
+  basemap attribution mapping, unconditional valid-coordinate overlay gating
+  (`shouldDrawLocationOverlays`), and preview-map Web Mercator panning
+  (`panPreviewCenter`).
 - **Runtime verification pending:** Placing a new widget to launch
-  `GeoWidgetConfigActivity`, long-press reconfiguration, bottom-bar removal
-  across `2x2`–`5x4` sizes, live `LIVE` → `PAUSED` → `LOADING...` → `PAUSED`
-  pill taps, blue-dot-only rendering, and deletion cleanup on Pixel Launcher and
-  Samsung One UI require on-device launcher testing. See
+  `GeoWidgetConfigActivity`, interactive preview-map pan/pinch/locate gestures,
+  long-press reconfiguration, bottom-bar and bottom-pill removal across
+  `2x2`–`5x4` sizes, blue dot/ring z-order on top of radar and boundaries,
+  live `LIVE` → `PAUSED` → `LOADING...` → `PAUSED` pill taps, blue-dot-only
+  rendering, and deletion cleanup on Pixel Launcher and Samsung One UI require
+  on-device launcher testing. See
   [implementation status](../implementation-status.md) for current verification
   boundaries.
 

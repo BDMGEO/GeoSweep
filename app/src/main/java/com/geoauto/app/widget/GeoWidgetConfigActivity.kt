@@ -16,6 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import com.geoauto.app.AppServicesContainer
+import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.ui.theme.GeoSweepTheme
 import kotlinx.coroutines.launch
 
@@ -47,6 +50,20 @@ class GeoWidgetConfigActivity : ComponentActivity() {
         lifecycleScope.launch {
             val store = WidgetViewportStore
             val initialSettings = store.getSettings(applicationContext, appWidgetId)
+            val liveState = LiveGeoRepository.state.value
+            val hasLiveCenter = (liveState.hasGpsFix || liveState.hasCachedLocation) &&
+                liveState.latitude.isFinite() && liveState.longitude.isFinite() &&
+                !(liveState.latitude == 0.0 && liveState.longitude == 0.0)
+            val fallbackCenter = if (hasLiveCenter) {
+                liveState.latitude to liveState.longitude
+            } else {
+                store.getAppFallbackCenter(applicationContext) ?: (39.0707 to -75.5602)
+            }
+            val unitSystem = if (AppServicesContainer.isInitialized) {
+                AppServicesContainer.preferencesStore.unitSystem.value
+            } else {
+                MeasurementSystem.IMPERIAL
+            }
 
             setContent {
                 var settings by remember { mutableStateOf(initialSettings) }
@@ -61,6 +78,9 @@ class GeoWidgetConfigActivity : ComponentActivity() {
                             onSaveWidget = { finalSettings ->
                                 saveAndFinish(finalSettings)
                             },
+                            fallbackCenterLat = fallbackCenter.first,
+                            fallbackCenterLon = fallbackCenter.second,
+                            unitSystem = unitSystem,
                             modifier = Modifier.safeDrawingPadding(),
                         )
                     }
@@ -80,6 +100,8 @@ class GeoWidgetConfigActivity : ComponentActivity() {
             WidgetViewportStore.setFeedMode(applicationContext, appWidgetId, targetMode)
 
             if (settings.startInLiveMode) {
+                WidgetSnapshotWorker.clearSingleFrameFetchToken(appWidgetId)
+                WidgetSnapshotWorker.cancelWidget(applicationContext, appWidgetId)
                 WidgetViewportStore.setFetchingSingleFrame(applicationContext, appWidgetId, false)
                 WidgetSnapshotWorker.schedulePeriodicUpdates(applicationContext, appWidgetId)
                 WidgetSnapshotWorker.refreshNow(applicationContext, appWidgetId, forceRefresh = true)
