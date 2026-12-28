@@ -111,7 +111,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # Installs the SDK on the runner; the project compiles against Platform 36.
       - uses: android-actions/setup-android@v4
@@ -161,7 +161,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # Installs the SDK on the runner; the project compiles against Platform 36.
       - uses: android-actions/setup-android@v4
