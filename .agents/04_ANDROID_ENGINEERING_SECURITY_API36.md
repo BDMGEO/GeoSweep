@@ -1,6 +1,6 @@
 # GeoSweep — Android Engineering & API 36 Judgment Guardrail
 
-> **Enforced by `RepoPolicyContractTest.kt`:** `compileSdk`/`targetSdk = 36`, `minSdk = 26`, `app.geosweep`, `useLegacyPackaging = false` (16 KB), `enableV3Signing = true`, `isMinifyEnabled`/`isShrinkResources`, ProGuard keeps & log stripping, `127.0.0.1`-only cleartext (`includeSubdomains="false"`), backup/data-extraction exclusions, zero `ACCESS_BACKGROUND_LOCATION`/ad SDKs/`EncryptedSharedPreferences`/`ALLOW_ALL_HOSTS_VALIDATOR`/`KEYCODE_BACK`/`onBackPressed()`, `MapLibre.getInstance` ordering, UTF-8 no-BOM catalog, and `AntimeridianRingSplitter` wiring.
+> **Enforced by `RepoPolicyContractTest.kt`:** `compileSdk = 37.2` / `targetSdk = 36`, `minSdk = 26`, `app.geosweep`, `useLegacyPackaging = false` (16 KB), `enableV3Signing = true`, `isMinifyEnabled`/`isShrinkResources`, ProGuard keeps & log stripping, `127.0.0.1`-only cleartext (`includeSubdomains="false"`), backup/data-extraction exclusions, zero `ACCESS_BACKGROUND_LOCATION`/ad SDKs/`EncryptedSharedPreferences`/`ALLOW_ALL_HOSTS_VALIDATOR`/`KEYCODE_BACK`/`onBackPressed()`, `MapLibre.getInstance` ordering, UTF-8 no-BOM catalog, and `AntimeridianRingSplitter` wiring.
 
 ## Security & Network Judgment Not Caught Statically
 - **SSRF & Payload Caps:** Reject `HTTPS -> HTTP` downgrade redirects and redirects targeting loopback/private/link-local IPs unless the user explicitly configured that origin. Bound `OgcEdrClient` CoverageJSON and custom tile response sizes (`512 KiB` discipline) to prevent OOMs.

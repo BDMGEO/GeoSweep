@@ -6,7 +6,7 @@ Most repo invariants are enforced by code, tests, and CI rather than prose. Run 
 
 | Scope | Enforced By | What It Verifies |
 | :--- | :--- | :--- |
-| Android architecture, security, manifest, Gradle, ProGuard, catalog | `app/src/test/java/com/geoauto/app/policy/RepoPolicyContractTest.kt` | `compileSdk`/`targetSdk = 36`, `app.geosweep`, `16 KB` `useLegacyPackaging = false`, APK v3 signing, `127.0.0.1`-only cleartext, backup exclusions, no `ACCESS_BACKGROUND_LOCATION` / ad SDKs / `EncryptedSharedPreferences` / `ALLOW_ALL_HOSTS_VALIDATOR`, `MapLibre.getInstance` ordering, UTF-8 no-BOM catalog, `AntimeridianRingSplitter` wiring |
+| Android architecture, security, manifest, Gradle, ProGuard, catalog | `app/src/test/java/com/geoauto/app/policy/RepoPolicyContractTest.kt` | `compileSdk = 37.2` / `targetSdk = 36`, `app.geosweep`, `16 KB` `useLegacyPackaging = false`, APK v3 signing, `127.0.0.1`-only cleartext, backup exclusions, no `ACCESS_BACKGROUND_LOCATION` / ad SDKs / `EncryptedSharedPreferences` / `ALLOW_ALL_HOSTS_VALIDATOR`, `MapLibre.getInstance` ordering, UTF-8 no-BOM catalog, `AntimeridianRingSplitter` wiring |
 | Android theme & contrast | `app/src/test/java/com/geoauto/app/ui/theme/GeoSweepThemeTest.kt` | Calibrated `Color.kt` tokens, `tnum`, `48.dp` touch target, WCAG AA `>= 4.5:1` on `DaySurface` (including `GeoSweepLightColorScheme.error`) |
 | `site/`, `tools/`, `.github/workflows/deploy-pages.yml` | `python tools/validate_site.py` + `python tools/check_contrast.py` | Required files, zero inline executable `<script>`, CSP/headers, Cloudflare beacon count, canonical `https://geosweep.app/`, sitemap, Markdown links, WCAG AA CSS contrast |
 | Public docs, QA matrix, catalog BOM, agent-doc paths | `python tools/validate_repo_policy.py` | Banned/stale terms, `OGC API - Tiles` / `OGC API - EDR` spaced hyphens, `QA_TEST_MATRIX.csv` parity, no BOM on `default_ogc_catalog.json`, every backticked path in agent docs exists |
@@ -30,9 +30,9 @@ Specialist prose modules remain in `.agents/` **only** for judgment calls that c
 ## Project Layout & Toolchain
 
 - Single `:app` Gradle module; Android source under `app/src/main/java/com/geoauto/app/`; docs index at [docs/README.md](docs/README.md); architecture at [docs/architecture.md](docs/architecture.md); runtime truth at [docs/implementation-status.md](docs/implementation-status.md).
-- Windows toolchain: Miniforge at `%USERPROFILE%\miniforge3\envs\geoauto-android` (JDK 17 + Android SDK 36). See [docs/development.md](docs/development.md) and [START-EMULATOR.md](START-EMULATOR.md).
+- Windows toolchain: Miniforge at `%USERPROFILE%\miniforge3\envs\geoauto-android` (JDK 17 + Android SDK 37.2). See [docs/development.md](docs/development.md) and [START-EMULATOR.md](START-EMULATOR.md).
 - Primary local commands:
-  - `./gradlew :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug`
+  - `./gradlew :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug`
   - `python tools/validate_site.py; python tools/validate_repo_policy.py; python tools/check_contrast.py; python -m unittest discover -s tools -p "test_*.py"`
 
 ## Windows Emulator & Automation Quirks (Cannot Be Statically Checked)

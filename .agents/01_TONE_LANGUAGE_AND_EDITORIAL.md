@@ -17,5 +17,5 @@
 - Primary CTAs target the active distribution track (GitHub Releases APK download & verification), not raw `mailto:` links or unconfirmed pricing.
 
 ## Shipping vs. Quarantined Scope
-- Safe to state as v1.0: `app.geosweep`, MapLibre `11.8.0`, Car App `1.7.0` (`WEATHER`), `targetSdk 36`, `STALE >= 10 min`, explicit-only EDR Identify, 8 offline regions (`256 MiB / 20,000 tiles`, `+150 MiB` free-space guard), Okabe-Ito CUD palette, Ed25519 catalogs, Keystore AES-GCM, opt-in `.geojsonl` drive tracks (off by default), 3-strike Safe-Mode Recovery, zero-cookie site.
+- Safe to state as v1.0: `app.geosweep`, MapLibre `13.8.1`, Car App `1.7.0` (`WEATHER`), `targetSdk 36`, `STALE >= 10 min`, explicit-only EDR Identify, 8 offline regions (`256 MiB / 20,000 tiles`, `+150 MiB` free-space guard), Okabe-Ito CUD palette, Ed25519 catalogs, Keystore AES-GCM, opt-in `.geojsonl` drive tracks (off by default), 3-strike Safe-Mode Recovery, zero-cookie site.
 - Never claim as shipping v1.0: `PMTiles`, `GeoRecipe`, `EDR /corridor`, `4D z-levels`, native `GeoJSON / OGC API - Features`.
