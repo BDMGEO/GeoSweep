@@ -11,8 +11,19 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.R
 import kotlinx.coroutines.CancellationException
@@ -26,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
  * Schedules [OfflineDownloadJobService] using API 34+ user-initiated data transfer jobs
@@ -39,6 +51,8 @@ object OfflineDownloadScheduler {
     internal const val EXTRA_REGION_ID = "region_id"
     internal const val EXTRA_REGION_NAME = "region_name"
     internal const val EXTRA_ESTIMATED_BYTES = "estimated_bytes"
+    internal const val DEFAULT_BACKOFF_DELAY_SECONDS = 30L
+    private const val DEFAULT_BACKOFF_DELAY_MS = DEFAULT_BACKOFF_DELAY_SECONDS * 1_000L
     private val cancelledJobLock = Any()
     private val cancelledJobIds = LinkedHashSet<Int>()
     private val scheduleGenerationByJobId = HashMap<Int, Long>()
@@ -46,8 +60,67 @@ object OfflineDownloadScheduler {
     fun jobIdForRegion(regionId: Long): Int =
         JOB_ID_BASE + (regionId.toInt() and 0x000FFFFF)
 
+    fun uniqueWorkNameForRegion(regionId: Long): String =
+        "geosweep_offline_download_$regionId"
+
     internal fun requiredNetworkType(wifiUnmeteredOnly: Boolean): Int =
         if (wifiUnmeteredOnly) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
+
+    fun buildConstraints(wifiUnmeteredOnly: Boolean = true): Constraints =
+        Constraints.Builder()
+            .setRequiredNetworkType(
+                if (wifiUnmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+            )
+            .setRequiresBatteryNotLow(true)
+            .build()
+
+    fun buildWorkRequest(
+        regionId: Long,
+        regionName: String,
+        estimatedBytes: Long,
+        wifiUnmeteredOnly: Boolean = true
+    ): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<OfflineDownloadWorker>()
+            .setConstraints(buildConstraints(wifiUnmeteredOnly))
+            .setBackoffCriteria(
+                BackoffPolicy.EXPONENTIAL,
+                DEFAULT_BACKOFF_DELAY_SECONDS,
+                TimeUnit.SECONDS
+            )
+            .setInputData(
+                workDataOf(
+                    EXTRA_REGION_ID to regionId,
+                    EXTRA_REGION_NAME to regionName,
+                    EXTRA_ESTIMATED_BYTES to estimatedBytes.coerceAtLeast(0L)
+                )
+            )
+            .build()
+
+    fun scheduleBatteryFriendlySync(
+        context: Context,
+        regionId: Long,
+        regionName: String,
+        estimatedBytes: Long,
+        wifiUnmeteredOnly: Boolean = true
+    ): Boolean {
+        recordScheduled(jobIdForRegion(regionId))
+        return try {
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                uniqueWorkNameForRegion(regionId),
+                ExistingWorkPolicy.REPLACE,
+                buildWorkRequest(
+                    regionId = regionId,
+                    regionName = regionName,
+                    estimatedBytes = estimatedBytes,
+                    wifiUnmeteredOnly = wifiUnmeteredOnly
+                )
+            )
+            true
+        } catch (error: Exception) {
+            Log.w(TAG, "Unable to enqueue offline download work for region $regionId", error)
+            false
+        }
+    }
 
     fun buildJobInfo(
         context: Context,
@@ -76,6 +149,10 @@ object OfflineDownloadScheduler {
         }
         if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             builder.setUserInitiated(true)
+        } else {
+            builder
+                .setRequiresBatteryNotLow(true)
+                .setBackoffCriteria(DEFAULT_BACKOFF_DELAY_MS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
         }
         return builder.build()
     }
@@ -108,8 +185,15 @@ object OfflineDownloadScheduler {
     fun cancelDownload(context: Context, regionId: Long) {
         val jobId = jobIdForRegion(regionId)
         markCancelled(jobId)
-        val scheduler = context.applicationContext.getSystemService(JobScheduler::class.java) ?: return
-        runCatching { scheduler.cancel(jobId) }
+        val appContext = context.applicationContext
+        val scheduler = appContext.getSystemService(JobScheduler::class.java)
+        if (scheduler != null) {
+            runCatching { scheduler.cancel(jobId) }
+        }
+        runCatching {
+            WorkManager.getInstance(appContext)
+                .cancelUniqueWork(uniqueWorkNameForRegion(regionId))
+        }
     }
 
     internal fun recordScheduled(jobId: Int): Long =
@@ -356,5 +440,100 @@ internal class OfflineDownloadStallGuard(
     companion object {
         const val DEFAULT_STARTUP_TIMEOUT_MS = 30_000L
         const val DEFAULT_NO_PROGRESS_TIMEOUT_MS = 5 * 60_000L
+    }
+}
+
+/**
+ * Battery-friendly WorkManager worker for deferred offline basemap region syncs.
+ * Enforces unmetered network (when requested), battery-not-low, Power Saver check,
+ * and exponential backoff on retry.
+ */
+class OfflineDownloadWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val regionId = inputData.getLong(OfflineDownloadScheduler.EXTRA_REGION_ID, -1L)
+        val jobId = OfflineDownloadScheduler.jobIdForRegion(regionId)
+        if (OfflineDownloadScheduler.isCancelled(jobId)) {
+            OfflineDownloadScheduler.consumeCancelled(jobId)
+            return Result.success()
+        }
+        if (isPowerSaveMode(applicationContext)) {
+            return Result.retry()
+        }
+        if (!AppServicesContainer.isInitialized) {
+            return Result.retry()
+        }
+        return try {
+            val manager = AppServicesContainer.offlineCacheManager
+            val summaries = manager.refresh()
+            if (regionId > 0L) {
+                val target = summaries.firstOrNull { it.id == regionId }
+                    ?: return Result.success()
+                if (!target.isComplete && !target.isActive && target.error == null) {
+                    if (OfflineDownloadScheduler.isCancelled(jobId)) {
+                        OfflineDownloadScheduler.consumeCancelled(jobId)
+                        return Result.success()
+                    }
+                    manager.resume(regionId, scheduleJob = false)
+                }
+                val stallGuard = OfflineDownloadStallGuard(SystemClock.elapsedRealtime())
+                while (true) {
+                    if (isStopped || OfflineDownloadScheduler.isCancelled(jobId)) {
+                        manager.pauseFromDownloadJob(regionId)
+                        return if (OfflineDownloadScheduler.consumeCancelled(jobId)) {
+                            Result.success()
+                        } else {
+                            Result.retry()
+                        }
+                    }
+                    if (isPowerSaveMode(applicationContext)) {
+                        manager.pauseFromDownloadJob(regionId)
+                        return Result.retry()
+                    }
+                    val current = manager.refresh().firstOrNull { it.id == regionId }
+                    if (current == null || current.isComplete) return Result.success()
+                    if (current.error != null) return Result.retry()
+                    if (stallGuard.isStalled(
+                            nowMs = SystemClock.elapsedRealtime(),
+                            isActive = current.isActive,
+                            completedResources = current.completedResources
+                        )
+                    ) {
+                        manager.failDownloadFromJob(
+                            regionId,
+                            "Offline transfer stalled and was paused. Resume it when ready."
+                        )
+                        return Result.retry()
+                    }
+                    delay(1_000L)
+                }
+            }
+            Result.success()
+        } catch (cancelled: CancellationException) {
+            if (regionId > 0L && AppServicesContainer.isInitialized) {
+                AppServicesContainer.offlineCacheManager.pauseFromDownloadJob(regionId)
+            }
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Offline download worker failed for region $regionId", error)
+            if (regionId > 0L && AppServicesContainer.isInitialized) {
+                runCatching {
+                    withContext(Dispatchers.Main.immediate) {
+                        AppServicesContainer.offlineCacheManager.pauseFromDownloadJob(regionId)
+                    }
+                }
+            }
+            Result.retry()
+        }
+    }
+
+    internal companion object {
+        private const val TAG = "OfflineDownloadWorker"
+
+        internal fun isPowerSaveMode(context: Context): Boolean =
+            context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
     }
 }

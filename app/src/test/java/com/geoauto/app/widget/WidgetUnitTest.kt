@@ -2,6 +2,7 @@ package com.geoauto.app.widget
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
 import com.geoauto.app.config.MeasurementSystem
 import kotlinx.coroutines.CoroutineScope
@@ -148,6 +149,13 @@ class WidgetUnitTest {
         assertEquals(15L, WidgetSnapshotWorker.normalizePeriodicInterval(1L))
         assertEquals(15L, WidgetSnapshotWorker.normalizePeriodicInterval(15L))
         assertEquals(60L, WidgetSnapshotWorker.normalizePeriodicInterval(60L))
+
+        val periodic = WidgetSnapshotWorker.periodicSyncConstraints()
+        assertEquals(NetworkType.UNMETERED, periodic.requiredNetworkType)
+        assertTrue(periodic.requiresBatteryNotLow())
+
+        val interactive = WidgetSnapshotWorker.connectedConstraints()
+        assertEquals(NetworkType.CONNECTED, interactive.requiredNetworkType)
     }
 
     @Test

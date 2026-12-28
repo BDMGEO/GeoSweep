@@ -1,6 +1,9 @@
 package com.geoauto.app.offline
 
 import android.app.job.JobInfo
+import androidx.work.BackoffPolicy
+import androidx.work.NetworkType
+import com.geoauto.app.temporal.TemporalCachePruneWorker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -433,5 +436,31 @@ class OfflineRegionPolicyTest {
             OfflineDownloadScheduler.consumeCancelled(jobId)
             OfflineDownloadScheduler.consumeCancelled(otherJobId)
         }
+    }
+
+    @Test
+    fun offlineDownloadWorkRequestUsesUnmeteredBatteryNotLowAndExponentialBackoff() {
+        val unmetered = OfflineDownloadScheduler.buildWorkRequest(
+            regionId = 42L,
+            regionName = "Test Region",
+            estimatedBytes = 1024L,
+            wifiUnmeteredOnly = true
+        )
+        assertEquals(NetworkType.UNMETERED, unmetered.workSpec.constraints.requiredNetworkType)
+        assertTrue(unmetered.workSpec.constraints.requiresBatteryNotLow())
+        assertEquals(BackoffPolicy.EXPONENTIAL, unmetered.workSpec.backoffPolicy)
+        assertEquals(
+            OfflineDownloadScheduler.DEFAULT_BACKOFF_DELAY_SECONDS * 1_000L,
+            unmetered.workSpec.backoffDelayDuration
+        )
+        assertEquals("geosweep_offline_download_42", OfflineDownloadScheduler.uniqueWorkNameForRegion(42L))
+
+        val connected = OfflineDownloadScheduler.buildConstraints(wifiUnmeteredOnly = false)
+        assertEquals(NetworkType.CONNECTED, connected.requiredNetworkType)
+        assertTrue(connected.requiresBatteryNotLow())
+
+        val pruneRequest = TemporalCachePruneWorker.buildWorkRequest()
+        assertTrue(pruneRequest.workSpec.constraints.requiresBatteryNotLow())
+        assertEquals(BackoffPolicy.EXPONENTIAL, pruneRequest.workSpec.backoffPolicy)
     }
 }

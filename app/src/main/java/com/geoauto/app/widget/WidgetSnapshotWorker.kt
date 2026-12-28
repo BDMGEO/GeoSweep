@@ -3,10 +3,12 @@ package com.geoauto.app.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.PowerManager
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -38,6 +40,10 @@ class WidgetSnapshotWorker(
         val forceRefresh = inputData.getBoolean(KEY_FORCE_REFRESH, false)
         val keepPausedAfterLoad = inputData.getBoolean(KEY_KEEP_PAUSED_AFTER_LOAD, false)
         val fetchToken = inputData.getString(KEY_FETCH_TOKEN)
+
+        if (!forceRefresh && !keepPausedAfterLoad && isPowerSaveMode(applicationContext)) {
+            return Result.retry()
+        }
 
         if (!AppServicesContainer.isInitialized) {
             if (BootHealth.isSafeModePersisted(applicationContext)) {
@@ -236,6 +242,15 @@ class WidgetSnapshotWorker(
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
 
+        fun periodicSyncConstraints(): Constraints =
+            Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.UNMETERED)
+                .setRequiresBatteryNotLow(true)
+                .build()
+
+        internal fun isPowerSaveMode(context: Context): Boolean =
+            context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+
         fun enqueueSingleLatestFrame(
             context: Context,
             appWidgetId: Int,
@@ -248,6 +263,11 @@ class WidgetSnapshotWorker(
             }
             val request = OneTimeWorkRequestBuilder<WidgetSnapshotWorker>()
                 .setConstraints(connectedConstraints())
+                .setBackoffCriteria(
+                    BackoffPolicy.EXPONENTIAL,
+                    DEFAULT_BACKOFF_DELAY_SECONDS,
+                    TimeUnit.SECONDS,
+                )
                 .setInputData(
                     workDataOf(
                         KEY_APP_WIDGET_ID to appWidgetId,
@@ -274,7 +294,12 @@ class WidgetSnapshotWorker(
                 normalizePeriodicInterval(intervalMinutes),
                 TimeUnit.MINUTES,
             )
-                .setConstraints(connectedConstraints())
+                .setConstraints(periodicSyncConstraints())
+                .setBackoffCriteria(
+                    BackoffPolicy.EXPONENTIAL,
+                    DEFAULT_BACKOFF_DELAY_SECONDS,
+                    TimeUnit.SECONDS,
+                )
                 .setInputData(workDataOf(KEY_APP_WIDGET_ID to appWidgetId))
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -291,6 +316,11 @@ class WidgetSnapshotWorker(
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(context, appWidgetId)) return
             val request = OneTimeWorkRequestBuilder<WidgetSnapshotWorker>()
                 .setConstraints(connectedConstraints())
+                .setBackoffCriteria(
+                    BackoffPolicy.EXPONENTIAL,
+                    DEFAULT_BACKOFF_DELAY_SECONDS,
+                    TimeUnit.SECONDS,
+                )
                 .setInputData(workDataOf(KEY_APP_WIDGET_ID to appWidgetId))
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
@@ -367,7 +397,12 @@ class WidgetSnapshotWorker(
                 normalizePeriodicInterval(intervalMinutes),
                 TimeUnit.MINUTES
             )
-                .setConstraints(connectedConstraints())
+                .setConstraints(periodicSyncConstraints())
+                .setBackoffCriteria(
+                    BackoffPolicy.EXPONENTIAL,
+                    DEFAULT_BACKOFF_DELAY_SECONDS,
+                    TimeUnit.SECONDS
+                )
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 UNIQUE_PERIODIC_WORK,
@@ -384,6 +419,7 @@ class WidgetSnapshotWorker(
         internal fun shouldRetryOfflineFallback(runAttemptCount: Int): Boolean =
             runAttemptCount < MAX_OFFLINE_FALLBACK_RETRIES
 
+        internal const val DEFAULT_BACKOFF_DELAY_SECONDS = 30L
         private const val MAX_OFFLINE_FALLBACK_RETRIES = 3
     }
 }

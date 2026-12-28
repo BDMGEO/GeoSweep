@@ -16,10 +16,10 @@ import com.geoauto.app.networking.NetworkTelemetryStore
 import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.FileTemporalFrameCacheIndex
+import com.geoauto.app.temporal.TemporalCachePruneWorker
 import com.geoauto.app.temporal.TimeSliceHealthTracker
 import okhttp3.OkHttpClient
 import java.io.File
-import java.time.Instant
 
 object AppServicesContainer {
     @Volatile
@@ -81,9 +81,7 @@ object AppServicesContainer {
             diagnosticsLogger = diagnosticsLogger,
             timeSliceHealthTracker = timeSliceHealthTracker
         )
-        Thread({
-            runCatching { temporalFrameCache.pruneExpired(Instant.now()) }
-        }, "geosweep-frame-cache-prune").apply { isDaemon = true }.start()
+        TemporalCachePruneWorker.enqueue(appContext)
         networkMonitor = NetworkMonitor(appContext, networkTelemetry).also {
             it.registerHttpClient(httpClient)
             it.start()
