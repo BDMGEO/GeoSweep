@@ -105,7 +105,7 @@ object EdrEndpointResolverAndFallback {
         if (hasCustomUserEndpoint) {
             return ResolvedIdentifyPlan(
                 strategy = IdentifyStrategy.CUSTOM_OGC_EDR,
-                primaryUrl = buildPositionQueryUrl(trimmedConfigured!!, lon, lat),
+                primaryUrl = buildPositionQueryUrl(trimmedConfigured, lon, lat),
                 fallbackUrl = null,
                 normalizedCoordsWkt = wkt,
             )

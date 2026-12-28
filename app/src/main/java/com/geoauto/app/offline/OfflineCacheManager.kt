@@ -559,7 +559,7 @@ class OfflineCacheManager(
 
     private fun extractBounds(region: OfflineRegion): OfflineBounds? = runCatching {
         val llBounds = (region.definition as? OfflineTilePyramidRegionDefinition)?.bounds
-            ?: region.definition?.bounds
+            ?: region.definition.bounds
             ?: return@runCatching null
         val south = llBounds.latitudeSouth.coerceIn(-85.051129, 85.051129)
         val north = llBounds.latitudeNorth.coerceIn(-85.051129, 85.051129)
@@ -1055,7 +1055,7 @@ internal object OfflineStyleFileServer {
                     isOk -> "200 OK"
                     else -> "404 Not Found"
                 }
-                val body = if (isOk) bytes!! else ByteArray(0)
+                val body = if (isOk) bytes else ByteArray(0)
                 output.write("HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
                 output.write(body)
                 output.flush()

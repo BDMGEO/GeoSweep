@@ -29,14 +29,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -114,7 +116,10 @@ fun OgcLayerManagerSheet(
     onOpenOfflineBasemaps: (() -> Unit)? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -599,9 +604,20 @@ private fun LayerControlCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
+                val opacitySliderState = remember {
+                    SliderState(value = clampedOpacity, steps = 0, trackRange = 0f..1f)
+                }
+                LaunchedEffect(clampedOpacity) {
+                    if (!opacitySliderState.isDragging && opacitySliderState.value != clampedOpacity) {
+                        opacitySliderState.value = clampedOpacity
+                    }
+                }
                 Slider(
-                    value = clampedOpacity,
-                    onValueChange = onChangeOpacity,
+                    state = opacitySliderState,
+                    onValueChange = {
+                        opacitySliderState.value = it
+                        onChangeOpacity(it)
+                    },
                     enabled = enabled,
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(

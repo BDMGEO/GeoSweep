@@ -79,10 +79,10 @@ class OgcCredentialInterceptorTest {
             assertThrows(ProtocolException::class.java) { client.newCall(redirect).execute().close() }
             assertEquals(0, requests.get())
             val direct = Request.Builder().url("http://auth.example.test:$port/data").build()
-            client.newCall(direct).execute().use { assertEquals("private", it.body!!.string()) }
+            client.newCall(direct).execute().use { assertEquals("private", it.body.string()) }
             enabled.set(false)
             client.newCall(direct).execute().use {
-                assertEquals("public", it.body!!.string())
+                assertEquals("public", it.body.string())
                 assertEquals(null, it.cacheResponse)
             }
             assertEquals(2, requests.get())

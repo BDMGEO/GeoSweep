@@ -159,7 +159,7 @@ class TelemetryInterceptor(
         return try {
             val response = chain.proceed(request)
             val elapsed = (System.nanoTime() - startedNs) / 1_000_000L
-            val reportedLength = response.body?.contentLength()?.coerceAtLeast(0L) ?: -1L
+            val reportedLength = response.body.contentLength().coerceAtLeast(0L)
             val bytes = if (reportedLength >= 0L) reportedLength else 0L
             telemetry.recordRequest(
                 latencyMs = elapsed,

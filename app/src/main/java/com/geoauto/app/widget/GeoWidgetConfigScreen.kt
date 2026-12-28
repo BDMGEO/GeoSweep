@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -115,8 +116,8 @@ fun GeoWidgetConfigScreen(
     val pinnedPairValid = isPinned &&
         pinnedLatVal != null && pinnedLatVal.isFinite() && pinnedLatVal in -85.0..85.0 &&
         pinnedLonVal != null && pinnedLonVal.isFinite() && pinnedLonVal in -180.0..180.0
-    val previewLat = if (pinnedPairValid) pinnedLatVal!! else safeFallbackLat
-    val previewLon = if (pinnedPairValid) pinnedLonVal!! else safeFallbackLon
+    val previewLat = if (pinnedPairValid) pinnedLatVal else safeFallbackLat
+    val previewLon = if (pinnedPairValid) pinnedLonVal else safeFallbackLon
     val previewZoom = settings.zoomLevel.coerceIn(MIN_CONFIG_ZOOM, MAX_CONFIG_ZOOM)
 
     val currentSettings by rememberUpdatedState(settings)
@@ -295,11 +296,24 @@ fun GeoWidgetConfigScreen(
                 text = "Map Zoom: Z${previewZoom.roundToInt()}",
                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
             )
+            val zoomSliderState = remember {
+                SliderState(
+                    value = previewZoom,
+                    steps = 5,
+                    trackRange = MIN_CONFIG_ZOOM..MAX_CONFIG_ZOOM,
+                )
+            }
+            LaunchedEffect(previewZoom) {
+                if (!zoomSliderState.isDragging && zoomSliderState.value != previewZoom) {
+                    zoomSliderState.value = previewZoom
+                }
+            }
             Slider(
-                value = previewZoom,
-                onValueChange = { onSettingsChange(settings.copy(zoomLevel = it)) },
-                valueRange = MIN_CONFIG_ZOOM..MAX_CONFIG_ZOOM,
-                steps = 5,
+                state = zoomSliderState,
+                onValueChange = {
+                    zoomSliderState.value = it
+                    onSettingsChange(settings.copy(zoomLevel = it))
+                },
             )
         }
 

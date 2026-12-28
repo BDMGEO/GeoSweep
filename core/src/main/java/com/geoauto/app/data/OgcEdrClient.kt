@@ -279,7 +279,6 @@ class OgcEdrClient(
                             )
                         }
                         val responseBody = response.body
-                            ?: return@use EdrResult.UpstreamError(response.code, "Empty EDR response", retryable = false)
                         val declaredLength = responseBody.contentLength()
                         if (declaredLength > MAX_EDR_BYTES) {
                             return@use EdrResult.UpstreamError(

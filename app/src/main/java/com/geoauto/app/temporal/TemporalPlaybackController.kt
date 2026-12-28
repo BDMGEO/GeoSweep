@@ -872,6 +872,7 @@ class TemporalPlaybackController(
         var recordedConfig: TemporalLayerConfig? = null
         var recordedAnchor: Instant? = null
         val indexToActivate: Int?
+        val indexToSync: Int?
         synchronized(lock) {
             if (generation != expectedGeneration || index !in frames.indices) return
             if (fromLazyRetry && availability[index] == FrameAvailability.AVAILABLE && result != FrameAvailability.AVAILABLE) {
@@ -932,12 +933,28 @@ class TemporalPlaybackController(
             } else {
                 null
             }
-            if (indexToActivate == null) {
+            indexToSync = if (
+                indexToActivate == null &&
+                result == FrameAvailability.AVAILABLE &&
+                index in playableWindowIndicesLocked(nextCurrent, frames.size)
+            ) {
+                nextCurrent
+            } else {
+                null
+            }
+            if (indexToActivate == null && indexToSync == null) {
                 publishPreloadStateLocked(nextCurrent)
             }
         }
         if (indexToActivate != null) {
             activateIfAvailable(indexToActivate, expectedGeneration)
+            synchronized(lock) {
+                if (generation == expectedGeneration && frames.isNotEmpty()) {
+                    publishPreloadStateLocked(activeTargetIndex.coerceIn(0, frames.lastIndex))
+                }
+            }
+        } else if (indexToSync != null) {
+            syncWindowTo(indexToSync, expectedGeneration)
             synchronized(lock) {
                 if (generation == expectedGeneration && frames.isNotEmpty()) {
                     publishPreloadStateLocked(activeTargetIndex.coerceIn(0, frames.lastIndex))
@@ -1325,7 +1342,7 @@ class TemporalCollectionExtentClient(
                 if (!response.isSuccessful) return@use null
                 val contentType = response.header("Content-Type")?.lowercase().orEmpty()
                 if (contentType.contains("text/html")) return@use null
-                val responseBody = response.body ?: return@use null
+                val responseBody = response.body
                 val body = com.geoauto.app.data.OgcEdrClient.readBoundedUtf8(
                     responseBody,
                     com.geoauto.app.data.OgcEdrClient.MAX_EDR_BYTES
@@ -1417,7 +1434,7 @@ class OkHttpTemporalFramePreloader(
                     response.code == 404 || response.code == 204 -> FrameAvailability.MISSING
                     response.isSuccessful -> {
                         val contentType = response.header("Content-Type").orEmpty()
-                        val hasImage = response.body?.source()?.use { body ->
+                        val hasImage = response.body.source().use { body ->
                             if (body.request(5L * 1024 * 1024 + 1)) false
                             else {
                                 val bytes = body.readByteArray()

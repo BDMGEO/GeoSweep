@@ -216,12 +216,12 @@ class CatalogRepository(
             if (!response.isSuccessful) return null
             val contentType = response.header("Content-Type")?.lowercase().orEmpty()
             if (contentType.contains("text/html")) return null
-            val responseBody = response.body ?: return null
+            val responseBody = response.body
             val payload = readBoundedBytes(responseBody, MAX_CATALOG_BYTES) ?: return null
 
             val sig = httpClient.newCall(Request.Builder().url(sigUrl).build()).execute().use { sigResponse ->
                 if (!sigResponse.isSuccessful) return null
-                val sigBody = sigResponse.body ?: return null
+                val sigBody = sigResponse.body
                 readBoundedBytes(sigBody, MAX_SIGNATURE_BYTES)?.decodeToString()?.trim().orEmpty()
             }
             if (sig.isEmpty() || !signatureVerifier.verify(payload, sig)) return null

@@ -11,9 +11,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -94,17 +97,29 @@ fun NexradHistorySelector(
             }
         }
 
+        val sliderState = remember(windows.size) {
+            SliderState(
+                value = selectedIndex.toFloat(),
+                steps = (windows.size - 2).coerceAtLeast(0),
+                trackRange = 0f..windows.lastIndex.toFloat(),
+            )
+        }
+        LaunchedEffect(selectedIndex) {
+            val target = selectedIndex.toFloat()
+            if (!sliderState.isDragging && sliderState.value != target) {
+                sliderState.value = target
+            }
+        }
         Slider(
-            value = selectedIndex.toFloat(),
+            state = sliderState,
             onValueChange = { rawValue ->
+                sliderState.value = rawValue
                 val targetIndex = rawValue.roundToInt().coerceIn(0, windows.lastIndex)
                 val targetWindow = windows[targetIndex]
                 if (targetWindow != selectedWindow) {
                     onSelect(targetWindow)
                 }
             },
-            valueRange = 0f..windows.lastIndex.toFloat(),
-            steps = (windows.size - 2).coerceAtLeast(0),
             colors = SliderDefaults.colors(
                 thumbColor = colors.accentRadar,
                 activeTrackColor = colors.accentRadar,

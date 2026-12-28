@@ -94,7 +94,7 @@ internal suspend fun createCurrentViewportOfflineRequest(
             check(res.isSuccessful) {
                 "Could not load map style for offline download: HTTP ${res.code}"
             }
-            val body = res.body ?: error("Map style response was empty.")
+            val body = res.body
             val maxBytes = 2 * 1024 * 1024
             val buffer = ByteArrayOutputStream()
             val chunk = ByteArray(8 * 1024)

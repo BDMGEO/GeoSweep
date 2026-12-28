@@ -348,7 +348,6 @@ internal class NwsPointTelemetryClient(
                 return JsonFetch.HttpError(response.code, "Unexpected telemetry content type: $contentType")
             }
             val responseBody = response.body
-                ?: return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
             if (responseBody.contentLength() > OgcEdrClient.MAX_EDR_BYTES) {
                 return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
             }

@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -69,7 +72,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -126,7 +128,7 @@ fun CustomOgcServerScreen(
 
     var endpointUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
     var useBearer by remember(initialUseBearer) { mutableStateOf(initialUseBearer) }
-    var bearerToken by remember { mutableStateOf("") }
+    val bearerTokenState = rememberTextFieldState()
     var credentialStatus by remember { mutableStateOf<String?>(null) }
     var credentialStatusIsError by remember { mutableStateOf(false) }
     var hasStoredCredential by remember { mutableStateOf(false) }
@@ -344,17 +346,17 @@ fun CustomOgcServerScreen(
                     onClick = {
                         val trimmedUrl = normalizedTileTemplate.trim()
                         val origin = credentialOrigin
-                        if (useBearer && bearerToken.isNotBlank()) {
+                        if (useBearer && bearerTokenState.text.isNotBlank()) {
                             if (origin == null) {
                                 credentialStatusIsError = true
                                 credentialStatus = context.getString(R.string.custom_ogc_https_required)
                                 return@Button
                             }
                             val storedOk = runCatching {
-                                credentialProvider?.storeBearerToken(origin, bearerToken.trim())
+                                credentialProvider?.storeBearerToken(origin, bearerTokenState.text.toString().trim())
                             }.fold(
                                 onSuccess = {
-                                    bearerToken = ""
+                                    bearerTokenState.clearText()
                                     hasStoredCredential = credentialProvider != null
                                     credentialStatusIsError = false
                                     credentialStatus = null
@@ -613,12 +615,11 @@ fun CustomOgcServerScreen(
                         )
                     }
                     if (useBearer) {
-                        OutlinedTextField(
-                            value = bearerToken,
-                            onValueChange = {
-                                bearerToken = it
-                                credentialStatus = null
-                            },
+                        LaunchedEffect(bearerTokenState.text) {
+                            credentialStatus = null
+                        }
+                        OutlinedSecureTextField(
+                            state = bearerTokenState,
                             placeholder = {
                                 Text(
                                     if (hasStoredCredential) {
@@ -628,9 +629,7 @@ fun CustomOgcServerScreen(
                                     },
                                 )
                             },
-                            visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Surface(
@@ -663,7 +662,7 @@ fun CustomOgcServerScreen(
                                     runCatching { credentialProvider.removeCredentials(credentialOrigin) }
                                         .onSuccess { removed ->
                                             hasStoredCredential = false
-                                            bearerToken = ""
+                                            bearerTokenState.clearText()
                                             credentialStatusIsError = false
                                             credentialStatus = context.getString(
                                                 if (removed) R.string.custom_ogc_credential_removed

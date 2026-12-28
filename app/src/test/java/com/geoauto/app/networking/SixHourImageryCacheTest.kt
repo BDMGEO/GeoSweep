@@ -143,7 +143,7 @@ class SixHourImageryCacheTest {
             assertNotNull(resp.networkResponse)
             assertEquals("public, max-age=21300", resp.header("Cache-Control"))
             assertNotNull(resp.header("Expires"))
-            resp.body?.bytes()
+            resp.body.bytes()
         }
         assertEquals(1, serverHits.get())
         client1.dispatcher.executorService.shutdown()
@@ -160,7 +160,7 @@ class SixHourImageryCacheTest {
             assertEquals(200, resp.code)
             assertNotNull(resp.cacheResponse)
             assertNull(resp.networkResponse)
-            assertEquals(4, resp.body!!.bytes().size)
+            assertEquals(4, resp.body.bytes().size)
         }
         assertEquals(1, serverHits.get())
 
@@ -169,7 +169,7 @@ class SixHourImageryCacheTest {
         ).execute().use { resp ->
             assertEquals(200, resp.code)
             assertNotNull(resp.networkResponse)
-            resp.body?.bytes()
+            resp.body.bytes()
         }
         assertEquals(2, serverHits.get())
 
@@ -182,7 +182,7 @@ class SixHourImageryCacheTest {
         ).execute().use { resp ->
             assertEquals(200, resp.code)
             assertNotNull(resp.networkResponse)
-            resp.body?.bytes()
+            resp.body.bytes()
         }
         assertEquals(3, serverHits.get())
 
@@ -201,7 +201,7 @@ class SixHourImageryCacheTest {
         client1.newCall(Request.Builder().url(archiveUrl).build()).execute().use { resp ->
             assertEquals(200, resp.code)
             assertEquals("no-cache", resp.header("Cache-Control"))
-            resp.body?.bytes()
+            resp.body.bytes()
         }
         assertEquals(1, serverHits.get())
         client1.dispatcher.executorService.shutdown()
@@ -212,7 +212,7 @@ class SixHourImageryCacheTest {
         client2.newCall(Request.Builder().url(archiveUrl).build()).execute().use { resp ->
             assertEquals(200, resp.code)
             assertNotNull(resp.networkResponse)
-            resp.body?.bytes()
+            resp.body.bytes()
         }
         assertEquals(2, serverHits.get())
         client2.dispatcher.executorService.shutdown()
@@ -556,7 +556,7 @@ class SixHourImageryCacheTest {
                 .url("https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?REQUEST=GetMap&TIME=2026-12-14T05:55:00Z")
                 .build()
         ).execute().use { response ->
-            val read = response.body!!.bytes()
+            val read = response.body.bytes()
             assertEquals(payload.size, read.size)
         }
 

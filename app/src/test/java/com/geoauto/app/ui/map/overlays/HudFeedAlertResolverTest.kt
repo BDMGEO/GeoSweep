@@ -68,7 +68,7 @@ class HudFeedAlertResolverTest {
         assertEquals("Waiting for radar…", resolved.topPillAlert?.fullText)
         assertEquals(0, resolved.suppressedCount)
         assertFalse(resolved.topPillAlert!!.canRetryInPill)
-        assertFalse(resolved.topPillAlert!!.canDismissInPill)
+        assertFalse(resolved.topPillAlert.canDismissInPill)
     }
 
     @Test

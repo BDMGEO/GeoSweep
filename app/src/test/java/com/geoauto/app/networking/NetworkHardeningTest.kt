@@ -71,7 +71,7 @@ class NetworkHardeningTest {
         try {
             val request = Request.Builder().url("http://127.0.0.1:${server.localPort}/tile.png").build()
             client.newCall(request).execute().use { response ->
-                assertThrows(IOException::class.java) { response.body!!.bytes() }
+                assertThrows(IOException::class.java) { response.body.bytes() }
             }
             serve.get()
         } finally {
@@ -189,7 +189,7 @@ class NetworkHardeningTest {
 
         streamClient.newCall(edrRequest).execute().use { resp ->
             assertThrows(IOException::class.java) {
-                resp.body?.string()
+                resp.body.string()
             }
         }
     }
@@ -214,7 +214,7 @@ class NetworkHardeningTest {
 
         okTileClient.newCall(Request.Builder().url("https://tiles.example.test/1/1/1.png").build())
             .execute().use { resp ->
-                assertEquals(threeMib.size, resp.body!!.bytes().size)
+                assertEquals(threeMib.size, resp.body.bytes().size)
             }
 
         val oversizedTileClient = OkHttpClient.Builder()

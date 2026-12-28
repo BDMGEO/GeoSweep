@@ -51,7 +51,7 @@ class OgcEndpointDiscoveryClient(
                 if (contentType.isNotBlank() && !contentType.contains("json")) {
                     error("Unexpected content type: $contentType")
                 }
-                val responseBody = response.body ?: error("Empty OGC collections response")
+                val responseBody = response.body
                 if (responseBody.contentLength() > MAX_DISCOVERY_BYTES) {
                     error("OGC collections response exceeded ${MAX_DISCOVERY_BYTES / 1024L} KiB limit")
                 }

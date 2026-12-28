@@ -18,7 +18,7 @@ class EdrEndpointResolverAndFallbackTest {
         assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE, plan.strategy)
         assertTrue(plan.primaryUrl.startsWith("https://api.weather.gov/points/39.0707,-75.5602"))
         assertTrue(plan.fallbackUrl!!.contains("edr.geosweep.app/collections/surface-weather/position"))
-        assertTrue(plan.fallbackUrl!!.contains("POINT(-75.56020%2039.07070)&f=json"))
+        assertTrue(plan.fallbackUrl.contains("POINT(-75.56020%2039.07070)&f=json"))
     }
 
     @Test

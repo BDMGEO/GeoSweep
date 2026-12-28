@@ -616,7 +616,7 @@ object WidgetSnapshotRenderer {
         if (!resp.isSuccessful) return null
         val contentType = resp.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
         if (contentType.isNotBlank() && !contentType.startsWith("image/")) return null
-        val body = resp.body ?: return null
+        val body = resp.body
         val declaredLength = body.contentLength()
         if (declaredLength > MAX_TILE_RESPONSE_BYTES) return null
         val initialCapacity = if (declaredLength in 1L..MAX_TILE_RESPONSE_BYTES) {

@@ -39,13 +39,12 @@ class SafeRedirectAndSizeInterceptor : Interceptor {
         val maxBytes = minOf(maxBytesFor(request), maxBytesFor(response.request))
         val headerLength = response.header("Content-Length")?.toLongOrNull()
         val body = response.body
-        val bodyLength = body?.contentLength() ?: -1L
+        val bodyLength = body.contentLength()
         if ((headerLength != null && headerLength > maxBytes) || bodyLength > maxBytes) {
             response.close()
             throw IOException("Response exceeds ${formatCap(maxBytes)} cap")
         }
 
-        if (body == null) return response
         val boundedBody = BoundedResponseBody(body, maxBytes)
         return response.newBuilder().body(boundedBody).build()
     }

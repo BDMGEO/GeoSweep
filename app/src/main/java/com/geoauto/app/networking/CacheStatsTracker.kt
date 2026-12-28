@@ -257,7 +257,7 @@ class CacheTrackingInterceptor(
                 val knownBytes = extractKnownContentLength(response)
                 val shouldCountBytes = response.cacheResponse != null || response.isSuccessful
                 val body = response.body
-                if (knownBytes != null || !shouldCountBytes || body == null) {
+                if (knownBytes != null || !shouldCountBytes) {
                     tracker.recordResponse(
                         layerId = layerId,
                         response = response,
@@ -346,7 +346,7 @@ class CacheTrackingInterceptor(
 }
 
 private fun extractKnownContentLength(response: Response): Long? =
-    response.body?.contentLength()?.takeIf { it > 0L }
+    response.body.contentLength().takeIf { it > 0L }
         ?: response.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
         ?: response.cacheResponse?.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
         ?: response.networkResponse?.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }

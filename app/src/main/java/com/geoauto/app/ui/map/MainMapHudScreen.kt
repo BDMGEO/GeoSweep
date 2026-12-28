@@ -31,11 +31,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -670,12 +672,23 @@ private fun RadarTimelineScrubber(
 
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column(modifier = Modifier.weight(1f)) {
+                    val timelineSliderState = remember {
+                        SliderState(value = clampedPosition, steps = 0, trackRange = 0f..1f)
+                    }
+                    LaunchedEffect(clampedPosition) {
+                        if (!timelineSliderState.isDragging && timelineSliderState.value != clampedPosition) {
+                            timelineSliderState.value = clampedPosition
+                        }
+                    }
                     Slider(
-                        value = clampedPosition,
+                        state = timelineSliderState,
                         enabled = playbackEnabled,
-                        onValueChange = { next -> onScrub(next.coerceIn(clampedMin, 1f)) },
+                        onValueChange = { next ->
+                            val clamped = next.coerceIn(clampedMin, 1f)
+                            timelineSliderState.value = clamped
+                            onScrub(clamped)
+                        },
                         onValueChangeFinished = onScrubFinished,
-                        valueRange = 0f..1f,
                         colors = SliderDefaults.colors(
                             thumbColor = colors.accentRadar,
                             activeTrackColor = colors.accentRadar,

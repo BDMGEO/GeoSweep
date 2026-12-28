@@ -67,7 +67,7 @@ object EdrTelemetryMapper {
         }
 
         val isLive = isFresh(edrResult, now, serverClockOffsetMs)
-        val effectiveCoverage = (edrResult as? EdrResult.Success)?.coverage ?: coverage
+        val effectiveCoverage = edrResult?.coverage ?: coverage
         if (effectiveCoverage != null && effectiveCoverage.ranges.isNotEmpty()) {
             val readings = extractCoverageReadings(effectiveCoverage, unitSystem)
             if (readings.isNotEmpty()) {
@@ -81,7 +81,7 @@ object EdrTelemetryMapper {
             }
         }
 
-        val rawSummary = (edrResult as? EdrResult.Success)?.summary ?: fallbackSummary
+        val rawSummary = edrResult?.summary ?: fallbackSummary
         if (edrResult == null && rawSummary.isRetryableErrorSummary()) {
             return PointIdentifyUiState.Error(
                 crs84Point = crs84Point,
