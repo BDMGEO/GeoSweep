@@ -46,7 +46,7 @@ class OgcCredentialInterceptor(
 class CredentialRequestTag
 private data class InitialRequestOrigin(val url: HttpUrl)
 
-private fun HttpUrl.hasSameOrigin(other: HttpUrl): Boolean =
+fun HttpUrl.hasSameOrigin(other: HttpUrl): Boolean =
     scheme == other.scheme && host == other.host && port == other.port
 
 private fun OgcCredentialProvider.hasCredentialFor(url: HttpUrl): Boolean {

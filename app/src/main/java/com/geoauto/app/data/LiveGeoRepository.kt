@@ -147,9 +147,16 @@ data class LiveGeoState(
 )
 
 object LiveGeoRepository {
-    private val exceptionHandler = CoroutineExceptionHandler { _, _ ->
+    private val exceptionHandler = CoroutineExceptionHandler { _, error ->
         // Individual coroutines own their state cleanup so an unrelated failure
         // (heading sensor, watchdog, drive track logging) cannot clear isIdentifying.
+        runCatching {
+            android.util.Log.w(
+                "LiveGeoRepository",
+                "Uncaught coroutine failure (${error::class.java.simpleName})",
+                error
+            )
+        }
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + exceptionHandler)
     private val _state = MutableStateFlow(LiveGeoState())

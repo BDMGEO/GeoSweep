@@ -189,12 +189,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: geosweep-debug-apks
-          compression-level: 0
           if-no-files-found: error
           path: |
             app/build/outputs/apk/play/debug/app-play-debug.apk
             app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
-          retention-days: 14
+          retention-days: 7
 
       - name: Upload lint reports on failure
         if: failure()

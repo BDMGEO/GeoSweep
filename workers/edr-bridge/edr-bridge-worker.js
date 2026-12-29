@@ -165,6 +165,7 @@ async function fetchJsonWithTimeout(url, headers, deadlineMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let reader;
+  let completed = false;
   try {
     const response = await fetch(url, { headers, signal: controller.signal, redirect: "error" });
     if (!response.ok || !response.body) return null;
@@ -180,12 +181,45 @@ async function fetchJsonWithTimeout(url, headers, deadlineMs) {
       if (size > MAX_UPSTREAM_BYTES) throw new Error("Upstream JSON exceeds limit");
       text += decoder.decode(value, { stream: true });
     }
+    completed = true;
     return JSON.parse(text + decoder.decode());
   } finally {
     clearTimeout(timer);
-    controller.abort();
-    if (reader) await reader.cancel().catch(() => {});
+    if (!completed) {
+      controller.abort();
+      if (reader) await reader.cancel().catch(() => {});
+    }
   }
+}
+
+async function fetchJsonCached(cacheKeyUrl, upstreamUrl, headers, deadlineMs, ttlSeconds) {
+  const edgeCache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = edgeCache ? new Request(cacheKeyUrl) : null;
+  if (edgeCache && cacheKey) {
+    try {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) return await cached.json();
+    } catch (_) {
+      // Cache read failure is non-fatal; fall through to upstream lookup.
+    }
+  }
+  const data = await fetchJsonWithTimeout(upstreamUrl, headers, deadlineMs);
+  if (data && edgeCache && cacheKey) {
+    try {
+      await edgeCache.put(
+        cacheKey,
+        new Response(JSON.stringify(data), {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": `public, max-age=${ttlSeconds}`,
+          },
+        })
+      );
+    } catch (_) {
+      // Cache write failure is non-fatal.
+    }
+  }
+  return data;
 }
 
 const NWS_TOPOLOGY_CACHE_TTL_SECONDS = 86400;
@@ -257,10 +291,12 @@ async function fetchNwsTelemetry(lat, lon, deadlineMs) {
   let usedStationObservation = false;
 
   if (firstStationId) {
-    const observation = await fetchJsonWithTimeout(
+    const observation = await fetchJsonCached(
+      `https://geosweep-internal.invalid/nws-obs/${encodeURIComponent(firstStationId)}`,
       `https://api.weather.gov/stations/${encodeURIComponent(firstStationId)}/observations/latest`,
       hdrs,
-      deadlineMs
+      deadlineMs,
+      CACHE_TTL_SECONDS
     );
     if (observation) {
       const obs = observation.properties;
@@ -289,7 +325,13 @@ async function fetchNwsTelemetry(lat, lon, deadlineMs) {
   }
 
   if ((tempC === null || windMps === null || rhPct === null) && hourlyUrl) {
-    const hourly = await fetchJsonWithTimeout(hourlyUrl, hdrs, deadlineMs);
+    const hourly = await fetchJsonCached(
+      `https://geosweep-internal.invalid/nws-hourly/${encodeURIComponent(hourlyUrl)}`,
+      hourlyUrl,
+      hdrs,
+      deadlineMs,
+      CACHE_TTL_SECONDS
+    );
     if (hourly) {
       const period = hourly.properties?.periods?.[0];
       if (period) {

@@ -119,15 +119,18 @@ assert.equal(coldBody.ranges.wind_speed.values[0], 5.0);
 assert.equal(coldBody.ranges.relative_humidity.values[0], 45);
 assert.equal(coldBody.ranges.surface_pressure.values[0], 1013.3);
 
-// 3. US NWS warm call (same ~1.1 km grid cell): skips /points & /stations (1 call only)
+// 3. US NWS warm call (same ~1.1 km grid cell & station): serves from internal edge cache (0 upstream calls)
+// while keeping client Cache-Control: no-store.
 fetchCalls = [];
 const usWarm = await req("/collections/surface-weather/position?coords=POINT(-105.001%2040.001)&parameter-name=air_temperature,wind_speed");
 assert.equal(usWarm.status, 200);
 assert.equal(usWarm.headers.get("Cache-Control"), "no-store");
-assert.equal(fetchCalls.length, 1, `Expected 1 mocked NWS call on warm grid cell, got ${fetchCalls.length}`);
-assert.ok(fetchCalls[0].includes("/stations/KBJC/observations/latest"));
+assert.equal(fetchCalls.length, 0, `Expected 0 mocked NWS calls on warm grid cell + station obs, got ${fetchCalls.length}`);
 const warmBody = await usWarm.json();
 assert.deepEqual(Object.keys(warmBody.parameters).sort(), ["air_temperature", "wind_speed"]);
+
+// 3b. Verify cached upstream observation falls back to Open-Meteo when NWS fails without clearing cache
+edgeCache.store.delete("https://geosweep-internal.invalid/nws-obs/KBJC");
 
 // 4. Outside US coverage uses Open-Meteo mock
 fetchCalls = [];

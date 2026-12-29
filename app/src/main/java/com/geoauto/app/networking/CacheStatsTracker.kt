@@ -1,6 +1,7 @@
 package com.geoauto.app.networking
 
 import android.content.Context
+import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -102,7 +103,7 @@ class CacheStatsTracker internal constructor(
                 layerName = formatLayerDisplayName(layerId),
                 cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
             )
-            val isHit = response.cacheResponse != null && response.networkResponse == null
+            val isHit = response.isPureCacheHit()
             val bytes = (bytesOverride ?: extractKnownContentLength(response) ?: 0L).coerceAtLeast(0L)
             if (isHit || success) {
                 perLayerBytes[layerId] = (perLayerBytes[layerId] ?: 0L) + bytes
@@ -249,6 +250,7 @@ class CacheTrackingInterceptor(
         return try {
             val response = chain.proceed(request)
             if (request.cacheControl.onlyIfCached && response.code == 504) return response
+            if (response.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN) != null) return response
             val layerId = if (explicitLayerId.isNotBlank()) {
                 explicitLayerId
             } else {
@@ -298,8 +300,7 @@ class CacheTrackingInterceptor(
         ) {
             return "temporal-iem-nexrad-n0q"
         }
-        val mediaType = response.header("Content-Type")?.substringBefore(';')?.trim()
-        if (mediaType?.startsWith("image/", ignoreCase = true) == true &&
+        if (SixHourImageryCachePolicy.isImageContentType(response) &&
             SixHourImageryCachePolicy.isActiveImageryTileUrl(request.url)
         ) {
             return "active-imagery-tiles"

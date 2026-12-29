@@ -194,6 +194,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         BootHealth.recordUiLaunch(this)
         if (!BootHealth.safeMode) {
+            if (!AppServicesContainer.isInitialized) {
+                AppServicesContainer.initialize(this)
+            }
             MapLibre.getInstance(this)
             HttpRequestUtil.setOkHttpClient(AppServicesContainer.httpClient)
         }

@@ -290,7 +290,7 @@ class CatalogRepository(
     private fun writeFileAtomically(target: File, bytes: ByteArray) {
         val parent = target.parentFile ?: cacheDir
         parent.mkdirs()
-        val tempFile = File(parent, "${target.name}.tmp")
+        val tempFile = File.createTempFile("${target.name}.", ".tmp", parent)
         try {
             tempFile.writeBytes(bytes)
             if (!tempFile.renameTo(target)) {

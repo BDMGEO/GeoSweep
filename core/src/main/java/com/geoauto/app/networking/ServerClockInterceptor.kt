@@ -30,7 +30,7 @@ class ServerClockInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val response = chain.proceed(request)
-        if (response.cacheResponse != null && response.networkResponse == null) {
+        if (response.isPureCacheHit()) {
             return response
         }
         val source = response.networkResponse ?: response

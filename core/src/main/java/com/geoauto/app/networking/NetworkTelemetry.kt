@@ -148,6 +148,9 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
     }
 }
 
+fun Response.isPureCacheHit(): Boolean =
+    cacheResponse != null && networkResponse == null
+
 class TelemetryInterceptor(
     private val telemetry: NetworkTelemetryStore
 ) : Interceptor {
@@ -159,8 +162,8 @@ class TelemetryInterceptor(
         return try {
             val response = chain.proceed(request)
             // Local cache reads and cache-only misses transfer no network bytes.
-            if (response.networkResponse == null &&
-                (response.cacheResponse != null || request.cacheControl.onlyIfCached)
+            if (response.isPureCacheHit() ||
+                (response.networkResponse == null && request.cacheControl.onlyIfCached)
             ) return response
             val elapsed = (System.nanoTime() - startedNs) / 1_000_000L
             val reportedLength = if (response.networkResponse?.code == 304) 0L else response.body.contentLength()

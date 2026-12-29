@@ -43,7 +43,6 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
     )
     private val preferenceKeyCache = HashMap<String, String>()
     private var cachedSecretKey: SecretKey? = null
-    private var hasAnyCredentials: Boolean? = null
 
     /**
      * Replaces the credential for [origin] with a bearer token.
@@ -80,7 +79,6 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
             check(preferences.edit().remove(key).commit()) {
                 "Could not remove OGC credentials"
             }
-            hasAnyCredentials = null
             return true
         }
     }
@@ -96,25 +94,22 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
         if (url.scheme != HTTPS_SCHEME) return
 
         synchronized(STORAGE_LOCK) {
-            if (hasAnyCredentials == false) return
             val requestOrigin = originOf(url)
             if (!hasExactHttpsOrigin(requestOrigin, url)) return
             val key = preferenceKey(requestOrigin)
-            val encrypted = preferences.getString(key, null)
-            if (encrypted == null) {
-                if (hasAnyCredentials == null) {
-                    hasAnyCredentials = preferences.all.keys.any { it.startsWith(PREFERENCE_KEY_PREFIX) }
-                }
-                return
-            }
-            hasAnyCredentials = true
+            val encrypted = preferences.getString(key, null) ?: return
             val credential = try {
                 decrypt(requestOrigin, encrypted)
             } catch (error: Exception) {
                 if (isUnrecoverableKeystoreError(error) || error is IllegalArgumentException) {
                     cachedSecretKey = null
-                    hasAnyCredentials = null
                     runCatching { preferences.edit().remove(key).commit() }
+                    runCatching {
+                        android.util.Log.w(
+                            "OgcCredentialProvider",
+                            "Purged unreadable OGC credential (${error::class.java.simpleName})"
+                        )
+                    }
                     return
                 }
                 throw IllegalStateException("Could not read OGC credentials")
@@ -152,7 +147,6 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
             ) {
                 "Could not store OGC credentials"
             }
-            hasAnyCredentials = true
         }
     }
 

@@ -41,6 +41,8 @@ class CleanArticleMarkdownExtractor(HTMLParser):
         self.chunks: list[str] = []
         self.in_table = False
         self.table_rows: list[list[str]] = []
+        self.table_caption: list[str] = []
+        self.in_caption = False
         self.cur_row: list[str] | None = None
         self.cur_cell: list[str] | None = None
         self.list_stack: list[list] = []  # [tag, counter]
@@ -49,6 +51,8 @@ class CleanArticleMarkdownExtractor(HTMLParser):
     def _emit(self, text: str) -> None:
         if self.link_stack:
             self.link_stack[-1][1].append(text)
+        elif self.in_caption:
+            self.table_caption.append(text)
         elif self.in_table and self.cur_cell is not None:
             self.cur_cell.append(text)
         else:
@@ -87,9 +91,13 @@ class CleanArticleMarkdownExtractor(HTMLParser):
         if tag == "table":
             self.in_table = True
             self.table_rows = []
+            self.table_caption = []
+            self.in_caption = False
             return
         if self.in_table:
-            if tag == "tr":
+            if tag == "caption":
+                self.in_caption = True
+            elif tag == "tr":
                 self.cur_row = []
             elif tag in ("th", "td"):
                 self.cur_cell = []
@@ -139,7 +147,9 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             return
 
         if self.in_table:
-            if tag == "code":
+            if tag == "caption":
+                self.in_caption = False
+            elif tag == "code":
                 self._emit("`")
             elif tag in ("th", "td") and self.cur_cell is not None and self.cur_row is not None:
                 text = re.sub(r"\s+", " ", "".join(self.cur_cell)).strip().replace("|", "\\|")
@@ -151,15 +161,18 @@ class CleanArticleMarkdownExtractor(HTMLParser):
                 self.cur_row = None
             elif tag == "table":
                 self.in_table = False
+                self.in_caption = False
+                caption = re.sub(r"\s+", " ", "".join(self.table_caption)).strip()
                 if self.table_rows:
                     col_count = max(len(r) for r in self.table_rows)
                     norm = [r + [""] * (col_count - len(r)) for r in self.table_rows]
-                    lines = ["\n\n| " + " | ".join(norm[0]) + " |"]
+                    lines = ["\n\n" + (f"{caption}\n\n" if caption else "") + "| " + " | ".join(norm[0]) + " |"]
                     lines.append("| " + " | ".join(["---"] * col_count) + " |")
                     for row in norm[1:]:
                         lines.append("| " + " | ".join(row) + " |")
                     self.chunks.append("\n".join(lines) + "\n\n")
                 self.table_rows = []
+                self.table_caption = []
             self.depth -= 1
             if self.depth <= 0:
                 self.in_article = False
@@ -188,12 +201,37 @@ class CleanArticleMarkdownExtractor(HTMLParser):
         self._emit(data)
 
 
+def normalize_markdown(raw: str) -> str:
+    out: list[str] = []
+    in_fence = False
+    prev_blank = True
+    for line in raw.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            out.append(line.strip())
+            prev_blank = False
+            continue
+        if in_fence:
+            out.append(line)
+            prev_blank = False
+            continue
+        stripped = line.strip()
+        if not stripped:
+            if not prev_blank:
+                out.append("")
+                prev_blank = True
+            continue
+        out.append(stripped)
+        prev_blank = False
+    return "\n".join(out).strip() + "\n"
+
+
 def extract_markdown(html_path: Path, target_mode: str = "doc") -> str:
     parser = CleanArticleMarkdownExtractor(target_mode=target_mode)
     parser.feed(html_path.read_text(encoding="utf-8"))
     raw = "".join(parser.chunks)
     raw = re.sub(r"\n\s*[•·]\s*\n", "\n", raw)
-    return re.sub(r"\n{3,}", "\n\n", raw).strip() + "\n"
+    return normalize_markdown(raw)
 
 
 def main() -> None:

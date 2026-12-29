@@ -57,7 +57,7 @@ internal class TileTraffic {
             response.code == 429 -> s.copy(rateLimited = s.rateLimited + 1)
             !response.isSuccessful -> s.copy(errors = s.errors + 1)
             response.networkResponse?.code == 304 -> s.copy(revalidated = s.revalidated + 1)
-            response.networkResponse == null && response.cacheResponse != null ->
+            response.isPureCacheHit() ->
                 s.copy(
                     hits = s.hits + 1,
                     archiveHits = s.archiveHits + if (archive) 1 else 0,
@@ -95,10 +95,12 @@ internal class TileReuseInterceptor(
     // Never send max-stale upstream or relax restrictions on a custom service.
     private fun isArchive(request: Request): Boolean {
         val url = request.url
-        if (url.host != radarEndpoint.host || url.scheme != radarEndpoint.scheme ||
-            url.port != radarEndpoint.port || url.encodedPath != radarEndpoint.encodedPath ||
-            url.queryParameter("LAYERS") != IemRadarWmsUrlBuilder.LAYER ||
-            url.queryParameter("REQUEST") != "GetMap" || url.queryParameterValues("TIME").size != 1 ||
+        val layersParam = url.queryParameterNames.firstOrNull { it.equals("LAYERS", ignoreCase = true) }
+        val timeParams = url.queryParameterNames.filter { it.equals("TIME", ignoreCase = true) }
+        if (!url.hasSameOrigin(radarEndpoint) || url.encodedPath != radarEndpoint.encodedPath ||
+            layersParam == null || url.queryParameter(layersParam) != IemRadarWmsUrlBuilder.LAYER ||
+            !SixHourImageryCachePolicy.isWmsGetMap(url) ||
+            timeParams.size != 1 || url.queryParameterValues(timeParams[0]).size != 1 ||
             request.header("Cache-Control") != null || request.header("Pragma") != null
         ) return false
         val timestamp = SixHourImageryCachePolicy.extractFrameTimestamp(url) ?: return false
@@ -107,7 +109,7 @@ internal class TileReuseInterceptor(
 
     private fun canReuseArchive(response: Response): Boolean {
         val rules = response.cacheControl
-        return response.code == 200 && response.body.contentType()?.type == "image" &&
+        return response.code == 200 && SixHourImageryCachePolicy.isImageContentType(response) &&
             !rules.noCache && !rules.noStore && !rules.isPrivate && !rules.mustRevalidate &&
             rules.maxAgeSeconds > 0 && response.header("Set-Cookie") == null &&
             System.currentTimeMillis() - response.receivedResponseAtMillis in

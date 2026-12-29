@@ -23,7 +23,16 @@ object SharedOkHttpFactory {
     val fairUseBackoffInterceptor = FairUseBackoffInterceptor()
 
     private var sharedClient: OkHttpClient? = null
+    private var sharedClientDependencies: SharedClientDependencies? = null
     private var sharedCache: Cache? = null
+
+    private data class SharedClientDependencies(
+        val telemetry: NetworkTelemetryStore,
+        val cacheTracker: CacheStatsTracker?,
+        val credentialProvider: OgcCredentialProvider,
+        val diagnosticsLogger: DiagnosticsLogger?,
+        val timeSliceHealthTracker: TimeSliceHealthTracker?
+    )
 
     fun defaultUserAgent(): String =
         "GeoSweep/${BuildConfig.VERSION_NAME} (+https://geosweep.app; support@geosweep.app)"
@@ -39,7 +48,19 @@ object SharedOkHttpFactory {
         diagnosticsLogger: DiagnosticsLogger? = null,
         timeSliceHealthTracker: TimeSliceHealthTracker? = null
     ): OkHttpClient {
-        sharedClient?.let { return it }
+        val dependencies = SharedClientDependencies(
+            telemetry = telemetry,
+            cacheTracker = cacheTracker,
+            credentialProvider = credentialProvider,
+            diagnosticsLogger = diagnosticsLogger,
+            timeSliceHealthTracker = timeSliceHealthTracker
+        )
+        sharedClient?.let { existing ->
+            check(sharedClientDependencies == dependencies) {
+                "SharedOkHttpFactory.create() already initialized with different dependencies"
+            }
+            return existing
+        }
 
         val safeCache = sharedCache(context)
         val sixHourImageryCachePolicy = SixHourImageryCachePolicy {
@@ -95,6 +116,7 @@ object SharedOkHttpFactory {
 
         val client = builder.build()
         sharedClient = client
+        sharedClientDependencies = dependencies
         return client
     }
 
@@ -127,6 +149,7 @@ object SharedOkHttpFactory {
     @Synchronized
     fun resetForTests(context: Context) {
         sharedClient = null
+        sharedClientDependencies = null
         sharedCache = null
     }
 
@@ -153,7 +176,7 @@ object SharedOkHttpFactory {
             return try {
                 val response = chain.proceed(request)
                 val durationMillis = (System.nanoTime() - startedNanos) / 1_000_000L
-                val fromCache = response.cacheResponse != null && response.networkResponse == null
+                val fromCache = response.isPureCacheHit()
                 val isLocalCooldown = response.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN) != null
                 diagnosticsLogger.record(
                     timestampMillis = timestampMillis,

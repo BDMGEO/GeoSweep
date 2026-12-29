@@ -1480,7 +1480,7 @@ class OkHttpTemporalFramePreloader(
                     response.isSuccessful -> {
                         val contentType = response.header("Content-Type").orEmpty()
                         val hasImage = response.body.source().use { body ->
-                            if (body.request(5L * 1024 * 1024 + 1)) false
+                            if (body.request(com.geoauto.app.networking.SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES + 1)) false
                             else {
                                 val bytes = body.readByteArray()
                                 val png = bytes.size >= 20 && bytes.copyOfRange(0, 8).contentEquals(

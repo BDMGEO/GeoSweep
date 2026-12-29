@@ -72,8 +72,7 @@ class SixHourImageryCachePolicy(
             response.cacheControl.isPrivate || response.header("Set-Cookie") != null
         ) return null
         if (response.cacheControl.noStore || response.cacheControl.noCache) return null
-        val mediaType = response.header("Content-Type")?.substringBefore(';')?.trim()
-        if (mediaType?.startsWith("image/", ignoreCase = true) != true) return null
+        if (!isImageContentType(response)) return null
 
         val frameTimestamp = extractFrameTimestamp(request.url)
         if (frameTimestamp != null && !frameTimestamp.isAfter(now)) {
@@ -103,13 +102,20 @@ class SixHourImageryCachePolicy(
         const val HEADER_FORCE_REFRESH = "X-GeoSweep-Force-Refresh"
         private val TILE_XYZ_REGEX = Regex("/\\d+/\\d+/\\d+(\\.\\w+)?$")
 
-        fun isActiveImageryTileUrl(url: HttpUrl): Boolean {
-            if (extractFrameTimestamp(url) != null) return true
-            val isWmsGetMap = url.queryParameterNames.any { name ->
+        fun isImageContentType(response: Response): Boolean {
+            val mediaType = response.header("Content-Type")?.substringBefore(';')?.trim()
+            return mediaType?.startsWith("image/", ignoreCase = true) == true
+        }
+
+        fun isWmsGetMap(url: HttpUrl): Boolean =
+            url.queryParameterNames.any { name ->
                 name.equals("REQUEST", ignoreCase = true) &&
                     url.queryParameterValues(name).any { it?.equals("GetMap", ignoreCase = true) == true }
             }
-            if (isWmsGetMap) return true
+
+        fun isActiveImageryTileUrl(url: HttpUrl): Boolean {
+            if (extractFrameTimestamp(url) != null) return true
+            if (isWmsGetMap(url)) return true
             val path = url.encodedPath
             if (path.contains("/tiles/", ignoreCase = true)) return true
             return TILE_XYZ_REGEX.containsMatchIn(path)
