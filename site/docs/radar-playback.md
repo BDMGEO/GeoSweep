@@ -137,7 +137,7 @@ Freshness is anchored against HTTP `Date` response headers so local clock skew c
 - Fixed timestamps. Eligible images can stay fresh for up to seven days from download, subject to shorter service limits. Other eligible active imagery uses a six-hour limit.
               
 - IEM N0Q archive. Once a scan is at least ten minutes old, GeoSweep can reuse an expired image for up to seven days after download when the service permits it. Mandatory revalidation and explicit refresh still apply. This exception is specific to the built-in radar service. The original scan time remains visible.
-
+              
 - Concurrent requests. If two views request the same tile, the second waits for the first download and checks the cache. A rate-limit cooldown still permits eligible disk reads.
               
 - Persisted active layer state: `GeoSweepPreferencesStore` persists active NEXRAD and basemap visibility, opacity, and active playback layer (`RADAR_LIVE` or `OBSERVATIONS`) across restarts.

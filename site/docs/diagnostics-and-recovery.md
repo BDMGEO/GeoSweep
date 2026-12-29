@@ -69,21 +69,21 @@ Resilience & Field Debugging
 
               Open Diagnostics from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, or Offline),
               HTTP latency, per-layer hit rates, and the shared HTTP cache size. Clearing this cache leaves saved offline basemaps intact.
-
-
-
+            
+            
+              
 - Disk hits count tiles served by OkHttp without a network request. Archive hits and hits after waiting for an identical request are included in this total.
-
+              
 - Downloads count HTTP 200 responses. Repeats track the last 4,096 distinct downloaded URLs in this session. A different time, zoom, or tile area can require a new download.
-
+              
 - Revalidated (304) means the server confirmed a saved tile was still valid. The image body stayed on disk.
-
+              
 - HTTP 429 counts rate limits returned by a service. Blocked by cooldown counts attempts GeoSweep stopped locally. Wait for the cooldown to end before retrying gaps.
-
+              
 - Shared HTTP Cache shows disk space in use. Writes and aborted writes cover all shared HTTP entries since launch. Per-layer bytes served include repeated reads.
+            
 
-
-
+            
 
               To check reuse, pause on a fixed archive time, pan away, and return at the same zoom. Compare downloads and hits. MapLibre can also reuse tiles without contacting OkHttp, so both counters may stay unchanged.
               Resetting counters keeps the tiles. Clearing the cache removes them.
