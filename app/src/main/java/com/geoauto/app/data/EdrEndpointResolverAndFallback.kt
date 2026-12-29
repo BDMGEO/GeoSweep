@@ -14,9 +14,9 @@ import java.util.Locale
 object EdrEndpointResolverAndFallback {
 
     const val DEFAULT_GEOSWEEP_EDR_COLLECTION_URL =
-        "https://edr.geosweep.app/collections/surface-weather"
+        DefaultEndpoints.EDR_COLLECTION_URL
 
-    const val NOAA_NWS_BASE_URL = "https://api.weather.gov"
+    const val NOAA_NWS_BASE_URL = DefaultEndpoints.NOAA_NWS_BASE_URL
 
     /** Legacy endpoints known to fail /position queries in default catalog builds. */
     private val LEGACY_BROKEN_DEFAULT_SUBSTRINGS = listOf(

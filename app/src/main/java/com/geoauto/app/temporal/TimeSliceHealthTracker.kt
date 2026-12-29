@@ -453,8 +453,7 @@ class TimeSliceHealthTracker(
     }
 
     companion object {
-        private val UTC_HH_MM: DateTimeFormatter =
-            DateTimeFormatter.ofPattern("HH:mm", Locale.US).withZone(ZoneOffset.UTC)
+        private val UTC_HH_MM: DateTimeFormatter = com.geoauto.app.format.Formatters.UTC_HH_MM
 
         fun formatRelativeLabel(epochMillis: Long, latestEpochMillis: Long): String {
             val diffMinutes = ((latestEpochMillis - epochMillis) / 60_000L).coerceAtLeast(0L)

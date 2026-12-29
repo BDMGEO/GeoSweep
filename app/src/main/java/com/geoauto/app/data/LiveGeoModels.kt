@@ -50,15 +50,8 @@ internal fun isValidGeoCoordinate(latitude: Double, longitude: Double): Boolean 
         longitude in -180.0..180.0 &&
         !(latitude == 0.0 && longitude == 0.0)
 
-internal fun haversineMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-    val earthRadiusM = 6_371_000.0
-    val dLat = Math.toRadians(lat2 - lat1)
-    val dLon = Math.toRadians(lon2 - lon1)
-    val a = sin(dLat / 2) * sin(dLat / 2) +
-        cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
-        sin(dLon / 2) * sin(dLon / 2)
-    return 2.0 * earthRadiusM * atan2(sqrt(a), sqrt(1.0 - a))
-}
+internal fun haversineMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double =
+    com.geoauto.app.geo.WebMercator.haversineMeters(lat1, lon1, lat2, lon2)
 
 enum class GnssProfile(val intervalMs: Long, val minDistanceMeters: Float) {
     DRIVING(intervalMs = 2_000L, minDistanceMeters = 0f),
@@ -109,12 +102,12 @@ internal class GnssProfileTracker(
     }
 }
 
-internal const val DEFAULT_OGC_BASE_URL = "https://edr.geosweep.app"
-internal const val DEFAULT_EDR_BASE_URL = "https://edr.geosweep.app"
-internal const val DEFAULT_EDR_COLLECTION_ID = "surface-weather"
+internal const val DEFAULT_OGC_BASE_URL = DefaultEndpoints.EDR_BASE_URL
+internal const val DEFAULT_EDR_BASE_URL = DefaultEndpoints.EDR_BASE_URL
+internal const val DEFAULT_EDR_COLLECTION_ID = DefaultEndpoints.EDR_COLLECTION_ID
 internal const val DEFAULT_OGC_TILE_TEMPLATE_URL = ""
-internal const val DEFAULT_LATITUDE = 39.0707
-internal const val DEFAULT_LONGITUDE = -75.5602
+internal const val DEFAULT_LATITUDE = DefaultEndpoints.DEFAULT_LATITUDE
+internal const val DEFAULT_LONGITUDE = DefaultEndpoints.DEFAULT_LONGITUDE
 internal const val DEFAULT_IDENTIFY_SUMMARY = "Tap map or press Identify Here"
 
 sealed interface LocationState {

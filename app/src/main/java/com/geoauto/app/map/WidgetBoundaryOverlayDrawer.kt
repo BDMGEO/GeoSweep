@@ -306,18 +306,14 @@ object WidgetBoundaryOverlayDrawer {
     }
 
     private fun lonToTileX(lon: Double, zoom: Int): Double =
-        (lon + 180.0) / 360.0 * (1 shl zoom)
+        com.geoauto.app.geo.WebMercator.lonToWorld(lon, (1 shl zoom).toDouble())
 
     private fun tileXToLon(tileX: Double, zoom: Int): Double =
-        tileX / (1 shl zoom) * 360.0 - 180.0
+        com.geoauto.app.geo.WebMercator.worldToLon(tileX, (1 shl zoom).toDouble())
 
-    private fun latToTileY(lat: Double, zoom: Int): Double {
-        val latRad = Math.toRadians(lat.coerceIn(-85.0511, 85.0511))
-        return (1.0 - asinh(tan(latRad)) / PI) / 2.0 * (1 shl zoom)
-    }
+    private fun latToTileY(lat: Double, zoom: Int): Double =
+        com.geoauto.app.geo.WebMercator.latToWorld(lat, (1 shl zoom).toDouble(), maxLat = 85.0511)
 
-    private fun tileYToLat(tileY: Double, zoom: Int): Double {
-        val n = PI - 2.0 * PI * tileY / (1 shl zoom)
-        return Math.toDegrees(atan(sinh(n)))
-    }
+    private fun tileYToLat(tileY: Double, zoom: Int): Double =
+        com.geoauto.app.geo.WebMercator.worldToLat(tileY, (1 shl zoom).toDouble())
 }

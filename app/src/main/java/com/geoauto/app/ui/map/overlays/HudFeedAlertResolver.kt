@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
 object HudFeedAlertResolver {
 
     private val shortUtcFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("HH:mm'Z'").withZone(ZoneOffset.UTC)
+        com.geoauto.app.format.Formatters.UTC_HH_MM_Z
 
     // Matches HH:mm after 'T' in full or truncated ISO-8601 strings (e.g., 2026-12-27T18:45:00Z).
     private val isoTimeFallbackRegex = Regex("""T([01]\d|2[0-3]):([0-5]\d)""")

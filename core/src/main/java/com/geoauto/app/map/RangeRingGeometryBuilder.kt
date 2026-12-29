@@ -122,9 +122,9 @@ object RangeRingGeometryBuilder {
                 append(index)
                 append("\",\"miles\":")
                 append(ring.miles)
-                append(",\"label\":\"")
-                appendJsonEscaped(ring.label)
-                append("\",\"dashPattern\":[")
+                append(",\"label\":")
+                append(JSONObject.quote(ring.label))
+                append(",\"dashPattern\":[")
                 for (dIdx in ring.dashPattern.indices) {
                     if (dIdx > 0) append(',')
                     append(ring.dashPattern[dIdx].toDouble())
@@ -148,19 +148,6 @@ object RangeRingGeometryBuilder {
                 append("]}}")
             }
             append("]}")
-        }
-    }
-
-    private fun StringBuilder.appendJsonEscaped(value: String) {
-        for (ch in value) {
-            when (ch) {
-                '\\' -> append("\\\\")
-                '"' -> append("\\\"")
-                '\n' -> append("\\n")
-                '\r' -> append("\\r")
-                '\t' -> append("\\t")
-                else -> append(ch)
-            }
         }
     }
 
@@ -206,9 +193,9 @@ object RangeRingGeometryBuilder {
                 append(index)
                 append("\",\"iconId\":\"geoauto-ring-label-")
                 append(index)
-                append("\",\"label\":\"")
-                appendJsonEscaped(placement.label)
-                append("\",\"miles\":")
+                append("\",\"label\":")
+                append(JSONObject.quote(placement.label))
+                append(",\"miles\":")
                 append(ring.miles)
                 append("},\"geometry\":{\"type\":\"Point\",\"coordinates\":[")
                 append(placement.longitude)
@@ -251,9 +238,9 @@ object RangeRingGeometryBuilder {
         validateCenter(lat, lon)
         require(headingDegrees.isFinite()) { "Heading must be finite" }
         val safeZoom = if (zoom.isFinite()) zoom.coerceIn(1.0, 22.0) else 11.5
-        // MapLibre GL uses 512dp tiles: 40_075_016.686 / 512 = 78_271.51696 m/dp at zoom 0.
-        val metersPerDp = (78_271.51696 * cos(Math.toRadians(lat)).coerceAtLeast(0.05)) /
-            2.0.pow(safeZoom)
+        // MapLibre GL uses 512dp tiles: EARTH_CIRCUMFERENCE_METERS / 512 m/dp at zoom 0.
+        val metersPerDp = ((com.geoauto.app.geo.WebMercator.EARTH_CIRCUMFERENCE_METERS / 512.0) *
+            cos(Math.toRadians(lat)).coerceAtLeast(0.05)) / 2.0.pow(safeZoom)
         val heading = headingDegrees.toDouble()
         // Brand proportions from geosweep-lockup-horizontal-dark.svg (dotRadius = 8.0dp):
         // wingBase ~1.44x, notch ~1.94x, tip ~3.56x (partially breaks the 1 mi ring at fit zoom).

@@ -201,10 +201,8 @@ object PortableConfigCodec {
 
     internal fun isLoopbackHost(host: String?, isDebugBuild: Boolean = BuildConfig.DEBUG): Boolean {
         if (host.isNullOrBlank()) return false
-        val normalized = host.trim().trimStart('[').trimEnd(']').lowercase(Locale.ROOT)
+        val normalized = host.trim().lowercase(Locale.ROOT)
         return normalized == "127.0.0.1" ||
-            normalized == "localhost" ||
-            normalized == "::1" ||
             (isDebugBuild && normalized == "10.0.2.2")
     }
 

@@ -2,6 +2,7 @@ package com.geoauto.app.ogc
 
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
 
 /**
  * Append-only RFC 8142 GeoJSON Text Sequence (.geojsonl) writer with bounded size rotation
@@ -29,7 +30,7 @@ class RotatingGeoJsonlLogger(
             .replace("\u001e", " ")
             .trim()
         // RFC 8142 record separator (0x1E) + Feature JSON + LF
-        val recordBytes = "\u001e$singleLine\n".toByteArray(Charsets.UTF_8)
+        val recordBytes = "\u001e$singleLine\n".encodeToByteArray()
         require(recordBytes.size.toLong() <= maxTotalBytes) { "Record exceeds maxTotalBytes" }
         logDir.mkdirs()
         val activeFile = File(logDir, ACTIVE_FILE_NAME)
@@ -55,8 +56,10 @@ class RotatingGeoJsonlLogger(
             target = File(logDir, "${ROTATED_PREFIX}${timestamp}_$collisionCounter$FILE_SUFFIX")
             collisionCounter++
         }
-        if (!activeFile.renameTo(target)) {
-            // Avoid unbounded active file growth if rename fails.
+        runCatching {
+            Files.move(activeFile.toPath(), target.toPath())
+        }.onFailure {
+            // Avoid unbounded active file growth if move fails.
             runCatching { activeFile.delete() }
         }
     }

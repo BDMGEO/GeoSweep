@@ -134,7 +134,7 @@ class TimeSliceTileUrlMatcher(
         private val COMPACT_UTC_REGEX = Regex("""(?:^|[/_=-])(20\d{10})(?:[/_.-]|$)""")
         private val IEM_OFFSET_REGEX = Regex("""nexrad-[a-z0-9]+-900913-m(\d{2})m""", RegexOption.IGNORE_CASE)
         private val IEM_LIVE_NEXRAD_REGEX = Regex("""nexrad-[a-z0-9]+-900913(?:/|$)""", RegexOption.IGNORE_CASE)
-        private val COMPACT_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm", Locale.US)
+        private val COMPACT_FMT: DateTimeFormatter = com.geoauto.app.format.Formatters.UTC_COMPACT
     }
 }
 

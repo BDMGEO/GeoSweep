@@ -85,8 +85,8 @@ class SlidingRasterFramePool(
             return
         }
 
-        val toEvict = mutableListOf<TemporalFrame>()
-        val toMount = mutableListOf<TemporalFrame>()
+        val toEvict: MutableList<TemporalFrame>
+        val toMount: MutableList<TemporalFrame>
 
         synchronized(lock) {
             val currentCap = capacity
@@ -94,6 +94,12 @@ class SlidingRasterFramePool(
                 .filter { it in frames.indices }
                 .distinct()
                 .take(currentCap)
+            // Fast path: skip eviction/mount allocations when the mounted window is unchanged.
+            if (mounted.size == range.size && range.all { mounted.containsKey(frames[it].rasterLayerId) }) {
+                return
+            }
+            toEvict = mutableListOf()
+            toMount = mutableListOf()
             val desiredFrames = range.map { frames[it] }
             val desiredIds = desiredFrames.mapTo(mutableSetOf()) { it.rasterLayerId }
             val protectedLayerId = protectedIndex?.let { frames.getOrNull(it)?.rasterLayerId }

@@ -294,5 +294,15 @@ class GeoSweepFtueGate(
         const val KEY_HAS_ACCEPTED_SAFETY_NOTICE = "has_accepted_safety_notice"
         private const val KEY_HAS_PROMPTED_WIDGET_PIN = "has_prompted_widget_pin"
         const val EXTRA_AUTO_SETUP_HANDOFF = "com.geoauto.app.extra.AUTO_SETUP_HANDOFF"
+
+        /**
+         * Returns the persisted safety-notice acknowledgement, defaulting to `true` when the key
+         * has never been written (used by Android Auto setup gating).
+         */
+        fun hasAcceptedSafetyNoticeOrUnset(context: Context): Boolean {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return !prefs.contains(KEY_HAS_ACCEPTED_SAFETY_NOTICE) ||
+                prefs.getBoolean(KEY_HAS_ACCEPTED_SAFETY_NOTICE, true)
+        }
     }
 }

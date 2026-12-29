@@ -131,7 +131,7 @@ class CatalogRepository(
                 } else {
                     null
                 }
-                writeFileAtomically(cachedSigFile, sig.toByteArray(Charsets.UTF_8))
+                writeFileAtomically(cachedSigFile, sig.encodeToByteArray())
                 try {
                     writeFileAtomically(cachedCatalogFile, payload)
                 } catch (t: Throwable) {
@@ -146,7 +146,7 @@ class CatalogRepository(
                     throw t
                 }
                 if (responseEtag != null) {
-                    writeFileAtomically(cachedEtagFile, responseEtag.toByteArray(Charsets.UTF_8))
+                    writeFileAtomically(cachedEtagFile, responseEtag.encodeToByteArray())
                 } else if (cachedEtagFile.exists()) {
                     cachedEtagFile.delete()
                 }

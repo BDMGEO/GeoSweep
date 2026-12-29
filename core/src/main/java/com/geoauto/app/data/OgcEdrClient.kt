@@ -16,7 +16,6 @@ import okhttp3.Response
 import okhttp3.ResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -216,25 +215,10 @@ class OgcEdrClient(
             }
 
         fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
-            val declared = body.contentLength()
-            if (declared > maxBytes) return null
-            val initialCapacity = if (declared in 1L..maxBytes) {
-                declared.toInt()
-            } else {
-                8192
-            }
-            val stream = body.byteStream()
-            val out = ByteArrayOutputStream(initialCapacity)
-            val buffer = ByteArray(8192)
-            var total = 0L
-            while (true) {
-                val read = stream.read(buffer)
-                if (read < 0) break
-                total += read
-                if (total > maxBytes) return null
-                out.write(buffer, 0, read)
-            }
-            return out.toString(Charsets.UTF_8.name())
+            if (body.contentLength() > maxBytes) return null
+            val source = body.source()
+            if (maxBytes < Long.MAX_VALUE && source.request(maxBytes + 1L)) return null
+            return source.readUtf8()
         }
     }
 

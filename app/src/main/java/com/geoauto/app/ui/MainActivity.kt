@@ -919,7 +919,11 @@ private fun GeoSweepPhoneRoot(
         }
         val controller = TemporalPlaybackController(
             scope = compositionScope,
-            layerPort = StyleTemporalLayerPort(style, radarColorMode),
+            layerPort = com.geoauto.app.map.MapLibreTemporalLayerPortAdapter(
+                style = style,
+                radarColorMode = radarColorMode,
+                symbolAnchorFilter = { !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_") },
+            ),
         )
         try {
             if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
@@ -977,15 +981,7 @@ private fun GeoSweepPhoneRoot(
                     )
                 }
                 controller.loadTimeline(
-                    config = TemporalLayerConfig(
-                        layerId = "iem-nexrad-n0q",
-                        layerName = "IEM NEXRAD N0Q",
-                        tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
-                        cadence = IemRadarTimeline.CADENCE,
-                        maxFrames = 73,
-                        opacity = nexradOpacity,
-                        wmsTimeParameter = true,
-                    ),
+                    config = com.geoauto.app.temporal.IemRadarLayerConfig.create(opacity = nexradOpacity),
                     now = end,
                     observedTimestamps = timestamps,
                     selectedTimestamp = restoredTimestamp,
@@ -1146,23 +1142,14 @@ private fun GeoSweepPhoneRoot(
             return@LaunchedEffect
         }
         val controller = temporalPlaybackController ?: return@LaunchedEffect
-        val radarConfig = TemporalLayerConfig(
-            layerId = "iem-nexrad-n0q",
-            layerName = "IEM NEXRAD N0Q",
-            tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
-            cadence = IemRadarTimeline.CADENCE,
-            maxFrames = 73,
-            opacity = nexradOpacity,
-            wmsTimeParameter = true,
-        )
+        val radarConfig = com.geoauto.app.temporal.IemRadarLayerConfig.create(opacity = nexradOpacity)
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
-                controller.refreshTimeline(
-                    radarConfig,
-                    IemRadarTimeline.range(
-                        IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), SharedOkHttpFactory.serverClockOffsetMs()),
-                        nexradHistoryWindow.duration,
-                    ),
+                com.geoauto.app.temporal.IemRadarLayerConfig.refreshOnce(
+                    controller = controller,
+                    config = radarConfig,
+                    windowDuration = nexradHistoryWindow.duration,
+                    serverClockOffsetMs = SharedOkHttpFactory::serverClockOffsetMs,
                 )
                 delay(60 * 1_000L)
             }
@@ -2391,265 +2378,6 @@ private fun GeoSweepPhoneRoot(
     }
 }
 
-private fun applyBasemapVisibility(
-    style: Style,
-    visible: Boolean,
-    opacity: Float,
-) {
-    val visibilityValue = if (visible && opacity > 0.01f) Property.VISIBLE else Property.NONE
-    style.layers.forEach { layer ->
-        val id = layer.id
-        val isGeoSweepOverlay = id.startsWith("geoauto-") ||
-            id.startsWith("iem-nexrad-n0q") ||
-            id.startsWith("ogc-tiles") ||
-            id.startsWith("map_identify_crosshair")
-        if (!isGeoSweepOverlay) {
-            runCatching { layer.setProperties(PropertyFactory.visibility(visibilityValue)) }
-        }
-    }
-}
-
-private fun installMapOverlays(
-    style: Style,
-    state: LiveGeoState,
-    showRangeRings: Boolean,
-    isDarkTheme: Boolean,
-    unitSystem: MeasurementSystem,
-    overlayManager: LocationAndRangeOverlayManager,
-) {
-    overlayManager.installLayers(style)
-    overlayManager.updateLocationAndRings(
-        style = style,
-        latitude = state.latitude,
-        longitude = state.longitude,
-        headingDegrees = state.fusedHeadingDegrees,
-        showRings = showRangeRings,
-        highContrastRings = false,
-        isDarkTheme = isDarkTheme,
-        isSignalLost = state.locationStale,
-        unitSystem = unitSystem,
-        showRingLabels = false,
-    )
-}
-
-@Composable
-private fun RangeRingLabelsOverlay(
-    map: MapLibreMap,
-    latitude: Double,
-    longitude: Double,
-    unitSystem: MeasurementSystem,
-    isDarkTheme: Boolean,
-    cameraProjectionTick: () -> Long,
-) {
-    if (!latitude.isFinite() || !longitude.isFinite()) return
-    val rings = remember(unitSystem) { RangeRingGeometryBuilder.ringsFor(unitSystem) }
-    val placements = remember(latitude, longitude, rings) {
-        RangeRingGeometryBuilder.buildRingLabelPlacements(latitude, longitude, rings)
-    }
-    val textColorInt = if (isDarkTheme) android.graphics.Color.rgb(56, 189, 248) else android.graphics.Color.rgb(2, 132, 199)
-    val haloColorInt = if (isDarkTheme) android.graphics.Color.rgb(15, 23, 42) else android.graphics.Color.WHITE
-    val typeface = remember { Typeface.create("sans-serif-medium", Typeface.BOLD) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val textSizePx = with(density) { 13.sp.toPx() }
-    val haloWidthPx = with(density) { 3.5.dp.toPx() }
-    val minRadiusPx = with(density) { 24.dp.toPx() }
-    val marginX = with(density) { 80.dp.toPx() }
-    val marginY = with(density) { 32.dp.toPx() }
-    val haloPaint = remember(haloColorInt, typeface, textSizePx, haloWidthPx) {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = haloColorInt
-            textSize = textSizePx
-            this.typeface = typeface
-            fontFeatureSettings = "tnum"
-            textAlign = Paint.Align.CENTER
-            style = Paint.Style.STROKE
-            strokeWidth = haloWidthPx
-            strokeJoin = Paint.Join.ROUND
-            strokeCap = Paint.Cap.ROUND
-        }
-    }
-    val textPaint = remember(textColorInt, typeface, textSizePx) {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = textColorInt
-            textSize = textSizePx
-            this.typeface = typeface
-            fontFeatureSettings = "tnum"
-            textAlign = Paint.Align.CENTER
-            style = Paint.Style.FILL
-        }
-    }
-    val baselineOffset = remember(textPaint) {
-        val fm = textPaint.fontMetrics
-        -(fm.ascent + fm.descent) / 2f
-    }
-    val centerLatLng = remember(latitude, longitude) { LatLng(latitude, longitude) }
-    val placementLatLngs = remember(placements) {
-        placements.map { LatLng(it.latitude, it.longitude) }
-    }
-
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        // Read projection tick inside draw scope so pan/zoom updates screen coordinates without recomposition.
-        @Suppress("UNUSED_VARIABLE")
-        val tick = cameraProjectionTick()
-
-        val centerPx = map.projection.toScreenLocation(centerLatLng)
-
-        drawIntoCanvas { canvas ->
-            val nativeCanvas = canvas.nativeCanvas
-            for (i in placements.indices) {
-                val placement = placements[i]
-                val pt = map.projection.toScreenLocation(placementLatLngs[i])
-                val distPx = kotlin.math.hypot(pt.x - centerPx.x, pt.y - centerPx.y)
-                if (distPx < minRadiusPx) continue
-                if (pt.x < -marginX || pt.x > size.width + marginX ||
-                    pt.y < -marginY || pt.y > size.height + marginY
-                ) {
-                    continue
-                }
-                val baselineY = pt.y + baselineOffset
-                nativeCanvas.drawText(placement.label, pt.x, baselineY, haloPaint)
-                nativeCanvas.drawText(placement.label, pt.x, baselineY, textPaint)
-            }
-        }
-    }
-}
-
-private class StyleTemporalLayerPort(
-    private val style: Style,
-    private val radarColorMode: RadarColorMode,
-) : MapLibreTemporalLayerPort {
-    private var anchorResolved = false
-    private var cachedAnchorLayerId: String? = null
-
-    private fun resolveAnchorLayerId(): String? {
-        if (anchorResolved) {
-            val cached = cachedAnchorLayerId
-            if (cached == null || style.getLayer(cached) != null) return cached
-        }
-        val resolved = style.layers.firstOrNull {
-            it is SymbolLayer && !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_")
-        }?.id
-            ?: "geoauto-range-rings-casing".takeIf { style.getLayer(it) != null }
-            ?: "geoauto-range-rings-line".takeIf { style.getLayer(it) != null }
-        cachedAnchorLayerId = resolved
-        anchorResolved = true
-        return resolved
-    }
-
-    override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
-        if (style.getSource(spec.sourceId) != null) return
-        val tileSet = TileSet("2.2.0", spec.tileUrlTemplate).apply {
-            minZoom = 0f
-            maxZoom = spec.maxZoom
-        }
-        style.addSource(RasterSource(spec.sourceId, tileSet, spec.tileSize))
-        val layer = RasterLayer(spec.rasterLayerId, spec.sourceId).apply {
-            setRasterOpacityTransition(SlidingRasterFramePool.INSTANT_OPACITY_TRANSITION)
-            setProperties(
-                PropertyFactory.rasterOpacity(SlidingRasterFramePool.PRELOAD_OPACITY),
-                PropertyFactory.rasterFadeDuration(spec.rasterFadeDurationMs.toFloat()),
-            )
-            if (spec.rasterLayerId.contains("iem-nexrad-n0q")) {
-                RadarColorPalette.applyTo(this, radarColorMode)
-            }
-        }
-        val anchorId = resolveAnchorLayerId()
-        if (anchorId != null) {
-            style.addLayerBelow(layer, anchorId)
-        } else {
-            style.addLayer(layer)
-        }
-    }
-
-    override fun setRasterOpacity(rasterLayerId: String, opacity: Float) {
-        style.getLayer(rasterLayerId)?.setProperties(
-            PropertyFactory.rasterOpacity(SlidingRasterFramePool.mapLibreEffectiveOpacity(opacity)),
-        )
-    }
-
-    override fun removeRasterFrame(sourceId: String, rasterLayerId: String) {
-        runCatching { style.removeLayer(rasterLayerId) }
-        runCatching { style.removeSource(sourceId) }
-    }
-}
-
-@Composable
-private fun TimedOgcPointIdentifySheet(
-    targetLat: Double,
-    targetLon: Double,
-    isIdentifying: Boolean,
-    stateIdentifyRequestId: Long,
-    identifyRequestId: Long,
-    identifyAttribution: String?,
-    edrBaseUrl: String,
-    lastEdrResult: com.geoauto.app.data.EdrResult?,
-    lastIdentifyCoverage: com.geoauto.app.data.CoverageJson?,
-    lastIdentifySummary: String,
-    unitSystem: MeasurementSystem,
-    onSelectUnitSystem: (MeasurementSystem) -> Unit,
-    onRetry: () -> Unit,
-    onSwitchServer: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var identifyClock by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            identifyClock = Instant.now()
-            delay(1_000L)
-        }
-    }
-    val hostLabel = remember(identifyAttribution, edrBaseUrl) {
-        identifyAttribution
-            ?: runCatching { URI(edrBaseUrl).host }.getOrNull()
-                ?.takeIf {
-                    it.isNotBlank() &&
-                        !it.equals("api.weather.gc.ca", ignoreCase = true) &&
-                        !it.equals("edr.geosweep.app", ignoreCase = true)
-                }
-            ?: "NOAA / NWS & GeoSweep OGC API - EDR"
-    }
-    val identifyUiState = remember(
-        targetLat,
-        targetLon,
-        isIdentifying,
-        stateIdentifyRequestId,
-        identifyRequestId,
-        identifyClock,
-        lastEdrResult,
-        lastIdentifyCoverage,
-        lastIdentifySummary,
-        hostLabel,
-        unitSystem,
-    ) {
-        if (stateIdentifyRequestId != identifyRequestId) {
-            com.geoauto.app.ui.identify.PointIdentifyUiState.Error(
-                crs84Point = com.geoauto.app.data.OgcCoordinateFormatter.formatCrs84Point(targetLon, targetLat),
-                message = "Identify changed on another surface. Tap Retry to query this point."
-            )
-        } else EdrTelemetryMapper.map(
-            lat = targetLat,
-            lon = targetLon,
-            isLoading = isIdentifying,
-            edrResult = lastEdrResult,
-            coverage = lastIdentifyCoverage,
-            fallbackSummary = lastIdentifySummary,
-            attribution = hostLabel,
-            unitSystem = unitSystem,
-            now = identifyClock,
-            serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
-        )
-    }
-
-    OgcPointIdentifySheet(
-        state = identifyUiState,
-        unitSystem = unitSystem,
-        onSelectUnitSystem = onSelectUnitSystem,
-        onRetry = onRetry,
-        onSwitchServer = onSwitchServer,
-        onDismiss = onDismiss,
-    )
-}
-
 private fun formatLocalHourMinute(context: Context, instant: Instant): String {
     val formatter = if (DateFormat.is24HourFormat(context)) {
         LOCAL_24H_FORMATTER
@@ -2688,10 +2416,15 @@ private fun ringsFitZoomForMetrics(
     val clearHeightDp = (heightDp - HUD_VERTICAL_CHROME_DP).coerceAtLeast(180f)
     val minDp = minOf(clearWidthDp, clearHeightDp).toDouble()
     val outerRadiusMeters = RangeRingGeometryBuilder.ringsFor(unitSystem).maxOf { it.meters }
-    val requiredMeters = outerRadiusMeters * 2.0 * RING_FIT_MARGIN
-    val cosLat = kotlin.math.cos(Math.toRadians(latitude.coerceIn(-85.0, 85.0)))
-    val zoom = kotlin.math.log2(EARTH_CIRCUMFERENCE_METERS * cosLat * minDp / (512.0 * requiredMeters))
-    return zoom.takeIf { it.isFinite() }?.coerceIn(3.0, 16.0) ?: DEFAULT_FOLLOW_ZOOM
+    return com.geoauto.app.geo.WebMercator.ringsFitZoom(
+        minDimensionDp = minDp,
+        latitude = latitude,
+        outerRadiusMeters = outerRadiusMeters,
+        margin = RING_FIT_MARGIN,
+        minZoom = 3.0,
+        maxZoom = 16.0,
+        defaultZoom = DEFAULT_FOLLOW_ZOOM,
+    )
 }
 
 private fun hasLocationPermission(context: Context): Boolean =
@@ -2733,11 +2466,10 @@ private val LOCAL_24H_FORMATTER: DateTimeFormatter =
 private const val HUD_HORIZONTAL_CHROME_DP = 128f
 private const val HUD_VERTICAL_CHROME_DP = 220f
 private const val RING_FIT_MARGIN = 1.24
-private const val EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
 private const val HEADING_COURSE_SPEED_MPS = 2.0f
 private const val CAMERA_ANIMATION_MS = 480
 private const val DEFAULT_FOLLOW_ZOOM = 9.8
-private const val LIGHT_STYLE_URI = "https://tiles.openfreemap.org/styles/liberty"
-private const val DARK_STYLE_URI = "https://tiles.openfreemap.org/styles/dark"
+private const val LIGHT_STYLE_URI = com.geoauto.app.data.DefaultEndpoints.LIGHT_STYLE_URL
+private const val DARK_STYLE_URI = com.geoauto.app.data.DefaultEndpoints.DARK_STYLE_URL
 private const val MAX_STYLE_LOAD_RETRIES = 3

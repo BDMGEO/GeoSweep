@@ -95,7 +95,7 @@ object WidgetSnapshotRenderer {
         if (!AppServicesContainer.isInitialized && !BootHealth.isSafeModePersisted(appContext)) {
             AppServicesContainer.initialize(appContext)
         }
-        if (!AppServicesContainer.isInitialized || !WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
+        if (!AppServicesContainer.isInitialized || !WidgetInstallationQueries.isInstalled(appContext, appWidgetId)) {
             return@withContext SnapshotRenderResult(WidgetViewportStore.frameFile(appContext, appWidgetId, false), false)
         }
         AppServicesContainer.cacheStats.registerLayer(

@@ -319,7 +319,7 @@ internal class NwsPointTelemetryClient(
     private fun isTrustedNwsUrl(rawUrl: String): Boolean {
         val parsed = rawUrl.toHttpUrlOrNull() ?: return false
         val baseHost = pointsBaseUrl.toHttpUrlOrNull()?.host
-        return parsed.isHttps && (parsed.host.equals("api.weather.gov", ignoreCase = true) ||
+        return parsed.isHttps && (parsed.host.equals(DefaultEndpoints.NOAA_NWS_HOST, ignoreCase = true) ||
             (baseHost != null && parsed.host.equals(baseHost, ignoreCase = true)))
     }
 

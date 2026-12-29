@@ -706,25 +706,24 @@ internal fun panPreviewCenter(
     tileSizePx: Int = PREVIEW_TILE_SIZE_PX,
 ): Pair<Double, Double> {
     if (!lat.isFinite() || !lon.isFinite() || !dragDxPx.isFinite() || !dragDyPx.isFinite()) {
-        val safeLat = if (lat.isFinite()) lat.coerceIn(-85.0, 85.0) else 39.0707
-        val safeLon = if (lon.isFinite()) ((lon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0 else -75.5602
+        val safeLat = if (lat.isFinite()) lat.coerceIn(-85.0, 85.0) else com.geoauto.app.data.DefaultEndpoints.DEFAULT_LATITUDE
+        val safeLon = if (lon.isFinite()) com.geoauto.app.geo.WebMercator.wrapLongitude(lon) else com.geoauto.app.data.DefaultEndpoints.DEFAULT_LONGITUDE
         return safeLat to safeLon
     }
     val safeZoom = zoom.coerceIn(2, 17)
     val worldTiles = (1 shl safeZoom).toDouble()
     val safeTileSize = tileSizePx.coerceAtLeast(1).toDouble()
-    val centerTileX = (lon + 180.0) / 360.0 * worldTiles
-    val latRad = Math.toRadians(lat.coerceIn(-85.0, 85.0))
-    val centerTileY = (1.0 - asinh(tan(latRad)) / PI) / 2.0 * worldTiles
+    val centerTileX = com.geoauto.app.geo.WebMercator.lonToWorld(lon, worldTiles)
+    val centerTileY = com.geoauto.app.geo.WebMercator.latToWorld(lat, worldTiles, maxLat = 85.0)
 
     // Dragging the map right/down moves the camera left/up in Web Mercator tile coordinates.
     val nextTileX = centerTileX - dragDxPx / safeTileSize
     val nextTileY = (centerTileY - dragDyPx / safeTileSize).coerceIn(0.0, worldTiles)
 
-    val rawLon = nextTileX / worldTiles * 360.0 - 180.0
-    val wrappedLon = ((rawLon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
-    val n = PI - 2.0 * PI * nextTileY / worldTiles
-    val nextLat = Math.toDegrees(atan(sinh(n))).coerceIn(-85.0, 85.0)
+    val wrappedLon = com.geoauto.app.geo.WebMercator.wrapLongitude(
+        com.geoauto.app.geo.WebMercator.worldToLon(nextTileX, worldTiles)
+    )
+    val nextLat = com.geoauto.app.geo.WebMercator.worldToLat(nextTileY, worldTiles).coerceIn(-85.0, 85.0)
     return nextLat to wrappedLon
 }
 

@@ -72,19 +72,10 @@ class WidgetSnapshotWorker(
                 fetchToken = fetchToken,
             )
         } finally {
-            if (keepPausedAfterLoad && requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                if (consumeIfMatchingFetchToken(requestedWidgetId, fetchToken)) {
-                    WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
-                    WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
-                    publishWidgetUpdate(applicationContext, requestedWidgetId)
-                } else if (!hasActiveSingleFrameToken(requestedWidgetId) &&
-                    WidgetViewportStore.get(applicationContext, requestedWidgetId).isFetchingSingleFrame
-                ) {
-                    // Recover orphaned LOADING... state after process death and preserve keepPausedAfterLoad.
-                    WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
-                    WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
-                    publishWidgetUpdate(applicationContext, requestedWidgetId)
-                }
+            if (keepPausedAfterLoad &&
+                WidgetSingleFrameTokens.finalizeIfNeeded(applicationContext, requestedWidgetId, fetchToken)
+            ) {
+                publishWidgetUpdate(applicationContext, requestedWidgetId)
             }
         }
         return if (!keepPausedAfterLoad && anyOfflineFallback && shouldRetryOfflineFallback(runAttemptCount)) {
@@ -102,39 +93,31 @@ class WidgetSnapshotWorker(
         private const val UNIQUE_PERIODIC_WORK = "geoauto_widget_periodic_refresh"
         private const val ACTION_RENDER_AWAIT_TIMEOUT_MS = 8_000L
         private val immediateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        private val activeSingleFrameTokens = ConcurrentHashMap<Int, String>()
         private val widgetRenderMutexes = ConcurrentHashMap<Int, Mutex>()
 
-        internal fun registerSingleFrameFetchToken(appWidgetId: Int, token: String) {
-            if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID || token.isBlank()) return
-            activeSingleFrameTokens[appWidgetId] = token
-        }
+        internal fun registerSingleFrameFetchToken(appWidgetId: Int, token: String) =
+            WidgetSingleFrameTokens.register(appWidgetId, token)
 
-        internal fun consumeIfMatchingFetchToken(appWidgetId: Int, fetchToken: String?): Boolean {
-            if (fetchToken.isNullOrBlank()) return !activeSingleFrameTokens.containsKey(appWidgetId)
-            return activeSingleFrameTokens.remove(appWidgetId, fetchToken)
-        }
+        internal fun consumeIfMatchingFetchToken(appWidgetId: Int, fetchToken: String?): Boolean =
+            WidgetSingleFrameTokens.consumeIfMatching(appWidgetId, fetchToken)
 
-        internal fun clearSingleFrameFetchToken(appWidgetId: Int) {
-            activeSingleFrameTokens.remove(appWidgetId)
-        }
+        internal fun clearSingleFrameFetchToken(appWidgetId: Int) =
+            WidgetSingleFrameTokens.clear(appWidgetId)
 
         internal fun hasActiveSingleFrameToken(appWidgetId: Int): Boolean =
-            activeSingleFrameTokens.containsKey(appWidgetId)
+            WidgetSingleFrameTokens.hasActive(appWidgetId)
 
-        internal fun clearSingleFrameFetchTokensForTest() {
-            activeSingleFrameTokens.clear()
-        }
+        internal fun clearSingleFrameFetchTokensForTest() =
+            WidgetSingleFrameTokens.clearAllForTest()
 
         private fun installedWidgetIds(context: Context): IntArray =
-            AppWidgetManager.getInstance(context)
-                .getAppWidgetIds(ComponentName(context, GeoMapAppWidgetReceiver::class.java))
+            WidgetInstallationQueries.installedWidgetIds(context)
 
         fun hasInstalledWidgets(context: Context): Boolean =
-            installedWidgetIds(context).isNotEmpty()
+            WidgetInstallationQueries.hasInstalledWidgets(context)
 
         internal fun isInstalled(context: Context, appWidgetId: Int): Boolean =
-            appWidgetId in installedWidgetIds(context)
+            WidgetInstallationQueries.isInstalled(context, appWidgetId)
 
         internal suspend fun renderAndPublishWidgets(
             context: Context,
@@ -178,15 +161,7 @@ class WidgetSnapshotWorker(
                         anyOfflineFallback = true
                     } finally {
                         if (keepPausedAfterLoad) {
-                            if (consumeIfMatchingFetchToken(widgetId, fetchToken)) {
-                                WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
-                                WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
-                            } else if (!hasActiveSingleFrameToken(widgetId) &&
-                                WidgetViewportStore.get(appContext, widgetId).isFetchingSingleFrame
-                            ) {
-                                WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
-                                WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
-                            }
+                            WidgetSingleFrameTokens.finalizeIfNeeded(appContext, widgetId, fetchToken)
                         }
                     }
                 }
@@ -198,36 +173,7 @@ class WidgetSnapshotWorker(
         internal suspend fun publishWidgetUpdate(
             context: Context,
             requestedWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
-        ) {
-            val appContext = context.applicationContext
-            val widget = GeoMapAppWidget()
-            val manager = GlanceAppWidgetManager(appContext)
-            val allGlanceIds = runCatching { manager.getGlanceIds(GeoMapAppWidget::class.java) }.getOrDefault(emptyList())
-            val matchingIds = if (requestedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                allGlanceIds.filter { id ->
-                    runCatching { manager.getAppWidgetId(id) }.getOrNull() == requestedWidgetId
-                }
-            } else {
-                allGlanceIds
-            }
-            val nonce = System.currentTimeMillis()
-            if (matchingIds.isNotEmpty()) {
-                for (glanceId in matchingIds) {
-                    runCatching {
-                        updateAppWidgetState(appContext, PreferencesGlanceStateDefinition, glanceId) { prefs ->
-                            prefs.toMutablePreferences().apply {
-                                this[WIDGET_SYNC_NONCE_KEY] = nonce
-                            }
-                        }
-                    }
-                    runCatching { widget.update(appContext, glanceId) }
-                }
-                return
-            }
-            if (requestedWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-                runCatching { widget.updateAll(appContext) }
-            }
-        }
+        ) = WidgetSnapshotPublisher.publishUpdate(context, requestedWidgetId)
 
         fun cancelWidget(context: Context, appWidgetId: Int) {
             clearSingleFrameFetchToken(appWidgetId)

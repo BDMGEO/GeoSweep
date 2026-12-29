@@ -116,41 +116,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class OfflineZoomPreset(
-    val label: String,
-    val minZoom: Double,
-    val maxZoom: Double,
-) {
-    REGIONAL_Z4_Z12("Z4–Z12", 4.0, 12.0),
-    DETAILED_Z6_Z14("Z6–Z14", 6.0, 14.0),
-}
-
-data class ActiveOfflineDownload(
-    val id: Long,
-    val regionName: String,
-    val zoomRangeLabel: String,
-    val completedResources: Long,
-    val requiredResources: Long,
-    val completedTiles: Long,
-    val isPaused: Boolean,
-    val error: String? = null,
-    val bounds: OfflineBounds? = null,
-) {
-    val progress: Float
-        get() = if (requiredResources > 0L) {
-            (completedResources.toFloat() / requiredResources).coerceIn(0f, 1f)
-        } else {
-            0f
-        }
-}
-
-data class SavedOfflineRegion(
-    val id: Long,
-    val name: String,
-    val sizeLabel: String,
-    val bounds: OfflineBounds? = null,
-)
-
 private val ArrowBackIcon: ImageVector by lazy {
     ImageVector.Builder(
         name = "ArrowBack",
@@ -1171,30 +1136,6 @@ private const val OFFLINE_SELECTED_BOUNDS_SOURCE_ID = "geosweep-offline-selected
 private const val OFFLINE_SELECTED_BOUNDS_FILL_LAYER_ID = "geosweep-offline-selected-bounds-fill"
 private const val OFFLINE_SELECTED_BOUNDS_LINE_LAYER_ID = "geosweep-offline-selected-bounds-line"
 
-internal fun buildOfflineBoundsGeoJson(bounds: OfflineBounds?): String {
-    val features = JSONArray()
-    if (bounds != null) {
-        val ring = JSONArray()
-            .put(JSONArray().put(bounds.west).put(bounds.north))
-            .put(JSONArray().put(bounds.east).put(bounds.north))
-            .put(JSONArray().put(bounds.east).put(bounds.south))
-            .put(JSONArray().put(bounds.west).put(bounds.south))
-            .put(JSONArray().put(bounds.west).put(bounds.north))
-        val geometry = JSONObject()
-            .put("type", "Polygon")
-            .put("coordinates", JSONArray().put(ring))
-        val feature = JSONObject()
-            .put("type", "Feature")
-            .put("properties", JSONObject())
-            .put("geometry", geometry)
-        features.put(feature)
-    }
-    return JSONObject()
-        .put("type", "FeatureCollection")
-        .put("features", features)
-        .toString()
-}
-
 private fun applySelectedOfflineBoundsOverlay(
     style: Style,
     bounds: OfflineBounds?,
@@ -1459,67 +1400,6 @@ private fun OfflineViewportMapPreview(
             }
         },
     )
-}
-
-private fun readAvailableBasemapBytes(context: Context): Long = runCatching {
-    val dir = OfflineCacheManager.persistentBasemapsDir(context).apply { mkdirs() }
-        .takeIf { it.exists() } ?: context.applicationContext.filesDir
-    StatFs(dir.path).availableBytes
-}.getOrDefault(0L)
-
-private fun isNetworkMeteredOrOffline(context: Context): Boolean {
-    val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java) ?: return false
-    val active = cm.activeNetwork ?: return true
-    return cm.isActiveNetworkMetered
-}
-
-private fun formatViewportBoundsLabel(bounds: OfflineBounds): String {
-    val latCenter = (bounds.south + bounds.north) / 2.0
-    val lonCenter = (bounds.west + bounds.east) / 2.0
-    val latHem = if (latCenter >= 0) "N" else "S"
-    val lonHem = if (lonCenter >= 0) "E" else "W"
-    return String.format(
-        Locale.US,
-        "%.2f°%s, %.2f°%s",
-        abs(latCenter),
-        latHem,
-        abs(lonCenter),
-        lonHem,
-    )
-}
-
-internal const val MAX_OFFLINE_REGION_NAME_LENGTH = 64
-
-internal fun sanitizeRegionNameInput(raw: String): String =
-    raw.take(MAX_OFFLINE_REGION_NAME_LENGTH)
-
-internal fun normalizeRegionNameForSave(raw: String): String =
-    raw.trim().take(MAX_OFFLINE_REGION_NAME_LENGTH)
-
-private fun suggestRegionName(bounds: OfflineBounds?, index: Int): String =
-    if (bounds != null) {
-        "Viewport ${formatViewportBoundsLabel(bounds)}"
-    } else {
-        "Offline Region $index"
-    }
-
-private fun formatStorageMegabytes(bytes: Long): String {
-    val mb = bytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
-    return if (mb >= 10.0) {
-        String.format(Locale.US, "%.0f MB", mb)
-    } else {
-        String.format(Locale.US, "%.1f MB", mb)
-    }
-}
-
-private fun formatStorageSize(bytes: Long): String {
-    val safe = bytes.coerceAtLeast(0L)
-    val gb = safe / (1024.0 * 1024.0 * 1024.0)
-    return if (gb >= 1.0) {
-        String.format(Locale.US, "%.1f GB", gb)
-    } else {
-        formatStorageMegabytes(safe)
-    }
 }
 
 @Preview(name = "OfflineBasemaps Night", showBackground = true)

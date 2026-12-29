@@ -62,7 +62,7 @@ data class DiagnosticsMessage(
 )
 
 private val UTC_SHORT_TIME_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("HH:mm'Z'", Locale.US).withZone(ZoneOffset.UTC)
+    com.geoauto.app.format.Formatters.UTC_HH_MM_Z
 
 private val HTTP_ERROR_STATUS_REGEX = Regex("""\bhttp\s+[45]\d{2}\b""")
 private val HTTP_429_REGEX = Regex("""\b429\b""")

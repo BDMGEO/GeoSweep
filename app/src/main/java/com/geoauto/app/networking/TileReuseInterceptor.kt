@@ -50,28 +50,33 @@ internal class TileTraffic {
         counters.value = TileTrafficSnapshot()
     }
 
-    @Synchronized fun record(response: Response, waited: Boolean, archive: Boolean = false) {
-        val s = counters.value
-        counters.value = when {
-            response.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN) != null ->
-                s.copy(blocked = s.blocked + 1)
-            response.code == 429 -> s.copy(rateLimited = s.rateLimited + 1)
-            !response.isSuccessful -> s.copy(errors = s.errors + 1)
-            response.networkResponse?.code == 304 -> s.copy(revalidated = s.revalidated + 1)
-            response.isPureCacheHit() ->
-                s.copy(
-                    hits = s.hits + 1,
-                    archiveHits = s.archiveHits + if (archive) 1 else 0,
-                    waitedHits = s.waitedHits + if (waited) 1 else 0,
-                )
-            response.code == 200 -> {
-                val key = response.request.url.toString().encodeUtf8().sha256()
-                val repeat = recent.remove(key)
-                recent.add(key)
-                if (recent.size > 4096) recent.remove(recent.first())
-                s.copy(downloads = s.downloads + 1, repeats = s.repeats + if (repeat) 1 else 0)
+    fun record(response: Response, waited: Boolean, archive: Boolean = false) {
+        val localCooldown = response.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN) != null
+        val isDownload = !localCooldown && response.isSuccessful &&
+            response.networkResponse?.code != 304 && !response.isPureCacheHit() && response.code == 200
+        // Compute SHA-256 outside the monitor so concurrent tile threads never stall on hashing.
+        val urlDigest = if (isDownload) response.request.url.toString().encodeUtf8().sha256() else null
+        synchronized(this) {
+            val s = counters.value
+            counters.value = when {
+                localCooldown -> s.copy(blocked = s.blocked + 1)
+                response.code == 429 -> s.copy(rateLimited = s.rateLimited + 1)
+                !response.isSuccessful -> s.copy(errors = s.errors + 1)
+                response.networkResponse?.code == 304 -> s.copy(revalidated = s.revalidated + 1)
+                response.isPureCacheHit() ->
+                    s.copy(
+                        hits = s.hits + 1,
+                        archiveHits = s.archiveHits + if (archive) 1 else 0,
+                        waitedHits = s.waitedHits + if (waited) 1 else 0,
+                    )
+                urlDigest != null -> {
+                    val repeat = recent.remove(urlDigest)
+                    recent.add(urlDigest)
+                    if (recent.size > 4096) recent.remove(recent.first())
+                    s.copy(downloads = s.downloads + 1, repeats = s.repeats + if (repeat) 1 else 0)
+                }
+                else -> s.copy(errors = s.errors + 1)
             }
-            else -> s.copy(errors = s.errors + 1)
         }
     }
 

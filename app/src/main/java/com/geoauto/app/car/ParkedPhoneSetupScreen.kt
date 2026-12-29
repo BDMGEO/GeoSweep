@@ -19,20 +19,14 @@ import androidx.lifecycle.LifecycleOwner
 import com.geoauto.app.ui.MainActivity
 
 internal object CarSetupRequirements {
-    private const val FTUE_PREFS_NAME = "geosweep_ftue_prefs"
-    private const val KEY_HAS_ACCEPTED_SAFETY_NOTICE = "has_accepted_safety_notice"
-
     fun hasFineLocationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-    fun hasAcceptedSafetyNotice(context: Context): Boolean {
-        val prefs = context.getSharedPreferences(FTUE_PREFS_NAME, Context.MODE_PRIVATE)
-        return !prefs.contains(KEY_HAS_ACCEPTED_SAFETY_NOTICE) ||
-            prefs.getBoolean(KEY_HAS_ACCEPTED_SAFETY_NOTICE, true)
-    }
+    fun hasAcceptedSafetyNotice(context: Context): Boolean =
+        com.geoauto.app.ui.GeoSweepFtueGate.hasAcceptedSafetyNoticeOrUnset(context)
 
     fun needsPhoneSetup(context: Context): Boolean =
         !hasFineLocationPermission(context) || !hasAcceptedSafetyNotice(context)

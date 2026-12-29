@@ -53,9 +53,9 @@ class ServerClockInterceptor(
 
         private val DEFAULT_TRUSTED_HOSTS = setOf(
             "geosweep.app",
-            "api.weather.gov",
-            "mesonet.agron.iastate.edu",
-            "tiles.openfreemap.org",
+            com.geoauto.app.data.DefaultEndpoints.NOAA_NWS_HOST,
+            com.geoauto.app.data.DefaultEndpoints.IEM_RADAR_HOST,
+            com.geoauto.app.data.DefaultEndpoints.OPENFREEMAP_HOST,
             "tiles.versatiles.org",
             "geo.weather.gc.ca"
         )

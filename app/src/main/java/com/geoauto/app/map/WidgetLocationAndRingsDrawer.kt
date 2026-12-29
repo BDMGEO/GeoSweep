@@ -114,12 +114,10 @@ object WidgetLocationAndRingsDrawer {
     }
 
     private fun lonToWorldPx(lon: Double, worldPx: Double): Double =
-        ((lon + 180.0) / 360.0) * worldPx
+        com.geoauto.app.geo.WebMercator.lonToWorld(lon, worldPx)
 
-    private fun latToWorldPx(lat: Double, worldPx: Double): Double {
-        val latRad = Math.toRadians(lat.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT))
-        return (1.0 - asinh(tan(latRad)) / PI) / 2.0 * worldPx
-    }
+    private fun latToWorldPx(lat: Double, worldPx: Double): Double =
+        com.geoauto.app.geo.WebMercator.latToWorld(lat, worldPx, maxLat = MAX_MERCATOR_LAT)
 
     fun drawRingsAndLocationPuck(
         canvas: Canvas,

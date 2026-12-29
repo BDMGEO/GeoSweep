@@ -102,11 +102,18 @@ class DriveTrackLoggingController(
         }
         if (wrote) {
             val nowMs = clockEpochMs()
+            val files = listTrackFiles()
             if (lastStateRefreshEpochMs == Long.MIN_VALUE ||
+                files.size != _state.value.fileCount ||
                 nowMs - lastStateRefreshEpochMs >= STATE_REFRESH_INTERVAL_MS ||
                 nowMs < lastStateRefreshEpochMs
             ) {
-                _state.value = readStateLocked(force = true)
+                lastStateRefreshEpochMs = nowMs
+                _state.value = DriveTrackLoggingState(
+                    enabled = preferenceStore.isEnabled(),
+                    fileCount = files.size,
+                    totalBytes = files.sumOf { it.length() },
+                )
             }
         }
         return wrote

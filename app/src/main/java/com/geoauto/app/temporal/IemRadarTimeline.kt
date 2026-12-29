@@ -1,10 +1,10 @@
 package com.geoauto.app.temporal
 
+import com.geoauto.app.data.DefaultEndpoints
+import com.geoauto.app.format.Formatters
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /**
  * Builds query parameters using OkHttp so ISO-8601 datetime punctuation is encoded.
@@ -32,8 +32,8 @@ object TemporalTileUrlBuilder {
 
 /** Builds a WMS 1.1.1 tiled request while preserving MapLibre's bbox token. */
 object IemRadarWmsUrlBuilder {
-    const val ENDPOINT = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi"
-    const val LAYER = "nexrad-n0q-wmst"
+    const val ENDPOINT = DefaultEndpoints.IEM_RADAR_WMS_ENDPOINT
+    const val LAYER = DefaultEndpoints.IEM_RADAR_LAYER
     private const val BBOX_TOKEN = "{bbox-epsg-3857}"
 
     fun build(endpoint: String = ENDPOINT, timestamp: Instant): String {
@@ -61,12 +61,8 @@ object IemRadarTimeline {
     val CADENCE: Duration = Duration.ofMinutes(5)
     val LIVE_WINDOW: Duration = Duration.ofMinutes(30)
     val ARCHIVE_START: Instant = Instant.parse("2012-01-01T00:00:00Z")
-    private val UTC_FORMATTER: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
-            .withZone(ZoneOffset.UTC)
-
     fun floorToFiveMinutes(timestamp: Instant): Instant =
-        Instant.ofEpochSecond(Math.floorDiv(timestamp.epochSecond, 300L) * 300L)
+        floorToCadence(timestamp, CADENCE)
 
     fun liveEnd(now: Instant = Instant.now()): Instant =
         floorToFiveMinutes(now.minus(Duration.ofMinutes(3)))
@@ -75,7 +71,7 @@ object IemRadarTimeline {
         liveEnd(deviceNow.plusMillis(serverClockOffsetMs))
 
     fun formatUtc(timestamp: Instant): String =
-        UTC_FORMATTER.format(floorToFiveMinutes(timestamp))
+        Formatters.UTC_ISO_SECONDS.format(floorToFiveMinutes(timestamp))
 
     fun range(end: Instant, duration: Duration): List<Instant> {
         require(!duration.isNegative && !duration.isZero) { "duration must be positive" }
@@ -85,5 +81,37 @@ object IemRadarTimeline {
         val count = Duration.between(alignedStart, alignedEnd).toMinutes() / 5
         require(count <= MAX_CONFIGURED_FRAMES) { "radar window exceeds 6 hours" }
         return (1..count.toInt()).map { alignedStart.plus(CADENCE.multipliedBy(it.toLong())) }
+    }
+}
+
+/** Shared factory for the built-in IEM NEXRAD N0Q temporal layer config (phone + Android Auto). */
+object IemRadarLayerConfig {
+    const val LAYER_ID = "iem-nexrad-n0q"
+    const val LAYER_NAME = "IEM NEXRAD N0Q"
+    const val DEFAULT_CAR_OPACITY = 0.72f
+
+    fun create(opacity: Float): TemporalLayerConfig = TemporalLayerConfig(
+        layerId = LAYER_ID,
+        layerName = LAYER_NAME,
+        tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
+        cadence = IemRadarTimeline.CADENCE,
+        maxFrames = MAX_CONFIGURED_FRAMES,
+        opacity = opacity,
+        wmsTimeParameter = true,
+    )
+
+    suspend fun refreshOnce(
+        controller: TemporalPlaybackController,
+        config: TemporalLayerConfig,
+        windowDuration: Duration,
+        serverClockOffsetMs: () -> Long,
+    ) {
+        controller.refreshTimeline(
+            config,
+            IemRadarTimeline.range(
+                IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), serverClockOffsetMs()),
+                windowDuration,
+            ),
+        )
     }
 }

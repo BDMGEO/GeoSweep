@@ -192,33 +192,41 @@ async function fetchJsonWithTimeout(url, headers, deadlineMs) {
   }
 }
 
-async function fetchJsonCached(cacheKeyUrl, upstreamUrl, headers, deadlineMs, ttlSeconds) {
+async function readEdgeCache(cacheKeyUrl) {
   const edgeCache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = edgeCache ? new Request(cacheKeyUrl) : null;
-  if (edgeCache && cacheKey) {
-    try {
-      const cached = await edgeCache.match(cacheKey);
-      if (cached) return await cached.json();
-    } catch (_) {
-      // Cache read failure is non-fatal; fall through to upstream lookup.
-    }
+  if (!edgeCache) return null;
+  try {
+    const cached = await edgeCache.match(new Request(cacheKeyUrl));
+    return cached ? await cached.json() : null;
+  } catch (_) {
+    // Cache read failure is non-fatal; fall through to upstream lookup.
+    return null;
   }
+}
+
+async function writeEdgeCache(cacheKeyUrl, data, ttlSeconds) {
+  const edgeCache = typeof caches !== "undefined" ? caches.default : null;
+  if (!edgeCache) return;
+  try {
+    await edgeCache.put(
+      new Request(cacheKeyUrl),
+      new Response(JSON.stringify(data), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": `public, max-age=${ttlSeconds}`,
+        },
+      })
+    );
+  } catch (_) {
+    // Cache write failure is non-fatal.
+  }
+}
+
+async function fetchJsonCached(cacheKeyUrl, upstreamUrl, headers, deadlineMs, ttlSeconds) {
+  const cached = await readEdgeCache(cacheKeyUrl);
+  if (cached) return cached;
   const data = await fetchJsonWithTimeout(upstreamUrl, headers, deadlineMs);
-  if (data && edgeCache && cacheKey) {
-    try {
-      await edgeCache.put(
-        cacheKey,
-        new Response(JSON.stringify(data), {
-          headers: {
-            "Content-Type": "application/json",
-            "Cache-Control": `public, max-age=${ttlSeconds}`,
-          },
-        })
-      );
-    } catch (_) {
-      // Cache write failure is non-fatal.
-    }
-  }
+  if (data) await writeEdgeCache(cacheKeyUrl, data, ttlSeconds);
   return data;
 }
 
@@ -227,21 +235,11 @@ const NWS_TOPOLOGY_CACHE_TTL_SECONDS = 86400;
 async function resolveNwsTopology(lat, lon, hdrs, deadlineMs) {
   const gridLat = lat.toFixed(2);
   const gridLon = lon.toFixed(2);
-  const cacheKey = new Request(`https://geosweep-internal.invalid/nws-topology/${gridLat}/${gridLon}`);
-  const edgeCache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKeyUrl = `https://geosweep-internal.invalid/nws-topology/${gridLat}/${gridLon}`;
 
-  if (edgeCache) {
-    try {
-      const cached = await edgeCache.match(cacheKey);
-      if (cached) {
-        const parsed = await cached.json();
-        if (parsed && (parsed.firstStationId || parsed.hourlyUrl)) {
-          return parsed;
-        }
-      }
-    } catch (_) {
-      // Cache read failure is non-fatal; fall through to upstream lookup.
-    }
+  const cached = await readEdgeCache(cacheKeyUrl);
+  if (cached && (cached.firstStationId || cached.hourlyUrl)) {
+    return cached;
   }
 
   const pts = await fetchJsonWithTimeout(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, hdrs, deadlineMs);
@@ -259,20 +257,8 @@ async function resolveNwsTopology(lat, lon, hdrs, deadlineMs) {
   }
 
   const topology = { hourlyUrl, firstStationId };
-  if (edgeCache && (firstStationId || hourlyUrl)) {
-    try {
-      await edgeCache.put(
-        cacheKey,
-        new Response(JSON.stringify(topology), {
-          headers: {
-            "Content-Type": "application/json",
-            "Cache-Control": `public, max-age=${NWS_TOPOLOGY_CACHE_TTL_SECONDS}`,
-          },
-        })
-      );
-    } catch (_) {
-      // Cache write failure is non-fatal.
-    }
+  if (firstStationId || hourlyUrl) {
+    await writeEdgeCache(cacheKeyUrl, topology, NWS_TOPOLOGY_CACHE_TTL_SECONDS);
   }
   return topology;
 }

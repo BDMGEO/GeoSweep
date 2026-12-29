@@ -3,6 +3,9 @@ package com.geoauto.app.temporal
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
@@ -253,22 +256,23 @@ class FileTemporalFrameCacheIndex(
         val tmpFile = siblingTempFile()
         runCatching {
             tmpFile.writeText(json, Charsets.UTF_8)
-            if (!tmpFile.renameTo(indexFile)) {
-                LOGGER.warning("Temporal frame cache temp rename failed; retrying after removing existing index")
-                if (indexFile.exists()) {
-                    indexFile.delete()
-                }
-                if (!tmpFile.renameTo(indexFile)) {
-                    LOGGER.warning("Temporal frame cache atomic rename failed; discarding temp file")
-                    // Do not fall back to non-atomic direct writes; discard temp file gracefully.
-                    tmpFile.delete()
-                } else {
-                    updateCacheSnapshotLocked(map)
-                }
-            } else {
-                updateCacheSnapshotLocked(map)
+            try {
+                Files.move(
+                    tmpFile.toPath(),
+                    indexFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(
+                    tmpFile.toPath(),
+                    indexFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             }
+            updateCacheSnapshotLocked(map)
         }.onFailure {
+            LOGGER.warning("Temporal frame cache atomic write failed; discarding temp file")
             cachedMap = null
             runCatching { tmpFile.delete() }
         }
@@ -291,7 +295,7 @@ class FileTemporalFrameCacheIndex(
         val cacheKey = layerId to tileUrlTemplate
         entryKeyCache[cacheKey]?.let { return it }
         val digest = MessageDigest.getInstance("SHA-256")
-            .digest(tileUrlTemplate.toByteArray(Charsets.UTF_8))
+            .digest(tileUrlTemplate.encodeToByteArray())
         val computed = "$layerId|${digest.toLowerHex()}"
         if (entryKeyCache.size >= MAX_ENTRY_KEY_CACHE) {
             entryKeyCache.clear()
