@@ -1,5 +1,9 @@
 package com.geoauto.app.ui
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,13 +30,12 @@ class GeoSweepFtueGateTest {
 
         val state = gate.state.value
         assertFalse(state.hasAcceptedSafetyNotice)
-        assertTrue(state.showSafetyModal)
-        assertFalse(state.showLocationRationale)
-        assertEquals(0, state.locationPermissionRequestNonce)
+        assertEquals(FtueStep.AwaitingSafetyNotice, state.step)
+        assertEquals(NotificationPrompt.IDLE, state.notificationPrompt)
     }
 
     @Test
-    fun acceptingSafetyNoticeSequencesLocationRationaleBeforePermissionRequest() {
+    fun acceptingSafetyNoticeSequencesLocationRationaleBeforePermissionRequest() = runTest {
         val storage = InMemoryFtueStorage()
         val gate = GeoSweepFtueGate(storage)
         gate.syncInitialState(hasLocationPermission = false, autoSetupHandoff = false)
@@ -42,55 +45,97 @@ class GeoSweepFtueGateTest {
         val afterSafety = gate.state.value
         assertTrue(afterSafety.hasAcceptedSafetyNotice)
         assertTrue(storage.getBoolean(GeoSweepFtueGate.KEY_HAS_ACCEPTED_SAFETY_NOTICE, false))
-        assertFalse(afterSafety.showSafetyModal)
-        assertTrue(afterSafety.showLocationRationale)
-        assertEquals(0, afterSafety.locationPermissionRequestNonce)
+        assertEquals(FtueStep.LocationRationale(LocationResolution.CAN_RETRY), afterSafety.step)
 
+        val effect = async(start = CoroutineStart.UNDISPATCHED) { gate.effects.first() }
         gate.onLocationRationaleConfirmed()
-        val afterRationale = gate.state.value
-        assertFalse(afterRationale.showLocationRationale)
-        assertEquals(1, afterRationale.locationPermissionRequestNonce)
+
+        assertEquals(
+            FtueStep.RequestingLocationPermission(LocationResolution.CAN_RETRY),
+            gate.state.value.step,
+        )
+        assertEquals(FtueEffect.RequestLocationPermission, effect.await())
     }
 
     @Test
-    fun denyingLocationShowsNonBlockingBannerAndSupportsSettingsFallback() {
+    fun denyingLocationShowsNonBlockingBannerAndSupportsSettingsFallback() = runTest {
         val storage = InMemoryFtueStorage()
         val gate = GeoSweepFtueGate(storage)
         gate.onSafetyAccepted(hasLocationPermission = false)
         gate.onLocationRationaleConfirmed()
 
         gate.onLocationPermissionResult(granted = false, shouldShowRequestRationale = true)
-        assertTrue(gate.state.value.showGpsOffBanner)
-        assertFalse(gate.state.value.openAppSettingsForLocation)
+        assertEquals(FtueStep.GpsOff(LocationResolution.CAN_RETRY), gate.state.value.step)
 
         gate.onLocationPermissionResult(granted = false, shouldShowRequestRationale = false)
-        assertTrue(gate.state.value.showGpsOffBanner)
-        assertTrue(gate.state.value.openAppSettingsForLocation)
+        assertEquals(FtueStep.GpsOff(LocationResolution.OPEN_SETTINGS), gate.state.value.step)
+
+        val settingsEffect = async(start = CoroutineStart.UNDISPATCHED) { gate.effects.first() }
+        gate.onEnableGpsTapped(hasLocationPermission = false)
+        assertEquals(FtueEffect.OpenAppSettings, settingsEffect.await())
+        assertEquals(FtueStep.GpsOff(LocationResolution.OPEN_SETTINGS), gate.state.value.step)
 
         gate.onLocationPermissionResult(granted = true, shouldShowRequestRationale = false)
-        assertFalse(gate.state.value.showGpsOffBanner)
-        assertFalse(gate.state.value.openAppSettingsForLocation)
+        assertEquals(FtueStep.LocationGranted, gate.state.value.step)
     }
 
     @Test
-    fun autoSetupHandoffAndForegroundNotificationSequencingWorkCleanly() {
+    fun autoSetupHandoffAndForegroundNotificationSequencingWorkCleanly() = runTest {
         val storage = InMemoryFtueStorage()
         storage.putBoolean(GeoSweepFtueGate.KEY_HAS_ACCEPTED_SAFETY_NOTICE, true)
         val gate = GeoSweepFtueGate(storage)
 
         gate.onAutoSetupHandoff(hasLocationPermission = false)
-        assertTrue(gate.state.value.showLocationRationale)
+        assertEquals(FtueStep.LocationRationale(LocationResolution.CAN_RETRY), gate.state.value.step)
 
         gate.onLocationRationaleDismissed()
-        assertFalse(gate.state.value.showLocationRationale)
-        assertTrue(gate.state.value.showGpsOffBanner)
+        assertEquals(FtueStep.GpsOff(LocationResolution.CAN_RETRY), gate.state.value.step)
 
         val startedImmediately = gate.onStartForegroundTrackingRequested(needsNotificationPermission = true)
         assertFalse(startedImmediately)
-        assertTrue(gate.state.value.showNotificationRationale)
+        assertEquals(NotificationPrompt.SHOWING_RATIONALE, gate.state.value.notificationPrompt)
 
+        val notifEffect = async(start = CoroutineStart.UNDISPATCHED) { gate.effects.first() }
         gate.onNotificationRationaleConfirmed()
-        assertFalse(gate.state.value.showNotificationRationale)
-        assertEquals(1, gate.state.value.notificationPermissionRequestNonce)
+        assertEquals(NotificationPrompt.IDLE, gate.state.value.notificationPrompt)
+        assertEquals(FtueEffect.RequestNotificationPermission, notifEffect.await())
+    }
+
+    @Test
+    fun permissionResultsAndGpsTapsAreIgnoredWhileAwaitingSafetyNotice() {
+        val storage = InMemoryFtueStorage()
+        val gate = GeoSweepFtueGate(storage)
+
+        gate.onLocationPermissionResult(granted = false, shouldShowRequestRationale = false)
+        assertEquals(FtueStep.AwaitingSafetyNotice, gate.state.value.step)
+
+        gate.onEnableGpsTapped(hasLocationPermission = false)
+        assertEquals(FtueStep.AwaitingSafetyNotice, gate.state.value.step)
+
+        gate.onStartForegroundTrackingRequested(needsNotificationPermission = true)
+        assertEquals(NotificationPrompt.IDLE, gate.state.value.notificationPrompt)
+    }
+
+    @Test
+    fun notificationRationaleDoesNotStackOnLocationRationale() {
+        val storage = InMemoryFtueStorage()
+        val gate = GeoSweepFtueGate(storage)
+        gate.onSafetyAccepted(hasLocationPermission = false)
+
+        assertEquals(FtueStep.LocationRationale(LocationResolution.CAN_RETRY), gate.state.value.step)
+        gate.onStartForegroundTrackingRequested(needsNotificationPermission = true)
+        assertEquals(NotificationPrompt.IDLE, gate.state.value.notificationPrompt)
+    }
+
+    @Test
+    fun enableGpsFromBannerReplacesBannerWithRationaleInsteadOfStacking() {
+        val storage = InMemoryFtueStorage()
+        val gate = GeoSweepFtueGate(storage)
+        gate.onSafetyAccepted(hasLocationPermission = false)
+        gate.onLocationRationaleDismissed()
+
+        assertEquals(FtueStep.GpsOff(LocationResolution.CAN_RETRY), gate.state.value.step)
+        gate.onEnableGpsTapped(hasLocationPermission = false)
+        assertEquals(FtueStep.LocationRationale(LocationResolution.CAN_RETRY), gate.state.value.step)
     }
 }

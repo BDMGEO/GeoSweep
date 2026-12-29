@@ -92,8 +92,7 @@ class OfflineRegionPolicyTest {
             requiredResources = 4,
             completedTiles = 3,
             completedBytes = 12,
-            isComplete = false,
-            isActive = true
+            phase = OfflineRegionPhase.Downloading(),
         )
         val overReported = partial.copy(
             completedResources = 100,

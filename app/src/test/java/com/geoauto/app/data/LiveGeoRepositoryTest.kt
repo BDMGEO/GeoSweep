@@ -201,6 +201,58 @@ class LiveGeoRepositoryTest {
         assertFalse(shouldClearIdentifyingOnFailure(IllegalStateException("boom"), 4L, 5L))
     }
 
+    @Test
+    fun markLocationStaleIsIgnoredWithoutLiveFix() {
+        assertTrue(LiveGeoRepository.state.value.location is LocationState.Fallback)
+        LiveGeoRepository.markLocationStale()
+        assertFalse(LiveGeoRepository.state.value.locationStale)
+        assertTrue(LiveGeoRepository.state.value.location is LocationState.Fallback)
+
+        LiveGeoRepository.seedLocationForTests(34.0522, -118.2437)
+        assertTrue(LiveGeoRepository.state.value.location is LocationState.Cached)
+        LiveGeoRepository.markLocationStale()
+        assertFalse(LiveGeoRepository.state.value.locationStale)
+        assertTrue(LiveGeoRepository.state.value.location is LocationState.Cached)
+    }
+
+    @Test
+    fun releaseLocationUpdatesClearsStaleAndReturnsToCachedState() {
+        LiveGeoRepository.processFixForState(38.8977, -77.0365, speedMps = 10f, elapsedRealtimeMs = 1_000L)
+        LiveGeoRepository.markLocationStale()
+        assertTrue(LiveGeoRepository.state.value.locationStale)
+        assertTrue(LiveGeoRepository.state.value.hasGpsFix)
+
+        LiveGeoRepository.releaseLocationUpdates(Any())
+        val afterStop = LiveGeoRepository.state.value
+        assertTrue(afterStop.location is LocationState.Cached)
+        assertFalse(afterStop.locationStale)
+        assertFalse(afterStop.hasGpsFix)
+        assertTrue(afterStop.hasCachedLocation)
+        assertEquals(0L, afterStop.lastFixTimestampMs)
+    }
+
+    @Test
+    fun liveGeoStateExposesConsistentDerivedIdentifyFlags() {
+        val loading = LiveGeoState(
+            identify = IdentifyState.Loading(requestId = 7L, attribution = "NOAA", summary = "Querying...")
+        )
+        assertTrue(loading.isIdentifying)
+        assertEquals(null, loading.lastEdrResult)
+        assertEquals(null, loading.lastIdentifyCoverage)
+
+        val failed = LiveGeoState(
+            identify = IdentifyState.Failed(
+                requestId = 7L,
+                attribution = "NOAA",
+                summary = "EDR Error: boom",
+                result = null,
+            )
+        )
+        assertFalse(failed.isIdentifying)
+        assertEquals(null, failed.lastIdentifyCoverage)
+        assertEquals("EDR Error: boom", failed.lastIdentifySummary)
+    }
+
     private class InMemoryLastKnownLocationStore(
         initial: Pair<Double, Double>?
     ) : LastKnownLocationStore {

@@ -119,17 +119,93 @@ private const val DEFAULT_OGC_BASE_URL = "https://edr.geosweep.app"
 private const val DEFAULT_EDR_BASE_URL = "https://edr.geosweep.app"
 private const val DEFAULT_EDR_COLLECTION_ID = "surface-weather"
 private const val DEFAULT_OGC_TILE_TEMPLATE_URL = ""
+private const val DEFAULT_LATITUDE = 39.0707
+private const val DEFAULT_LONGITUDE = -75.5602
+private const val DEFAULT_IDENTIFY_SUMMARY = "Tap map or press Identify Here"
+
+sealed interface LocationState {
+    val latitude: Double
+    val longitude: Double
+
+    data class Fallback(
+        override val latitude: Double = DEFAULT_LATITUDE,
+        override val longitude: Double = DEFAULT_LONGITUDE,
+    ) : LocationState
+
+    data class Cached(
+        override val latitude: Double,
+        override val longitude: Double,
+    ) : LocationState
+
+    data class Live(
+        override val latitude: Double,
+        override val longitude: Double,
+        val bearing: Float = 0f,
+        val speedMps: Float = 0f,
+        val fixTimestampMs: Long = 0L,
+        val gnssProfile: GnssProfile = GnssProfile.DRIVING,
+    ) : LocationState
+
+    data class Stale(
+        override val latitude: Double,
+        override val longitude: Double,
+        val bearing: Float = 0f,
+        val speedMps: Float = 0f,
+        val lastFixTimestampMs: Long = 0L,
+    ) : LocationState
+}
+
+sealed interface IdentifyState {
+    val requestId: Long
+    val attribution: String?
+    val summary: String
+
+    data class Idle(
+        override val summary: String = DEFAULT_IDENTIFY_SUMMARY,
+    ) : IdentifyState {
+        override val requestId: Long = 0L
+        override val attribution: String? = null
+    }
+
+    data class Loading(
+        override val requestId: Long,
+        override val attribution: String?,
+        override val summary: String,
+    ) : IdentifyState
+
+    data class Succeeded(
+        override val requestId: Long,
+        override val attribution: String?,
+        override val summary: String,
+        val coverage: CoverageJson?,
+        val result: EdrResult.Success,
+    ) : IdentifyState
+
+    data class RateLimited(
+        override val requestId: Long,
+        override val attribution: String?,
+        override val summary: String,
+        val result: EdrResult.RateLimited,
+    ) : IdentifyState
+
+    data class Failed(
+        override val requestId: Long,
+        override val attribution: String?,
+        override val summary: String,
+        val result: EdrResult.UpstreamError? = null,
+    ) : IdentifyState
+
+    data class Offline(
+        override val requestId: Long,
+        override val attribution: String?,
+        override val summary: String,
+        val result: EdrResult.Offline,
+    ) : IdentifyState
+}
 
 data class LiveGeoState(
-    val latitude: Double = 39.0707,
-    val longitude: Double = -75.5602,
-    val bearing: Float = 0f,
-    val speedMps: Float = 0f,
-    val hasGpsFix: Boolean = false,
-    val hasCachedLocation: Boolean = false,
-    val lastFixTimestampMs: Long = 0L,
-    val locationStale: Boolean = false,
-    val gnssProfile: GnssProfile = GnssProfile.DRIVING,
+    val location: LocationState = LocationState.Fallback(),
+    val identify: IdentifyState = IdentifyState.Idle(),
     val fusedHeadingDegrees: Float = 0f,
     val headingSource: String = "COMPASS",
     val ogcTileTemplateUrl: String = DEFAULT_OGC_TILE_TEMPLATE_URL,
@@ -137,14 +213,80 @@ data class LiveGeoState(
     val ogcLayers: List<MapLayerConfig> = emptyList(),
     val edrBaseUrl: String = DEFAULT_EDR_BASE_URL,
     val edrCollectionId: String = DEFAULT_EDR_COLLECTION_ID,
-    val isIdentifying: Boolean = false,
-    val identifyRequestId: Long = 0L,
-    val identifyAttribution: String? = null,
-    val lastIdentifySummary: String = "Tap map or press Identify Here",
-    val lastIdentifyCoverage: CoverageJson? = null,
-    val lastEdrResult: EdrResult? = null,
     val liveGeoJson: String = """{"type":"FeatureCollection","features":[]}"""
-)
+) {
+    val latitude: Double
+        get() = location.latitude
+
+    val longitude: Double
+        get() = location.longitude
+
+    val bearing: Float
+        get() = when (val loc = location) {
+            is LocationState.Live -> loc.bearing
+            is LocationState.Stale -> loc.bearing
+            is LocationState.Fallback,
+            is LocationState.Cached -> 0f
+        }
+
+    val speedMps: Float
+        get() = when (val loc = location) {
+            is LocationState.Live -> loc.speedMps
+            is LocationState.Stale -> loc.speedMps
+            is LocationState.Fallback,
+            is LocationState.Cached -> 0f
+        }
+
+    val hasGpsFix: Boolean
+        get() = location is LocationState.Live || location is LocationState.Stale
+
+    val hasCachedLocation: Boolean
+        get() = location !is LocationState.Fallback
+
+    val lastFixTimestampMs: Long
+        get() = when (val loc = location) {
+            is LocationState.Live -> loc.fixTimestampMs
+            is LocationState.Stale -> loc.lastFixTimestampMs
+            is LocationState.Fallback,
+            is LocationState.Cached -> 0L
+        }
+
+    val locationStale: Boolean
+        get() = location is LocationState.Stale
+
+    val gnssProfile: GnssProfile
+        get() = when (val loc = location) {
+            is LocationState.Live -> loc.gnssProfile
+            is LocationState.Fallback,
+            is LocationState.Cached,
+            is LocationState.Stale -> GnssProfile.DRIVING
+        }
+
+    val isIdentifying: Boolean
+        get() = identify is IdentifyState.Loading
+
+    val identifyRequestId: Long
+        get() = identify.requestId
+
+    val identifyAttribution: String?
+        get() = identify.attribution
+
+    val lastIdentifySummary: String
+        get() = identify.summary
+
+    val lastIdentifyCoverage: CoverageJson?
+        get() = (identify as? IdentifyState.Succeeded)?.coverage
+
+    val lastEdrResult: EdrResult?
+        get() = when (val id = identify) {
+            is IdentifyState.Succeeded -> id.result
+            is IdentifyState.RateLimited -> id.result
+            is IdentifyState.Failed -> id.result
+            is IdentifyState.Offline -> id.result
+            is IdentifyState.Idle,
+            is IdentifyState.Loading -> null
+        }
+}
 
 object LiveGeoRepository {
     private val exceptionHandler = CoroutineExceptionHandler { _, error ->
@@ -252,7 +394,14 @@ object LiveGeoRepository {
         lastFinePermission = hasFinePermission
         gnssProfileTracker.reset()
         val initialProfile = gnssProfileTracker.currentProfile
-        _state.update { it.copy(gnssProfile = initialProfile) }
+        _state.update { current ->
+            val loc = current.location
+            if (loc is LocationState.Live) {
+                current.copy(location = loc.copy(gnssProfile = initialProfile))
+            } else {
+                current
+            }
+        }
         val request = buildLocationRequest(hasFinePermission, initialProfile)
 
         val generation = ++callbackGeneration
@@ -410,7 +559,16 @@ object LiveGeoRepository {
         headingSensorFusion?.stop()
         headingSensorFusion = null
         gnssProfileTracker.reset()
-        _state.update { it.copy(hasGpsFix = false, gnssProfile = GnssProfile.DRIVING) }
+        latestAcceptedFixElapsedRealtimeMs = 0L
+        _state.update { current ->
+            val nextLocation = when (val loc = current.location) {
+                is LocationState.Live -> LocationState.Cached(loc.latitude, loc.longitude)
+                is LocationState.Stale -> LocationState.Cached(loc.latitude, loc.longitude)
+                is LocationState.Cached,
+                is LocationState.Fallback -> loc
+            }
+            current.copy(location = nextLocation)
+        }
     }
 
     private fun buildLocationRequest(hasFinePermission: Boolean, profile: GnssProfile): LocationRequest =
@@ -513,11 +671,7 @@ object LiveGeoRepository {
             return false
         }
         _state.update { current ->
-            current.copy(
-                latitude = latitude,
-                longitude = longitude,
-                hasCachedLocation = true
-            )
+            current.copy(location = LocationState.Cached(latitude, longitude))
         }
         return true
     }
@@ -552,13 +706,30 @@ object LiveGeoRepository {
         }
         runCatching { store?.clear() }
         _state.update { current ->
-            if (current.hasGpsFix) current else current.copy(hasCachedLocation = false)
+            if (current.location is LocationState.Cached) {
+                current.copy(location = LocationState.Fallback(current.latitude, current.longitude))
+            } else {
+                current
+            }
         }
     }
 
     private fun markLocationStaleLocked() {
         _state.update { current ->
-            current.copy(locationStale = true)
+            val loc = current.location
+            if (loc is LocationState.Live) {
+                current.copy(
+                    location = LocationState.Stale(
+                        latitude = loc.latitude,
+                        longitude = loc.longitude,
+                        bearing = loc.bearing,
+                        speedMps = loc.speedMps,
+                        lastFixTimestampMs = loc.fixTimestampMs,
+                    )
+                )
+            } else {
+                current
+            }
         }
     }
 
@@ -583,15 +754,14 @@ object LiveGeoRepository {
         val safeSpeed = if (speedMps.isFinite() && speedMps >= 0f) speedMps else 0f
         _state.update { current ->
             current.copy(
-                latitude = latitude,
-                longitude = longitude,
-                bearing = bearingDegrees?.takeIf { it.isFinite() } ?: current.bearing,
-                speedMps = safeSpeed,
-                hasGpsFix = true,
-                hasCachedLocation = true,
-                lastFixTimestampMs = System.currentTimeMillis(),
-                locationStale = false,
-                gnssProfile = nextProfile,
+                location = LocationState.Live(
+                    latitude = latitude,
+                    longitude = longitude,
+                    bearing = bearingDegrees?.takeIf { it.isFinite() } ?: current.bearing,
+                    speedMps = safeSpeed,
+                    fixTimestampMs = System.currentTimeMillis(),
+                    gnssProfile = nextProfile,
+                ),
                 fusedHeadingDegrees = fusedHeadingDegrees,
                 headingSource = headingSource
             )
@@ -650,12 +820,11 @@ object LiveGeoRepository {
         // result as the answer for this new point while the request is being launched.
         _state.update {
             it.copy(
-                isIdentifying = true,
-                identifyRequestId = requestId,
-                lastEdrResult = null,
-                identifyAttribution = initialAttribution,
-                lastIdentifySummary = String.format(Locale.US, "Querying OGC API - EDR @ %.4f, %.4f...", lat, lon),
-                lastIdentifyCoverage = null
+                identify = IdentifyState.Loading(
+                    requestId = requestId,
+                    attribution = initialAttribution,
+                    summary = String.format(Locale.US, "Querying OGC API - EDR @ %.4f, %.4f...", lat, lon),
+                )
             )
         }
         val previousJob = synchronized(lock) {
@@ -710,20 +879,19 @@ object LiveGeoRepository {
             if (identifyRequestId.get() == requestId) {
                 _state.update { state ->
                     if (state.identifyRequestId != requestId) return@update state
-                    when (result) {
-                        is EdrResult.Success -> state.copy(
-                            isIdentifying = false,
-                            identifyAttribution = attribution,
-                            lastIdentifySummary = result.summary,
-                            lastIdentifyCoverage = result.coverage,
-                            lastEdrResult = result
+                    val nextIdentify = when (result) {
+                        is EdrResult.Success -> IdentifyState.Succeeded(
+                            requestId = requestId,
+                            attribution = attribution,
+                            summary = result.summary,
+                            coverage = result.coverage,
+                            result = result,
                         )
-                        is EdrResult.RateLimited -> state.copy(
-                            isIdentifying = false,
-                            identifyAttribution = attribution,
-                            lastIdentifySummary = "Rate limited (${result.retryAfterSeconds}s): ${result.message}",
-                            lastIdentifyCoverage = null,
-                            lastEdrResult = result
+                        is EdrResult.RateLimited -> IdentifyState.RateLimited(
+                            requestId = requestId,
+                            attribution = attribution,
+                            summary = "Rate limited (${result.retryAfterSeconds}s): ${result.message}",
+                            result = result,
                         )
                         is EdrResult.UpstreamError -> {
                             val mapped = EdrEndpointResolverAndFallback.mapHttpFailure(result.httpCode)
@@ -735,30 +903,37 @@ object LiveGeoRepository {
                                 is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.Success ->
                                     result.message
                             }
-                            state.copy(
-                                isIdentifying = false,
-                                identifyAttribution = attribution,
-                                lastIdentifySummary = if (result.httpCode > 0) calmMessage else "EDR Error: ${result.message}",
-                                lastIdentifyCoverage = null,
-                                lastEdrResult = result
+                            IdentifyState.Failed(
+                                requestId = requestId,
+                                attribution = attribution,
+                                summary = if (result.httpCode > 0) calmMessage else "EDR Error: ${result.message}",
+                                result = result,
                             )
                         }
-                        is EdrResult.Offline -> state.copy(
-                            isIdentifying = false,
-                            identifyAttribution = attribution,
-                            lastIdentifySummary = "Offline: ${result.message}",
-                            lastIdentifyCoverage = null,
-                            lastEdrResult = result
+                        is EdrResult.Offline -> IdentifyState.Offline(
+                            requestId = requestId,
+                            attribution = attribution,
+                            summary = "Offline: ${result.message}",
+                            result = result,
                         )
                     }
+                    state.copy(identify = nextIdentify)
                 }
             }
         }
         launched.invokeOnCompletion { cause ->
             if (shouldClearIdentifyingOnFailure(cause, requestId, identifyRequestId.get())) {
                 _state.update { state ->
-                    if (state.identifyRequestId == requestId && state.isIdentifying) {
-                        state.copy(isIdentifying = false)
+                    val currentIdentify = state.identify
+                    if (currentIdentify is IdentifyState.Loading && currentIdentify.requestId == requestId) {
+                        state.copy(
+                            identify = IdentifyState.Failed(
+                                requestId = requestId,
+                                attribution = currentIdentify.attribution,
+                                summary = "EDR Error: ${cause?.message ?: "Identify request failed"}",
+                                result = null,
+                            )
+                        )
                     } else {
                         state
                     }

@@ -1067,4 +1067,124 @@ class TemporalPlaybackControllerTest {
             opacities.remove(rasterLayerId)
         }
     }
+
+    @Test
+    fun pausingDuringBufferingClearsBufferingPhase() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        try {
+            val port = RecordingLayerPort()
+            val controller = TemporalPlaybackController(
+                scope = scope,
+                layerPort = port,
+                preloader = { _, _ ->
+                    delay(10_000L)
+                    FrameAvailability.AVAILABLE
+                },
+                mapDispatcher = dispatcher,
+            )
+            val t0 = Instant.parse("2026-12-05T18:00:00Z")
+            val t1 = Instant.parse("2026-12-05T18:10:00Z")
+            controller.loadTimeline(
+                config = TemporalLayerConfig(
+                    layerId = "radar",
+                    layerName = "Radar",
+                    tileUrlTemplate = "https://example.com/{z}/{y}/{x}.png",
+                ),
+                now = t1,
+                observedTimestamps = listOf(t0, t1),
+            )
+            controller.play()
+            runCurrent()
+            assertEquals(PlaybackPhase.Buffering, controller.state.value.phase)
+            assertTrue(controller.state.value.isBuffering)
+
+            controller.pause()
+            assertEquals(PlaybackPhase.Paused, controller.state.value.phase)
+            assertFalse(controller.state.value.isPlaying)
+            assertFalse(controller.state.value.isBuffering)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun pausedSeekStaysSeekingWhenUnrelatedFrameFinishesPreload() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        try {
+            val port = RecordingLayerPort()
+            val controller = TemporalPlaybackController(
+                scope = scope,
+                layerPort = port,
+                preloader = { _, _ ->
+                    delay(10_000L)
+                    FrameAvailability.AVAILABLE
+                },
+                mapDispatcher = dispatcher,
+            )
+            val t0 = Instant.parse("2026-12-05T18:00:00Z")
+            val t1 = Instant.parse("2026-12-05T18:10:00Z")
+            controller.loadTimeline(
+                config = TemporalLayerConfig(
+                    layerId = "radar",
+                    layerName = "Radar",
+                    tileUrlTemplate = "https://example.com/{z}/{y}/{x}.png",
+                ),
+                now = t1,
+                observedTimestamps = listOf(t0, t1),
+            )
+            controller.seekTo(0)
+            assertEquals(PlaybackPhase.Seeking, controller.state.value.phase)
+            assertTrue(controller.state.value.isBuffering)
+
+            // Unrelated frame (index 1) finishes while index 0 is still unloaded
+            controller.onFramePreloaded(expectedGeneration = 1L, index = 1, result = FrameAvailability.AVAILABLE)
+            assertEquals(PlaybackPhase.Seeking, controller.state.value.phase)
+            assertTrue(controller.state.value.isBuffering)
+
+            // Now target frame (index 0) finishes
+            controller.onFramePreloaded(expectedGeneration = 1L, index = 0, result = FrameAvailability.AVAILABLE)
+            assertEquals(PlaybackPhase.Paused, controller.state.value.phase)
+            assertFalse(controller.state.value.isBuffering)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun refreshTimelineClearsBufferingWhenSlidingToAvailableFrames() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        try {
+            val port = RecordingLayerPort()
+            val controller = TemporalPlaybackController(
+                scope = scope,
+                layerPort = port,
+                preloader = { _, _ ->
+                    delay(10_000L)
+                    FrameAvailability.AVAILABLE
+                },
+                mapDispatcher = dispatcher,
+            )
+            val t0 = Instant.parse("2026-12-05T18:00:00Z")
+            val t1 = Instant.parse("2026-12-05T18:10:00Z")
+            val config = TemporalLayerConfig(
+                layerId = "radar",
+                layerName = "Radar",
+                tileUrlTemplate = "https://example.com/{z}/{y}/{x}.png",
+            )
+            controller.loadTimeline(config = config, now = t1, observedTimestamps = listOf(t0, t1))
+            controller.onFramePreloaded(expectedGeneration = 1L, index = 0, result = FrameAvailability.AVAILABLE)
+            controller.seekTo(1)
+            assertEquals(PlaybackPhase.Seeking, controller.state.value.phase)
+
+            // Slide window to only the already-available t0 frame
+            controller.refreshTimeline(config, listOf(t0))
+            assertEquals(PlaybackPhase.Paused, controller.state.value.phase)
+            assertFalse(controller.state.value.isBuffering)
+        } finally {
+            scope.cancel()
+        }
+    }
 }

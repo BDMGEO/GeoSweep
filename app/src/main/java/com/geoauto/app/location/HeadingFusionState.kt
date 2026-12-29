@@ -11,12 +11,13 @@ internal class HeadingFusionState {
     private val _heading = MutableStateFlow(HeadingReading())
     val heading: StateFlow<HeadingReading> = _heading.asStateFlow()
 
+    private enum class MotionMode { STATIONARY, DRIVING }
+
     private var lastGpsCourseTimeMs: Long = 0L
     private var lastGpsCourseDegrees: Float? = null
-    private var inDrivingHeadingMode: Boolean = false
-    private var smoothedHeading: Float = 0f
-    private var hasInitialHeading: Boolean = false
-    private var hasEmitted: Boolean = false
+    private var motionMode: MotionMode = MotionMode.STATIONARY
+    private var smoothedHeading: Float? = null
+    private var lastEmitted: HeadingReading? = null
     private var compassAccuracyReliable: Boolean = false
 
     fun setMode(mode: HeadingMode) {
@@ -41,17 +42,18 @@ internal class HeadingFusionState {
             } else {
                 0f
             }
-            val wasDriving = inDrivingHeadingMode
-            inDrivingHeadingMode = when {
-                !hasSpeed -> false
-                wasDriving -> safeSpeed > EXIT_DRIVING_SPEED_MPS
-                else -> safeSpeed >= ENTER_DRIVING_SPEED_MPS
+            val wasDriving = motionMode == MotionMode.DRIVING
+            motionMode = when {
+                !hasSpeed -> MotionMode.STATIONARY
+                wasDriving && safeSpeed > EXIT_DRIVING_SPEED_MPS -> MotionMode.DRIVING
+                !wasDriving && safeSpeed >= ENTER_DRIVING_SPEED_MPS -> MotionMode.DRIVING
+                else -> MotionMode.STATIONARY
             }
-            if (wasDriving && !inDrivingHeadingMode && mode == HeadingMode.AUTO) {
+            if (wasDriving && motionMode == MotionMode.STATIONARY && mode == HeadingMode.AUTO) {
                 lastGpsCourseTimeMs = 0L
             }
 
-            if (hasBearing && bearingDegrees.isFinite() && inDrivingHeadingMode) {
+            if (hasBearing && bearingDegrees.isFinite() && motionMode == MotionMode.DRIVING) {
                 lastGpsCourseTimeMs = nowMs
                 lastGpsCourseDegrees = bearingDegrees
                 if (mode != HeadingMode.COMPASS_ONLY) {
@@ -97,27 +99,26 @@ internal class HeadingFusionState {
     private fun emitSmoothed(targetDegrees: Float, source: String, alpha: Float = SMOOTHING_ALPHA) {
         if (!targetDegrees.isFinite()) return
         val normalizedTarget = (targetDegrees % 360f + 360f) % 360f
-        if (!hasInitialHeading) {
-            smoothedHeading = normalizedTarget
-            hasInitialHeading = true
-        } else {
-            smoothedHeading = lerpAngleDegrees(smoothedHeading, normalizedTarget, alpha)
-        }
-        val previous = _heading.value
-        if (hasEmitted &&
+        val nextHeading = smoothedHeading?.let { current ->
+            lerpAngleDegrees(current, normalizedTarget, alpha)
+        } ?: normalizedTarget
+        smoothedHeading = nextHeading
+        val previous = lastEmitted
+        if (previous != null &&
             previous.source == source &&
             previous.isCompassAccuracyReliable == compassAccuracyReliable &&
-            abs((smoothedHeading - previous.trueHeadingDegrees + 540f) % 360f - 180f) < MIN_EMIT_DELTA_DEGREES
+            abs((nextHeading - previous.trueHeadingDegrees + 540f) % 360f - 180f) < MIN_EMIT_DELTA_DEGREES
         ) {
             // Avoid flooding the UI/map with sub-degree updates from a 60 Hz sensor.
             return
         }
-        hasEmitted = true
-        _heading.value = HeadingReading(
-            trueHeadingDegrees = smoothedHeading,
+        val reading = HeadingReading(
+            trueHeadingDegrees = nextHeading,
             source = source,
             isCompassAccuracyReliable = compassAccuracyReliable
         )
+        lastEmitted = reading
+        _heading.value = reading
     }
 
     private fun lerpAngleDegrees(current: Float, target: Float, alpha: Float): Float {

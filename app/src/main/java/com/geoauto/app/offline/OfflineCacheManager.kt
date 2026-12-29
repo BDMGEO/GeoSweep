@@ -108,6 +108,13 @@ data class OfflineCacheLimits(
     }
 }
 
+sealed interface OfflineRegionPhase {
+    data object Idle : OfflineRegionPhase
+    data class Downloading(val lastError: String? = null) : OfflineRegionPhase
+    data object Complete : OfflineRegionPhase
+    data class Failed(val error: String) : OfflineRegionPhase
+}
+
 data class OfflineRegionSummary(
     val id: Long,
     val name: String,
@@ -117,10 +124,22 @@ data class OfflineRegionSummary(
     val requiredResources: Long = 0L,
     val completedTiles: Long = 0L,
     val completedBytes: Long = 0L,
-    val isComplete: Boolean = false,
-    val isActive: Boolean = false,
-    val error: String? = null
+    val phase: OfflineRegionPhase = OfflineRegionPhase.Idle,
 ) {
+    val isComplete: Boolean
+        get() = phase is OfflineRegionPhase.Complete
+
+    val isActive: Boolean
+        get() = phase is OfflineRegionPhase.Downloading
+
+    val error: String?
+        get() = when (val p = phase) {
+            is OfflineRegionPhase.Downloading -> p.lastError
+            is OfflineRegionPhase.Failed -> p.error
+            OfflineRegionPhase.Idle,
+            OfflineRegionPhase.Complete -> null
+        }
+
     val progress: Float
         get() = if (requiredResources <= 0L) 0f
         else (completedResources.toFloat() / requiredResources).coerceIn(0f, 1f)
@@ -521,8 +540,15 @@ class OfflineCacheManager(
             })
         }
 
-    private fun summaryFromStatus(region: OfflineRegion, status: OfflineRegionStatus) =
-        OfflineRegionSummary(
+    private fun summaryFromStatus(region: OfflineRegion, status: OfflineRegionStatus): OfflineRegionSummary {
+        val error = regionErrors[region.id]
+        val phase = when {
+            status.isComplete -> OfflineRegionPhase.Complete
+            status.downloadState == OfflineRegion.STATE_ACTIVE -> OfflineRegionPhase.Downloading(lastError = error)
+            error != null -> OfflineRegionPhase.Failed(error)
+            else -> OfflineRegionPhase.Idle
+        }
+        return OfflineRegionSummary(
             id = region.id,
             name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
             styleUrl = metadataString(region, META_STYLE_FILE)
@@ -537,13 +563,13 @@ class OfflineCacheManager(
             requiredResources = status.requiredResourceCount,
             completedTiles = status.completedTileCount,
             completedBytes = status.completedResourceSize,
-            isComplete = status.isComplete,
-            isActive = status.downloadState == OfflineRegion.STATE_ACTIVE,
-            error = regionErrors[region.id]
+            phase = phase,
         )
+    }
 
-    private fun summaryFromMetadata(region: OfflineRegion) =
-        OfflineRegionSummary(
+    private fun summaryFromMetadata(region: OfflineRegion): OfflineRegionSummary {
+        val error = regionErrors[region.id]
+        return OfflineRegionSummary(
             id = region.id,
             name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
             styleUrl = metadataString(region, META_STYLE_FILE)
@@ -554,8 +580,9 @@ class OfflineCacheManager(
                     normalizeLoopbackStyleUrl(resolved)
                 },
             bounds = extractBounds(region),
-            error = regionErrors[region.id]
+            phase = if (error != null) OfflineRegionPhase.Failed(error) else OfflineRegionPhase.Idle,
         )
+    }
 
     private fun extractBounds(region: OfflineRegion): OfflineBounds? = runCatching {
         val llBounds = (region.definition as? OfflineTilePyramidRegionDefinition)?.bounds
@@ -604,7 +631,7 @@ class OfflineCacheManager(
                     }
                     runCatching { OfflineDownloadScheduler.cancelDownload(appContext, summary.id) }
                     regionErrors[summary.id] = STORAGE_LIMIT_PAUSED_MESSAGE
-                    summary.copy(isActive = false, error = STORAGE_LIMIT_PAUSED_MESSAGE)
+                    summary.copy(phase = OfflineRegionPhase.Failed(STORAGE_LIMIT_PAUSED_MESSAGE))
                 }
             }
             _regions.value = boundedSummaries.sortedBy { it.name.lowercase() }
@@ -630,7 +657,7 @@ class OfflineCacheManager(
                             if (!item.isActive) {
                                 item
                             } else {
-                                item.copy(isActive = false, error = STORAGE_LIMIT_PAUSED_MESSAGE)
+                                item.copy(phase = OfflineRegionPhase.Failed(STORAGE_LIMIT_PAUSED_MESSAGE))
                             }
                         }.sortedBy { it.name.lowercase() }
                     } else {
@@ -661,7 +688,17 @@ class OfflineCacheManager(
                 _regions.update { current ->
                     if (!nativeRegions.containsKey(region.id)) return@update current
                     current.map {
-                        if (it.id == region.id) it.copy(error = error.message) else it
+                        if (it.id == region.id) {
+                            val nextPhase = when (it.phase) {
+                                is OfflineRegionPhase.Downloading -> OfflineRegionPhase.Downloading(lastError = error.message)
+                                OfflineRegionPhase.Complete -> OfflineRegionPhase.Complete
+                                OfflineRegionPhase.Idle,
+                                is OfflineRegionPhase.Failed -> OfflineRegionPhase.Failed(error.message)
+                            }
+                            it.copy(phase = nextPhase)
+                        } else {
+                            it
+                        }
                     }
                 }
             }
@@ -679,7 +716,7 @@ class OfflineCacheManager(
                 _regions.update { current ->
                     if (!nativeRegions.containsKey(region.id)) return@update current
                     current.map {
-                        if (it.id == region.id) it.copy(isActive = false, error = message) else it
+                        if (it.id == region.id) it.copy(phase = OfflineRegionPhase.Failed(message)) else it
                     }
                 }
             }

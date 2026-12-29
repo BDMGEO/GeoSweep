@@ -90,11 +90,39 @@ import com.geoauto.app.ui.theme.NightBgCanvas
 import com.geoauto.app.ui.theme.ThemeMode
 import kotlin.math.roundToInt
 
+sealed interface DiagnosticsNetworkStatus {
+    data object Offline : DiagnosticsNetworkStatus
+    data class Connected(
+        val transportLabel: String = "Wi-Fi",
+        val isUnmetered: Boolean = true,
+        val latencyMs: Int? = null,
+    ) : DiagnosticsNetworkStatus
+}
+
+sealed interface DiagnosticsCatalogStatus {
+    val version: String
+
+    data class Bundled(
+        override val version: String = "bundled",
+    ) : DiagnosticsCatalogStatus
+
+    data class RemoteVerified(
+        override val version: String,
+    ) : DiagnosticsCatalogStatus
+}
+
+sealed interface DiagnosticsBackoffStatus {
+    data object Clear : DiagnosticsBackoffStatus
+    data class Active(
+        val statusLabel: String,
+        val host: String? = null,
+        val activeHosts: List<String> = emptyList(),
+        val alerts: List<RateLimitCooldownAlert> = emptyList(),
+    ) : DiagnosticsBackoffStatus
+}
+
 data class DiagnosticsUiState(
-    val transportLabel: String = "Wi-Fi",
-    val isOffline: Boolean = false,
-    val isUnmetered: Boolean = true,
-    val latencyMs: Int? = 42,
+    val networkStatus: DiagnosticsNetworkStatus = DiagnosticsNetworkStatus.Connected(),
     val sessionRequests: Int = 0,
     val recentFailureCount: Int = 0,
     val sessionBytesDownloaded: Long = 0L,
@@ -104,14 +132,9 @@ data class DiagnosticsUiState(
     val lastFailure: String? = null,
     val recentFailureAlert: RecentFailureAlert? = null,
     val recentFailures: List<String> = emptyList(),
-    val catalogVerified: Boolean = true,
-    val catalogVersion: String = "bundled",
+    val catalogStatus: DiagnosticsCatalogStatus = DiagnosticsCatalogStatus.Bundled(),
     val activeBasemapLabel: String = "OpenFreeMap Dark",
-    val backoffStatusLabel: String = "Clear",
-    val backoffHost: String? = null,
-    val activeBackoffHosts: List<String> = emptyList(),
-    val activeCooldownAlerts: List<RateLimitCooldownAlert> = emptyList(),
-    val isBackoffActive: Boolean = false,
+    val backoffStatus: DiagnosticsBackoffStatus = DiagnosticsBackoffStatus.Clear,
     val serverClockOffsetMs: Long = 0L,
     val ephemeralCacheMb: Int = 0,
     val tileTraffic: TileTrafficSnapshot = TileTrafficSnapshot(),
@@ -121,9 +144,47 @@ data class DiagnosticsUiState(
     val renderPerfStats: List<PerfSectionStats> = emptyList(),
     val timeSliceHealth: TimeSliceHealthUiState = TimeSliceHealthUiState(),
     val isCheckingEndpoints: Boolean = false,
-    val isExportingLog: Boolean = false,
     val feedbackMessage: String? = null,
-)
+) {
+    val transportLabel: String
+        get() = when (val status = networkStatus) {
+            DiagnosticsNetworkStatus.Offline -> "Offline"
+            is DiagnosticsNetworkStatus.Connected -> status.transportLabel
+        }
+
+    val isOffline: Boolean
+        get() = networkStatus is DiagnosticsNetworkStatus.Offline
+
+    val isUnmetered: Boolean
+        get() = (networkStatus as? DiagnosticsNetworkStatus.Connected)?.isUnmetered ?: false
+
+    val latencyMs: Int?
+        get() = (networkStatus as? DiagnosticsNetworkStatus.Connected)?.latencyMs
+
+    val catalogVerified: Boolean
+        get() = catalogStatus is DiagnosticsCatalogStatus.RemoteVerified
+
+    val catalogVersion: String
+        get() = catalogStatus.version
+
+    val backoffStatusLabel: String
+        get() = when (val status = backoffStatus) {
+            DiagnosticsBackoffStatus.Clear -> "Clear"
+            is DiagnosticsBackoffStatus.Active -> status.statusLabel
+        }
+
+    val backoffHost: String?
+        get() = (backoffStatus as? DiagnosticsBackoffStatus.Active)?.host
+
+    val activeBackoffHosts: List<String>
+        get() = (backoffStatus as? DiagnosticsBackoffStatus.Active)?.activeHosts.orEmpty()
+
+    val activeCooldownAlerts: List<RateLimitCooldownAlert>
+        get() = (backoffStatus as? DiagnosticsBackoffStatus.Active)?.alerts.orEmpty()
+
+    val isBackoffActive: Boolean
+        get() = backoffStatus is DiagnosticsBackoffStatus.Active
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,7 +225,6 @@ fun DiagnosticsSheet(
     val resolvedDismissController = alertDismissController ?: remember { DiagnosticsAlertDismissController() }
     val alertDismissState by resolvedDismissController.state.collectAsState()
     var localFeedback by remember { mutableStateOf<String?>(null) }
-    var isExportingLog by remember { mutableStateOf(false) }
     val clockEpochMsState = remember { mutableLongStateOf(System.currentTimeMillis()) }
     val clockEpochMsProvider = remember { { clockEpochMsState.longValue } }
 
@@ -250,7 +310,6 @@ fun DiagnosticsSheet(
         writes,
         persistentBytes,
         isCheckingEndpoints,
-        isExportingLog,
         localFeedback,
         endpointCheckMessage,
     ) {
@@ -276,7 +335,6 @@ fun DiagnosticsSheet(
             layerCacheStats = sortedLayerCacheStats,
             renderPerfStats = renderPerfStats,
             timeSliceHealth = timeSliceHealthState,
-            isExportingLog = isExportingLog,
         )
     }
 
@@ -293,12 +351,7 @@ fun DiagnosticsSheet(
     }
     val onShareRedactedLog = remember(context, diagnosticsLogger) {
         {
-            isExportingLog = true
-            val shared = try {
-                shareRedactedDiagnosticsLog(context, diagnosticsLogger, latestUiState)
-            } finally {
-                isExportingLog = false
-            }
+            val shared = shareRedactedDiagnosticsLog(context, diagnosticsLogger, latestUiState)
             localFeedback = if (shared) {
                 "Opened share sheet for redacted diagnostics log."
             } else {
@@ -567,11 +620,7 @@ private fun DiagnosticsSheetContentInternal(
     onRestoreHiddenCooldowns: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
-    val transportDotColor = when {
-        state.isOffline -> colors.statusError
-        state.transportLabel.contains("VPN", ignoreCase = true) -> colors.statusLive
-        else -> colors.statusLive
-    }
+    val transportDotColor = if (state.isOffline) colors.statusError else colors.statusLive
     val meteringColor = if (state.isUnmetered) colors.statusLive else colors.statusWarn
     val formattedRenderPerfStats = remember(state.renderPerfStats) {
         state.renderPerfStats.map { entry ->
@@ -682,17 +731,19 @@ private fun DiagnosticsSheetContentInternal(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = meteringColor.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, meteringColor.copy(alpha = 0.45f)),
-                    ) {
-                        Text(
-                            text = if (state.isUnmetered) "Unmetered" else "Metered",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = meteringColor,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                    if (state.networkStatus is DiagnosticsNetworkStatus.Connected) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = meteringColor.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, meteringColor.copy(alpha = 0.45f)),
+                        ) {
+                            Text(
+                                text = if (state.isUnmetered) "Unmetered" else "Metered",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = meteringColor,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
                     }
                 }
 
@@ -1021,7 +1072,7 @@ private fun DiagnosticsSheetContentInternal(
         // Bottom action row
         DiagnosticsFooterActions(
             isChecking = state.isCheckingEndpoints,
-            isExporting = state.isExportingLog,
+            isExporting = false,
             onShareRedactedLog = onShareRedactedLog,
             onRunEndpointCheck = onRunEndpointCheck,
             modifier = Modifier.padding(bottom = 16.dp),
@@ -1143,11 +1194,33 @@ fun buildDiagnosticsUiState(
                 httpStatusCode = networkStats.lastFailureStatusCode,
             )
         }
+    val resolvedVersion = catalogVersion.ifBlank { "bundled" }
+    val networkStatus = if (networkStats.transport == NetworkTransport.OFFLINE) {
+        DiagnosticsNetworkStatus.Offline
+    } else {
+        DiagnosticsNetworkStatus.Connected(
+            transportLabel = transportLabel,
+            isUnmetered = !networkStats.isMetered,
+            latencyMs = latency,
+        )
+    }
+    val catalogStatus = if (catalogSource == CatalogSource.REMOTE_VERIFIED) {
+        DiagnosticsCatalogStatus.RemoteVerified(version = resolvedVersion)
+    } else {
+        DiagnosticsCatalogStatus.Bundled(version = resolvedVersion)
+    }
+    val backoffStatus = if (backoffActive || resolvedCooldownAlerts.isNotEmpty()) {
+        DiagnosticsBackoffStatus.Active(
+            statusLabel = backoffLabel,
+            host = sanitizedBackoffHost,
+            activeHosts = activeBackoffHosts,
+            alerts = resolvedCooldownAlerts,
+        )
+    } else {
+        DiagnosticsBackoffStatus.Clear
+    }
     return DiagnosticsUiState(
-        transportLabel = transportLabel,
-        isOffline = networkStats.transport == NetworkTransport.OFFLINE,
-        isUnmetered = !networkStats.isMetered,
-        latencyMs = latency,
+        networkStatus = networkStatus,
         sessionRequests = networkStats.sessionRequests,
         recentFailureCount = networkStats.recentFailureCount,
         sessionBytesDownloaded = networkStats.sessionBytesDownloaded,
@@ -1157,14 +1230,9 @@ fun buildDiagnosticsUiState(
         lastFailure = networkStats.lastFailure,
         recentFailureAlert = recentFailureAlert,
         recentFailures = networkStats.recentFailures,
-        catalogVerified = catalogSource == CatalogSource.REMOTE_VERIFIED,
-        catalogVersion = catalogVersion.ifBlank { "bundled" },
+        catalogStatus = catalogStatus,
         activeBasemapLabel = activeBasemapLabel.ifBlank { "OpenFreeMap Dark" },
-        backoffStatusLabel = backoffLabel,
-        backoffHost = sanitizedBackoffHost,
-        activeBackoffHosts = activeBackoffHosts,
-        activeCooldownAlerts = resolvedCooldownAlerts,
-        isBackoffActive = backoffActive,
+        backoffStatus = backoffStatus,
         serverClockOffsetMs = serverClockOffsetMs,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
         persistentBasemapsMb = (persistentBasemapsBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
@@ -1411,12 +1479,14 @@ private fun DiagnosticsNightPreview() {
         Surface(color = GeoSweepThemeTokens.colors.surfaceGlass) {
             DiagnosticsSheetContent(
                 state = DiagnosticsUiState(
-                    transportLabel = "5G + Tailscale VPN",
-                    isUnmetered = true,
-                    latencyMs = 42,
-                    catalogVerified = true,
+                    networkStatus = DiagnosticsNetworkStatus.Connected(
+                        transportLabel = "5G + Tailscale VPN",
+                        isUnmetered = true,
+                        latencyMs = 42,
+                    ),
+                    catalogStatus = DiagnosticsCatalogStatus.RemoteVerified(version = "2026.12.13-v2"),
                     activeBasemapLabel = "OpenFreeMap Dark",
-                    backoffStatusLabel = "Clear",
+                    backoffStatus = DiagnosticsBackoffStatus.Clear,
                     ephemeralCacheMb = 28,
                     persistentBasemapsMb = 142,
                 ),
@@ -1436,21 +1506,24 @@ private fun DiagnosticsDaylightPreview() {
         Surface(color = GeoSweepThemeTokens.colors.surfaceGlass) {
             DiagnosticsSheetContent(
                 state = DiagnosticsUiState(
-                    transportLabel = "5G",
-                    isUnmetered = false,
-                    latencyMs = 88,
-                    catalogVerified = false,
+                    networkStatus = DiagnosticsNetworkStatus.Connected(
+                        transportLabel = "5G",
+                        isUnmetered = false,
+                        latencyMs = 88,
+                    ),
+                    catalogStatus = DiagnosticsCatalogStatus.Bundled(),
                     activeBasemapLabel = "OpenFreeMap Liberty",
-                    backoffStatusLabel = "Cooldown 24s (mesonet.agron.iastate.edu)",
-                    backoffHost = "mesonet.agron.iastate.edu",
-                    activeCooldownAlerts = listOf(
-                        RateLimitCooldownAlert(
-                            host = "mesonet.agron.iastate.edu",
-                            remainingSeconds = 24,
-                            expiresAtEpochMs = System.currentTimeMillis() + 24_000L,
+                    backoffStatus = DiagnosticsBackoffStatus.Active(
+                        statusLabel = "Cooldown 24s (mesonet.agron.iastate.edu)",
+                        host = "mesonet.agron.iastate.edu",
+                        alerts = listOf(
+                            RateLimitCooldownAlert(
+                                host = "mesonet.agron.iastate.edu",
+                                remainingSeconds = 24,
+                                expiresAtEpochMs = System.currentTimeMillis() + 24_000L,
+                            ),
                         ),
                     ),
-                    isBackoffActive = true,
                     ephemeralCacheMb = 14,
                     persistentBasemapsMb = 96,
                 ),

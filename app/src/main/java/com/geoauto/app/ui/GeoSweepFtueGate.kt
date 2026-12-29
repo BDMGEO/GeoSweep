@@ -1,8 +1,11 @@
 package com.geoauto.app.ui
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -27,21 +30,42 @@ class SharedPreferencesFtueStorage(
     }
 }
 
+enum class LocationResolution {
+    CAN_RETRY,
+    OPEN_SETTINGS,
+}
+
+sealed interface FtueStep {
+    data object AwaitingSafetyNotice : FtueStep
+    data object SafetyAcceptedPendingSync : FtueStep
+    data class LocationRationale(val resolution: LocationResolution) : FtueStep
+    data class RequestingLocationPermission(val resolution: LocationResolution) : FtueStep
+    data class GpsOff(val resolution: LocationResolution) : FtueStep
+    data object LocationGranted : FtueStep
+}
+
+enum class NotificationPrompt {
+    IDLE,
+    SHOWING_RATIONALE,
+}
+
+sealed interface FtueEffect {
+    data object RequestLocationPermission : FtueEffect
+    data object RequestNotificationPermission : FtueEffect
+    data object OpenAppSettings : FtueEffect
+}
+
 data class FtueUiState(
-    val hasAcceptedSafetyNotice: Boolean = false,
-    val showSafetyModal: Boolean = false,
-    val showLocationRationale: Boolean = false,
-    val showGpsOffBanner: Boolean = false,
-    val openAppSettingsForLocation: Boolean = false,
-    val showNotificationRationale: Boolean = false,
-    val locationPermissionRequestNonce: Int = 0,
-    val notificationPermissionRequestNonce: Int = 0,
-    val foregroundTrackingRequested: Boolean = false
-)
+    val step: FtueStep = FtueStep.AwaitingSafetyNotice,
+    val notificationPrompt: NotificationPrompt = NotificationPrompt.IDLE,
+) {
+    val hasAcceptedSafetyNotice: Boolean
+        get() = step !is FtueStep.AwaitingSafetyNotice
+}
 
 /**
  * Coordinates the First-Time User Experience (FTUE) safety disclosure and contextual
- * permission sequencing (`U-15`).
+ * permission sequencing (`U-15`) via an explicit sealed state machine.
  *
  * Persists `"has_accepted_safety_notice"` in `"geosweep_ftue_prefs"` SharedPreferences so both
  * phone and Android Auto entry points share the safety acknowledgement state.
@@ -51,16 +75,19 @@ class GeoSweepFtueGate(
 ) {
     constructor(context: Context) : this(SharedPreferencesFtueStorage(context))
 
-    private var hasPromptedLocationSession = false
-    private var lastLocationDeniedWithoutRationale = false
-
     private val _state = MutableStateFlow(
         FtueUiState(
-            hasAcceptedSafetyNotice = hasAcceptedSafetyNotice(),
-            showSafetyModal = !hasAcceptedSafetyNotice()
+            step = if (hasAcceptedSafetyNotice()) {
+                FtueStep.SafetyAcceptedPendingSync
+            } else {
+                FtueStep.AwaitingSafetyNotice
+            }
         )
     )
     val state: StateFlow<FtueUiState> = _state.asStateFlow()
+
+    private val _effects = MutableSharedFlow<FtueEffect>(extraBufferCapacity = 8)
+    val effects: SharedFlow<FtueEffect> = _effects.asSharedFlow()
 
     fun hasAcceptedSafetyNotice(): Boolean =
         storage.getBoolean(KEY_HAS_ACCEPTED_SAFETY_NOTICE, false)
@@ -79,70 +106,57 @@ class GeoSweepFtueGate(
         val accepted = hasAcceptedSafetyNotice()
         if (!accepted) {
             _state.update {
-                it.copy(
-                    hasAcceptedSafetyNotice = false,
-                    showSafetyModal = true,
-                    showLocationRationale = false,
-                    showGpsOffBanner = false
+                FtueUiState(
+                    step = FtueStep.AwaitingSafetyNotice,
+                    notificationPrompt = NotificationPrompt.IDLE,
                 )
             }
             return
         }
 
-        if (hasLocationPermission) {
-            _state.update {
-                it.copy(
-                    hasAcceptedSafetyNotice = true,
-                    showSafetyModal = false,
-                    showLocationRationale = false,
-                    showGpsOffBanner = false,
-                    openAppSettingsForLocation = false
-                )
+        _state.update { current ->
+            val nextStep = when {
+                hasLocationPermission -> FtueStep.LocationGranted
+                autoSetupHandoff -> {
+                    val resolution = when (val step = current.step) {
+                        is FtueStep.GpsOff -> step.resolution
+                        is FtueStep.LocationRationale -> step.resolution
+                        is FtueStep.RequestingLocationPermission -> step.resolution
+                        FtueStep.AwaitingSafetyNotice,
+                        FtueStep.SafetyAcceptedPendingSync,
+                        FtueStep.LocationGranted -> LocationResolution.CAN_RETRY
+                    }
+                    FtueStep.LocationRationale(resolution)
+                }
+                else -> when (current.step) {
+                    FtueStep.AwaitingSafetyNotice,
+                    FtueStep.SafetyAcceptedPendingSync,
+                    FtueStep.LocationGranted -> FtueStep.LocationRationale(LocationResolution.CAN_RETRY)
+                    is FtueStep.LocationRationale,
+                    is FtueStep.RequestingLocationPermission,
+                    is FtueStep.GpsOff -> current.step
+                }
             }
-        } else if (autoSetupHandoff || !hasPromptedLocationSession) {
-            hasPromptedLocationSession = true
-            _state.update {
-                it.copy(
-                    hasAcceptedSafetyNotice = true,
-                    showSafetyModal = false,
-                    showLocationRationale = true,
-                    showGpsOffBanner = false
-                )
+            val nextNotificationPrompt = if (nextStep is FtueStep.LocationRationale) {
+                NotificationPrompt.IDLE
+            } else {
+                current.notificationPrompt
             }
-        } else {
-            _state.update {
-                it.copy(
-                    hasAcceptedSafetyNotice = true,
-                    showSafetyModal = false,
-                    showLocationRationale = false,
-                    showGpsOffBanner = true,
-                    openAppSettingsForLocation = lastLocationDeniedWithoutRationale
-                )
-            }
+            current.copy(step = nextStep, notificationPrompt = nextNotificationPrompt)
         }
     }
 
     fun onSafetyAccepted(hasLocationPermission: Boolean) {
         storage.putBoolean(KEY_HAS_ACCEPTED_SAFETY_NOTICE, true)
-        if (hasLocationPermission) {
-            _state.update {
-                it.copy(
-                    hasAcceptedSafetyNotice = true,
-                    showSafetyModal = false,
-                    showLocationRationale = false,
-                    showGpsOffBanner = false
-                )
-            }
-        } else {
-            hasPromptedLocationSession = true
-            _state.update {
-                it.copy(
-                    hasAcceptedSafetyNotice = true,
-                    showSafetyModal = false,
-                    showLocationRationale = true,
-                    showGpsOffBanner = false
-                )
-            }
+        _state.update {
+            FtueUiState(
+                step = if (hasLocationPermission) {
+                    FtueStep.LocationGranted
+                } else {
+                    FtueStep.LocationRationale(LocationResolution.CAN_RETRY)
+                },
+                notificationPrompt = NotificationPrompt.IDLE,
+            )
         }
     }
 
@@ -151,22 +165,29 @@ class GeoSweepFtueGate(
     }
 
     fun onLocationRationaleConfirmed() {
-        _state.update {
-            it.copy(
-                showLocationRationale = false,
-                locationPermissionRequestNonce = it.locationPermissionRequestNonce + 1
-            )
+        var shouldRequest = false
+        _state.update { current ->
+            val step = current.step
+            if (step is FtueStep.LocationRationale) {
+                shouldRequest = true
+                current.copy(step = FtueStep.RequestingLocationPermission(step.resolution))
+            } else {
+                current
+            }
+        }
+        if (shouldRequest) {
+            _effects.tryEmit(FtueEffect.RequestLocationPermission)
         }
     }
 
     fun onLocationRationaleDismissed() {
-        hasPromptedLocationSession = true
-        _state.update {
-            it.copy(
-                showLocationRationale = false,
-                showGpsOffBanner = true,
-                openAppSettingsForLocation = lastLocationDeniedWithoutRationale
-            )
+        _state.update { current ->
+            val step = current.step
+            if (step is FtueStep.LocationRationale) {
+                current.copy(step = FtueStep.GpsOff(step.resolution))
+            } else {
+                current
+            }
         }
     }
 
@@ -174,25 +195,22 @@ class GeoSweepFtueGate(
         granted: Boolean,
         shouldShowRequestRationale: Boolean
     ) {
-        hasPromptedLocationSession = true
-        if (granted) {
-            lastLocationDeniedWithoutRationale = false
-            _state.update {
-                it.copy(
-                    showLocationRationale = false,
-                    showGpsOffBanner = false,
-                    openAppSettingsForLocation = false
+        _state.update { current ->
+            if (current.step is FtueStep.AwaitingSafetyNotice) {
+                return@update current
+            }
+            val nextStep = if (granted) {
+                FtueStep.LocationGranted
+            } else {
+                FtueStep.GpsOff(
+                    if (shouldShowRequestRationale) {
+                        LocationResolution.CAN_RETRY
+                    } else {
+                        LocationResolution.OPEN_SETTINGS
+                    }
                 )
             }
-        } else {
-            lastLocationDeniedWithoutRationale = !shouldShowRequestRationale
-            _state.update {
-                it.copy(
-                    showLocationRationale = false,
-                    showGpsOffBanner = true,
-                    openAppSettingsForLocation = lastLocationDeniedWithoutRationale
-                )
-            }
+            current.copy(step = nextStep)
         }
     }
 
@@ -201,17 +219,31 @@ class GeoSweepFtueGate(
             onLocationPermissionResult(granted = true, shouldShowRequestRationale = false)
             return
         }
-        if (!_state.value.hasAcceptedSafetyNotice) {
-            _state.update { it.copy(showSafetyModal = true) }
-            return
-        }
-        if (!lastLocationDeniedWithoutRationale) {
-            _state.update {
-                it.copy(
-                    showLocationRationale = true,
-                    showGpsOffBanner = true
+        var shouldOpenSettings = false
+        _state.update { current ->
+            when (val step = current.step) {
+                FtueStep.AwaitingSafetyNotice -> current
+                is FtueStep.GpsOff -> when (step.resolution) {
+                    LocationResolution.CAN_RETRY -> current.copy(
+                        step = FtueStep.LocationRationale(LocationResolution.CAN_RETRY),
+                        notificationPrompt = NotificationPrompt.IDLE,
+                    )
+                    LocationResolution.OPEN_SETTINGS -> {
+                        shouldOpenSettings = true
+                        current
+                    }
+                }
+                FtueStep.SafetyAcceptedPendingSync,
+                FtueStep.LocationGranted -> current.copy(
+                    step = FtueStep.LocationRationale(LocationResolution.CAN_RETRY),
+                    notificationPrompt = NotificationPrompt.IDLE,
                 )
+                is FtueStep.LocationRationale,
+                is FtueStep.RequestingLocationPermission -> current
             }
+        }
+        if (shouldOpenSettings) {
+            _effects.tryEmit(FtueEffect.OpenAppSettings)
         }
     }
 
@@ -221,38 +253,40 @@ class GeoSweepFtueGate(
      */
     fun onStartForegroundTrackingRequested(needsNotificationPermission: Boolean): Boolean {
         if (!needsNotificationPermission) {
-            _state.update {
-                it.copy(
-                    showNotificationRationale = false,
-                    foregroundTrackingRequested = true
-                )
-            }
+            _state.update { it.copy(notificationPrompt = NotificationPrompt.IDLE) }
             return true
         }
-        _state.update {
-            it.copy(
-                showNotificationRationale = true,
-                foregroundTrackingRequested = true
-            )
+        _state.update { current ->
+            when (current.step) {
+                FtueStep.AwaitingSafetyNotice,
+                is FtueStep.LocationRationale,
+                is FtueStep.RequestingLocationPermission -> current
+                FtueStep.SafetyAcceptedPendingSync,
+                is FtueStep.GpsOff,
+                FtueStep.LocationGranted ->
+                    current.copy(notificationPrompt = NotificationPrompt.SHOWING_RATIONALE)
+            }
         }
         return false
     }
 
     fun onNotificationRationaleConfirmed() {
-        _state.update {
-            it.copy(
-                showNotificationRationale = false,
-                notificationPermissionRequestNonce = it.notificationPermissionRequestNonce + 1
-            )
+        var shouldRequest = false
+        _state.update { current ->
+            if (current.notificationPrompt == NotificationPrompt.SHOWING_RATIONALE) {
+                shouldRequest = true
+                current.copy(notificationPrompt = NotificationPrompt.IDLE)
+            } else {
+                current
+            }
+        }
+        if (shouldRequest) {
+            _effects.tryEmit(FtueEffect.RequestNotificationPermission)
         }
     }
 
     fun onNotificationRationaleDismissed() {
-        _state.update {
-            it.copy(
-                showNotificationRationale = false
-            )
-        }
+        _state.update { it.copy(notificationPrompt = NotificationPrompt.IDLE) }
     }
 
     companion object {

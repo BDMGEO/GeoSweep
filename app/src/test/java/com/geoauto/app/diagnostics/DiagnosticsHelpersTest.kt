@@ -45,8 +45,9 @@ class DiagnosticsHelpersTest {
         val logger = DiagnosticsLogger()
         logger.record(100L, "GET", "https://ogc.example.org/collections?api_key=mySecretKey", 401, 25)
         val state = DiagnosticsUiState(
-            catalogVerified = false,
-            catalogVersion = "2026.12.13-v2",
+            catalogStatus = com.geoauto.app.ui.diagnostics.DiagnosticsCatalogStatus.Bundled(
+                version = "2026.12.13-v2",
+            ),
             lastFailure = "HTTP 401 Authorization: Bearer super-secret-jwt-token X-API-Key: topsecret99"
         )
         val exported = formatRedactedDiagnosticsLog(logger, state)

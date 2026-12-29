@@ -178,9 +178,11 @@ class AllPagesRenderSmokeTest {
     @Test
     fun diagnosticsSheetContent_rendersPopulatedAndEmptyStates() {
         val populatedState = DiagnosticsUiState(
-            transportLabel = "5G + VPN",
-            isUnmetered = false,
-            latencyMs = 88,
+            networkStatus = com.geoauto.app.ui.diagnostics.DiagnosticsNetworkStatus.Connected(
+                transportLabel = "5G + VPN",
+                isUnmetered = false,
+                latencyMs = 88,
+            ),
             sessionRequests = 42,
             recentFailureCount = 2,
             sessionBytesDownloaded = 4_200_000L,
@@ -194,18 +196,19 @@ class AllPagesRenderSmokeTest {
                 host = "mesonet.agron.iastate.edu",
                 httpStatusCode = 429,
             ),
-            catalogVerified = false,
+            catalogStatus = com.geoauto.app.ui.diagnostics.DiagnosticsCatalogStatus.Bundled(),
             activeBasemapLabel = "OpenFreeMap Dark",
-            backoffStatusLabel = "Cooldown 24s (mesonet.agron.iastate.edu)",
-            backoffHost = "mesonet.agron.iastate.edu",
-            activeCooldownAlerts = listOf(
-                RateLimitCooldownAlert(
-                    host = "mesonet.agron.iastate.edu",
-                    remainingSeconds = 24,
-                    expiresAtEpochMs = System.currentTimeMillis() + 24_000L,
+            backoffStatus = com.geoauto.app.ui.diagnostics.DiagnosticsBackoffStatus.Active(
+                statusLabel = "Cooldown 24s (mesonet.agron.iastate.edu)",
+                host = "mesonet.agron.iastate.edu",
+                alerts = listOf(
+                    RateLimitCooldownAlert(
+                        host = "mesonet.agron.iastate.edu",
+                        remainingSeconds = 24,
+                        expiresAtEpochMs = System.currentTimeMillis() + 24_000L,
+                    ),
                 ),
             ),
-            isBackoffActive = true,
             ephemeralCacheMb = 28,
             persistentBasemapsMb = 142,
             layerCacheStats = sampleCacheStats,

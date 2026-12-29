@@ -122,13 +122,20 @@ enum class PlaybackSpeed(val multiplier: Float) {
     FOUR(4f)
 }
 
+sealed interface PlaybackPhase {
+    data object Empty : PlaybackPhase
+    data object Paused : PlaybackPhase
+    data object Seeking : PlaybackPhase
+    data object Playing : PlaybackPhase
+    data object Buffering : PlaybackPhase
+}
+
 data class PlaybackState(
-    val isPlaying: Boolean = false,
+    val phase: PlaybackPhase = PlaybackPhase.Empty,
     val currentFrameIndex: Int = 0,
     val timestamps: List<Instant> = emptyList(),
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.ONE,
     val loopPauseMs: Long = 1_200L,
-    val isBuffering: Boolean = false,
     val framesLoaded: Int = 0,
     val totalFrames: Int = 0,
     val missingFrameIndices: Set<Int> = emptySet(),
@@ -136,6 +143,12 @@ data class PlaybackState(
     val latestPlayableFrameIndex: Int? = null,
     val hasMissingLatestData: Boolean = false
 ) {
+    val isPlaying: Boolean
+        get() = phase is PlaybackPhase.Playing || phase is PlaybackPhase.Buffering
+
+    val isBuffering: Boolean
+        get() = phase is PlaybackPhase.Buffering || phase is PlaybackPhase.Seeking
+
     val currentTimestamp: Instant?
         get() = timestamps.getOrNull(currentFrameIndex)
 
@@ -340,9 +353,13 @@ class TemporalPlaybackController(
             val latestPlayable = latestAvailableIndexLocked()
             _tileErrorMessage.value = null
             _state.value = PlaybackState(
+                phase = if (preloader != null && loadedCount == 0 && timeline.isNotEmpty()) {
+                    PlaybackPhase.Seeking
+                } else {
+                    PlaybackPhase.Paused
+                },
                 currentFrameIndex = initialIndex,
                 timestamps = timeline,
-                isBuffering = preloader != null && loadedCount == 0 && timeline.isNotEmpty(),
                 framesLoaded = loadedCount,
                 totalFrames = timeline.size,
                 firstPlayableFrameIndex = firstPlayable,
@@ -407,17 +424,9 @@ class TemporalPlaybackController(
     suspend fun refreshTimeline(config: TemporalLayerConfig, timestamps: List<Instant>) {
         val timeline = timestamps.distinct().sorted()
         if (timeline.isEmpty()) return
-        var needsInitialLoad = false
-        var nextGeneration = 0L
-        var added = emptyList<Pair<Int, TemporalFrame>>()
-        var removed = emptyList<TemporalFrame>()
-        var activeFrameToDrop: TemporalFrame? = null
-        var nextFramesSnapshot = emptyList<TemporalFrame>()
-        var nextCurrentIndex = 0
-        var shouldReturnEarly = false
-        synchronized(lock) {
+        val decision: RefreshDecision = synchronized(lock) {
             if (layer?.layerId != config.layerId || frames.isEmpty()) {
-                needsInitialLoad = true
+                RefreshDecision.InitialLoad
             } else {
                 lastTimelineAnchor = maxOf(lastTimelineAnchor, timeline.last())
                 val sameTimeline = frames.map { it.timestamp } == timeline
@@ -428,21 +437,25 @@ class TemporalPlaybackController(
                     }
                     // Preserve workers still fetching history. Lazy retries handle gaps meanwhile.
                     if (retryIndices.isEmpty() || preloadJob?.isActive == true) {
-                        shouldReturnEarly = true
+                        RefreshDecision.ReturnEarly
                     } else {
                         generation += 1
-                        nextGeneration = generation
+                        val nextGeneration = generation
                         preloadJob?.cancel()
                         lazyRetryJob?.cancel()
                         preloadJob = null
                         lazyRetryJob = null
-                        nextFramesSnapshot = frames
-                        nextCurrentIndex = _state.value.currentFrameIndex.coerceIn(0, frames.lastIndex)
-                        added = retryIndices.map { idx -> idx to frames[idx] }
+                        RefreshDecision.ApplyWindow(
+                            nextGeneration = nextGeneration,
+                            nextFramesSnapshot = frames,
+                            nextCurrentIndex = _state.value.currentFrameIndex.coerceIn(0, frames.lastIndex),
+                            added = retryIndices.map { idx -> idx to frames[idx] },
+                            activeFrameToDrop = null,
+                        )
                     }
                 } else {
                     generation += 1
-                    nextGeneration = generation
+                    val nextGeneration = generation
                     preloadJob?.cancel()
                     lazyRetryJob?.cancel()
                     preloadJob = null
@@ -456,7 +469,7 @@ class TemporalPlaybackController(
                         byTimestamp[timestamp] ?: createFrame(config, timestamp)
                     }
                     val nextIndices = nextFrames.withIndex().associate { it.value.timestamp to it.index }
-                    added = if (preloader == null) emptyList() else nextFrames.mapIndexedNotNull { index, frame ->
+                    val added = if (preloader == null) emptyList() else nextFrames.mapIndexedNotNull { index, frame ->
                         val prior = oldAvailability[frame.timestamp]
                         if (frame.timestamp in byTimestamp && prior == FrameAvailability.AVAILABLE) {
                             null
@@ -464,20 +477,19 @@ class TemporalPlaybackController(
                             index to frame
                         }
                     }
-                    removed = oldFrames.filter { it.timestamp !in nextIndices }
+                    val removed = oldFrames.filter { it.timestamp !in nextIndices }
                     val currentTimestamp = _state.value.currentTimestamp
                     val mappedCurrent = currentTimestamp?.let(nextIndices::get)
                     val oldVisible = visibleFrameIndex?.let(oldFrames::getOrNull)
-                    activeFrameToDrop = oldVisible?.takeIf { frame -> removed.any { it.timestamp == frame.timestamp } }
+                    val activeFrameToDrop = oldVisible?.takeIf { frame -> removed.any { it.timestamp == frame.timestamp } }
                     frames = nextFrames
-                    nextFramesSnapshot = nextFrames
                     layer = config
                     availability.clear()
                     nextFrames.forEachIndexed { index, frame ->
                         oldAvailability[frame.timestamp]?.let { availability[index] = it }
                     }
                     val latestAvailable = latestAvailableIndexLocked()
-                    nextCurrentIndex = when {
+                    val nextCurrentIndex = when {
                         preloader == null && !_state.value.isPlaying &&
                             currentTimestamp == oldFrames.last().timestamp -> nextFrames.lastIndex
                         !_state.value.isPlaying && mappedCurrent != null -> mappedCurrent
@@ -492,8 +504,17 @@ class TemporalPlaybackController(
                     val missingIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys
                     val firstPlayable = firstAvailableIndexLocked()
                     val missingLatest = hasMissingLatestDataLocked()
+                    val selectedUnloaded = preloader != null && availability[nextCurrentIndex] == null
                     _state.update { current ->
+                        val nextPhase = when {
+                            current.isPlaying ->
+                                if (selectedUnloaded) PlaybackPhase.Buffering else PlaybackPhase.Playing
+                            selectedUnloaded && current.phase is PlaybackPhase.Seeking ->
+                                PlaybackPhase.Seeking
+                            else -> PlaybackPhase.Paused
+                        }
                         current.copy(
+                            phase = nextPhase,
                             timestamps = timeline,
                             currentFrameIndex = nextCurrentIndex,
                             totalFrames = timeline.size,
@@ -504,26 +525,36 @@ class TemporalPlaybackController(
                             hasMissingLatestData = missingLatest
                         )
                     }
+                    RefreshDecision.ApplyWindow(
+                        nextGeneration = nextGeneration,
+                        nextFramesSnapshot = nextFrames,
+                        nextCurrentIndex = nextCurrentIndex,
+                        added = added,
+                        activeFrameToDrop = activeFrameToDrop,
+                    )
                 }
             }
         }
-        if (shouldReturnEarly) return
-        if (needsInitialLoad) {
-            loadTimeline(config, now = timeline.last(), observedTimestamps = timeline)
-            return
+        val window = when (decision) {
+            RefreshDecision.ReturnEarly -> return
+            RefreshDecision.InitialLoad -> {
+                loadTimeline(config, now = timeline.last(), observedTimestamps = timeline)
+                return
+            }
+            is RefreshDecision.ApplyWindow -> decision
         }
         withContext(mapDispatcher) {
             try {
-                activeFrameToDrop?.let { layerPort.setRasterOpacity(it.rasterLayerId, 0f) }
+                window.activeFrameToDrop?.let { layerPort.setRasterOpacity(it.rasterLayerId, 0f) }
                 synchronized(lock) {
-                    if (nextGeneration == generation) {
+                    if (window.nextGeneration == generation) {
                         framePool.syncWindow(
-                            frames = nextFramesSnapshot,
-                            activeIndex = nextCurrentIndex,
+                            frames = window.nextFramesSnapshot,
+                            activeIndex = window.nextCurrentIndex,
                             tileSize = config.tileSize,
                             maxZoom = maxZoomFor(config),
                             rasterFadeDurationMs = 0L,
-                            explicitWindowIndices = playableWindowIndicesLocked(nextCurrentIndex, nextFramesSnapshot.size),
+                            explicitWindowIndices = playableWindowIndicesLocked(window.nextCurrentIndex, window.nextFramesSnapshot.size),
                             protectedIndex = visibleFrameIndex
                         )
                     }
@@ -532,16 +563,28 @@ class TemporalPlaybackController(
                 _tileErrorMessage.value = error.message ?: "Unable to update temporal tile window"
             }
         }
-        if (added.isNotEmpty()) {
+        if (window.added.isNotEmpty()) {
             launchNewestFirstPreload(
-                expectedGeneration = nextGeneration,
+                expectedGeneration = window.nextGeneration,
                 config = config,
-                orderedFrames = added.sortedByDescending { it.first }
+                orderedFrames = window.added.sortedByDescending { it.first }
             )
         }
-        if (preloader == null || activeFrameToDrop != null) {
-            activateIfAvailable(nextCurrentIndex, nextGeneration)
+        if (preloader == null || window.activeFrameToDrop != null) {
+            activateIfAvailable(window.nextCurrentIndex, window.nextGeneration)
         }
+    }
+
+    private sealed interface RefreshDecision {
+        data object ReturnEarly : RefreshDecision
+        data object InitialLoad : RefreshDecision
+        data class ApplyWindow(
+            val nextGeneration: Long,
+            val nextFramesSnapshot: List<TemporalFrame>,
+            val nextCurrentIndex: Int,
+            val added: List<Pair<Int, TemporalFrame>>,
+            val activeFrameToDrop: TemporalFrame?,
+        ) : RefreshDecision
     }
 
     fun play() {
@@ -549,7 +592,7 @@ class TemporalPlaybackController(
             if (frames.isEmpty() || _state.value.isPlaying) return
             playbackGeneration += 1
             val expectedPlaybackGeneration = playbackGeneration
-            _state.update { it.copy(isPlaying = true) }
+            _state.update { it.copy(phase = PlaybackPhase.Playing) }
             playbackJob?.cancel()
             playbackJob = scope.launch { playbackLoop(expectedPlaybackGeneration) }
         }
@@ -558,7 +601,11 @@ class TemporalPlaybackController(
     fun pause() {
         synchronized(lock) {
             playbackGeneration += 1
-            _state.update { it.copy(isPlaying = false) }
+            _state.update { current ->
+                current.copy(
+                    phase = if (frames.isEmpty()) PlaybackPhase.Empty else PlaybackPhase.Paused
+                )
+            }
             playbackJob?.cancel()
             playbackJob = null
             if (preloader == null && frames.isNotEmpty()) {
@@ -584,9 +631,15 @@ class TemporalPlaybackController(
             activeTargetIndex = boundedIndex
             val isUnloaded = preloader != null && availability[boundedIndex] == null
             _state.update { current ->
+                val nextPhase = when {
+                    current.isPlaying ->
+                        if (isUnloaded) PlaybackPhase.Buffering else PlaybackPhase.Playing
+                    isUnloaded -> PlaybackPhase.Seeking
+                    else -> PlaybackPhase.Paused
+                }
                 current.copy(
+                    phase = nextPhase,
                     currentFrameIndex = boundedIndex,
-                    isBuffering = isUnloaded
                 )
             }
             seekJob?.cancel()
@@ -688,7 +741,7 @@ class TemporalPlaybackController(
                 synchronized(lock) {
                     if (playbackGeneration == expectedPlaybackGeneration) {
                         playbackGeneration += 1
-                        _state.update { it.copy(isPlaying = false) }
+                        _state.update { it.copy(phase = PlaybackPhase.Empty) }
                         playbackJob?.cancel()
                         playbackJob = null
                     }
@@ -708,7 +761,7 @@ class TemporalPlaybackController(
                     if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) {
                         return
                     }
-                    _state.update { it.copy(isBuffering = true) }
+                    _state.update { it.copy(phase = PlaybackPhase.Buffering) }
                 }
                 delay(100L)
                 continue
@@ -718,7 +771,7 @@ class TemporalPlaybackController(
                     return
                 }
                 activeTargetIndex = nextIndex
-                _state.update { it.copy(currentFrameIndex = nextIndex, isBuffering = false) }
+                _state.update { it.copy(phase = PlaybackPhase.Playing, currentFrameIndex = nextIndex) }
             }
             activateIfAvailable(nextIndex, expectedGeneration, expectedPlaybackGeneration)
             syncWindowTo(nextIndex, expectedGeneration, expectedPlaybackGeneration)
@@ -1033,14 +1086,21 @@ class TemporalPlaybackController(
         val missingLatest = hasMissingLatestDataLocked()
         val finalSelectedStatus = availability[currentIndex]
         _state.update { current ->
+            val nextPhase = when {
+                current.isPlaying ->
+                    if (finalSelectedStatus == null) PlaybackPhase.Buffering else PlaybackPhase.Playing
+                current.phase is PlaybackPhase.Seeking && finalSelectedStatus == null ->
+                    PlaybackPhase.Seeking
+                else -> PlaybackPhase.Paused
+            }
             current.copy(
+                phase = nextPhase,
                 currentFrameIndex = currentIndex,
                 framesLoaded = loadedCount,
                 missingFrameIndices = missing,
                 firstPlayableFrameIndex = firstPlayable,
                 latestPlayableFrameIndex = latestPlayable,
                 hasMissingLatestData = missingLatest,
-                isBuffering = current.isPlaying && finalSelectedStatus == null
             )
         }
     }
