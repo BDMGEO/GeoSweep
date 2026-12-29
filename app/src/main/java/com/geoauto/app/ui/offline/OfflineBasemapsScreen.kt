@@ -1253,6 +1253,7 @@ private fun OfflineViewportMapPreview(
 
     val previewMapView = remember(context) {
         val options = MapLibreMapOptions.createFromAttributes(context)
+            .setPrefetchZoomDelta(0)
             .textureMode(true)
             .compassEnabled(false)
             .logoEnabled(false)

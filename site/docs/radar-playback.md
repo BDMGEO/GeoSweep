@@ -5,7 +5,7 @@ Temporal Playback Architecture
 
           
 
-            Technical guide to GeoSweep's `TemporalPlaybackController`, preloaded
+            Technical guide to GeoSweep's `TemporalPlaybackController`, on-demand
             MapLibre Native 13.8.1 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
             (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored `STALE`
             feed-lag detection.
@@ -25,11 +25,11 @@ Temporal Playback Architecture
             
             
               
-- Bounded slot budget: Keeps at most `6` mounted frame slots on phone and `3` slots in Android Auto or under memory and thermal pressure, with `rasterFadeDuration = 0`.
+- Paused. Only the selected scan stays mounted. Hiding it at zero opacity releases its tile sources.
               
-- Bounded concurrent preloading: Concurrency is capped at `maxConcurrentPreloads = 3`. HTTP `404` and `204` responses are classified as missing so gaps skip cleanly.
+- Playing. Phone and Android Auto prepare at most one upcoming scan. Under severe memory or thermal pressure, only the current scan stays active.
               
-- Opacity-only frame stepping: Advancing or scrubbing toggles the outgoing layer to `0f` and the incoming layer to `config.opacity` across `1x`, `2x`, or `4x` speeds.
+- Map coverage. MapLibre selects tiles for the view without an extra lower-zoom pass. Tiles along the edges can extend beyond the screen. GeoSweep no longer probes every timestamp. A missing scan can leave a gap in playback.
               
 - Gesture-excluded scrubber: The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.
             
@@ -125,20 +125,21 @@ Freshness is anchored against HTTP `Date` response headers so local clock skew c
           
             
 
-## Persistent 6-Hour Radar & Active Imagery Tile Retention
+## Reusing Radar Tiles After Restart
 
             
 
-              Closing and reopening GeoSweep retains downloaded weather radar (`IEM NEXRAD N0Q` WMS-T)
-              and active imagery tiles (OGC API - Tiles temporal observations and active raster imagery)
-              on disk within the rolling 6-hour window so tiles still inside the window do not need to be re-downloaded on relaunch:
+              The six-hour window controls how much history you can play. The shared 250 MiB disk cache can keep tiles across normal app restarts.
+              Return to the same service, time, area, and zoom to reuse eligible tiles. Storage pressure or clearing the cache can remove them earlier.
             
             
               
-- 6-hour HTTP cache normalization: `SixHourImageryCacheInterceptor` (`SixHourImageryCachePolicy`, `SixHourImageryRequestInterceptor`, and `SixHourImageryResponseInterceptor` in `SharedOkHttpFactory`) normalizes cache headers for eligible HTTP `200` `image/*` tiles in the `250 MiB` `cacheDir/ogc_shared_http_cache`—retaining timestamped scans for their remaining 6-hour window (up to `21,600` seconds) and non-timestamped active imagery tiles for 6 hours while capping retention at the rolling 6-hour window and keeping authenticated requests `private`.
+- Fixed timestamps. Eligible images can stay fresh for up to seven days from download, subject to shorter service limits. Other eligible active imagery uses a six-hour limit.
               
-- Cross-restart frame probe history: `FileTemporalFrameCacheIndex` (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) records successful endpoint probe timestamps across restarts. On relaunch, the controller checks each probe through the shared HTTP cache. Viewport tiles are loaded separately and may be evicted independently. Probe entries expire after 6 hours.
+- IEM N0Q archive. Once a scan is at least ten minutes old, GeoSweep can reuse an expired image for up to seven days after download when the service permits it. Mandatory revalidation and explicit refresh still apply. This exception is specific to the built-in radar service. The original scan time remains visible.
+
+- Concurrent requests. If two views request the same tile, the second waits for the first download and checks the cache. A rate-limit cooldown still permits eligible disk reads.
               
 - Persisted active layer state: `GeoSweepPreferencesStore` persists active NEXRAD and basemap visibility, opacity, and active playback layer (`RADAR_LIVE` or `OBSERVATIONS`) across restarts.
               
-- Isolated ephemeral cleanup: `Diagnostics` reports `Probed Scans (6h)` alongside `Ephemeral Radar Cache`, and clearing ephemeral cache purges both `ogc_shared_http_cache` and the 6-hour frame cache index without touching persistent offline basemaps (`filesDir/basemaps/` and `mbgl-offline.db`).
+- Check reuse. Open [Diagnostics](./diagnostics-and-recovery.html) to compare disk hits, downloads, repeated URLs, and rate limits. Saved offline basemaps use separate storage.

@@ -102,7 +102,7 @@ class CacheStatsTracker internal constructor(
                 layerName = formatLayerDisplayName(layerId),
                 cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
             )
-            val isHit = response.cacheResponse != null
+            val isHit = response.cacheResponse != null && response.networkResponse == null
             val bytes = (bytesOverride ?: extractKnownContentLength(response) ?: 0L).coerceAtLeast(0L)
             if (isHit || success) {
                 perLayerBytes[layerId] = (perLayerBytes[layerId] ?: 0L) + bytes
@@ -248,6 +248,7 @@ class CacheTrackingInterceptor(
         val generation = tracker.currentClearGeneration()
         return try {
             val response = chain.proceed(request)
+            if (request.cacheControl.onlyIfCached && response.code == 504) return response
             val layerId = if (explicitLayerId.isNotBlank()) {
                 explicitLayerId
             } else {

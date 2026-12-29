@@ -4,7 +4,6 @@ import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
-import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -12,7 +11,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
 /**
- * Policy defining 6-hour disk-cache retention and explicit refresh handling
+ * Policy defining disk-cache retention and explicit refresh handling
  * for active radar and raster imagery tiles across app close/reopen.
  */
 class SixHourImageryCachePolicy(
@@ -77,16 +76,11 @@ class SixHourImageryCachePolicy(
         if (mediaType?.startsWith("image/", ignoreCase = true) != true) return null
 
         val frameTimestamp = extractFrameTimestamp(request.url)
-        if (frameTimestamp != null) {
-            val remaining = Duration.between(
-                now,
-                frameTimestamp.plusSeconds(SIX_HOURS_SECONDS)
-            ).seconds
-            return if (remaining > 0L) {
-                capByServerDirective(remaining.coerceIn(1L, SIX_HOURS_SECONDS), response)
-            } else {
-                null
-            }
+        if (frameTimestamp != null && !frameTimestamp.isAfter(now)) {
+            // An archive scan's acquisition date is independent of its HTTP freshness.
+            // Preserve explicit expiration when the origin supplies no max-age.
+            if (response.cacheControl.maxAgeSeconds < 0 && response.header("Expires") != null) return null
+            return capByServerDirective(ARCHIVE_SECONDS, response)
         }
 
         if (isActiveImageryTileRequest(request)) {
@@ -104,6 +98,7 @@ class SixHourImageryCachePolicy(
     }
 
     companion object {
+        const val ARCHIVE_SECONDS = 7L * 24 * 60 * 60
         const val SIX_HOURS_SECONDS = 6L * 60L * 60L
         const val HEADER_FORCE_REFRESH = "X-GeoSweep-Force-Refresh"
         private val TILE_XYZ_REGEX = Regex("/\\d+/\\d+/\\d+(\\.\\w+)?$")
@@ -155,7 +150,7 @@ class SixHourImageryRequestInterceptor : Interceptor {
 }
 
 /**
- * Stamps eligible 200 image responses with a 6-hour (or remaining frame-window)
+ * Stamps eligible 200 image responses with a bounded
  * `Cache-Control` and RFC-1123 GMT `Expires` header for persistent disk retention.
  */
 class SixHourImageryResponseInterceptor(

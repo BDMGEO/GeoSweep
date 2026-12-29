@@ -31,7 +31,6 @@ import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.temporal.IemRadarTimeline
 import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
-import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
 import com.geoauto.app.temporal.PlaybackState
 import com.geoauto.app.temporal.TemporalLayerConfig
 import com.geoauto.app.temporal.SlidingRasterFramePool
@@ -456,6 +455,7 @@ internal class CarMapRenderer(
         val initLat = state.latitude.takeIf { it.isFinite() && it in -90.0..90.0 } ?: DEFAULT_LATITUDE
         val initLon = state.longitude.takeIf { it.isFinite() && it in -180.0..180.0 } ?: DEFAULT_LONGITUDE
         val initialOptions = MapLibreMapOptions.createFromAttributes(displayContext)
+            .setPrefetchZoomDelta(0)
             .compassEnabled(false)
             .logoEnabled(false)
             .camera(
@@ -769,36 +769,11 @@ internal class CarMapRenderer(
     private fun startTemporalPlayback(style: Style) {
         disposeTemporalPlayback()
         val pendingClose = previousCloseJob
-        val httpClient = if (AppServicesContainer.isInitialized) {
-            AppServicesContainer.httpClient
-        } else {
-            return
-        }
+        if (!AppServicesContainer.isInitialized) return
         val controller = TemporalPlaybackController(
             scope = rendererScope,
             layerPort = StyleTemporalLayerPort(style),
-            preloader = OkHttpTemporalFramePreloader(
-                httpClient = httpClient,
-                probeBboxProvider = {
-                    val target = map?.cameraPosition?.target
-                    val lat = target?.latitude ?: state.latitude
-                    val lon = target?.longitude ?: state.longitude
-                    OkHttpTemporalFramePreloader.bboxForLatLon(lat, lon)
-                },
-                probeTileProvider = { layer ->
-                    val target = map?.cameraPosition?.target
-                    val lat = target?.latitude ?: state.latitude
-                    val lon = target?.longitude ?: state.longitude
-                    val zoom = (map?.cameraPosition?.zoom ?: DEFAULT_ZOOM).toInt().coerceIn(0, 12)
-                    if (layer.probeTile.z == 0 && layer.probeTile.x == 0 && layer.probeTile.y == 0) {
-                        OkHttpTemporalFramePreloader.tileForLatLon(lat, lon, zoom)
-                    } else {
-                        layer.probeTile
-                    }
-                }
-            ),
             isCarMode = true,
-            frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null
         )
         temporalController = controller
         temporalStateJob = rendererScope.launch {

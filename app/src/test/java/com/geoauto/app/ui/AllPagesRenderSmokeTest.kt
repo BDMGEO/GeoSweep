@@ -207,7 +207,6 @@ class AllPagesRenderSmokeTest {
             ),
             isBackoffActive = true,
             ephemeralCacheMb = 28,
-            retainedSixHourFrames = 12,
             persistentBasemapsMb = 142,
             layerCacheStats = sampleCacheStats,
             renderPerfStats = listOf(

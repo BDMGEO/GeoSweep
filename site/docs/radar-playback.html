@@ -17,7 +17,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="6-Hour Radar Playback &amp; IEM N0Q — GeoSweep Docs" />
-  <meta property="og:description" content="Technical guide to GeoSweep's 6-hour MapLibre Native radar playback: preloaded RasterLayer opacity swaps, IEM N0Q WMS-T 5-minute UTC alignment, 3-minute safety offset, 2012+ archive picker, and STALE lag detection." />
+  <meta property="og:description" content="Technical guide to GeoSweep's 6-hour MapLibre Native radar playback: on-demand raster frames, IEM N0Q WMS-T 5-minute UTC alignment, 3-minute safety offset, 2012+ archive picker, and STALE lag detection." />
   <meta property="og:url" content="https://geosweep.app/docs/radar-playback.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,7 +25,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="6-Hour Radar Playback &amp; IEM N0Q — GeoSweep Docs" />
-  <meta name="twitter:description" content="Technical guide to GeoSweep's 6-hour MapLibre Native radar playback: preloaded RasterLayer opacity swaps, IEM N0Q WMS-T 5-minute UTC alignment, 3-minute safety offset, 2012+ archive picker, and STALE lag detection." />
+  <meta name="twitter:description" content="Technical guide to GeoSweep's 6-hour MapLibre Native radar playback: on-demand raster frames, IEM N0Q WMS-T 5-minute UTC alignment, 3-minute safety offset, 2012+ archive picker, and STALE lag detection." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
@@ -60,7 +60,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "6-Hour Radar Playback in MapLibre Native",
-    "description": "Preloaded MapLibre Native RasterLayer opacity swaps, IEM N0Q WMS-T 5-minute UTC frames, 2012+ archive windows, and server-anchored STALE feed-lag detection.",
+    "description": "On-demand MapLibre Native RasterLayer opacity swaps, IEM N0Q WMS-T 5-minute UTC frames, 2012+ archive windows, and server-anchored STALE feed-lag detection.",
     "url": "https://geosweep.app/docs/radar-playback.html",
     "author": {
       "@type": "Organization",
@@ -153,7 +153,7 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Temporal Playback Architecture</div>
           <h1>6-Hour Radar Playback in MapLibre Native</h1>
           <p class="hero-lead">
-            Technical guide to <span translate="no" class="notranslate">GeoSweep</span>'s <code class="tnum notranslate" translate="no">TemporalPlaybackController</code>, preloaded
+            Technical guide to <span translate="no" class="notranslate">GeoSweep</span>'s <code class="tnum notranslate" translate="no">TemporalPlaybackController</code>, on-demand
             <strong>MapLibre Native 13.8.1</strong> <code class="tnum notranslate" translate="no">RasterLayer</code> opacity swaps, Iowa Environmental Mesonet
             (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored <code class="tnum notranslate" translate="no">STALE</code>
             feed-lag detection.
@@ -168,9 +168,9 @@
               <code class="tnum notranslate" translate="no">RasterLayer</code> instances:
             </p>
             <ul>
-              <li><strong>Bounded slot budget:</strong> Keeps at most <code class="tnum">6</code> mounted frame slots on phone and <code class="tnum">3</code> slots in Android Auto or under memory and thermal pressure, with <code class="tnum notranslate" translate="no">rasterFadeDuration = 0</code>.</li>
-              <li><strong>Bounded concurrent preloading:</strong> Concurrency is capped at <code class="tnum notranslate" translate="no">maxConcurrentPreloads = 3</code>. HTTP <code class="tnum">404</code> and <code class="tnum">204</code> responses are classified as missing so gaps skip cleanly.</li>
-              <li><strong>Opacity-only frame stepping:</strong> Advancing or scrubbing toggles the outgoing layer to <code class="tnum notranslate" translate="no">0f</code> and the incoming layer to <code class="tnum notranslate" translate="no">config.opacity</code> across <code class="tnum">1x</code>, <code class="tnum">2x</code>, or <code class="tnum">4x</code> speeds.</li>
+              <li><strong>Paused</strong>. Only the selected scan stays mounted. Hiding it at zero opacity releases its tile sources.</li>
+              <li><strong>Playing</strong>. Phone and Android Auto prepare at most one upcoming scan. Under severe memory or thermal pressure, only the current scan stays active.</li>
+              <li><strong>Map coverage</strong>. MapLibre selects tiles for the view without an extra lower-zoom pass. Tiles along the edges can extend beyond the screen. GeoSweep no longer probes every timestamp. A missing scan can leave a gap in playback.</li>
               <li><strong>Gesture-excluded scrubber:</strong> The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.</li>
             </ul>
           </section>
@@ -225,17 +225,17 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
           </section>
 
           <section id="six-hour-tile-retention">
-            <h2>Persistent 6-Hour Radar &amp; Active Imagery Tile Retention</h2>
+            <h2>Reusing Radar Tiles After Restart</h2>
             <p>
-              Closing and reopening <span translate="no" class="notranslate">GeoSweep</span> retains downloaded weather radar (<code class="tnum notranslate" translate="no">IEM NEXRAD N0Q</code> WMS-T)
-              and active imagery tiles (<strong>OGC API - Tiles</strong> temporal observations and active raster imagery)
-              on disk within the rolling 6-hour window so tiles still inside the window do not need to be re-downloaded on relaunch:
+              The six-hour window controls how much history you can play. The shared 250 MiB disk cache can keep tiles across normal app restarts.
+              Return to the same service, time, area, and zoom to reuse eligible tiles. Storage pressure or clearing the cache can remove them earlier.
             </p>
             <ul>
-              <li><strong>6-hour HTTP cache normalization:</strong> <code class="tnum notranslate" translate="no">SixHourImageryCacheInterceptor</code> (<code class="tnum notranslate" translate="no">SixHourImageryCachePolicy</code>, <code class="tnum notranslate" translate="no">SixHourImageryRequestInterceptor</code>, and <code class="tnum notranslate" translate="no">SixHourImageryResponseInterceptor</code> in <code class="tnum notranslate" translate="no">SharedOkHttpFactory</code>) normalizes cache headers for eligible HTTP <code class="tnum">200</code> <code class="tnum notranslate" translate="no">image/*</code> tiles in the <code class="tnum">250 MiB</code> <code class="tnum notranslate" translate="no">cacheDir/ogc_shared_http_cache</code>—retaining timestamped scans for their remaining 6-hour window (up to <code class="tnum">21,600</code> seconds) and non-timestamped active imagery tiles for 6 hours while capping retention at the rolling 6-hour window and keeping authenticated requests <code class="tnum">private</code>.</li>
-              <li><strong>Cross-restart frame probe history:</strong> <code class="tnum notranslate" translate="no">FileTemporalFrameCacheIndex</code> (<code class="tnum notranslate" translate="no">cacheDir/ogc_tiles/temporal_frame_cache_v1.json</code>) records successful endpoint probe timestamps across restarts. On relaunch, the controller checks each probe through the shared HTTP cache. Viewport tiles are loaded separately and may be evicted independently. Probe entries expire after 6 hours.</li>
+              <li><strong>Fixed timestamps</strong>. Eligible images can stay fresh for up to seven days from download, subject to shorter service limits. Other eligible active imagery uses a six-hour limit.</li>
+              <li><strong>IEM N0Q archive</strong>. Once a scan is at least ten minutes old, GeoSweep can reuse an expired image for up to seven days after download when the service permits it. Mandatory revalidation and explicit refresh still apply. This exception is specific to the built-in radar service. The original scan time remains visible.</li>
+              <li><strong>Concurrent requests</strong>. If two views request the same tile, the second waits for the first download and checks the cache. A rate-limit cooldown still permits eligible disk reads.</li>
               <li><strong>Persisted active layer state:</strong> <code class="tnum notranslate" translate="no">GeoSweepPreferencesStore</code> persists active NEXRAD and basemap visibility, opacity, and active playback layer (<code class="tnum notranslate" translate="no">RADAR_LIVE</code> or <code class="tnum notranslate" translate="no">OBSERVATIONS</code>) across restarts.</li>
-              <li><strong>Isolated ephemeral cleanup:</strong> <code class="tnum">Diagnostics</code> reports <code class="tnum">Probed Scans (6h)</code> alongside <code class="tnum">Ephemeral Radar Cache</code>, and clearing ephemeral cache purges both <code class="tnum notranslate" translate="no">ogc_shared_http_cache</code> and the 6-hour frame cache index without touching persistent offline basemaps (<code class="tnum notranslate" translate="no">filesDir/basemaps/</code> and <code class="tnum notranslate" translate="no">mbgl-offline.db</code>).</li>
+              <li><strong>Check reuse</strong>. Open <a href="./diagnostics-and-recovery.html">Diagnostics</a> to compare disk hits, downloads, repeated URLs, and rate limits. Saved offline basemaps use separate storage.</li>
             </ul>
           </section>
 

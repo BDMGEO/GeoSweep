@@ -100,6 +100,9 @@ class SixHourImageryCacheTest {
         tempCacheDir.deleteRecursively()
     }
 
+    private val traffic = TileTraffic()
+    private val backoff = com.geoauto.app.ogc.FairUseBackoffInterceptor()
+
     private fun buildClient(
         cacheDir: File = tempCacheDir,
         now: Instant = fixedNow,
@@ -119,12 +122,86 @@ class SixHourImageryCacheTest {
             .cache(cache)
             .dns(loopbackAliasDns)
             .addInterceptor(SixHourImageryRequestInterceptor())
+            .addInterceptor(TileReuseInterceptor(
+                policy, traffic, Request.Builder().url("http://radar.example.test:$port/radar").build().url
+            ) { backoff.activeCooldown.value != null })
+            .addInterceptor(backoff)
+            .addInterceptor(SafeRedirectAndSizeInterceptor())
             .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())
         if (extraNetworkInterceptor != null) {
             builder.addNetworkInterceptor(extraNetworkInterceptor)
         }
         builder.addNetworkInterceptor(SixHourImageryResponseInterceptor(policy))
         return builder.build() to cache
+    }
+
+    @Test
+    fun onlyPinnedRadarCanReuseExpiredImagesWithoutMandatoryRevalidation() {
+        val (client, cache) = buildClient()
+        val endpoint = "http://radar.example.test:$port/radar?REQUEST=GetMap&LAYERS=nexrad-n0q-wmst"
+        fun twice(time: String, rules: String, path: String = endpoint) {
+            responseHeaders = mapOf("Age" to "600", "Cache-Control" to rules)
+            val request = Request.Builder().url("$path&TIME=$time").build()
+            repeat(2) {
+                client.newCall(request).execute().use { assertEquals(4, it.body.bytes().size) }
+            }
+        }
+        try {
+            twice("2026-12-14T05:50:00Z", "max-age=300")
+            assertEquals(1, serverHits.get())
+            assertEquals(1, traffic.state.value.archiveHits)
+            twice("2026-12-14T05:55:00Z", "max-age=300")
+            twice("2026-12-14T05:45:00Z", "max-age=300, must-revalidate")
+            twice("2026-12-14T05:40:00Z", "max-age=0")
+            twice("2026-12-14T05:35:00Z", "no-store")
+            twice("2026-12-14T05:30:00Z", "max-age=300", endpoint.replace("/radar?", "/custom?"))
+            assertEquals(11, serverHits.get())
+        } finally {
+            cache.close()
+        }
+    }
+
+    @Test
+    fun simultaneousArchiveRequestsShareOneFillAndReopenDuringCooldown() {
+        responseHeaders = emptyMap()
+        val url = "http://radar.example.test:$port/tiles/5/1/2.png?TIME=2012-06-01T12:00:00Z"
+        val request = Request.Builder().url(url).build()
+        val (client, cache) = buildClient()
+        val workers = java.util.concurrent.Executors.newFixedThreadPool(6)
+        try {
+            val gate = java.util.concurrent.CyclicBarrier(6)
+            val calls = List(6) {
+                workers.submit<Int> {
+                    gate.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    client.newCall(request).execute().use { it.body.bytes().size }
+                }
+            }
+            calls.forEach { assertEquals(4, it.get(10, java.util.concurrent.TimeUnit.SECONDS)) }
+            assertEquals(1, serverHits.get())
+            assertEquals(5, traffic.state.value.hits)
+            for (variant in listOf(url.replace("/5/", "/6/"), url.replace("12:00", "12:05"))) {
+                client.newCall(request.newBuilder().url(variant).build()).execute().use { it.body.bytes() }
+            }
+            assertEquals(3, serverHits.get())
+        } finally {
+            workers.shutdownNow()
+            cache.close()
+        }
+        val (reopened, disk) = buildClient()
+        responseCode = 429
+        responseHeaders = mapOf("Retry-After" to "120")
+        fun code(path: String) = reopened.newCall(request.newBuilder().url(path).build()).execute().use { it.code }
+        try {
+            assertEquals(429, code(url.replace("/5/", "/7/")))
+            assertEquals(200, code(url))
+            assertEquals(429, code(url.replace("/5/", "/8/")))
+            assertEquals(4, serverHits.get())
+            assertEquals(1, traffic.state.value.rateLimited)
+            assertEquals(1, traffic.state.value.blocked)
+            assertEquals(6, traffic.state.value.hits)
+        } finally {
+            disk.close()
+        }
     }
 
     @Test
@@ -141,7 +218,7 @@ class SixHourImageryCacheTest {
         ).execute().use { resp ->
             assertEquals(200, resp.code)
             assertNotNull(resp.networkResponse)
-            assertEquals("public, max-age=21300", resp.header("Cache-Control"))
+            assertEquals("public, max-age=604800", resp.header("Cache-Control"))
             assertNotNull(resp.header("Expires"))
             resp.body.bytes()
         }
@@ -221,10 +298,10 @@ class SixHourImageryCacheTest {
     }
 
     @Test
-    fun policyBoundsRetentionByFrameAgeAndServerLifetime() {
+    fun policyBoundsArchiveRetentionByDownloadTimeAndServerLifetime() {
         val policy = SixHourImageryCachePolicy { fixedNow }
 
-        // Timestamped frame 2h old (via datetime query param + OffsetDateTime) -> 4h (14,400s) remaining
+        // Timestamped frame 2h old (via datetime query param + OffsetDateTime)
         val twoHoursOldReq = Request.Builder()
             .url("https://ogc.example.test/collections/radar/tiles/3/2/1.png?datetime=2026-12-14T04:00:00%2B00:00")
             .build()
@@ -237,13 +314,13 @@ class SixHourImageryCacheTest {
             .header("Cache-Control", "public, max-age=604800")
             .body(ByteArray(4).toResponseBody("image/png".toMediaType()))
             .build()
-        assertEquals(14_400L, policy.computeRetentionTtlSeconds(twoHoursOldReq, pngResp))
+        assertEquals(604_800L, policy.computeRetentionTtlSeconds(twoHoursOldReq, pngResp))
 
-        // Timestamped frame > 6h old -> no retention override
+        // Timestamped frame > 6h old -> same lifetime as recent timestamps
         val staleReq = Request.Builder()
             .url("https://ogc.example.test/wms?REQUEST=GetMap&time=2026-12-13T23:59:59Z")
             .build()
-        assertNull(policy.computeRetentionTtlSeconds(staleReq, pngResp.newBuilder().request(staleReq).build()))
+        assertEquals(604_800L, policy.computeRetentionTtlSeconds(staleReq, pngResp.newBuilder().request(staleReq).build()))
 
         // A shorter upstream lifetime takes precedence.
         val activeTileReq = Request.Builder()
@@ -655,8 +732,8 @@ class SixHourImageryCacheTest {
 
         client.newCall(request).execute().use { response ->
             assertEquals(1, calls)
-            assertEquals("public, max-age=18000", response.header("Cache-Control"))
-            assertEquals("Mon, 14 Dec 2026 11:00:00 GMT", response.header("Expires"))
+            assertEquals("public, max-age=604800", response.header("Cache-Control"))
+            assertEquals("Mon, 21 Dec 2026 06:00:00 GMT", response.header("Expires"))
         }
     }
 }

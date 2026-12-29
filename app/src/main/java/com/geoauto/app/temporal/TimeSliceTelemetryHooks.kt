@@ -161,7 +161,7 @@ class TimeSliceTelemetryInterceptor(
         return try {
             val response = chain.proceed(request)
             val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
-            if (response.isSuccessful) {
+            if (response.isSuccessful && response.code != 204) {
                 val fromCache = response.networkResponse == null && response.cacheResponse != null
                 tracker.onTileRequestSucceeded(
                     epochMillis = matched.epochMillis,
@@ -205,6 +205,7 @@ class TimeSliceTelemetryInterceptor(
     companion object {
         fun mapHttpStatusToCategory(httpCode: Int): SliceErrorCategory = when {
             httpCode == 429 -> SliceErrorCategory.RATE_LIMITED_429
+            httpCode == 204 -> SliceErrorCategory.MISSING_SCAN
             httpCode == 404 -> SliceErrorCategory.NOT_FOUND_404
             httpCode in 500..599 -> SliceErrorCategory.UPSTREAM_5XX
             else -> SliceErrorCategory.NETWORK_ERROR

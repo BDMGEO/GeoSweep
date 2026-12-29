@@ -951,6 +951,42 @@ class TemporalPlaybackControllerTest {
         }
     }
 
+    @Test
+    fun viewportOnlyTimelineMountsOnePausedFrameAndOnePlaybackNeighbor() = runTest {
+        val port = RecordingLayerPort()
+        val controller = TemporalPlaybackController(this, port, mapDispatcher = StandardTestDispatcher(testScheduler))
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val times = List(8) { start.plusSeconds(it * 300L) }
+        try {
+            controller.loadTimeline(config(), now = times.last(), observedTimestamps = times)
+            assertEquals(setOf(frameLayerId(times.last())), port.mounted)
+            assertEquals(0, controller.state.value.framesLoaded)
+            val next = times.last().plusSeconds(300)
+            controller.refreshTimeline(config(), times + next)
+            assertEquals(setOf(frameLayerId(next)), port.mounted)
+            assertEquals(1f, port.opacities[frameLayerId(next)] ?: 0f, 0f)
+            controller.setOpacity(0f)
+            runCurrent()
+            assertTrue(port.mounted.isEmpty())
+            controller.setOpacity(1f)
+            runCurrent()
+            assertEquals(setOf(frameLayerId(next)), port.mounted)
+            controller.seekTo(2)
+            runCurrent()
+            controller.refreshTimeline(config(), times + next + next.plusSeconds(300))
+            assertEquals(setOf(frameLayerId(times[2])), port.mounted)
+            controller.play()
+            runCurrent()
+            assertEquals(2, port.mounted.size)
+            controller.pause()
+            runCurrent()
+            assertEquals(1, port.mounted.size)
+            assertTrue(port.peakMounted <= 2)
+        } finally {
+            controller.close()
+        }
+    }
+
     private fun TestScope.awaitCondition(
         timeoutMs: Long = 3_000L,
         stepMs: Long = 5L,

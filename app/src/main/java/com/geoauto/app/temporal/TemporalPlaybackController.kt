@@ -154,7 +154,7 @@ data class PlaybackState(
 class TemporalPlaybackController(
     private val scope: CoroutineScope,
     private val layerPort: MapLibreTemporalLayerPort,
-    private val preloader: TemporalFramePreloader,
+    private val preloader: TemporalFramePreloader? = null,
     private val mapDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     private val frameDurationMs: Long = 400L,
     private val maxConcurrentPreloads: Int = 3,
@@ -164,7 +164,7 @@ class TemporalPlaybackController(
     constructor(
         scope: CoroutineScope,
         layerPort: MapLibreTemporalLayerPort,
-        preloader: TemporalFramePreloader,
+        preloader: TemporalFramePreloader? = null,
         mapDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
         frameDurationMs: Long = 400L,
         maxConcurrentPreloads: Int = 3,
@@ -208,6 +208,23 @@ class TemporalPlaybackController(
 
     fun clearTileError() {
         synchronized(lock) { _tileErrorMessage.value = null }
+    }
+
+    /** Unmounted timestamps naturally retry on the next seek. Rebuild a failed
+     * visible window immediately without probing unrelated locations or scans. */
+    suspend fun retryMountedFrames(epochs: Collection<Long>) = withContext(mapDispatcher) {
+        val target: Int
+        val version: Long
+        synchronized(lock) {
+            if (frames.none { it.timestamp.toEpochMilli() in epochs && framePool.isMounted(it.rasterLayerId) }) {
+                return@withContext
+            }
+            target = activeTargetIndex
+            version = generation
+            framePool.clearAll()
+            visibleFrameIndex = null
+        }
+        activateIfAvailable(target, version)
     }
 
     suspend fun onMemoryOrThermalPressure(severe: Boolean) {
@@ -254,7 +271,8 @@ class TemporalPlaybackController(
         config: TemporalLayerConfig,
         now: Instant = Instant.now(),
         serverExtent: TemporalExtent? = null,
-        observedTimestamps: List<Instant> = emptyList()
+        observedTimestamps: List<Instant> = emptyList(),
+        selectedTimestamp: Instant? = null,
     ) {
         val nextGeneration: Long
         synchronized(lock) {
@@ -304,9 +322,9 @@ class TemporalPlaybackController(
             return
         }
         val installedFrames = timeline.map { timestamp -> createFrame(config, timestamp) }
-        // The persisted index records successful endpoint probes, not viewport coverage.
-        // Recheck every frame through OkHttp so only present, valid cached probes can be reused.
-        val initialIndex = (timeline.size - 1).coerceAtLeast(0)
+        // Without an explicit probe, timestamps are selectable on demand. Only actual
+        // viewport requests supply tile health. Never infer coverage from a scan index.
+        val initialIndex = selectedTimestamp?.let { timeline.indexOf(it) }?.takeIf { it >= 0 } ?: timeline.lastIndex
         val initialToActivate: Int?
         val pendingIndices: List<Int>
         synchronized(lock) {
@@ -324,7 +342,7 @@ class TemporalPlaybackController(
             _state.value = PlaybackState(
                 currentFrameIndex = initialIndex,
                 timestamps = timeline,
-                isBuffering = loadedCount == 0 && timeline.isNotEmpty(),
+                isBuffering = preloader != null && loadedCount == 0 && timeline.isNotEmpty(),
                 framesLoaded = loadedCount,
                 totalFrames = timeline.size,
                 firstPlayableFrameIndex = firstPlayable,
@@ -332,11 +350,11 @@ class TemporalPlaybackController(
                 hasMissingLatestData = false
             )
             initialToActivate = when {
-                availability[initialIndex] == FrameAvailability.AVAILABLE -> initialIndex
+                preloader == null || availability[initialIndex] == FrameAvailability.AVAILABLE -> initialIndex
                 latestPlayable != null -> latestPlayable
                 else -> null
             }
-            pendingIndices = installedFrames.indices
+            pendingIndices = if (preloader == null) emptyList() else installedFrames.indices
                 .filter { availability[it] != FrameAvailability.AVAILABLE }
                 .sortedDescending()
         }
@@ -378,10 +396,11 @@ class TemporalPlaybackController(
         config: TemporalLayerConfig,
         extentClient: TemporalCollectionExtentClient,
         now: Instant = Instant.now(),
-        observedTimestamps: List<Instant> = emptyList()
+        observedTimestamps: List<Instant> = emptyList(),
+        selectedTimestamp: Instant? = null,
     ) {
         val extent = config.collectionId?.let { extentClient.fetch(it) }
-        loadTimeline(config, now, extent, observedTimestamps)
+        loadTimeline(config, now, extent, observedTimestamps, selectedTimestamp)
     }
 
     /** Slides a live window by retaining overlapping layers and loading only new frames. */
@@ -437,7 +456,7 @@ class TemporalPlaybackController(
                         byTimestamp[timestamp] ?: createFrame(config, timestamp)
                     }
                     val nextIndices = nextFrames.withIndex().associate { it.value.timestamp to it.index }
-                    added = nextFrames.mapIndexedNotNull { index, frame ->
+                    added = if (preloader == null) emptyList() else nextFrames.mapIndexedNotNull { index, frame ->
                         val prior = oldAvailability[frame.timestamp]
                         if (frame.timestamp in byTimestamp && prior == FrameAvailability.AVAILABLE) {
                             null
@@ -459,6 +478,8 @@ class TemporalPlaybackController(
                     }
                     val latestAvailable = latestAvailableIndexLocked()
                     nextCurrentIndex = when {
+                        preloader == null && !_state.value.isPlaying &&
+                            currentTimestamp == oldFrames.last().timestamp -> nextFrames.lastIndex
                         !_state.value.isPlaying && mappedCurrent != null -> mappedCurrent
                         !_state.value.isPlaying && latestAvailable != null -> latestAvailable
                         mappedCurrent != null -> mappedCurrent
@@ -518,7 +539,7 @@ class TemporalPlaybackController(
                 orderedFrames = added.sortedByDescending { it.first }
             )
         }
-        if (activeFrameToDrop != null) {
+        if (preloader == null || activeFrameToDrop != null) {
             activateIfAvailable(nextCurrentIndex, nextGeneration)
         }
     }
@@ -540,6 +561,11 @@ class TemporalPlaybackController(
             _state.update { it.copy(isPlaying = false) }
             playbackJob?.cancel()
             playbackJob = null
+            if (preloader == null && frames.isNotEmpty()) {
+                val target = activeTargetIndex
+                val version = generation
+                scope.launch { syncWindowTo(target, version) }
+            }
         }
     }
 
@@ -556,7 +582,7 @@ class TemporalPlaybackController(
             }
             val expectedGeneration = generation
             activeTargetIndex = boundedIndex
-            val isUnloaded = availability[boundedIndex] == null
+            val isUnloaded = preloader != null && availability[boundedIndex] == null
             _state.update { current ->
                 current.copy(
                     currentFrameIndex = boundedIndex,
@@ -586,7 +612,18 @@ class TemporalPlaybackController(
         val activeFrame: TemporalFrame
         val expectedGeneration: Long
         synchronized(lock) {
+            val wasHidden = layer?.opacity == 0f
             layer = layer?.copy(opacity = boundedOpacity)
+            if (preloader == null && wasHidden != (boundedOpacity == 0f)) {
+                val target = activeTargetIndex
+                val version = generation
+                scope.launch {
+                    syncWindowTo(target, version)
+                    if (!wasHidden) return@launch
+                    activateIfAvailable(target, version)
+                }
+                return
+            }
             active = visibleFrameIndex ?: return
             activeFrame = frames.getOrNull(active) ?: return
             expectedGeneration = generation
@@ -659,9 +696,7 @@ class TemporalPlaybackController(
                 return
             }
 
-            // Only step through frames whose imagery is loaded; unloaded, missing, or failed
-            // slices (including not-yet-loaded history before the first loaded timestep) are
-            // skipped so the loop never shows an empty map.
+            // Explicit probes can exclude missing frames. On-demand timelines use the service cadence.
             val nextIndex = synchronized(lock) {
                 if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) {
                     return
@@ -697,14 +732,14 @@ class TemporalPlaybackController(
 
     /** Must be called while holding [lock]. */
     private fun firstAvailableIndexLocked(): Int? =
-        availability.entries
+        if (preloader == null) frames.indices.firstOrNull() else availability.entries
             .asSequence()
             .filter { it.value == FrameAvailability.AVAILABLE }
             .minOfOrNull { it.key }
 
     /** Must be called while holding [lock]. */
     private fun latestAvailableIndexLocked(): Int? =
-        availability.entries
+        if (preloader == null) frames.indices.lastOrNull() else availability.entries
             .asSequence()
             .filter { it.value == FrameAvailability.AVAILABLE }
             .maxOfOrNull { it.key }
@@ -741,6 +776,14 @@ class TemporalPlaybackController(
             }
         )
         val center = activeIndex.coerceIn(0, totalFrames - 1)
+        if (preloader == null) {
+            // Keep one upcoming frame warm only during playback. A paused pan must
+            // never fan out into requests for hidden timestamps.
+            if (layer?.opacity == 0f) return emptyList()
+            return if (_state.value.isPlaying && totalFrames > 1 && !framePool.severePressure) {
+                listOf(center, (center + 1) % totalFrames)
+            } else listOf(center)
+        }
         val ordered = ArrayList<Int>(cap)
         ordered.add(center)
         visibleFrameIndex?.takeIf { it in 0 until totalFrames && it !in ordered }?.let(ordered::add)
@@ -830,7 +873,7 @@ class TemporalPlaybackController(
         config: TemporalLayerConfig,
         frame: TemporalFrame
     ): FrameAvailability = try {
-        preloader.preload(config, frame)
+        checkNotNull(preloader).preload(config, frame)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
@@ -843,7 +886,7 @@ class TemporalPlaybackController(
         for (step in 1..size) {
             val candidate = (currentIndex + step) % size
             if (candidate == currentIndex) return null
-            if (availability[candidate] == FrameAvailability.AVAILABLE) return candidate
+            if (preloader == null || availability[candidate] == FrameAvailability.AVAILABLE) return candidate
         }
         return null
     }
@@ -1059,7 +1102,7 @@ class TemporalPlaybackController(
                 }
                 if (!stillSameGenerationAndIdle) break
                 val result = try {
-                    preloader.preload(config, frame)
+                    checkNotNull(preloader).preload(config, frame)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -1132,7 +1175,7 @@ class TemporalPlaybackController(
                 synchronized(lock) {
                     if (generation != expectedGeneration ||
                         activeTargetIndex != index ||
-                        availability[index] != FrameAvailability.AVAILABLE
+                        (preloader != null && availability[index] != FrameAvailability.AVAILABLE)
                     ) {
                         return@withContext
                     }
@@ -1142,6 +1185,7 @@ class TemporalPlaybackController(
                         return@withContext
                     }
                     val config = layer ?: return@withContext
+                    if (preloader == null && config.opacity == 0f) return@withContext
                     val frame = frames.getOrNull(index) ?: return@withContext
                     val previous = visibleFrameIndex?.let(frames::getOrNull)
                     if (!framePool.isMounted(frame.rasterLayerId)) {
@@ -1158,7 +1202,8 @@ class TemporalPlaybackController(
                     }
                     com.geoauto.app.map.PerfTrace.section("geosweep.playback.activateFrame") {
                         layerPort.setRasterOpacity(frame.rasterLayerId, config.opacity)
-                        if (previous != null && previous.rasterLayerId != frame.rasterLayerId) {
+                        if (previous != null && previous.rasterLayerId != frame.rasterLayerId &&
+                            framePool.isMounted(previous.rasterLayerId)) {
                             layerPort.setRasterOpacity(previous.rasterLayerId, 0f)
                         }
                     }

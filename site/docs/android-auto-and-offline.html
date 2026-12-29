@@ -242,7 +242,7 @@
                   <tr>
                     <th scope="row"><code class="tnum notranslate" translate="no">REALTIME_NETWORK_ONLY</code></th>
                     <td>Live weather radar, satellite cloud streams, and <strong>OGC API - EDR</strong> point identify requests</td>
-                    <td>Excluded from permanent offline basemap region downloads, while downloaded radar (<code class="tnum notranslate" translate="no">IEM NEXRAD N0Q</code> WMS-T) and active imagery tiles (<strong>OGC API - Tiles</strong>) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (<code class="tnum notranslate" translate="no">cacheDir/ogc_shared_http_cache</code> and <code class="tnum notranslate" translate="no">cacheDir/ogc_tiles/</code>) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops.</td>
+                    <td>Radar and active imagery stay separate from saved basemap regions. A previously viewed tile can remain available after restart. Check the scan time before interpreting an image.</td>
                   </tr>
                 </tbody>
               </table>
@@ -258,7 +258,7 @@
                   <tr><th scope="row">Maximum Saved Regions</th><td class="tnum">8 regions</td><td><code class="tnum notranslate" translate="no">OfflineCacheLimits</code></td></tr>
                   <tr><th scope="row">Persistent Basemap Cap</th><td class="tnum">256 MiB / 20,000 tiles</td><td><code class="tnum notranslate" translate="no">filesDir/basemaps/</code> + <code class="tnum notranslate" translate="no">mbgl-offline.db</code> (excluded from backups)</td></tr>
                   <tr><th scope="row">Pre-Flight Free Space Guard</th><td class="tnum">Required + 150 MiB</td><td><code class="tnum notranslate" translate="no">StatFs</code> pre-flight check before transfer</td></tr>
-                  <tr><th scope="row">Ephemeral Tile Disk Cache</th><td class="tnum">250 MiB (6h rolling)</td><td>Shared OkHttp cache in <code class="tnum notranslate" translate="no">cacheDir/ogc_shared_http_cache</code> + <code class="tnum notranslate" translate="no">cacheDir/ogc_tiles/</code> retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather</td></tr>
+                  <tr><th scope="row">Shared HTTP Cache</th><td class="tnum">250 MiB</td><td>Phone and Android Auto share downloaded tiles in <code translate="no">cacheDir/ogc_shared_http_cache</code>. Eligible fixed IEM scans can be reused for up to seven days. Storage pressure or clearing the cache can remove tiles sooner.</td></tr>
                   <tr><th scope="row">Background Transfer (API 34+)</th><td class="tnum">User-Initiated Job</td><td><code class="tnum notranslate" translate="no">OfflineDownloadJobService</code> (<code class="tnum notranslate" translate="no">RUN_USER_INITIATED_JOBS</code>) over <code class="tnum notranslate" translate="no">127.0.0.1</code></td></tr>
                 </tbody>
               </table>

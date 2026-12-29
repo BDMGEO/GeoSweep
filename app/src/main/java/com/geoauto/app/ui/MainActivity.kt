@@ -110,15 +110,11 @@ import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.IemRadarTimeline
 import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
-import com.geoauto.app.temporal.FrameAvailability
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
-import com.geoauto.app.temporal.OkHttpTemporalFramePreloader
 import com.geoauto.app.temporal.PlaybackSpeed
 import com.geoauto.app.temporal.PlaybackState
-import com.geoauto.app.temporal.SliceErrorCategory
 import com.geoauto.app.temporal.StaleDataPolicy
 import com.geoauto.app.temporal.TemporalCollectionExtentClient
-import com.geoauto.app.temporal.TemporalFramePreloader
 import com.geoauto.app.temporal.TemporalLayerConfig
 import com.geoauto.app.temporal.SlidingRasterFramePool
 import com.geoauto.app.temporal.TemporalPlaybackController
@@ -490,6 +486,7 @@ private fun GeoSweepPhoneRoot(
     }
     val mapView = remember(context) {
         val mapOptions = MapLibreMapOptions.createFromAttributes(context)
+            .setPrefetchZoomDelta(0)
             .compassEnabled(false)
             .logoEnabled(false)
             .camera(initialCameraPosition)
@@ -902,43 +899,12 @@ private fun GeoSweepPhoneRoot(
         nexradEnabled,
     ) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
-        val basePreloader = OkHttpTemporalFramePreloader(
-            httpClient = AppServicesContainer.httpClient,
-            probeBboxProvider = {
-                val target = mapLibreMap?.cameraPosition?.target
-                val lat = target?.latitude ?: latestState.value.latitude
-                val lon = target?.longitude ?: latestState.value.longitude
-                OkHttpTemporalFramePreloader.bboxForLatLon(lat, lon)
-            },
-            probeTileProvider = { layer ->
-                val target = mapLibreMap?.cameraPosition?.target
-                val lat = target?.latitude ?: latestState.value.latitude
-                val lon = target?.longitude ?: latestState.value.longitude
-                val zoom = (mapLibreMap?.cameraPosition?.zoom ?: 7.0).toInt().coerceIn(0, 12)
-                if (layer.probeTile.z == 0 && layer.probeTile.x == 0 && layer.probeTile.y == 0) {
-                    OkHttpTemporalFramePreloader.tileForLatLon(lat, lon, zoom)
-                } else {
-                    layer.probeTile
-                }
-            },
-        )
+        val restoredTimestamp = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) null else {
+            savedTimestampIso?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        }
         val controller = TemporalPlaybackController(
             scope = compositionScope,
             layerPort = StyleTemporalLayerPort(style, radarColorMode),
-            preloader = TemporalFramePreloader { layer, frame ->
-                val availability = basePreloader.preload(layer, frame)
-                if (AppServicesContainer.isInitialized) {
-                    when (availability) {
-                        FrameAvailability.MISSING -> AppServicesContainer.timeSliceHealthTracker
-                            .onSlicePreflightUnavailable(frame.timestamp.toEpochMilli(), SliceErrorCategory.MISSING_SCAN)
-                        FrameAvailability.FAILED -> AppServicesContainer.timeSliceHealthTracker
-                            .onSlicePreflightUnavailable(frame.timestamp.toEpochMilli(), SliceErrorCategory.IO_EXCEPTION)
-                        FrameAvailability.AVAILABLE -> Unit
-                    }
-                }
-                availability
-            },
-            frameCacheIndex = if (AppServicesContainer.isInitialized) AppServicesContainer.temporalFrameCache else null,
         )
         try {
             if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
@@ -960,6 +926,7 @@ private fun GeoSweepPhoneRoot(
                             httpClient = AppServicesContainer.httpClient,
                         ),
                         now = Instant.now(),
+                        selectedTimestamp = restoredTimestamp,
                     )
                 }
             } else if (nexradEnabled) {
@@ -1006,18 +973,8 @@ private fun GeoSweepPhoneRoot(
                     ),
                     now = end,
                     observedTimestamps = timestamps,
+                    selectedTimestamp = restoredTimestamp,
                 )
-            }
-            val loadedTimestamps = controller.state.value.timestamps
-            if (loadedTimestamps.isNotEmpty()) {
-                val restoredIndex = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                    null
-                } else {
-                    savedTimestampIso?.let { iso ->
-                        loadedTimestamps.indexOfFirst { it.toString() == iso }.takeIf { it >= 0 }
-                    }
-                }
-                controller.seekTo(restoredIndex ?: loadedTimestamps.lastIndex)
             }
             temporalPlaybackController = controller
             if (pendingAutoPlay) {
@@ -2140,52 +2097,18 @@ private fun GeoSweepPhoneRoot(
             }
 
             if (showNetworkDiagnostics) {
-                val retryCoordinator = remember(temporalPlaybackController, playbackLayer, nexradEnabled, nexradOpacity, nexradHistoryWindow) {
+                val retryCoordinator = remember(temporalPlaybackController) {
                     object : TimeSliceRetryCoordinator {
-                        private fun triggerRefreshOrReload() {
-                            if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) return
-                            temporalPlaybackController?.clearTileError()
-                            mapTileErrorBanner = null
-                            val controller = temporalPlaybackController
-                            val currentTimestamps = controller?.state?.value?.timestamps.orEmpty()
-                            if (controller != null &&
-                                playbackLayer == TemporalPlaybackLayer.RADAR_LIVE &&
-                                nexradEnabled &&
-                                currentTimestamps.isNotEmpty()
-                            ) {
-                                val radarConfig = TemporalLayerConfig(
-                                    layerId = "iem-nexrad-n0q",
-                                    layerName = "IEM NEXRAD N0Q",
-                                    tileUrlTemplate = IemRadarWmsUrlBuilder.ENDPOINT,
-                                    cadence = IemRadarTimeline.CADENCE,
-                                    maxFrames = 73,
-                                    opacity = nexradOpacity,
-                                    wmsTimeParameter = true,
-                                )
-                                compositionScope.launch {
-                                    controller.refreshTimeline(
-                                        radarConfig,
-                                        IemRadarTimeline.range(
-                                            IemRadarTimeline.liveEndFromDeviceClock(
-                                                Instant.now(),
-                                                SharedOkHttpFactory.serverClockOffsetMs(),
-                                            ),
-                                            nexradHistoryWindow.duration,
-                                        ),
-                                    )
-                                }
-                            } else {
-                                playbackRetryNonce += 1
-                            }
-                        }
-
-                        override fun retrySlice(epochMillis: Long) {
-                            triggerRefreshOrReload()
-                        }
+                        override fun retrySlice(epochMillis: Long) = retryAllGaps(listOf(epochMillis))
 
                         override fun retryAllGaps(epochsMillis: List<Long>) {
-                            if (epochsMillis.isEmpty()) return
-                            triggerRefreshOrReload()
+                            if (epochsMillis.isEmpty() ||
+                                SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null
+                            ) return
+                            val controller = temporalPlaybackController ?: return
+                            controller.clearTileError()
+                            mapTileErrorBanner = null
+                            compositionScope.launch { controller.retryMountedFrames(epochsMillis) }
                         }
                     }
                 }

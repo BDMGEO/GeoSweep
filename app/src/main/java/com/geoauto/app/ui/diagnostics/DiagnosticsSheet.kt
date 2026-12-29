@@ -75,6 +75,7 @@ import com.geoauto.app.networking.NetworkMonitor
 import com.geoauto.app.networking.NetworkStats
 import com.geoauto.app.networking.NetworkTransport
 import com.geoauto.app.networking.SharedOkHttpFactory
+import com.geoauto.app.networking.TileTrafficSnapshot
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.TimeSliceDiagnostic
 import com.geoauto.app.temporal.TimeSliceHealthTracker
@@ -113,7 +114,8 @@ data class DiagnosticsUiState(
     val isBackoffActive: Boolean = false,
     val serverClockOffsetMs: Long = 0L,
     val ephemeralCacheMb: Int = 0,
-    val retainedSixHourFrames: Int = 0,
+    val tileTraffic: TileTrafficSnapshot = TileTrafficSnapshot(),
+    val cacheWrites: String = "",
     val persistentBasemapsMb: Int = 0,
     val layerCacheStats: List<LayerCacheStats> = emptyList(),
     val renderPerfStats: List<PerfSectionStats> = emptyList(),
@@ -214,22 +216,20 @@ fun DiagnosticsSheet(
         layerCacheStats.toSortedMap().values.toList()
     }
 
-    val ephemeralBytes = remember(layerCacheStats, localFeedback) {
-        val sharedCacheSize = runCatching {
-            SharedOkHttpFactory.sharedCache(context).size().coerceAtLeast(0L)
-        }.getOrDefault(0L)
-        if (sharedCacheSize > 0L) {
-            sharedCacheSize
-        } else {
-            (layerCacheStats.values.sumOf { it.diskSizeMb } * 1024.0 * 1024.0).toLong()
-        }
-    }
-
-    val retainedSixHourFrames = remember(layerCacheStats, localFeedback) {
-        if (AppServicesContainer.isInitialized) {
-            runCatching { AppServicesContainer.temporalFrameCache.cachedFrameCount() }.getOrDefault(0)
-        } else {
-            0
+    val traffic by SharedOkHttpFactory.tileTraffic.state.collectAsState()
+    var ephemeralBytes by remember { mutableStateOf(0L) }
+    var writes by remember { mutableStateOf("") }
+    LaunchedEffect(context, localFeedback) {
+        while (true) {
+            val snapshot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val cache = SharedOkHttpFactory.sharedCache(context)
+                    cache.size() to "HTTP cache writes since launch ${cache.writeSuccessCount()} · Aborted ${cache.writeAbortCount()}"
+                }.getOrDefault(0L to "HTTP cache unavailable")
+            }
+            ephemeralBytes = snapshot.first
+            writes = snapshot.second
+            delay(2000L)
         }
     }
 
@@ -246,7 +246,8 @@ fun DiagnosticsSheet(
         activeBackoffHosts,
         activeCooldownAlerts,
         ephemeralBytes,
-        retainedSixHourFrames,
+        traffic,
+        writes,
         persistentBytes,
         isCheckingEndpoints,
         isExportingLog,
@@ -264,13 +265,14 @@ fun DiagnosticsSheet(
             activeCooldownAlerts = activeCooldownAlerts,
             serverClockOffsetMs = SharedOkHttpFactory.serverClockOffsetMs(),
             ephemeralCacheBytes = ephemeralBytes,
-            retainedSixHourFrames = retainedSixHourFrames,
             persistentBasemapsBytes = persistentBytes,
             layerCacheStats = emptyMap(),
             isCheckingEndpoints = isCheckingEndpoints,
             feedbackMessage = endpointCheckMessage ?: localFeedback,
             nowEpochMs = clockEpochMsState.longValue,
         ).copy(
+            tileTraffic = traffic,
+            cacheWrites = writes,
             layerCacheStats = sortedLayerCacheStats,
             renderPerfStats = renderPerfStats,
             timeSliceHealth = timeSliceHealthState,
@@ -333,6 +335,7 @@ fun DiagnosticsSheet(
         },
         onResetCacheCounters = {
             cacheStats.resetSessionCounters()
+            SharedOkHttpFactory.tileTraffic.reset()
             timeSliceHealthTracker?.onResetStats()
             resolvedDismissController.clearAllDismissals()
             localFeedback = "Tile cache hit/miss counters reset."
@@ -343,7 +346,7 @@ fun DiagnosticsSheet(
             } else {
                 timeSliceHealthTracker?.onSliceRetryRequested(slice.epochMillis)
                 timeSliceRetryCoordinator?.retrySlice(slice.epochMillis)
-                localFeedback = "Retrying radar slice ${slice.relativeLabel}…"
+                localFeedback = "Visible gaps retry now. Other scans retry when shown."
             }
         },
         onRetryAllTimeSliceGaps = {
@@ -353,7 +356,7 @@ fun DiagnosticsSheet(
                 val retried = timeSliceHealthTracker?.onRetryAllGapsRequested().orEmpty()
                 if (retried.isNotEmpty()) {
                     timeSliceRetryCoordinator?.retryAllGaps(retried)
-                    localFeedback = "Retrying ${retried.size} gap slice(s)…"
+                    localFeedback = "Visible gaps retry now. Other scans retry when shown."
                 }
             }
         },
@@ -866,27 +869,17 @@ private fun DiagnosticsSheetContentInternal(
                             color = colors.textSecondary,
                         )
                         Text(
-                            text = "${state.ephemeralCacheMb} MB",
+                            text = "${state.ephemeralCacheMb} / ${SharedOkHttpFactory.HTTP_CACHE_MAX_BYTES / 1048576} MiB",
                             style = GeoSweepMonoStyles.coordinateBadge,
                             color = colors.textPrimary,
                         )
                     }
                     HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ui_retained_6h_frames),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                        )
-                        Text(
-                            text = "${state.retainedSixHourFrames}",
-                            style = GeoSweepMonoStyles.coordinateBadge,
-                            color = colors.textPrimary,
-                        )
-                    }
+                    Text(
+                        text = state.tileTraffic.summary() + "\n" + state.cacheWrites,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
                     HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1106,7 +1099,6 @@ fun buildDiagnosticsUiState(
     activeCooldownAlerts: List<RateLimitCooldownAlert> = emptyList(),
     serverClockOffsetMs: Long = 0L,
     ephemeralCacheBytes: Long = 0L,
-    retainedSixHourFrames: Int = 0,
     persistentBasemapsBytes: Long = 0L,
     layerCacheStats: Map<String, LayerCacheStats> = emptyMap(),
     isCheckingEndpoints: Boolean = false,
@@ -1175,7 +1167,6 @@ fun buildDiagnosticsUiState(
         isBackoffActive = backoffActive,
         serverClockOffsetMs = serverClockOffsetMs,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
-        retainedSixHourFrames = retainedSixHourFrames.coerceAtLeast(0),
         persistentBasemapsMb = (persistentBasemapsBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
         layerCacheStats = layerCacheStats.toSortedMap().values.toList(),
         isCheckingEndpoints = isCheckingEndpoints,
@@ -1283,8 +1274,9 @@ fun formatRedactedDiagnosticsLog(
         if (state.activeBackoffHosts.size > 1) {
             appendLine("Active Backoff Hosts (${state.activeBackoffHosts.size}): ${state.activeBackoffHosts.joinToString(", ")}")
         }
-        appendLine("Ephemeral Radar Cache: ${state.ephemeralCacheMb} MB")
-        appendLine("Probed Scans (6h): ${state.retainedSixHourFrames}")
+        appendLine("Shared HTTP Cache: ${state.ephemeralCacheMb} / ${SharedOkHttpFactory.HTTP_CACHE_MAX_BYTES / 1048576} MiB")
+        appendLine(state.tileTraffic.summary())
+        appendLine(state.cacheWrites)
         appendLine("Persistent Basemaps: ${state.persistentBasemapsMb} MB")
         if (state.timeSliceHealth.hasTemporalData) {
             appendLine(state.timeSliceHealth.toSanitizedDiagnosticSummary())
@@ -1303,7 +1295,7 @@ fun formatRedactedDiagnosticsLog(
                     "  ${layer.layerId} policy=${layer.cachePolicy.name} " +
                         "hits=${layer.sessionHits} net=${layer.sessionNetworkFetches} " +
                         "hitRate=${layer.hitRatePercent}% tiles=${layer.cachedTileCount} " +
-                        "disk=${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)}MB"
+                        "served=${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)}MB"
                 )
             }
         }
@@ -1596,7 +1588,7 @@ internal fun PerLayerTileCacheCard(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text(
-                                            text = "Disk: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB",
+                                            text = "Served: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB",
                                             style = metricStyle,
                                             color = colors.textSecondary,
                                             maxLines = 1,
@@ -1605,7 +1597,7 @@ internal fun PerLayerTileCacheCard(
                                             modifier = Modifier.testTag("cache_disk_${layer.layerId}"),
                                         )
                                         Text(
-                                            text = "Tiles: ${layer.cachedTileCount}",
+                                            text = "Loads: ${layer.cachedTileCount}",
                                             style = metricStyle,
                                             color = colors.textSecondary,
                                             maxLines = 1,

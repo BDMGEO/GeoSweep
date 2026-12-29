@@ -158,8 +158,12 @@ class TelemetryInterceptor(
 
         return try {
             val response = chain.proceed(request)
+            // Local cache reads and cache-only misses transfer no network bytes.
+            if (response.networkResponse == null &&
+                (response.cacheResponse != null || request.cacheControl.onlyIfCached)
+            ) return response
             val elapsed = (System.nanoTime() - startedNs) / 1_000_000L
-            val reportedLength = response.body.contentLength().coerceAtLeast(0L)
+            val reportedLength = if (response.networkResponse?.code == 304) 0L else response.body.contentLength()
             val bytes = if (reportedLength >= 0L) reportedLength else 0L
             telemetry.recordRequest(
                 latencyMs = elapsed,

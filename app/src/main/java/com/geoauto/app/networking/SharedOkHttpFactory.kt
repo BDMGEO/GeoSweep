@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 object SharedOkHttpFactory {
     const val HTTP_CACHE_MAX_BYTES = 250L * 1024L * 1024L
 
+    internal val tileTraffic = TileTraffic()
     val serverClockInterceptor = ServerClockInterceptor()
     val fairUseBackoffInterceptor = FairUseBackoffInterceptor()
 
@@ -46,7 +47,7 @@ object SharedOkHttpFactory {
         }
         val dispatcher = okhttp3.Dispatcher().apply {
             maxRequests = 64
-            maxRequestsPerHost = 12
+            maxRequestsPerHost = 6
         }
         val builder = OkHttpClient.Builder()
             .dispatcher(dispatcher)
@@ -76,6 +77,9 @@ object SharedOkHttpFactory {
                     )
                 }
             }
+            .addInterceptor(TileReuseInterceptor(sixHourImageryCachePolicy, tileTraffic) {
+                fairUseBackoffInterceptor.activeCooldown.value != null
+            })
             .addInterceptor(fairUseBackoffInterceptor)
             .addInterceptor(serverClockInterceptor)
             .addInterceptor(TelemetryInterceptor(telemetry))

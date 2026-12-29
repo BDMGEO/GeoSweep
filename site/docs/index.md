@@ -53,7 +53,7 @@ Query OGC API - EDR position endpoints in `CRS84`, parse `CoverageJSON` domains 
 
                 
 
-Preloaded MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UTC cadence, 3-minute safety offset, 2012+ archive windows, and `STALE` lag detection.
+On-demand MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UTC cadence, 3-minute safety offset, 2012+ archive windows, and `STALE` lag detection.
               
               
                 

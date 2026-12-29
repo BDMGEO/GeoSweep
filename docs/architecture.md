@@ -18,7 +18,7 @@ The main packages are:
 | `data/` | Shared location/identify state, adaptive GNSS profiles, `NwsPointTelemetryClient` (`api.weather.gov` US + `https://edr.geosweep.app/collections/surface-weather` global/404 fallback), OGC EDR `EdrResult` + `CoverageJSON` parsing, collection discovery |
 | `catalog/` | Schema-v2 catalog parsing (`minSupportedAppVersion`), API 33+ Ed25519 verification, ETag cache, bundled preset fallback |
 | `diagnostics/` | Crash-loop safe-mode guard, opt-in local drive-track controller, metadata-only HTTP log, track export |
-| `networking/` | Shared OkHttp setup (`SixHourImageryRequestInterceptor`, `SixHourImageryResponseInterceptor`, `SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, and `LocalNetworkGuard`), `250 MiB` `ogc_shared_http_cache`, connectivity telemetry + pool eviction, `CacheStatsTracker`, and Keystore credentials |
+| `networking/` | Shared OkHttp setup (`TileReuseInterceptor`, `SixHourImageryRequestInterceptor`, `SixHourImageryResponseInterceptor`, `SafeRedirectAndSizeInterceptor`, `ServerClockInterceptor`, and `LocalNetworkGuard`), `250 MiB` `ogc_shared_http_cache`, connectivity telemetry + pool eviction, `CacheStatsTracker`, and Keystore credentials |
 | `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff (`BackoffCooldownState`), rotating `.geojsonl` writer |
 | `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService` + battery-friendly `OfflineDownloadWorker`), style composition |
 | `temporal/` | Configurable rolling NEXRAD timeline (up to 6 hours), bounded `SlidingRasterFramePool`, persistent 6-hour frame index (`TemporalFrameCacheIndex` / `FileTemporalFrameCacheIndex`), `TemporalCachePruneWorker`, per-slice telemetry (`TimeSliceHealthTracker` / `TimeSliceTelemetryInterceptor` / `TimeSliceTileUrlMatcher`), and `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
@@ -107,47 +107,37 @@ configurable lookback window (`NexradHistoryWindow`: `-6hr`, `-5hr`, `-4hr`, `-3
 `GeoSweepPreferencesStore` across `MainActivity` (via `MainViewModel`),
 `HudQuickSettingsPopup`, `SettingsAboutScreen`, and `CarMapRenderer`. Historical
 windows are selectable from one to six hours, with timestamps aligned to UTC
-five-minute boundaries. Frame preloads classify unavailable scans so the
-controller can skip them, and tile-load errors surface via a dismissible HUD chip.
-Each controller remains scoped to its map style and is closed when that style is replaced.
-The Android Auto renderer owns its separate `isCarMode = true` presentation timeline while
-sharing `AppServicesContainer.temporalFrameCache` and `GeoSweepPreferencesStore` with the phone HUD.
+five-minute boundaries. Phone and car controllers are scoped to their map styles.
+Both use the shared HTTP client and disable MapLibre's lower-zoom prefetch pass.
+MapLibre selects tiles intersecting its view. Edge tiles can extend beyond the screen.
+The timeline mounts only the selected scan while paused and at most one additional
+scan during playback. Zero opacity unmounts the window. Timeline entries are
+selectable immediately, so missing imagery can appear as a gap. Actual viewport
+responses drive slice health. The optional probe index has no role in tile reuse.
 
-Across app restarts, downloaded radar and active imagery tiles still within the 6-hour window
-survive close and reopen through three coordinated layers while automatically expiring past
-6 hours and remaining strictly isolated from persistent offline basemaps (`filesDir/basemaps/`
-and `mbgl-offline.db`):
-
-1. **HTTP tile retention ([`SixHourImageryCachePolicy`](../app/src/main/java/com/geoauto/app/networking/SixHourImageryCacheInterceptor.kt)):**
-   `SharedOkHttpFactory` wires `SixHourImageryRequestInterceptor` (application interceptor) and
-   `SixHourImageryResponseInterceptor` (network interceptor after `SafeRedirectAndSizeInterceptor`
-   and `OgcCredentialInterceptor`), anchored to `serverClockInterceptor.estimatedServerNow()`,
-   into the `250 MiB` `cacheDir/ogc_shared_http_cache`. Eligible HTTP `200` `image/*` radar and
-   active imagery tile responses can be retained for the remaining 6-hour window
-   (up to `21,600` seconds), subject to upstream cache restrictions. Credentialed requests
-   and Identify requests bypass the shared disk cache. Cross-origin redirects to configured
-   credentialed destinations are rejected, and response limits apply before and after
-   HTTP content decoding. Explicit request revalidation directives are retained.
-   Loopback hosts, EDR queries, catalog files, and MapLibre style, glyph, and sprite requests are
-   excluded, while `CacheTrackingInterceptor` infers `"temporal-iem-nexrad-n0q"` and
-   `"active-imagery-tiles"` for direct MapLibre image tile requests without `X-GeoAuto-Layer-Id`.
-2. **Temporal frame index ([`FileTemporalFrameCacheIndex`](../core/src/main/java/com/geoauto/app/temporal/TemporalFrameCacheStore.kt)):**
-   Persists successful in-window endpoint probe timestamps atomically at
-   `cacheDir/ogc_tiles/temporal_frame_cache_v1.json` (excluded from cloud and device backups via
-   `cache/`), prunes frames older than 6 hours, validates that `ogc_shared_http_cache` is
-   non-empty, and clears when ephemeral caches are evicted (`CacheStatsTracker.onCacheCleared`
-   or `DiagnosticsSheet`). `TemporalPlaybackController` checks frame probes through the shared
-   HTTP cache at each timeline load and records successful probes in `onFramePreloaded`.
-   Probe history does not establish whether viewport imagery is retained.
-   [`DiagnosticsSheet`](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt)
-   reports the count as `"Probed Scans (6h)"` (`retainedSixHourFrames`) in Card 3 and in
-   redacted diagnostics exports. It also renders [`TimeSliceHealthCard`](../app/src/main/java/com/geoauto/app/ui/diagnostics/TimeSliceHealthCard.kt)
-   as the first card above `Network & Transport`, backed by `TimeSliceHealthTracker` and
-   `TimeSliceTelemetryInterceptor` (placed before `FairUseBackoffInterceptor` so local 429
-   cooldowns, cache hits, and canceled OkHttp requests are tracked accurately without storing raw
-   URLs/tokens or counting `32x32` preflight probes as viewport tiles). `TimeSliceTileUrlMatcher`
-   supports WMS 1.1.1 `GetMap` (`TIME=`/`BBOX=`), URL-encoded `datetime=`/`time=` query parameters,
-   ISO-8601 path tokens, compact 12-digit UTC tokens, and IEM relative/live NEXRAD layers.
+1. **Requests and disk storage**. [TileReuseInterceptor](../app/src/main/java/com/geoauto/app/networking/TileReuseInterceptor.kt)
+   serializes concurrent cache fills for the same URL. The first response passes through
+   the decoded size guard and fills OkHttp's buffer to EOF before waiters retry the cache.
+   OkHttp checks URL, freshness, and `Vary` for each caller. Service, timestamp, bounding
+   box, dimensions, and zoom remain distinct. The dispatcher allows six asynchronous
+   requests per host. During cooldown, cache-only reads can still succeed.
+   The shared `250 MiB` cache at `cacheDir/ogc_shared_http_cache` survives normal
+   restarts. Eviction, Android storage pressure, or manual clearing can remove entries.
+   Offline basemaps use separate storage. Identify and credentialed requests bypass reuse.
+2. **Freshness and diagnostics**. [SixHourImageryCachePolicy](../app/src/main/java/com/geoauto/app/networking/SixHourImageryCacheInterceptor.kt)
+   caps eligible fixed-time imagery at seven days from download and other active
+   imagery at six hours, subject to shorter origin lifetimes. For the built-in IEM N0Q
+   GetMap endpoint only, scans at least ten minutes old by server-adjusted time can
+   use a cache-only `max-stale` lookup for up to seven days after receipt. This requires
+   a positive max-age and excludes private, cookie-setting, no-store, no-cache, and
+   must-revalidate responses. Explicit refresh bypasses this path. Cache reuse never
+   changes the scan timestamp or the `STALE` threshold.
+   [Diagnostics](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt)
+   separates HTTP disk occupancy from session bytes served. Tile counters distinguish
+   hits, downloads, repeated URLs among the last 4,096 distinct downloads, HTTP 304,
+   upstream 429, local cooldowns, failures, and cancellations. Only URL digests are
+   retained for repeat detection. Visible gaps retry immediately on request outside
+   cooldown. Other gaps retry when shown.
 3. **Active radar and imagery preferences ([`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt)):**
    `MainActivity` and `CarMapRenderer` restore `nexradEnabled`, `nexradOpacity`,
    `basemapEnabled`, `basemapOpacity`, and `activePlaybackLayerName` (`RADAR_LIVE` /

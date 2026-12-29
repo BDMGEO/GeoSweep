@@ -140,7 +140,7 @@ In-Vehicle & Offline Architecture
 | Policy | Layer Types | Behavior in GeoSweep |
 | --- | --- | --- |
 | `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap` and `VersaTiles`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (`Z4–Z12`). |
-| `REALTIME_NETWORK_ONLY` | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Excluded from permanent offline basemap region downloads, while downloaded radar (`IEM NEXRAD N0Q` WMS-T) and active imagery tiles (OGC API - Tiles) are retained across restarts within the rolling 6-hour window in the isolated ephemeral cache (`cacheDir/ogc_shared_http_cache` and `cacheDir/ogc_tiles/`) and automatically expire past 6 hours so stale storms are never mistaken for live weather; pauses cleanly when connectivity drops. |
+| `REALTIME_NETWORK_ONLY` | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Radar and active imagery stay separate from saved basemap regions. A previously viewed tile can remain available after restart. Check the scan time before interpreting an image. |
 
             
             
@@ -167,7 +167,7 @@ In-Vehicle & Offline Architecture
 | Maximum Saved Regions | 8 regions | `OfflineCacheLimits` |
 | Persistent Basemap Cap | 256 MiB / 20,000 tiles | `filesDir/basemaps/` + `mbgl-offline.db` (excluded from backups) |
 | Pre-Flight Free Space Guard | Required + 150 MiB | `StatFs` pre-flight check before transfer |
-| Ephemeral Tile Disk Cache | 250 MiB (6h rolling) | Shared OkHttp cache in `cacheDir/ogc_shared_http_cache` + `cacheDir/ogc_tiles/` retaining downloaded radar and active imagery tiles across restarts within the rolling 6-hour window, isolated from permanent offline basemap regions so stale storms are never mistaken for live weather |
+| Shared HTTP Cache | 250 MiB | Phone and Android Auto share downloaded tiles in `cacheDir/ogc_shared_http_cache`. Eligible fixed IEM scans can be reused for up to seven days. Storage pressure or clearing the cache can remove tiles sooner. |
 | Background Transfer (API 34+) | User-Initiated Job | `OfflineDownloadJobService` (`RUN_USER_INITIATED_JOBS`) over `127.0.0.1` |
 
             
@@ -251,10 +251,26 @@ Resilience & Field Debugging
             
 
               Open Diagnostics from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, or Offline),
-              HTTP latency, per-layer tile cache hit rates, Probed Scans (6h) alongside Ephemeral Radar Cache,
-              and persistent offline storage sizes. Clearing the ephemeral cache purges both `ogc_shared_http_cache` and
-              the 6-hour frame cache index (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) without touching saved
-              persistent offline basemaps (`filesDir/basemaps/` and `mbgl-offline.db`). Tapping
+              HTTP latency, per-layer hit rates, and the shared HTTP cache size. Clearing this cache leaves saved offline basemaps intact.
+
+
+
+- Disk hits count tiles served by OkHttp without a network request. Archive hits and hits after waiting for an identical request are included in this total.
+
+- Downloads count HTTP 200 responses. Repeats track the last 4,096 distinct downloaded URLs in this session. A different time, zoom, or tile area can require a new download.
+
+- Revalidated (304) means the server confirmed a saved tile was still valid. The image body stayed on disk.
+
+- HTTP 429 counts rate limits returned by a service. Blocked by cooldown counts attempts GeoSweep stopped locally. Wait for the cooldown to end before retrying gaps.
+
+- Shared HTTP Cache shows disk space in use. Writes and aborted writes cover all shared HTTP entries since launch. Per-layer bytes served include repeated reads.
+
+
+
+
+              To check reuse, pause on a fixed archive time, pan away, and return at the same zoom. Compare downloads and hits. MapLibre can also reuse tiles without contacting OkHttp, so both counters may stay unchanged.
+              Resetting counters keeps the tiles. Clearing the cache removes them.
+              Tapping
               Export Redacted Log automatically strips `Authorization` headers, API keys, and query secrets.
 
 
@@ -490,7 +506,7 @@ Query OGC API - EDR position endpoints in `CRS84`, parse `CoverageJSON` domains 
 
                 
 
-Preloaded MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UTC cadence, 3-minute safety offset, 2012+ archive windows, and `STALE` lag detection.
+On-demand MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UTC cadence, 3-minute safety offset, 2012+ archive windows, and `STALE` lag detection.
               
               
                 
@@ -810,7 +826,7 @@ Temporal Playback Architecture
 
           
 
-            Technical guide to GeoSweep's `TemporalPlaybackController`, preloaded
+            Technical guide to GeoSweep's `TemporalPlaybackController`, on-demand
             MapLibre Native 13.8.1 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
             (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored `STALE`
             feed-lag detection.
@@ -830,11 +846,11 @@ Temporal Playback Architecture
             
             
               
-- Bounded slot budget: Keeps at most `6` mounted frame slots on phone and `3` slots in Android Auto or under memory and thermal pressure, with `rasterFadeDuration = 0`.
+- Paused. Only the selected scan stays mounted. Hiding it at zero opacity releases its tile sources.
               
-- Bounded concurrent preloading: Concurrency is capped at `maxConcurrentPreloads = 3`. HTTP `404` and `204` responses are classified as missing so gaps skip cleanly.
+- Playing. Phone and Android Auto prepare at most one upcoming scan. Under severe memory or thermal pressure, only the current scan stays active.
               
-- Opacity-only frame stepping: Advancing or scrubbing toggles the outgoing layer to `0f` and the incoming layer to `config.opacity` across `1x`, `2x`, or `4x` speeds.
+- Map coverage. MapLibre selects tiles for the view without an extra lower-zoom pass. Tiles along the edges can extend beyond the screen. GeoSweep no longer probes every timestamp. A missing scan can leave a gap in playback.
               
 - Gesture-excluded scrubber: The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.
             
@@ -930,23 +946,24 @@ Freshness is anchored against HTTP `Date` response headers so local clock skew c
           
             
 
-## Persistent 6-Hour Radar & Active Imagery Tile Retention
+## Reusing Radar Tiles After Restart
 
             
 
-              Closing and reopening GeoSweep retains downloaded weather radar (`IEM NEXRAD N0Q` WMS-T)
-              and active imagery tiles (OGC API - Tiles temporal observations and active raster imagery)
-              on disk within the rolling 6-hour window so tiles still inside the window do not need to be re-downloaded on relaunch:
+              The six-hour window controls how much history you can play. The shared 250 MiB disk cache can keep tiles across normal app restarts.
+              Return to the same service, time, area, and zoom to reuse eligible tiles. Storage pressure or clearing the cache can remove them earlier.
             
             
               
-- 6-hour HTTP cache normalization: `SixHourImageryCacheInterceptor` (`SixHourImageryCachePolicy`, `SixHourImageryRequestInterceptor`, and `SixHourImageryResponseInterceptor` in `SharedOkHttpFactory`) normalizes cache headers for eligible HTTP `200` `image/*` tiles in the `250 MiB` `cacheDir/ogc_shared_http_cache`—retaining timestamped scans for their remaining 6-hour window (up to `21,600` seconds) and non-timestamped active imagery tiles for 6 hours while capping retention at the rolling 6-hour window and keeping authenticated requests `private`.
+- Fixed timestamps. Eligible images can stay fresh for up to seven days from download, subject to shorter service limits. Other eligible active imagery uses a six-hour limit.
+
+- IEM N0Q archive. Once a scan is at least ten minutes old, GeoSweep can reuse an expired image for up to seven days after download when the service permits it. Mandatory revalidation and explicit refresh still apply. This exception is specific to the built-in radar service. The original scan time remains visible.
               
-- Cross-restart frame probe history: `FileTemporalFrameCacheIndex` (`cacheDir/ogc_tiles/temporal_frame_cache_v1.json`) records successful endpoint probe timestamps across restarts. On relaunch, the controller checks each probe through the shared HTTP cache. Viewport tiles are loaded separately and may be evicted independently. Probe entries expire after 6 hours.
+- Concurrent requests. If two views request the same tile, the second waits for the first download and checks the cache. A rate-limit cooldown still permits eligible disk reads.
               
 - Persisted active layer state: `GeoSweepPreferencesStore` persists active NEXRAD and basemap visibility, opacity, and active playback layer (`RADAR_LIVE` or `OBSERVATIONS`) across restarts.
               
-- Isolated ephemeral cleanup: `Diagnostics` reports `Probed Scans (6h)` alongside `Ephemeral Radar Cache`, and clearing ephemeral cache purges both `ogc_shared_http_cache` and the 6-hour frame cache index without touching persistent offline basemaps (`filesDir/basemaps/` and `mbgl-offline.db`).
+- Check reuse. Open [Diagnostics](./diagnostics-and-recovery.html) to compare disk hits, downloads, repeated URLs, and rate limits. Saved offline basemaps use separate storage.
 
 
 ---
@@ -1359,8 +1376,8 @@ Every layer, timeline readout, and range ring is engineered for immediate legibi
 
             
 
-Animate weather radar and satellite cloud properties over the past 6-hour window using a bounded MapLibre raster frame pool, a bottom -6h  Now timeline, 6-hour disk cache retention for downloaded radar and active imagery tiles across app restarts, and automatic STALE feed-lag warnings.
-            1x / 2x / 4x6h Cache Retention
+Animate weather radar and satellite cloud properties over the past 6-hour window using a bounded MapLibre raster frame pool, a bottom -6h  Now timeline, reuse of eligible radar tiles across app restarts, and automatic STALE feed-lag warnings.
+            1x / 2x / 4xTile Reuse
           
           
             
@@ -1844,21 +1861,19 @@ Smooth opacity-swapped frame animation across OGC observation timelines and Iowa
           
             
 
-### Sliding Raster Frame Pool
+### Radar Playback on Phone and Android Auto
 
             
 
-              `TemporalPlaybackController` uses `SlidingRasterFramePool`
-              (≤ 6 mounted MapLibre `RasterSource`/`RasterLayer` slots on phone,
-              ≤ 3 in car mode or thermal/memory pressure, `maxZoom = 10`, `rasterFadeDuration = 0`)
-              and animates by updating `raster-opacity` at `1x`, `2x`,
-              or `4x` speed. Missing historical scans skip cleanly, controllers release deterministically when map styles switch,
-              and `FileTemporalFrameCacheIndex` records successful frame probes across phone and Android Auto restarts while `GeoSweepPreferencesStore` persists active layer visibility, opacity, and playback mode.
+              On your phone and Android Auto, pausing keeps only the selected radar scan active.
+              During playback, GeoSweep prepares one upcoming scan for the current map view.
+              It skips the extra lower-zoom download pass. You can play at 1x, 2x, or 4x.
+              Open Diagnostics to check which scans have missing tiles.
             
             
               Opacity Swaps
+              Scan Health
               1x / 2x / 4x
-              Scan Gap Skip
             
           
 
@@ -1873,12 +1888,12 @@ Smooth opacity-swapped frame animation across OGC observation timelines and Iowa
               maintains a configurable rolling live window (-30 min default, selectable in steps from -6hr to -30 min
               in Quick Settings or Settings & About while retaining overlapping sources across refreshes), and supports a
               selectable 1-hour, 3-hour, or 6-hour archive window (up to 73 five-minute frames) from the 2012 archive start.
-              Downloaded radar and active imagery tiles are retained on disk across app restarts within the rolling 6-hour window (`SixHourImageryCachePolicy` in the `250 MiB` `ogc_shared_http_cache`) and expire automatically past 6 hours, while server-anchored freshness checks drive the LIVE or
+              The shared 250 MiB disk cache can reuse eligible IEM archive tiles for up to seven days after download, even across restarts. The scan time still determines the LIVE or
               STALE UTC/local readout.
             
             
               5-Min UTC Cadence
-              6h Restart Cache
+              Disk Cache
               -6hr to -30 min Live
             
           
@@ -2112,7 +2127,7 @@ Transparent separation of v1.0 shipping capabilities and v1.1+ roadmap proposals
 | --- | --- | --- |
 | OGC API - TilesWebMercatorQuad {z}/{y}/{x} | v1.0 Supported | Strict `{z}/{y}/{x}` tile matrix ordering for raster and vector tile layers, including agency raster/vector feeds and self-hosted `pygeoapi` endpoints. |
 | OGC API - EDR PositionCRS84 POINT(lon lat), f=json | v1.0 Supported | Explicit user-triggered position queries in longitude-first CRS84 formatting with `CoverageJSON` parsing, Imperial/Metric conversion, and bounded HUD summaries. Availability depends on the configured upstream EDR server. |
-| IEM N0Q WMS-T Radar & 6-Hour Playback | v1.0 Supported | 5-minute UTC cadence, 3-minute safety offset, configurable -6hr to -30 min live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, 6-hour disk cache retention across app restarts, and `LIVE` / `STALE` lag detection. |
+| IEM N0Q WMS-T Radar & 6-Hour Playback | v1.0 Supported | 5-minute UTC cadence, 3-minute safety offset, configurable -6hr to -30 min live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, disk cache reuse across app restarts, and `LIVE` / `STALE` lag detection. |
 | Location, Heading Fusion & 1 / 2.5 / 5 mi Rings | v1.0 Supported | 72-vertex WGS84 geodesic rings with ±180° antimeridian splitting, stationary-to-driving compass/GPS heading fusion, and non-blocking denied-GPS browsing. |
 | Offline Basemaps & Static Caching | v1.0 Supported | Viewport-framed MapLibre offline regions (`Z4–Z12`) over numeric loopback (`127.0.0.1`) with Wi-Fi / unmetered guards and strict isolation from ephemeral radar caches. |
 | Glance Home-Screen Widget4×2 & 2×2 Responsive | v1.0 Supported | Offscreen tile compositing with per-widget `appWidgetId` state isolation, `NetworkType.CONNECTED` offline fallback, and deep-link handoff into the matching map viewport. |

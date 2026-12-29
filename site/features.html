@@ -151,19 +151,17 @@
         </div>
         <div class="grid-2">
           <article class="card">
-            <h3>Sliding Raster Frame Pool</h3>
+            <h3>Radar Playback on Phone and Android Auto</h3>
             <p>
-              <code class="tnum notranslate" translate="no">TemporalPlaybackController</code> uses <code class="tnum notranslate" translate="no">SlidingRasterFramePool</code>
-              (&le; 6 mounted MapLibre <code class="tnum notranslate" translate="no">RasterSource</code>/<code class="tnum notranslate" translate="no">RasterLayer</code> slots on phone,
-              &le; 3 in car mode or thermal/memory pressure, <code class="tnum notranslate" translate="no">maxZoom = 10</code>, <code class="tnum notranslate" translate="no">rasterFadeDuration = 0</code>)
-              and animates by updating <code class="tnum notranslate" translate="no">raster-opacity</code> at <code class="tnum notranslate" translate="no">1x</code>, <code class="tnum notranslate" translate="no">2x</code>,
-              or <code class="tnum notranslate" translate="no">4x</code> speed. Missing historical scans skip cleanly, controllers release deterministically when map styles switch,
-              and <code class="tnum notranslate" translate="no">FileTemporalFrameCacheIndex</code> records successful frame probes across phone and Android Auto restarts while <code class="tnum notranslate" translate="no">GeoSweepPreferencesStore</code> persists active layer visibility, opacity, and playback mode.
+              On your phone and Android Auto, pausing keeps only the selected radar scan active.
+              During playback, GeoSweep prepares one upcoming scan for the current map view.
+              It skips the extra lower-zoom download pass. You can play at 1x, 2x, or 4x.
+              Open Diagnostics to check which scans have missing tiles.
             </p>
             <div class="tag-row">
               <span class="tag">Opacity Swaps</span>
-              <span class="tag notranslate" translate="no">1x / 2x / 4x</span>
-              <span class="tag">Scan Gap Skip</span>
+              <span class="tag">Scan Health</span>
+              <span class="tag">1x / 2x / 4x</span>
             </div>
           </article>
 
@@ -174,12 +172,12 @@
               maintains a configurable rolling live window (<strong>-30 min</strong> default, selectable in steps from <strong>-6hr to -30 min</strong>
               in Quick Settings or <strong>Settings &amp; About</strong> while retaining overlapping sources across refreshes), and supports a
               selectable <strong>1-hour, 3-hour, or 6-hour</strong> archive window (up to 73 five-minute frames) from the 2012 archive start.
-              Downloaded radar and active imagery tiles are retained on disk across app restarts within the rolling 6-hour window (<code class="tnum notranslate" translate="no">SixHourImageryCachePolicy</code> in the <code class="tnum notranslate" translate="no">250 MiB</code> <code class="tnum notranslate" translate="no">ogc_shared_http_cache</code>) and expire automatically past 6 hours, while server-anchored freshness checks drive the <span class="status-pill badge-verified notranslate" translate="no">LIVE</span> or
+              The shared 250 MiB disk cache can reuse eligible IEM archive tiles for up to seven days after download, even across restarts. The scan time still determines the <span class="status-pill badge-verified notranslate" translate="no">LIVE</span> or
               <span class="status-pill badge-roadmap notranslate" translate="no">STALE</span> UTC/local readout.
             </p>
             <div class="tag-row">
               <span class="tag">5-Min UTC Cadence</span>
-              <span class="tag">6h Restart Cache</span>
+              <span class="tag">Disk Cache</span>
               <span class="tag">-6hr to -30 min Live</span>
             </div>
           </article>
@@ -312,7 +310,7 @@
               <tr>
                 <td><strong>IEM N0Q WMS-T Radar &amp; 6-Hour Playback</strong></td>
                 <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
-                <td>5-minute UTC cadence, 3-minute safety offset, configurable -6hr to -30 min live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, 6-hour disk cache retention across app restarts, and <code class="tnum notranslate" translate="no">LIVE</code> / <code class="tnum notranslate" translate="no">STALE</code> lag detection.</td>
+                <td>5-minute UTC cadence, 3-minute safety offset, configurable -6hr to -30 min live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, disk cache reuse across app restarts, and <code class="tnum notranslate" translate="no">LIVE</code> / <code class="tnum notranslate" translate="no">STALE</code> lag detection.</td>
               </tr>
               <tr>
                 <td><strong>Location, Heading Fusion &amp; 1 / 2.5 / 5 mi Rings</strong></td>
