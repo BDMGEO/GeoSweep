@@ -5,6 +5,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.UnknownHostException
+import java.util.Locale
 
 /** Check the actual route candidates returned to OkHttp on every lookup. */
 internal class OriginDns(private val resolver: Dns = Dns.SYSTEM) : Dns {
@@ -12,15 +13,25 @@ internal class OriginDns(private val resolver: Dns = Dns.SYSTEM) : Dns {
         val answers = resolver.lookup(hostname)
         val host = hostname.trimEnd('.')
         val local = LocalNetworkGuard.isLiteralLocalOrLanHost(host)
+        val isTailscaleMagicDns = host.lowercase(Locale.ROOT).endsWith(".ts.net")
         if (answers.isEmpty() || answers.any { address ->
+                val isTailscaleCgnat = isTailscaleMagicDns && isCgnatIpv4(address)
                 address.isAnyLocalAddress || address.isMulticastAddress ||
                     (address.isLoopbackAddress && !SafeRedirectAndSizeInterceptor.isLoopbackHost(host)) ||
-                    (!local && (address.isLinkLocalAddress || address.isSiteLocalAddress ||
+                    (!local && !isTailscaleCgnat && (address.isLinkLocalAddress || address.isSiteLocalAddress ||
                         LocalNetworkGuard.isLiteralLocalOrLanHost(address.hostAddress.orEmpty())))
             }) {
             throw UnknownHostException("Blocked restricted address for $hostname")
         }
         return prioritizeIpv4BeforeIpv6(answers)
+    }
+
+    private fun isCgnatIpv4(address: InetAddress): Boolean {
+        if (address !is Inet4Address) return false
+        val octets = address.address
+        val first = octets[0].toInt() and 0xFF
+        val second = octets[1].toInt() and 0xFF
+        return first == 100 && second in 64..127
     }
 
     companion object {

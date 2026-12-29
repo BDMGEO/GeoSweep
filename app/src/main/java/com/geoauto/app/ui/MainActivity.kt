@@ -85,6 +85,7 @@ import com.geoauto.app.config.GeoSweepPreferencesStore
 import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.config.OgcMapConfiguration
+import com.geoauto.app.config.OgcMapConfigurationPersistence
 import com.geoauto.app.config.OgcMapConfigurationStore
 import com.geoauto.app.config.PortableConfig
 import com.geoauto.app.data.LiveGeoRepository
@@ -267,7 +268,12 @@ class MainActivity : ComponentActivity() {
                     onResetToDefaultCatalog = {
                         lifecycleScope.launch(Dispatchers.IO) {
                             try {
-                                OgcMapConfigurationStore(this@MainActivity).clear()
+                                val configPersistence = if (AppServicesContainer.isInitialized) {
+                                    AppServicesContainer.ogcMapConfigurationStore
+                                } else {
+                                    OgcMapConfigurationStore(this@MainActivity)
+                                }
+                                configPersistence.clear()
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {
@@ -421,7 +427,13 @@ private fun GeoSweepPhoneRoot(
     }
 
     val state by LiveGeoRepository.state.collectAsState()
-    val ogcConfigurationStore = remember(context) { OgcMapConfigurationStore(context) }
+    val ogcConfigurationStore = remember(context) {
+        if (AppServicesContainer.isInitialized) {
+            AppServicesContainer.ogcMapConfigurationStore
+        } else {
+            OgcMapConfigurationStore(context)
+        }
+    }
     val ftueGate = remember(context) { GeoSweepFtueGate(context) }
     val ftueState by ftueGate.state.collectAsState()
     val radarPaletteRepo = remember(context) { RadarColorPaletteRepository(context) }
@@ -2377,45 +2389,6 @@ private fun GeoSweepPhoneRoot(
             },
         )
     }
-}
-
-private fun persistAndApplyLayers(
-    endpoint: String,
-    layers: List<MapLayerConfig>,
-    scope: CoroutineScope,
-    store: OgcMapConfigurationStore,
-) {
-    LiveGeoRepository.configureOgcLayers(endpoint, layers)
-    scope.launch {
-        withContext(Dispatchers.IO) {
-            store.save(OgcMapConfiguration(endpoint, layers))
-        }
-    }
-}
-
-private fun applyImportedPortableConfig(
-    imported: PortableConfig,
-    currentLayers: List<MapLayerConfig>,
-    scope: CoroutineScope,
-    store: OgcMapConfigurationStore,
-) {
-    val primaryEndpoint = imported.endpoints.firstOrNull() ?: return
-    val validatedUrl = validateEndpoint(primaryEndpoint.url) ?: return
-
-    val presetByName = imported.layerPresets.associateBy { it.name.trim().lowercase(Locale.ROOT) }
-    val updatedLayers = currentLayers.map { layer ->
-        val matched = presetByName[layer.name.trim().lowercase(Locale.ROOT)]
-        if (matched != null) {
-            layer.copy(
-                enabled = matched.enabled,
-                opacity = matched.opacity.coerceIn(0f, 1f),
-            )
-        } else {
-            layer
-        }
-    }
-
-    persistAndApplyLayers(validatedUrl, updatedLayers, scope, store)
 }
 
 private fun applyBasemapVisibility(

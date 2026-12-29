@@ -4,7 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.util.Base64
+import java.util.Base64
 import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -16,6 +16,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.charset.StandardCharsets
 import java.security.InvalidKeyException
+import com.geoauto.app.security.KeystoreAesGcmBox
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.UnrecoverableKeyException
@@ -158,14 +159,14 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
                 origin,
                 plaintext
             )
-            return Base64.encodeToString(record, Base64.NO_WRAP)
+            return Base64.getEncoder().encodeToString(record)
         } finally {
             plaintext.fill(0)
         }
     }
 
     private fun decrypt(origin: String, stored: String): Credential {
-        val record = Base64.decode(stored, Base64.NO_WRAP)
+        val record = Base64.getDecoder().decode(stored)
         val plaintext = OgcCredentialAesGcmCodec.decrypt(
             keystoreKey(),
             origin,
@@ -270,13 +271,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
 
     private fun deleteKeyAlias() {
         cachedSecretKey = null
-        runCatching {
-            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
-            keyStore.load(null)
-            if (keyStore.containsAlias(keyAlias)) {
-                keyStore.deleteEntry(keyAlias)
-            }
-        }
+        KeystoreAesGcmBox.deleteKeyAlias(keyAlias)
     }
 
     private fun preferenceKey(origin: String): String {
@@ -362,19 +357,5 @@ private fun originOf(url: HttpUrl): String =
         .toString()
         .removeSuffix("/")
 
-internal fun isUnrecoverableKeystoreError(error: Throwable): Boolean {
-    var current: Throwable? = error
-    var depth = 0
-    while (current != null && depth < 8) {
-        if (current is AEADBadTagException ||
-            current is InvalidKeyException ||
-            current is KeyPermanentlyInvalidatedException ||
-            current is UnrecoverableKeyException
-        ) {
-            return true
-        }
-        current = current.cause
-        depth++
-    }
-    return false
-}
+internal fun isUnrecoverableKeystoreError(error: Throwable): Boolean =
+    KeystoreAesGcmBox.isUnrecoverableError(error, includeIllegalArgument = false)

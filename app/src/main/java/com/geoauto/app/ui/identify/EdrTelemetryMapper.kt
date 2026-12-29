@@ -10,6 +10,7 @@ import com.geoauto.app.data.EdrResult
 import com.geoauto.app.data.OgcCoordinateFormatter
 import java.util.Locale
 import java.time.Instant
+import java.time.OffsetDateTime
 import com.geoauto.app.temporal.StaleDataPolicy
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -100,8 +101,10 @@ object EdrTelemetryMapper {
     }
 
     internal fun isFresh(result: EdrResult?, now: Instant, serverClockOffsetMs: Long): Boolean {
-        val timestamp = (result as? EdrResult.Success)?.timestampIso
-            ?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return false
+        val rawTimestamp = (result as? EdrResult.Success)?.timestampIso ?: return false
+        val timestamp = runCatching { OffsetDateTime.parse(rawTimestamp).toInstant() }
+            .recoverCatching { Instant.parse(rawTimestamp) }
+            .getOrNull() ?: return false
         return !timestamp.isAfter(now.plusMillis(serverClockOffsetMs)) &&
             !StaleDataPolicy.isStale(timestamp, now, serverClockOffsetMs)
     }

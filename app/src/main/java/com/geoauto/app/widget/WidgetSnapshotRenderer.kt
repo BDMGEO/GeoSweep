@@ -10,10 +10,8 @@ import android.graphics.RectF
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.config.GeoSweepPreferencesStore
 import com.geoauto.app.config.MeasurementSystem
-import com.geoauto.app.config.OgcMapConfigurationStore
 import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.map.WidgetBoundaryOverlayDrawer
-import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.diagnostics.BootHealth
 import android.graphics.Rect
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
@@ -105,7 +103,7 @@ object WidgetSnapshotRenderer {
             layerName = "Widget OGC Overlay",
             cachePolicy = CachePolicy.REALTIME_NETWORK_ONLY
         )
-        val liveState = LiveGeoRepository.state.value
+        val liveState = AppServicesContainer.locationSessionManager.state.value
         val preferences = AppServicesContainer.preferencesStore
         val activeCatalogIds = preferences.activeTemporalOverlayIds.value
         val catalogLayer = if (activeCatalogIds.isNotEmpty()) {
@@ -116,8 +114,12 @@ object WidgetSnapshotRenderer {
                         isSupportedTileTemplate(it.tileUrlTemplate)
                 }
         } else null
-        val customLayer = OgcMapConfigurationStore(appContext).load()?.layers
-            ?.firstOrNull { it.enabled && it.type == MapLayerType.RASTER && isSupportedTileTemplate(it.urlTemplate) }
+        val appliedLayers = AppServicesContainer.ogcConfigStore.state.value.ogcLayers
+        val customLayer = (if (appliedLayers.isNotEmpty()) {
+            appliedLayers
+        } else {
+            AppServicesContainer.ogcMapConfigurationStore.load()?.layers.orEmpty()
+        }).firstOrNull { it.enabled && it.type == MapLayerType.RASTER && isSupportedTileTemplate(it.urlTemplate) }
         val overlayTemplate = catalogLayer?.tileUrlTemplate ?: customLayer?.urlTemplate
             ?: if (preferences.nexradEnabled.value &&
                 preferences.activePlaybackLayerName.value != GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS

@@ -7,7 +7,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import com.geoauto.app.data.LiveGeoRepository
+import com.geoauto.app.data.OgcConfigStore
 import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
@@ -232,9 +232,10 @@ class PortableConfigAndThresholdTest {
             )
         )
 
-        LiveGeoRepository.configureOgcLayers("https://example.test/ogc", layers)
+        val configStore = OgcConfigStore()
+        configStore.configureOgcLayers("https://example.test/ogc", layers)
 
-        val state = LiveGeoRepository.state.value
+        val state = configStore.state.value
         assertEquals("https://example.test/ogc", state.ogcBaseUrl)
         assertEquals(layers, state.ogcLayers)
     }

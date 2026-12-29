@@ -5,20 +5,22 @@ import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
-import com.geoauto.app.data.LiveGeoRepository
+import com.geoauto.app.AppServicesContainer
+import com.geoauto.app.data.IdentifyState
 import com.geoauto.app.data.LiveGeoState
+import com.geoauto.app.data.PointIdentifyService
+import com.geoauto.app.data.network.NoOgcCredentialProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.ui.identify.EdrTelemetryMapper
-import com.geoauto.app.data.EdrResult
 import java.time.Instant
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 
 /**
  * Bridge contract connecting [GeoWeatherCarScreen] / [GeoCarSession] to GeoSweep's
@@ -51,11 +53,23 @@ interface CarMapRendererBridge {
 
 internal class GeoCarMapRendererBridge(
     private val carContext: CarContext,
-    private val mapRenderer: CarMapRenderer = CarMapRenderer(carContext)
+    initialState: LiveGeoState = LiveGeoState(),
+    private val mapRenderer: CarMapRenderer = CarMapRenderer(carContext, initialState = initialState),
+    private val identifyServiceProvider: () -> PointIdentifyService = {
+        if (AppServicesContainer.isInitialized) {
+            AppServicesContainer.pointIdentifyService
+        } else {
+            PointIdentifyService(
+                httpClient = OkHttpClient(),
+                credentialProvider = NoOgcCredentialProvider,
+            )
+        }
+    },
 ) : CarMapRendererBridge {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var identifyJob: Job? = null
+    private var latestState: LiveGeoState = initialState
 
     val playbackState: StateFlow<com.geoauto.app.temporal.PlaybackState>
         get() = mapRenderer.playbackState
@@ -83,7 +97,7 @@ internal class GeoCarMapRendererBridge(
     }
 
     init {
-        mapRenderer.updateState(LiveGeoRepository.state.value)
+        mapRenderer.updateState(initialState)
     }
 
     fun onHostStarted() {
@@ -102,6 +116,7 @@ internal class GeoCarMapRendererBridge(
     }
 
     fun updateState(state: LiveGeoState) {
+        latestState = state
         mapRenderer.updateState(state)
     }
 
@@ -135,20 +150,21 @@ internal class GeoCarMapRendererBridge(
 
     override fun triggerPointIdentify(onResult: (summaryText: String) -> Unit) {
         val (lon, lat) = mapRenderer.currentIdentifyTarget()
+        val configSnapshot = latestState
         identifyJob?.cancel()
-        val requestId = LiveGeoRepository.identifyAt(lon, lat)
         identifyJob = scope.launch {
-            val state = LiveGeoRepository.state.first {
-                it.identifyRequestId > requestId || (it.identifyRequestId == requestId && !it.isIdentifying)
-            }
-            if (state.identifyRequestId != requestId) {
-                onResult("Identify changed on another surface. Retry to query this point.")
-            } else {
-                val stale = state.lastEdrResult is EdrResult.Success && !EdrTelemetryMapper.isFresh(
-                    state.lastEdrResult, Instant.now(), SharedOkHttpFactory.serverClockOffsetMs()
-                )
-                onResult(if (stale) "STALE - ${state.lastIdentifySummary}" else state.lastIdentifySummary)
-            }
+            val outcome = identifyServiceProvider().identify(
+                edrBaseUrl = configSnapshot.edrBaseUrl,
+                edrCollectionId = configSnapshot.edrCollectionId,
+                lon = lon,
+                lat = lat,
+            )
+            val stale = outcome is IdentifyState.Succeeded && !EdrTelemetryMapper.isFresh(
+                outcome.result,
+                Instant.now(),
+                SharedOkHttpFactory.serverClockOffsetMs(),
+            )
+            onResult(if (stale) "STALE - ${outcome.summary}" else outcome.summary)
         }
     }
 

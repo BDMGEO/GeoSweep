@@ -20,7 +20,9 @@ object SharedOkHttpFactory {
 
     internal val tileTraffic = TileTraffic()
     val serverClockInterceptor = ServerClockInterceptor()
-    val fairUseBackoffInterceptor = FairUseBackoffInterceptor()
+    val fairUseBackoffInterceptor = FairUseBackoffInterceptor(
+        serverClockNowMs = { serverClockInterceptor.estimatedServerNow().toEpochMilli() }
+    )
 
     private var sharedClient: OkHttpClient? = null
     private var sharedClientDependencies: SharedClientDependencies? = null

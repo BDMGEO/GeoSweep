@@ -24,6 +24,7 @@ import org.maplibre.android.offline.OfflineRegionStatus
 import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -33,6 +34,9 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URLDecoder
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
@@ -43,107 +47,6 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.sqrt
 import kotlin.math.tan
-
-data class OfflineBounds(
-    val south: Double,
-    val west: Double,
-    val north: Double,
-    val east: Double
-) {
-    init {
-        require(south in -85.051129..85.051129 && north in -85.051129..85.051129 && south < north) {
-            "Bounds must have valid Web Mercator latitudes and south < north."
-        }
-        require(west in -180.0..180.0 && east in -180.0..180.0 && west < east) {
-            "Bounds must have west < east and cannot cross the antimeridian."
-        }
-    }
-
-    internal fun toMapLibreBounds(): LatLngBounds =
-        LatLngBounds.Builder()
-            .include(LatLng(north, west))
-            .include(LatLng(south, east))
-            .build()
-}
-
-data class OfflineRegionRequest(
-    val name: String,
-    val bounds: OfflineBounds,
-    val baseStyleJson: String,
-    val baseStyleUrl: String,
-    val cacheableLayers: List<MapLayerConfig> = emptyList(),
-    val minZoom: Double = 6.0,
-    val maxZoom: Double = 14.0,
-    val pixelRatio: Float = 1f,
-    /** Enables MapLibre's additional CJK glyph requests; the default keeps region downloads smaller. */
-    val includeIdeographs: Boolean = false,
-    /** Keep the transfer queued until Android reports an unmetered network. */
-    val wifiUnmeteredOnly: Boolean = true
-) {
-    init {
-        require(name.isNotBlank()) { "Region name cannot be blank." }
-        require(baseStyleJson.length <= OfflineStyleComposer.MAX_BASE_STYLE_JSON_CHARS) {
-            "Base style JSON exceeds maximum allowed size."
-        }
-        require(minZoom >= 0.0 && maxZoom <= 18.0 && minZoom <= maxZoom) {
-            "Offline zoom range must be within 0..18."
-        }
-        require(pixelRatio > 0f) { "Pixel ratio must be greater than zero." }
-    }
-}
-
-data class OfflineCacheLimits(
-    val maxRegions: Int = 8,
-    val maxStoredBytes: Long = 256L * 1024L * 1024L,
-    val maxEstimatedTiles: Long = 20_000L,
-    val maxMapLibreTileCount: Long = 60_000L,
-    val estimatedBytesPerTile: Long = 24L * 1024L
-) {
-    init {
-        require(maxRegions > 0)
-        require(maxStoredBytes > 0)
-        require(maxEstimatedTiles > 0)
-        require(maxMapLibreTileCount > 0)
-        require(estimatedBytesPerTile > 0)
-    }
-}
-
-sealed interface OfflineRegionPhase {
-    data object Idle : OfflineRegionPhase
-    data class Downloading(val lastError: String? = null) : OfflineRegionPhase
-    data object Complete : OfflineRegionPhase
-    data class Failed(val error: String) : OfflineRegionPhase
-}
-
-data class OfflineRegionSummary(
-    val id: Long,
-    val name: String,
-    val styleUrl: String? = null,
-    val bounds: OfflineBounds? = null,
-    val completedResources: Long = 0L,
-    val requiredResources: Long = 0L,
-    val completedTiles: Long = 0L,
-    val completedBytes: Long = 0L,
-    val phase: OfflineRegionPhase = OfflineRegionPhase.Idle,
-) {
-    val isComplete: Boolean
-        get() = phase is OfflineRegionPhase.Complete
-
-    val isActive: Boolean
-        get() = phase is OfflineRegionPhase.Downloading
-
-    val error: String?
-        get() = when (val p = phase) {
-            is OfflineRegionPhase.Downloading -> p.lastError
-            is OfflineRegionPhase.Failed -> p.error
-            OfflineRegionPhase.Idle,
-            OfflineRegionPhase.Complete -> null
-        }
-
-    val progress: Float
-        get() = if (requiredResources <= 0L) 0f
-        else (completedResources.toFloat() / requiredResources).coerceIn(0f, 1f)
-}
 
 class OfflineCacheManager(
     context: Context,
@@ -542,6 +445,8 @@ class OfflineCacheManager(
 
     private fun summaryFromStatus(region: OfflineRegion, status: OfflineRegionStatus): OfflineRegionSummary {
         val error = regionErrors[region.id]
+        val meta = parseMetadata(region)
+        val styleFile = meta?.optString(META_STYLE_FILE)?.takeIf { it.isNotBlank() && it != "null" }
         val phase = when {
             status.isComplete -> OfflineRegionPhase.Complete
             status.downloadState == OfflineRegion.STATE_ACTIVE -> OfflineRegionPhase.Downloading(lastError = error)
@@ -550,14 +455,13 @@ class OfflineCacheManager(
         }
         return OfflineRegionSummary(
             id = region.id,
-            name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
-            styleUrl = metadataString(region, META_STYLE_FILE)
-                .takeIf { it.isNotBlank() }
-                ?.let {
-                    val stored = metadataString(region, META_STYLE_URL)
-                    val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
-                    normalizeLoopbackStyleUrl(resolved)
-                },
+            name = meta?.optString(META_NAME)?.takeIf { it.isNotBlank() && it != "null" }
+                ?: "Offline region ${region.id}",
+            styleUrl = styleFile?.let {
+                val stored = meta.optString(META_STYLE_URL).takeIf { s -> s != "null" }.orEmpty()
+                val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
+                normalizeLoopbackStyleUrl(resolved)
+            },
             bounds = extractBounds(region),
             completedResources = status.completedResourceCount,
             requiredResources = status.requiredResourceCount,
@@ -569,16 +473,17 @@ class OfflineCacheManager(
 
     private fun summaryFromMetadata(region: OfflineRegion): OfflineRegionSummary {
         val error = regionErrors[region.id]
+        val meta = parseMetadata(region)
+        val styleFile = meta?.optString(META_STYLE_FILE)?.takeIf { it.isNotBlank() && it != "null" }
         return OfflineRegionSummary(
             id = region.id,
-            name = metadataString(region, META_NAME).ifBlank { "Offline region ${region.id}" },
-            styleUrl = metadataString(region, META_STYLE_FILE)
-                .takeIf { it.isNotBlank() }
-                ?.let {
-                    val stored = metadataString(region, META_STYLE_URL)
-                    val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
-                    normalizeLoopbackStyleUrl(resolved)
-                },
+            name = meta?.optString(META_NAME)?.takeIf { it.isNotBlank() && it != "null" }
+                ?: "Offline region ${region.id}",
+            styleUrl = styleFile?.let {
+                val stored = meta.optString(META_STYLE_URL).takeIf { s -> s != "null" }.orEmpty()
+                val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
+                normalizeLoopbackStyleUrl(resolved)
+            },
             bounds = extractBounds(region),
             phase = if (error != null) OfflineRegionPhase.Failed(error) else OfflineRegionPhase.Idle,
         )
@@ -788,15 +693,17 @@ class OfflineCacheManager(
     private fun requireRegion(regionId: Long): OfflineRegion =
         nativeRegions[regionId] ?: error("Offline region $regionId was not found. Refresh the region list.")
 
+    private fun parseMetadata(region: OfflineRegion): JSONObject? =
+        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)) }.getOrNull()
+
     private fun metadataString(region: OfflineRegion, key: String): String =
-        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optString(key).takeIf { it != "null" }.orEmpty() }
-            .getOrDefault("")
+        parseMetadata(region)?.optString(key)?.takeIf { it != "null" }.orEmpty()
 
     private fun metadataLong(region: OfflineRegion, key: String): Long =
-        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optLong(key, 0L) }.getOrDefault(0L)
+        parseMetadata(region)?.optLong(key, 0L) ?: 0L
 
     private fun metadataBoolean(region: OfflineRegion, key: String, default: Boolean): Boolean =
-        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)).optBoolean(key, default) }.getOrDefault(default)
+        parseMetadata(region)?.optBoolean(key, default) ?: default
 
     private fun estimateTileCount(bounds: OfflineBounds, minZoom: Double, maxZoom: Double): Long {
         return estimateTileCount(bounds, floor(minZoom).toInt(), ceil(maxZoom).toInt())
@@ -818,16 +725,22 @@ class OfflineCacheManager(
             check(parent != null && (parent.mkdirs() || parent.isDirectory)) {
                 "Unable to create offline style directory."
             }
-            val tmpFile = File(parent, "${targetFile.name}.tmp")
+            val tmpFile = File.createTempFile("${targetFile.name}.", ".tmp", parent)
             try {
                 tmpFile.writeText(content, Charsets.UTF_8)
-                if (!tmpFile.renameTo(targetFile)) {
-                    if (targetFile.exists()) {
-                        targetFile.delete()
-                    }
-                    check(tmpFile.renameTo(targetFile)) {
-                        "Unable to atomically persist offline style."
-                    }
+                try {
+                    Files.move(
+                        tmpFile.toPath(),
+                        targetFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(
+                        tmpFile.toPath(),
+                        targetFile.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
                 }
             } catch (error: Throwable) {
                 runCatching { tmpFile.delete() }
@@ -843,8 +756,7 @@ class OfflineCacheManager(
             val candidate = runCatching { File(stylePath).canonicalFile }.getOrNull() ?: return false
             val isContained = allowedDirs.any { dir ->
                 val canonicalDir = runCatching { dir.canonicalFile }.getOrNull() ?: return@any false
-                val dirPrefix = canonicalDir.path.trimEnd(File.separatorChar) + File.separatorChar
-                candidate.path.startsWith(dirPrefix) && candidate.parentFile == canonicalDir
+                candidate.parentFile == canonicalDir
             }
             if (!isContained) return false
             return candidate.isFile && candidate.delete()
@@ -896,14 +808,17 @@ class OfflineCacheManager(
             return availableBytes >= safeRequired + safeHeadroom
         }
 
-        internal fun normalizeLoopbackStyleUrl(url: String): String =
-            url.replace(Regex("^http://localhost(:\\d+)?(?=/|$)", RegexOption.IGNORE_CASE)) { match ->
-                "http://127.0.0.1${match.groupValues[1]}"
+        internal fun normalizeLoopbackStyleUrl(url: String): String {
+            val activePort = OfflineStyleFileServer.activePort
+            return url.replace(Regex("^http://(?:localhost|127\\.0\\.0\\.1)(:\\d+)?(?=/offline_styles/|$)", RegexOption.IGNORE_CASE)) { match ->
+                val portPart = if (OfflineStyleFileServer.isRunning) ":$activePort" else match.groupValues[1]
+                "http://127.0.0.1$portPart"
             }
+        }
 
         internal fun localOfflineStyleUrl(fileName: String): String {
             require(fileName.matches(Regex("[a-fA-F0-9-]+\\.json"))) { "Invalid offline style filename." }
-            return "http://127.0.0.1:${OfflineStyleFileServer.PORT}/$STYLE_DIRECTORY/$fileName"
+            return "http://127.0.0.1:${OfflineStyleFileServer.activePort}/$STYLE_DIRECTORY/$fileName"
         }
 
         internal fun estimateTileCount(
@@ -960,6 +875,7 @@ internal object OfflineStyleFileServer {
 
     val isRunning: Boolean get() = server?.isClosed == false
     val localPort: Int get() = server?.takeIf { !it.isClosed }?.localPort ?: -1
+    val activePort: Int get() = localPort.takeIf { it > 0 } ?: PORT
     val activeClientCount: Int get() = synchronized(clientLock) { activeClients.size }
 
     @Synchronized fun stop() {
@@ -981,20 +897,21 @@ internal object OfflineStyleFileServer {
         if (server?.isClosed == false) return true
         stop()
         val socket = try {
-            ServerSocket().apply {
-                try {
-                    // Permit restart while closed HTTP connections are still in TIME_WAIT.
-                    reuseAddress = true
-                    bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port), 16)
-                } catch (error: Exception) {
-                    runCatching { close() }
-                    throw error
-                }
-            }
+            bindLoopbackSocket(port)
         } catch (error: Exception) {
-            lastStartError = "Offline style server could not bind 127.0.0.1:$port; saved regions remain available for management."
-            logger.log(java.util.logging.Level.WARNING, lastStartError, error)
-            return false
+            if (port != PORT) {
+                lastStartError = "Offline style server could not bind 127.0.0.1:$port; saved regions remain available for management."
+                logger.log(java.util.logging.Level.WARNING, lastStartError, error)
+                return false
+            }
+            try {
+                logger.warning("Offline style server port $PORT unavailable; falling back to ephemeral loopback port.")
+                bindLoopbackSocket(0)
+            } catch (fallbackError: Exception) {
+                lastStartError = "Offline style server could not bind 127.0.0.1:$port or fallback port; saved regions remain available for management."
+                logger.log(java.util.logging.Level.WARNING, lastStartError, fallbackError)
+                return false
+            }
         }
         val maxTotalClients = MAX_CONCURRENT_CLIENTS + MAX_QUEUED_CLIENTS
         val executor = java.util.concurrent.ThreadPoolExecutor(
@@ -1119,21 +1036,42 @@ internal object OfflineStyleFileServer {
         return parts[0] to parts[1]
     }
 
+    private fun bindLoopbackSocket(port: Int): ServerSocket =
+        ServerSocket().apply {
+            try {
+                // Permit restart while closed HTTP connections are still in TIME_WAIT.
+                reuseAddress = true
+                bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port), 16)
+            } catch (error: Exception) {
+                runCatching { close() }
+                throw error
+            }
+        }
+
     private fun readBoundedHttpRequest(client: Socket): Pair<String, String>? {
-        val input = client.getInputStream()
+        val rawInput = client.getInputStream()
         val deadlineNanos = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(CLIENT_READ_TIMEOUT_MS.toLong())
         val deadlineInput = object : InputStream() {
-            override fun read(): Int {
+            private fun updateTimeout() {
                 val remainingNanos = deadlineNanos - System.nanoTime()
                 if (remainingNanos <= 0L) throw SocketTimeoutException("Offline style request timed out.")
                 client.soTimeout = java.util.concurrent.TimeUnit.NANOSECONDS
                     .toMillis(remainingNanos)
                     .coerceIn(1L, Int.MAX_VALUE.toLong())
                     .toInt()
-                return input.read()
+            }
+
+            override fun read(): Int {
+                updateTimeout()
+                return rawInput.read()
+            }
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                updateTimeout()
+                return rawInput.read(b, off, len)
             }
         }
-        return readBoundedHttpRequest(deadlineInput)
+        return readBoundedHttpRequest(BufferedInputStream(deadlineInput))
     }
 
     private fun readBoundedLine(input: InputStream, maxBytes: Int): String? {

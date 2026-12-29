@@ -15,6 +15,7 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 data class TileTrafficSnapshot(
     val hits: Int = 0,
@@ -89,7 +90,12 @@ internal class TileReuseInterceptor(
     private val radarEndpoint: HttpUrl = IemRadarWmsUrlBuilder.ENDPOINT.toHttpUrl(),
     private val coolingDown: () -> Boolean,
 ) : Interceptor {
-    private val active = ConcurrentHashMap<HttpUrl, CountDownLatch>()
+    private class CoalesceEntry {
+        val done = CountDownLatch(1)
+        val waiters = AtomicInteger(0)
+    }
+
+    private val active = ConcurrentHashMap<HttpUrl, CoalesceEntry>()
 
     // Only the built-in, time-pinned radar product is treated as a fixed archive.
     // Never send max-stale upstream or relax restrictions on a custom service.
@@ -126,15 +132,28 @@ internal class TileReuseInterceptor(
             request.tag(CredentialRequestTag::class.java) == null &&
             !SensitiveRequestHeaders.hasSensitiveHeader(request)
         var waited = false
-        val done = CountDownLatch(1)
+        var isLeader = false
+        val entry = CoalesceEntry()
         try {
             if (reusable) {
+                val waitDeadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(MAX_COALESCE_WAIT_MS)
                 while (true) {
-                    val pending = active.putIfAbsent(request.url, done) ?: break
-                    waited = true
-                    while (!pending.await(100, TimeUnit.MILLISECONDS)) {
-                        if (chain.call().isCanceled()) throw IOException("Canceled")
+                    val pending = active.putIfAbsent(request.url, entry)
+                    if (pending == null) {
+                        isLeader = true
+                        break
                     }
+                    waited = true
+                    pending.waiters.incrementAndGet()
+                    try {
+                        while (!pending.done.await(100, TimeUnit.MILLISECONDS)) {
+                            if (chain.call().isCanceled()) throw IOException("Canceled")
+                            if (System.nanoTime() >= waitDeadlineNanos) break
+                        }
+                    } finally {
+                        pending.waiters.decrementAndGet()
+                    }
+                    if (System.nanoTime() >= waitDeadlineNanos) break
                 }
                 if (chain.call().isCanceled()) throw IOException("Canceled")
                 val archive = isArchive(request)
@@ -153,10 +172,11 @@ internal class TileReuseInterceptor(
             }
             val response = chain.proceed(request)
             try {
-                if (reusable && response.code == 200 && response.networkResponse != null &&
+                if (reusable && isLeader && entry.waiters.get() > 0 &&
+                    response.code == 200 && response.networkResponse != null &&
                     !response.cacheControl.noStore) {
-                    // OkHttp commits only at EOF. Fill the existing bounded Okio buffer
-                    // before releasing waiters. The renderer consumes that same buffer.
+                    // OkHttp commits only at EOF. Only pre-fill the bounded Okio buffer
+                    // when concurrent waiters are actually blocked on this URL.
                     response.body.source().request(SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES + 1)
                 }
                 traffic.record(response, waited)
@@ -173,10 +193,14 @@ internal class TileReuseInterceptor(
             traffic.failure(chain.call().isCanceled())
             throw error
         } finally {
-            if (reusable) {
-                active.remove(request.url, done)
-                done.countDown()
+            if (isLeader) {
+                active.remove(request.url, entry)
+                entry.done.countDown()
             }
         }
+    }
+
+    private companion object {
+        const val MAX_COALESCE_WAIT_MS = 10_000L
     }
 }

@@ -121,10 +121,13 @@ object PortableConfigCodec {
                 )
             }
         }
+        val rawUnit = root.getString("unitPreference")
+        val unitPreference = UnitPreference.entries.firstOrNull { it.name == rawUnit }
+            ?: throw IllegalArgumentException("Unsupported unit preference: $rawUnit")
         val config = PortableConfig(
             endpoints = endpoints,
             layerPresets = presets,
-            unitPreference = UnitPreference.valueOf(root.getString("unitPreference"))
+            unitPreference = unitPreference
         )
         validate(config, requireOpaquePathReview = false)
         return config
@@ -198,8 +201,11 @@ object PortableConfigCodec {
 
     internal fun isLoopbackHost(host: String?, isDebugBuild: Boolean = BuildConfig.DEBUG): Boolean {
         if (host.isNullOrBlank()) return false
-        val normalized = host.lowercase(Locale.US)
-        return normalized == "127.0.0.1" || (isDebugBuild && normalized == "10.0.2.2")
+        val normalized = host.trim().trimStart('[').trimEnd(']').lowercase(Locale.ROOT)
+        return normalized == "127.0.0.1" ||
+            normalized == "localhost" ||
+            normalized == "::1" ||
+            (isDebugBuild && normalized == "10.0.2.2")
     }
 
     private val SENSITIVE_PATH_MARKER_REGEX = Regex(

@@ -381,8 +381,16 @@ async function fetchNwsTelemetry(lat, lon, deadlineMs) {
 }
 
 async function fetchOpenMeteoTelemetry(lat, lon, deadlineMs) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC`;
-  const data = await fetchJsonWithTimeout(url, { "User-Agent": USER_AGENT }, deadlineMs);
+  const gridLat = lat.toFixed(2);
+  const gridLon = lon.toFixed(2);
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${gridLat}&longitude=${gridLon}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC`;
+  const data = await fetchJsonCached(
+    `https://geosweep-internal.invalid/open-meteo/${gridLat}/${gridLon}`,
+    url,
+    { "User-Agent": USER_AGENT },
+    deadlineMs,
+    CACHE_TTL_SECONDS
+  );
   if (!data) return null;
   const cur = data?.current;
   if (!cur) return null;
@@ -522,6 +530,19 @@ export default {
     if (path === "/collections/surface-weather") return respond(request, jsonResponse(collectionMeta));
 
     if (path === "/collections/surface-weather/position") {
+      if (env && env.RATE_LIMITER && typeof env.RATE_LIMITER.limit === "function") {
+        const clientKey = request.headers.get("CF-Connecting-IP") || "anonymous";
+        const { success } = await env.RATE_LIMITER.limit({ key: clientKey });
+        if (!success) {
+          return respond(request, jsonResponse(
+            { code: "RateLimitExceeded", description: "Too many requests. Please retry shortly." },
+            429,
+            "application/json; charset=utf-8",
+            { "Retry-After": "60" }
+          ));
+        }
+      }
+
       const point = parsePointWkt(url.searchParams.get("coords"));
       if (!point) {
         return respond(request, jsonResponse({ code: "InvalidParameterValue", description: "Expected coords=POINT(lon lat) in CRS84." }, 400));

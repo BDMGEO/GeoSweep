@@ -105,10 +105,13 @@ class OgcLayerStyleController {
                 }
             }
             MapLayerType.VECTOR -> {
+                val sourceLayerName = requireNotNull(config.sourceLayer?.takeIf { it.isNotBlank() }) {
+                    "Vector layer '${config.id}' requires a non-blank sourceLayer"
+                }
                 style.addSource(VectorSource(sourceId, tileSet))
                 val vectorLayer = when (config.vectorStyleLayerType) {
                     VectorStyleLayerType.LINE -> LineLayer(layerId, sourceId).apply {
-                        setSourceLayer(config.sourceLayer!!)
+                        setSourceLayer(sourceLayerName)
                         setProperties(
                             PropertyFactory.lineColor(VECTOR_COLOR),
                             PropertyFactory.lineWidth(VECTOR_LINE_WIDTH),
@@ -116,14 +119,14 @@ class OgcLayerStyleController {
                         )
                     }
                     VectorStyleLayerType.FILL -> FillLayer(layerId, sourceId).apply {
-                        setSourceLayer(config.sourceLayer!!)
+                        setSourceLayer(sourceLayerName)
                         setProperties(
                             PropertyFactory.fillColor(VECTOR_COLOR),
                             PropertyFactory.fillOpacity(config.opacity)
                         )
                     }
                     VectorStyleLayerType.CIRCLE -> CircleLayer(layerId, sourceId).apply {
-                        setSourceLayer(config.sourceLayer!!)
+                        setSourceLayer(sourceLayerName)
                         setProperties(
                             PropertyFactory.circleColor(VECTOR_COLOR),
                             PropertyFactory.circleRadius(VECTOR_CIRCLE_RADIUS),

@@ -132,12 +132,27 @@ assert.deepEqual(Object.keys(warmBody.parameters).sort(), ["air_temperature", "w
 // 3b. Verify cached upstream observation falls back to Open-Meteo when NWS fails without clearing cache
 edgeCache.store.delete("https://geosweep-internal.invalid/nws-obs/KBJC");
 
-// 4. Outside US coverage uses Open-Meteo mock
+// 4. Outside US coverage uses Open-Meteo mock (cold = 1 call, warm same grid cell = 0 calls)
 fetchCalls = [];
 const euResp = await req("/collections/surface-weather/position?coords=POINT(2.35%2048.86)");
 assert.equal(euResp.status, 200);
 assert.equal(euResp.headers.get("X-GeoSweep-Upstream"), "open-meteo");
 assert.equal(fetchCalls.length, 1);
+
+fetchCalls = [];
+const euWarm = await req("/collections/surface-weather/position?coords=POINT(2.351%2048.861)");
+assert.equal(euWarm.status, 200);
+assert.equal(euWarm.headers.get("X-GeoSweep-Upstream"), "open-meteo");
+assert.equal(fetchCalls.length, 0, `Expected 0 mocked Open-Meteo calls on warm grid cell, got ${fetchCalls.length}`);
+
+// 4b. Optional Cloudflare rate-limiter binding returns HTTP 429 when exceeded
+const limitedResp = await worker.fetch(
+  new Request("https://edr.geosweep.test/collections/surface-weather/position?coords=POINT(2.35%2048.86)"),
+  { RATE_LIMITER: { async limit() { return { success: false }; } } },
+  {}
+);
+assert.equal(limitedResp.status, 429);
+assert.equal(limitedResp.headers.get("Retry-After"), "60");
 
 // 5. Fallback to Open-Meteo when NWS fails
 failNws = true;

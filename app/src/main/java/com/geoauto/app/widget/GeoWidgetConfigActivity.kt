@@ -50,7 +50,11 @@ class GeoWidgetConfigActivity : ComponentActivity() {
         lifecycleScope.launch {
             val store = WidgetViewportStore
             val initialSettings = store.getSettings(applicationContext, appWidgetId)
-            val liveState = LiveGeoRepository.state.value
+            val liveState = if (AppServicesContainer.isInitialized) {
+                AppServicesContainer.locationSessionManager.state.value
+            } else {
+                LiveGeoRepository.locationSession.state.value
+            }
             val hasLiveCenter = (liveState.hasGpsFix || liveState.hasCachedLocation) &&
                 liveState.latitude.isFinite() && liveState.longitude.isFinite() &&
                 !(liveState.latitude == 0.0 && liveState.longitude == 0.0)

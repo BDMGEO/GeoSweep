@@ -26,6 +26,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -78,8 +80,9 @@ class WidgetSnapshotWorker(
                 } else if (!hasActiveSingleFrameToken(requestedWidgetId) &&
                     WidgetViewportStore.get(applicationContext, requestedWidgetId).isFetchingSingleFrame
                 ) {
-                    // Recover orphaned LOADING... state after process death without overwriting LIVE mode.
+                    // Recover orphaned LOADING... state after process death and preserve keepPausedAfterLoad.
                     WidgetViewportStore.setFetchingSingleFrame(applicationContext, requestedWidgetId, false)
+                    WidgetViewportStore.setFeedMode(applicationContext, requestedWidgetId, WidgetFeedMode.PAUSED)
                     publishWidgetUpdate(applicationContext, requestedWidgetId)
                 }
             }
@@ -100,6 +103,7 @@ class WidgetSnapshotWorker(
         private const val ACTION_RENDER_AWAIT_TIMEOUT_MS = 8_000L
         private val immediateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val activeSingleFrameTokens = ConcurrentHashMap<Int, String>()
+        private val widgetRenderMutexes = ConcurrentHashMap<Int, Mutex>()
 
         internal fun registerSingleFrameFetchToken(appWidgetId: Int, token: String) {
             if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID || token.isBlank()) return
@@ -152,32 +156,37 @@ class WidgetSnapshotWorker(
             var anyOfflineFallback = false
             for (widgetId in targetIds) {
                 if (!isInstalled(appContext, widgetId)) continue
-                if (skipPaused && WidgetViewportStore.getFeedMode(appContext, widgetId) == WidgetFeedMode.PAUSED) {
-                    continue
-                }
-                try {
-                    val rendered = WidgetSnapshotRenderer.renderToCacheFile(
-                        context = appContext,
-                        appWidgetId = widgetId,
-                        forceRefresh = forceRefresh
-                    )
-                    if (rendered.offlineFallback) {
-                        anyOfflineFallback = true
+                val widgetMutex = widgetRenderMutexes.computeIfAbsent(widgetId) { Mutex() }
+                widgetMutex.withLock {
+                    if (!isInstalled(appContext, widgetId)) return@withLock
+                    if (skipPaused && WidgetViewportStore.getFeedMode(appContext, widgetId) == WidgetFeedMode.PAUSED) {
+                        return@withLock
                     }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    WidgetSnapshotRenderer.markFailedIfInstalled(appContext, widgetId)
-                    anyOfflineFallback = true
-                } finally {
-                    if (keepPausedAfterLoad) {
-                        if (consumeIfMatchingFetchToken(widgetId, fetchToken)) {
-                            WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
-                            WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
-                        } else if (!hasActiveSingleFrameToken(widgetId) &&
-                            WidgetViewportStore.get(appContext, widgetId).isFetchingSingleFrame
-                        ) {
-                            WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
+                    try {
+                        val rendered = WidgetSnapshotRenderer.renderToCacheFile(
+                            context = appContext,
+                            appWidgetId = widgetId,
+                            forceRefresh = forceRefresh
+                        )
+                        if (rendered.offlineFallback) {
+                            anyOfflineFallback = true
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        WidgetSnapshotRenderer.markFailedIfInstalled(appContext, widgetId)
+                        anyOfflineFallback = true
+                    } finally {
+                        if (keepPausedAfterLoad) {
+                            if (consumeIfMatchingFetchToken(widgetId, fetchToken)) {
+                                WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
+                                WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
+                            } else if (!hasActiveSingleFrameToken(widgetId) &&
+                                WidgetViewportStore.get(appContext, widgetId).isFetchingSingleFrame
+                            ) {
+                                WidgetViewportStore.setFetchingSingleFrame(appContext, widgetId, false)
+                                WidgetViewportStore.setFeedMode(appContext, widgetId, WidgetFeedMode.PAUSED)
+                            }
                         }
                     }
                 }
@@ -342,6 +351,9 @@ class WidgetSnapshotWorker(
         ) {
             val appContext = context.applicationContext
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && !isInstalled(appContext, appWidgetId)) return
+            if (!forceRefresh && isPowerSaveMode(appContext)) {
+                return
+            }
             immediateScope.launch {
                 val offlineFallback = runCatching {
                     renderAndPublishWidgets(

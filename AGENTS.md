@@ -6,7 +6,7 @@ Most repo invariants are enforced by code, tests, and CI rather than prose. Run 
 
 | Scope | Enforced By | What It Verifies |
 | :--- | :--- | :--- |
-| Android architecture, security, manifest, Gradle, ProGuard, catalog | `app/src/test/java/com/geoauto/app/policy/RepoPolicyContractTest.kt` | `compileSdk = 37.2` / `targetSdk = 36`, `app.geosweep`, `16 KB` `useLegacyPackaging = false`, APK v3 signing, `127.0.0.1`-only cleartext, backup exclusions, no `ACCESS_BACKGROUND_LOCATION` / ad SDKs / `EncryptedSharedPreferences` / `ALLOW_ALL_HOSTS_VALIDATOR`, `MapLibre.getInstance` ordering, UTF-8 no-BOM catalog, `AntimeridianRingSplitter` wiring |
+| Android architecture, security, manifest, Gradle, ProGuard, catalog | `app/src/test/java/com/geoauto/app/policy/RepoPolicyContractTest.kt` | `compileSdk = 37.2` / `targetSdk = 36`, `app.geosweep`, `16 KB` `useLegacyPackaging = false`, APK v3 signing, `127.0.0.1`-only cleartext, backup exclusions, no `ACCESS_BACKGROUND_LOCATION` / ad SDKs / `EncryptedSharedPreferences` / `ALLOW_ALL_HOSTS_VALIDATOR` / `NavigationTemplate` / `WidgetSnapshotWorker.setForeground`, `THERMAL_STATUS_SEVERE` throttling, `StaleDataPolicy` `10 min`, `MapLibre.getInstance` ordering, UTF-8 no-BOM catalog, `AntimeridianRingSplitter` wiring |
 | Android theme & contrast | `app/src/test/java/com/geoauto/app/ui/theme/GeoSweepThemeTest.kt` | Calibrated `Color.kt` tokens, `tnum`, `48.dp` touch target, WCAG AA `>= 4.5:1` on `DaySurface` (including `GeoSweepLightColorScheme.error`) |
 | `site/`, `tools/`, `.github/workflows/deploy-pages.yml` | `python tools/validate_site.py` + `python tools/check_contrast.py` | Required files, zero inline executable `<script>`, CSP/headers, Cloudflare beacon count, canonical `https://geosweep.app/`, sitemap, Markdown links, WCAG AA CSS contrast |
 | Public docs, QA matrix, catalog BOM, agent-doc paths | `python tools/validate_repo_policy.py` | Banned/stale terms, `OGC API - Tiles` / `OGC API - EDR` spaced hyphens, `QA_TEST_MATRIX.csv` parity, no BOM on `default_ogc_catalog.json`, every backticked path in agent docs exists |
@@ -22,14 +22,14 @@ Specialist prose modules remain in `.agents/` **only** for judgment calls that c
 ## Irreducible Non-Negotiables
 
 - **Identity & License:** Brand is `GeoSweep`, public package ID is `app.geosweep`, and license is **PolyForm Noncommercial 1.0.0** — always **"open-standards, source-available"**, never `"open source"`.
-- **Truth Boundaries:** `STALE` threshold is `>= 10 min` (`StaleDataPolicy`). Never present v1.1+ features (`PMTiles`, `GeoRecipe`, `EDR /corridor`, `4D z-levels`, native `GeoJSON / OGC API - Features`) as shipping v1.0.
+- **Truth Boundaries:** Never present v1.1+ features (`PMTiles`, `GeoRecipe`, `EDR /corridor`, `4D z-levels`, native `GeoJSON / OGC API - Features`) as shipping v1.0. (`STALE` threshold is enforced by `StaleDataPolicy` + `RepoPolicyContractTest.kt`.)
 - **Anti-Fabrication & Escalation:** Separate **implemented**, **build/test verified**, and **runtime verified**. Never fabricate SHA-256 fingerprints, logs, or hardware captures. Mark external gaps `[!] Blocked on External Asset`. Stop after **two failed verification attempts** and ask the owner.
 - **Shared Integration Points:** Avoid parallel edits to `LiveGeoRepository`, `AppServicesContainer`, `MainActivity`, `GeoCarAppService`/`CarMapRenderer`, `AndroidManifest.xml`, and Gradle files.
 - **Never Commit/Log Secrets:** Release signing reads `keystore.properties` (gitignored) or `GEOSWEEP_*` env vars; never enable global cleartext to bypass TLS.
 
 ## Project Layout & Toolchain
 
-- Single `:app` Gradle module; Android source under `app/src/main/java/com/geoauto/app/`; docs index at [docs/README.md](docs/README.md); architecture at [docs/architecture.md](docs/architecture.md); runtime truth at [docs/implementation-status.md](docs/implementation-status.md).
+- Two-module Gradle project: `:core` (pure Kotlin/JVM domain logic under `core/src/main/java/com/geoauto/app/`) and `:app` (Android UI/Auto/widget under `app/src/main/java/com/geoauto/app/`); docs index at [docs/README.md](docs/README.md); architecture at [docs/architecture.md](docs/architecture.md); runtime truth at [docs/implementation-status.md](docs/implementation-status.md).
 - Windows toolchain: Miniforge at `%USERPROFILE%\miniforge3\envs\geoauto-android` (JDK 17 + Android SDK 37.2). See [docs/development.md](docs/development.md) and [START-EMULATOR.md](START-EMULATOR.md).
 - Primary local commands:
   - `./gradlew :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug`

@@ -2,8 +2,9 @@
 
 ## Project shape
 
-GeoSweep is a single-module Android application: the root Gradle project
-contains `:app`. The phone UI is Jetpack Compose with MapLibre Native, Android
+GeoSweep is a two-module Android application: the root Gradle project
+includes `:core` (pure Kotlin/JVM domain logic) and `:app` (Android UI,
+Android Auto, Glance widget, and platform integration). The phone UI is Jetpack Compose with MapLibre Native, Android
 Auto uses the Android for Cars App Library and a MapLibre renderer hosted by a
 `Presentation`, and the home-screen widget uses Jetpack Glance with an
 off-screen bitmap renderer.

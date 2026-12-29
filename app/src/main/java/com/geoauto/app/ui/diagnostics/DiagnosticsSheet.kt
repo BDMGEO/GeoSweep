@@ -2,9 +2,11 @@ package com.geoauto.app.ui.diagnostics
 
 import androidx.compose.ui.res.stringResource
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -273,7 +275,7 @@ fun DiagnosticsSheet(
     }
 
     val sortedLayerCacheStats = remember(layerCacheStats) {
-        layerCacheStats.toSortedMap().values.toList()
+        layerCacheStats.entries.sortedBy { it.key }.map { it.value }
     }
 
     val traffic by SharedOkHttpFactory.tileTraffic.state.collectAsState()
@@ -1236,7 +1238,7 @@ fun buildDiagnosticsUiState(
         serverClockOffsetMs = serverClockOffsetMs,
         ephemeralCacheMb = (ephemeralCacheBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
         persistentBasemapsMb = (persistentBasemapsBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)).roundToInt(),
-        layerCacheStats = layerCacheStats.toSortedMap().values.toList(),
+        layerCacheStats = layerCacheStats.entries.sortedBy { it.key }.map { it.value },
         isCheckingEndpoints = isCheckingEndpoints,
         feedbackMessage = feedbackMessage,
     )
@@ -1395,17 +1397,20 @@ fun formatRedactedDiagnosticsLog(
     }
 )
 
-private fun copyDiagnosticMessageToClipboard(
+private fun copySensitiveTextToClipboard(
     context: Context,
+    label: String,
     text: String,
 ): Boolean {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-    val clip = ClipData.newPlainText(
-        "GeoSweep Diagnostic Message",
-        DiagnosticsLogger.sanitizeSensitiveText(text),
-    ).apply {
+    val sensitiveKey = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ClipDescription.EXTRA_IS_SENSITIVE
+    } else {
+        "android.content.extra.IS_SENSITIVE"
+    }
+    val clip = ClipData.newPlainText(label, text).apply {
         description.extras = PersistableBundle().apply {
-            putBoolean("android.content.extra.IS_SENSITIVE", true)
+            putBoolean(sensitiveKey, true)
         }
     }
     return runCatching {
@@ -1414,23 +1419,24 @@ private fun copyDiagnosticMessageToClipboard(
     }.getOrDefault(false)
 }
 
+private fun copyDiagnosticMessageToClipboard(
+    context: Context,
+    text: String,
+): Boolean = copySensitiveTextToClipboard(
+    context = context,
+    label = "GeoSweep Diagnostic Message",
+    text = DiagnosticsLogger.sanitizeSensitiveText(text),
+)
+
 private fun exportRedactedDiagnosticsLog(
     context: Context,
     diagnosticsLogger: DiagnosticsLogger,
     state: DiagnosticsUiState,
-): Boolean {
-    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-    val text = formatRedactedDiagnosticsLog(diagnosticsLogger, state)
-    val clip = ClipData.newPlainText("GeoSweep Redacted Diagnostics", text).apply {
-        description.extras = PersistableBundle().apply {
-            putBoolean("android.content.extra.IS_SENSITIVE", true)
-        }
-    }
-    return runCatching {
-        clipboard.setPrimaryClip(clip)
-        true
-    }.getOrDefault(false)
-}
+): Boolean = copySensitiveTextToClipboard(
+    context = context,
+    label = "GeoSweep Redacted Diagnostics",
+    text = formatRedactedDiagnosticsLog(diagnosticsLogger, state),
+)
 
 private fun shareRedactedDiagnosticsLog(
     context: Context,

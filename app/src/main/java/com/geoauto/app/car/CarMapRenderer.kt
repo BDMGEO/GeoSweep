@@ -22,7 +22,6 @@ import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.config.MeasurementSystem
-import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
@@ -69,52 +68,6 @@ import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.log2
 
-internal data class StableInsets(
-    val left: Int,
-    val top: Int,
-    val right: Int,
-    val bottom: Int
-)
-
-internal fun calculateStableInsets(
-    width: Int,
-    height: Int,
-    stableLeft: Int?,
-    stableTop: Int?,
-    stableRight: Int?,
-    stableBottom: Int?
-): StableInsets {
-    if (width <= 0 || height <= 0) return StableInsets(0, 0, 0, 0)
-    val left = stableLeft?.coerceIn(0, width) ?: 0
-    val top = stableTop?.coerceIn(0, height) ?: 0
-    val right = stableRight?.coerceIn(0, width) ?: 0
-    val bottom = stableBottom?.coerceIn(0, height) ?: 0
-    return StableInsets(
-        left = kotlin.math.min(left, width - right),
-        top = kotlin.math.min(top, height - bottom),
-        right = right,
-        bottom = bottom
-    )
-}
-
-internal fun shouldExecuteStyleRetry(
-    closed: Boolean,
-    retryMapGeneration: Int,
-    currentMapGeneration: Int,
-    hasActiveStyle: Boolean,
-    retryRequestGeneration: Long,
-    currentRequestGeneration: Long,
-    retryIsDarkMode: Boolean,
-    appliedStyleIsDark: Boolean?,
-    currentIsDarkMode: Boolean
-): Boolean =
-    !closed &&
-        retryMapGeneration == currentMapGeneration &&
-        !hasActiveStyle &&
-        retryRequestGeneration == currentRequestGeneration &&
-        appliedStyleIsDark == retryIsDarkMode &&
-        currentIsDarkMode == retryIsDarkMode
-
 internal object CarThermalFpsPolicy {
     const val BASE_MAX_FPS = 30
     const val THROTTLED_MAX_FPS = 10
@@ -130,7 +83,8 @@ internal object CarThermalFpsPolicy {
 internal class CarMapRenderer(
     private val context: Context,
     private val surfaceArbiter: RenderSurfaceArbiter = RenderSurfaceArbiter.Default,
-    private val enforceParkGate: Boolean = BuildConfig.ENFORCE_CAR_PARK_GATE
+    private val enforceParkGate: Boolean = BuildConfig.ENFORCE_CAR_PARK_GATE,
+    initialState: LiveGeoState = LiveGeoState(),
 ) {
     private val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -159,7 +113,7 @@ internal class CarMapRenderer(
     private var surfaceHeight = 0
     private var surfaceDpi = 0
     private var stableArea: Rect? = null
-    private var state: LiveGeoState = LiveGeoRepository.state.value
+    private var state: LiveGeoState = initialState
     private var hostStarted = false
     private var mapViewStarted = false
     private var mapViewResumed = false

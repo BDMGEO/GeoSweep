@@ -58,7 +58,10 @@ class GeoCarAppService : CarAppService() {
 
 class GeoCarSession(
     private val rendererBridgeFactory: (Session) -> CarMapRendererBridge? = { session ->
-        GeoCarMapRendererBridge(session.carContext)
+        GeoCarMapRendererBridge(
+            carContext = session.carContext,
+            initialState = LiveGeoRepository.state.value,
+        )
     },
 ) : Session() {
 

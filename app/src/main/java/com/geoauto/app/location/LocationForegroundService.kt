@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.geoauto.app.R
+import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
 
 class LocationForegroundService : Service() {
@@ -70,7 +71,12 @@ class LocationForegroundService : Service() {
             return START_NOT_STICKY
         }
 
-        if (!LiveGeoRepository.acquireLocationUpdates(this, locationConsumer)) {
+        val locationSession = if (AppServicesContainer.isInitialized) {
+            AppServicesContainer.locationSessionManager
+        } else {
+            LiveGeoRepository.locationSession
+        }
+        if (!locationSession.acquireLocationUpdates(this, locationConsumer)) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf(startId)
         } else {
@@ -81,7 +87,12 @@ class LocationForegroundService : Service() {
 
     private fun stopTracking() {
         if (hasLocationLease) {
-            LiveGeoRepository.releaseLocationUpdates(locationConsumer)
+            val locationSession = if (AppServicesContainer.isInitialized) {
+                AppServicesContainer.locationSessionManager
+            } else {
+                LiveGeoRepository.locationSession
+            }
+            locationSession.releaseLocationUpdates(locationConsumer)
             hasLocationLease = false
         }
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }

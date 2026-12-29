@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
 /** Persistence seam for the opt-in local drive-track logging toggle (off by default). */
 interface DriveTrackPreferenceStore {
@@ -54,13 +55,14 @@ class DriveTrackLoggingController(
         clockEpochMs = clockEpochMs,
     )
 
-    private val _state = MutableStateFlow(readStateLocked())
+    private var lastStateRefreshEpochMs: Long = Long.MIN_VALUE
+    private val _state = MutableStateFlow(readStateLocked(force = true))
     val state: StateFlow<DriveTrackLoggingState> = _state.asStateFlow()
 
     @Synchronized
     fun setEnabled(enabled: Boolean) {
         preferenceStore.setEnabled(enabled)
-        _state.value = readStateLocked()
+        _state.value = readStateLocked(force = true)
     }
 
     @Synchronized
@@ -92,9 +94,22 @@ class DriveTrackLoggingController(
                     .put("coordinates", JSONArray().put(longitude).put(latitude))
             )
 
-        logger.appendFeatureLine(feature.toString())
-        _state.value = readStateLocked()
-        return true
+        val wrote = try {
+            logger.appendFeatureLine(feature.toString())
+            true
+        } catch (_: IOException) {
+            false
+        }
+        if (wrote) {
+            val nowMs = clockEpochMs()
+            if (lastStateRefreshEpochMs == Long.MIN_VALUE ||
+                nowMs - lastStateRefreshEpochMs >= STATE_REFRESH_INTERVAL_MS ||
+                nowMs < lastStateRefreshEpochMs
+            ) {
+                _state.value = readStateLocked(force = true)
+            }
+        }
+        return wrote
     }
 
     @Synchronized
@@ -107,11 +122,14 @@ class DriveTrackLoggingController(
         if (logDir.exists() && logDir.listFiles().isNullOrEmpty()) {
             logDir.delete()
         }
-        _state.value = readStateLocked()
+        _state.value = readStateLocked(force = true)
         return deleted
     }
 
-    private fun readStateLocked(): DriveTrackLoggingState {
+    private fun readStateLocked(force: Boolean = false): DriveTrackLoggingState {
+        if (force) {
+            lastStateRefreshEpochMs = clockEpochMs()
+        }
         val files = listTrackFiles()
         return DriveTrackLoggingState(
             enabled = preferenceStore.isEnabled(),
@@ -127,5 +145,6 @@ class DriveTrackLoggingController(
 
     companion object {
         const val DEFAULT_MAX_BYTES_PER_FILE = 10L * 1024L * 1024L
+        private const val STATE_REFRESH_INTERVAL_MS = 10_000L
     }
 }

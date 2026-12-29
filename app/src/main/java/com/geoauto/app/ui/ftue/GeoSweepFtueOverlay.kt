@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -54,8 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import com.geoauto.app.R
+import com.geoauto.app.data.hasLocationPermission
 import com.geoauto.app.ui.FtueEffect
 import com.geoauto.app.ui.FtueStep
 import com.geoauto.app.ui.FtueUiState
@@ -76,7 +75,7 @@ fun GeoSweepFtueOverlay(
     gate: GeoSweepFtueGate,
     state: FtueUiState,
     modifier: Modifier = Modifier,
-    hasLocationPermission: Boolean = hasAnyLocationPermission(LocalContext.current),
+    hasLocationPermission: Boolean = hasLocationPermission(LocalContext.current),
     onLocationPermissionGranted: () -> Unit = {},
     onForegroundTrackingReady: () -> Unit = {},
 ) {
@@ -381,18 +380,6 @@ fun GpsOffBanner(
             }
         }
     }
-}
-
-private fun hasAnyLocationPermission(context: Context): Boolean {
-    val fine = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-    ) == PackageManager.PERMISSION_GRANTED
-    val coarse = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_COARSE_LOCATION,
-    ) == PackageManager.PERMISSION_GRANTED
-    return fine || coarse
 }
 
 private fun openAppPermissionSettings(context: Context) {

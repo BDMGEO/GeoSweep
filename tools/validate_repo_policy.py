@@ -38,6 +38,7 @@ BANNED_PUBLIC_DOC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("bdmgeo.github.io", re.compile(r"bdmgeo\.github\.io", re.IGNORECASE)),
     ("targetSdk 35", re.compile(r"targetSdk\s*=?\s*35\b")),
     ("OGC API Tiles (missing spaced hyphen)", re.compile(r"OGC\s+API(?:\s+|-)(?:Tiles|EDR)\b")),
+    ("single-module claim (repo has :core and :app)", re.compile(r"\bsingle[- ]module\b|\bSingle\s+`:app`", re.IGNORECASE)),
 )
 
 AGENT_DOC_PATH_RE = re.compile(

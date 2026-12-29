@@ -388,4 +388,51 @@ class RepoPolicyContractTest {
             violations.isEmpty()
         )
     }
+
+    @Test
+    fun carWidgetAndStalePolicyInvariantsHold() {
+        fun stripComments(source: String): String = source
+            .replace(Regex("""/\*.*?\*/""", setOf(RegexOption.DOT_MATCHES_ALL)), "")
+            .replace(Regex("""//[^\n]*"""), "")
+
+        val widgetWorker = stripComments(readRepoFile("app/src/main/java/com/geoauto/app/widget/WidgetSnapshotWorker.kt"))
+        assertFalse(
+            "WidgetSnapshotWorker must never call setForeground()",
+            widgetWorker.contains("setForeground(")
+        )
+        assertFalse(
+            "WidgetSnapshotWorker must never call startForegroundService()",
+            widgetWorker.contains("startForegroundService(")
+        )
+
+        val forbiddenCarSymbols = listOf(
+            "NavigationTemplate",
+            "NavigationManager",
+            "RoutingInfo",
+            "navigation.model.Step"
+        )
+        mainKtSourceFiles
+            .filter { (relPath, _) -> relPath.startsWith("app/src/main/java/com/geoauto/app/car/") }
+            .forEach { (relPath, rawContent) ->
+                val code = stripComments(rawContent)
+                forbiddenCarSymbols.forEach { symbol ->
+                    assertFalse(
+                        "$relPath must not use $symbol (Passive Coexistence contract)",
+                        code.contains(symbol)
+                    )
+                }
+            }
+
+        val carRenderer = stripComments(readRepoFile("app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt"))
+        assertTrue(
+            "CarMapRenderer must throttle under THERMAL_STATUS_SEVERE",
+            carRenderer.contains("THERMAL_STATUS_SEVERE")
+        )
+
+        val stalePolicy = readRepoFile("core/src/main/java/com/geoauto/app/temporal/StaleDataPolicy.kt")
+        assertTrue(
+            "StaleDataPolicy.DEFAULT_THRESHOLD must remain Duration.ofMinutes(10)",
+            stalePolicy.contains("Duration.ofMinutes(10)")
+        )
+    }
 }

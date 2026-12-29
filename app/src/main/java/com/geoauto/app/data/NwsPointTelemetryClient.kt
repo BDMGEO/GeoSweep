@@ -1,5 +1,6 @@
 package com.geoauto.app.data
 
+import com.geoauto.app.networking.SharedOkHttpFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,9 +27,11 @@ internal data class PointTelemetryResponse(
 internal class NwsPointTelemetryClient(
     private val httpClient: OkHttpClient,
     private val pointsBaseUrl: String = EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
-    private val fallbackEdrBaseUrl: String = "https://edr.geosweep.app",
-    private val fallbackCollectionId: String = "surface-weather",
-    private val nowProvider: () -> java.time.Instant = { java.time.Instant.now() }
+    private val fallbackEdrBaseUrl: String = DEFAULT_EDR_BASE_URL,
+    private val fallbackCollectionId: String = DEFAULT_EDR_COLLECTION_ID,
+    private val nowProvider: () -> java.time.Instant = {
+        SharedOkHttpFactory.serverClockInterceptor.estimatedServerNow()
+    }
 ) {
 
     suspend fun queryPoint(lon: Double, lat: Double): PointTelemetryResponse = withContext(Dispatchers.IO) {
@@ -203,14 +206,14 @@ internal class NwsPointTelemetryClient(
 
     private suspend fun queryEdrBridgeFallback(lon: Double, lat: Double): PointTelemetryResponse {
         val safeBaseUrl = if (EdrEndpointResolverAndFallback.isLegacyBrokenDefault(fallbackEdrBaseUrl)) {
-            "https://edr.geosweep.app"
+            DEFAULT_EDR_BASE_URL
         } else {
             fallbackEdrBaseUrl
         }
         val safeCollectionId = if (EdrEndpointResolverAndFallback.isLegacyBrokenDefault(fallbackCollectionId) ||
             fallbackCollectionId.equals("icoads-sst", ignoreCase = true)
         ) {
-            "surface-weather"
+            DEFAULT_EDR_COLLECTION_ID
         } else {
             fallbackCollectionId
         }
@@ -383,13 +386,15 @@ internal class NwsPointTelemetryClient(
 
     private fun readQuantitativeMps(obj: JSONObject?): Double? {
         val raw = readQuantitativeNumber(obj) ?: return null
-        val unit = obj?.optString("unitCode").orEmpty().lowercase(Locale.ROOT)
-        return when {
+        val unit = obj?.optString("unitCode").orEmpty().trim().lowercase(Locale.ROOT)
+        val mps = when {
+            unit.isEmpty() || unit.endsWith(":m_s-1") || unit == "m_s-1" || unit == "m/s" || unit == "m s-1" -> raw
             "km_h-1" in unit || "km/h" in unit -> raw / 3.6
             "mi_h-1" in unit || "mph" in unit -> raw * 0.44704
-            "kt" in unit || "kn" in unit -> raw * 0.514444
-            else -> raw
-        }.inRange(0.0, 120.0)
+            unit.endsWith(":kt") || unit == "kt" || unit.endsWith(":kn") || unit == "kn" -> raw * 0.514444
+            else -> return null
+        }
+        return mps.inRange(0.0, 120.0)
     }
 
     private fun readQuantitativeMillimeters(obj: JSONObject?): Double? {
@@ -409,12 +414,14 @@ internal class NwsPointTelemetryClient(
         if (numbers.isEmpty()) return null
         val avg = numbers.average()
         val lower = text.lowercase(Locale.ROOT)
-        return when {
+        val mps = when {
+            "m/s" in lower || "m_s-1" in lower -> avg
             "mph" in lower -> avg * 0.44704
-            "km" in lower -> avg / 3.6
-            "kt" in lower -> avg * 0.514444
-            else -> avg * 0.44704
-        }.inRange(0.0, 120.0)
+            "km/h" in lower || "kph" in lower || "km" in lower -> avg / 3.6
+            "kt" in lower || "kn" in lower -> avg * 0.514444
+            else -> return null
+        }
+        return mps.inRange(0.0, 120.0)
     }
 
     private fun cardinalToDegrees(cardinal: String): Double? = when (cardinal.trim().uppercase(Locale.ROOT)) {
@@ -442,5 +449,11 @@ internal class NwsPointTelemetryClient(
         const val MAX_FUTURE_SKEW_SECONDS = 5L * 60L
         const val NWS_ATTRIBUTION = "NOAA / NWS Live Observation"
         const val GEO_EDR_BRIDGE_ATTRIBUTION = "GeoSweep OGC API - EDR"
+        private val DEFAULT_EDR_BASE_URL =
+            EdrEndpointResolverAndFallback.DEFAULT_GEOSWEEP_EDR_COLLECTION_URL.substringBefore("/collections/")
+        private val DEFAULT_EDR_COLLECTION_ID =
+            EdrEndpointResolverAndFallback.DEFAULT_GEOSWEEP_EDR_COLLECTION_URL
+                .substringAfter("/collections/")
+                .trimEnd('/')
     }
 }

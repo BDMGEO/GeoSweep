@@ -91,7 +91,7 @@ Confirm that the SHA-256 certificate digest printed by `apksigner` matches the f
 
 ## Capabilities and Architecture
 
-GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and **Android 11+ (API 30+)** for Android Auto (`minSdk = 26`, `targetSdk = 36`, `compileSdk = 37.2`) as a single-module `:app` Gradle project:
+GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and **Android 11+ (API 30+)** for Android Auto (`minSdk = 26`, `targetSdk = 36`, `compileSdk = 37.2`) as a two-module Gradle project (`:core` pure Kotlin/JVM + `:app` Android):
 
 - **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native `13.8.1` map with live location puck, heading fusion, antimeridian-split WGS84 geodesic range rings (`1 mi, 2.5 mi, and 5 mi` or metric `2 km, 5 km, and 10 km`), `OGC API - Tiles` (`WebMercatorQuad {z}/{y}/{x}`) layers, explicit-only `OGC API - EDR` (`CRS84 POINT(lon lat)`, `f=json` returning `CoverageJSON`) point queries, and 6-hour temporal playback (IEM N0Q 5-minute UTC cadence and `STALE >= 10 min` warning anchored to server HTTP `Date` headers). Default US Point Identify uses `api.weather.gov`; `workers/edr-bridge/` (`edr.geosweep.app`) is a planned/offline global `CoverageJSON` bridge.
 - **Home-screen widgets (`GeoMapAppWidget`):** Jetpack Glance `1.1.1` responsive widgets (`4x2` and `2x2`) backed by WorkManager snapshots, isolated per-`appWidgetId` viewport state, basemap attribution, and heading/range-ring overlays.

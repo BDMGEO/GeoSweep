@@ -5,7 +5,12 @@ import com.geoauto.app.car.RenderSurfaceArbiter
 import com.geoauto.app.catalog.CatalogRepository
 import com.geoauto.app.catalog.Ed25519CatalogSignatureVerifier
 import com.geoauto.app.config.GeoSweepPreferencesStore
+import com.geoauto.app.config.OgcMapConfigurationPersistence
+import com.geoauto.app.config.OgcMapConfigurationStore
 import com.geoauto.app.data.LiveGeoRepository
+import com.geoauto.app.data.LocationSessionManager
+import com.geoauto.app.data.OgcConfigStore
+import com.geoauto.app.data.PointIdentifyService
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.diagnostics.DriveTrackLoggingController
@@ -13,7 +18,10 @@ import com.geoauto.app.diagnostics.SharedPreferencesDriveTrackPreferenceStore
 import com.geoauto.app.networking.CacheStatsTracker
 import com.geoauto.app.networking.NetworkMonitor
 import com.geoauto.app.networking.NetworkTelemetryStore
+import com.geoauto.app.networking.ServerClockInterceptor
 import com.geoauto.app.networking.SharedOkHttpFactory
+import com.geoauto.app.networking.TileTraffic
+import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.FileTemporalFrameCacheIndex
 import com.geoauto.app.temporal.TemporalCachePruneWorker
@@ -46,12 +54,26 @@ object AppServicesContainer {
         private set
     lateinit var preferencesStore: GeoSweepPreferencesStore
         private set
+    lateinit var ogcMapConfigurationStore: OgcMapConfigurationPersistence
+        private set
+    lateinit var ogcConfigStore: OgcConfigStore
+        private set
+    lateinit var locationSessionManager: LocationSessionManager
+        private set
+    lateinit var pointIdentifyService: PointIdentifyService
+        private set
     lateinit var temporalFrameCache: FileTemporalFrameCacheIndex
         private set
     val renderSurfaceArbiter: RenderSurfaceArbiter
         get() = RenderSurfaceArbiter.Default
     val diagnosticsLogger = DiagnosticsLogger()
     val timeSliceHealthTracker = TimeSliceHealthTracker()
+    val serverClockInterceptor: ServerClockInterceptor
+        get() = SharedOkHttpFactory.serverClockInterceptor
+    val fairUseBackoffInterceptor: FairUseBackoffInterceptor
+        get() = SharedOkHttpFactory.fairUseBackoffInterceptor
+    internal val tileTraffic: TileTraffic
+        get() = SharedOkHttpFactory.tileTraffic
 
     @Synchronized
     fun initialize(context: Context) {
@@ -100,7 +122,31 @@ object AppServicesContainer {
             preferenceStore = SharedPreferencesDriveTrackPreferenceStore(appContext)
         )
         preferencesStore = GeoSweepPreferencesStore(appContext)
-        LiveGeoRepository.initializePersistence(appContext)
+        ogcMapConfigurationStore = OgcMapConfigurationStore(appContext)
+        ogcConfigStore = OgcConfigStore()
+        locationSessionManager = LocationSessionManager(
+            onValidFix = { latitude, longitude, headingDeg, speedMps, timestampEpochMs ->
+                if (driveTrackLogging.state.value.enabled) {
+                    driveTrackLogging.recordLocationIfOptedIn(
+                        latitude = latitude,
+                        longitude = longitude,
+                        bearingDegrees = headingDeg,
+                        speedMps = speedMps,
+                        timestampEpochMs = timestampEpochMs,
+                    )
+                }
+            }
+        )
+        locationSessionManager.initializePersistence(appContext)
+        pointIdentifyService = PointIdentifyService(
+            httpClient = httpClient,
+            credentialProvider = credentialProvider,
+        )
+        LiveGeoRepository.attach(
+            locationSession = locationSessionManager,
+            configStore = ogcConfigStore,
+            identifyService = pointIdentifyService,
+        )
         initialized = true
     }
 }

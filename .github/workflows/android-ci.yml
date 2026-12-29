@@ -113,7 +113,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # Installs the SDK on the runner; the project compiles against Platform 36.
+      # Installs the SDK on the runner; compileSdk = 37.2, targetSdk = 36.
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-36 build-tools;36.0.0'
@@ -121,7 +121,7 @@ jobs:
       - name: Make wrapper executable
         run: chmod +x ./gradlew
 
-      # Gradle 8.9 wrapper / AGP 8.7.2 / Kotlin 2.0.21 are pinned by the repository.
+      # Toolchain versions are pinned in gradle-wrapper.properties and root build.gradle.kts.
       # --no-daemon avoids leaving lingering Gradle daemons on ephemeral GitHub runners.
       - name: Run unit tests
         env:
@@ -163,7 +163,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # Installs the SDK on the runner; the project compiles against Platform 36.
+      # Installs the SDK on the runner; compileSdk = 37.2, targetSdk = 36.
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-36 build-tools;36.0.0'
@@ -171,7 +171,7 @@ jobs:
       - name: Make wrapper executable
         run: chmod +x ./gradlew
 
-      # Gradle 8.9 wrapper / AGP 8.7.2 / Kotlin 2.0.21 are pinned by the repository.
+      # Toolchain versions are pinned in gradle-wrapper.properties and root build.gradle.kts.
       # --no-daemon avoids leaving lingering Gradle daemons on ephemeral GitHub runners.
       - name: Run release lints, Play release bundle, and debug APKs
         run: >-
