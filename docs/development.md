@@ -7,8 +7,7 @@ Miniforge/Conda keeps the JDK and Android SDK isolated from system-wide installs
 Android Studio is not required.
 
 On the configured workstation, `geoauto-android` contains OpenJDK 17 and the
-Android command-line tools, Platform 35/36, Build-Tools 35.0.0/36.0.0, and Platform-Tools
-(verify `compileSdk = 37.2` SDK package availability in `%CONDA_PREFIX%\Android\Sdk\platforms\` on a new machine).
+Android command-line tools, Platform 35/36/37.2, Build-Tools 34.0.0/35.0.0/36.0.0, and Platform-Tools.
 SDK package availability and accepted licenses may differ on a new machine.
 
 The Conda environment definition is in
@@ -45,6 +44,7 @@ by this project with the Android SDK Manager:
 $sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
 & $sdkmanager --sdk_root="$env:ANDROID_HOME" `
   "platform-tools" `
+  "platforms;android-37.2" `
   "platforms;android-36" `
   "build-tools;36.0.0" `
   "platforms;android-35" `

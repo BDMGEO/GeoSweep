@@ -59,7 +59,7 @@ Accept: application/prs.coverage+json, application/json
 
 If you distribute curated presets to a team or community:
 
-1. Author a UTF-8 JSON file **without a UTF-8 BOM** matching [`app/src/main/assets/default_ogc_catalog.json`](../../app/src/main/assets/default_ogc_catalog.json) (`schemaVersion: 2`). Note that BOM-encoded JSON fails `library/03-android-engineering/tools/sign_ogc_catalog.py` (see [`docs/components/catalog-and-ci.md`](../components/catalog-and-ci.md)).
+1. Author a UTF-8 JSON file **without a UTF-8 BOM** matching [`app/src/main/assets/default_ogc_catalog.json`](../../app/src/main/assets/default_ogc_catalog.json) (`schemaVersion: 2`). Note that BOM-encoded JSON fails `tools/sign_ogc_catalog.py` (see [`docs/components/catalog-and-ci.md`](../components/catalog-and-ci.md)).
 2. Keep `OGC_API_TILES` layers strictly in `{z}/{y}/{x}` (`ZYX`) order and mark `{z}/{x}/{y}` temporal layers as `XYZ_TEMPORAL`.
 3. Sign the catalog JSON with your Ed25519 private key (`sign_ogc_catalog.py`), host both the `.json` and detached Base64 `.sig` over HTTPS with `ETag` support (under `512 KiB`), and supply the 64-char hex public key via `GEOSWEEP_CATALOG_PUBKEY_HEX` at build time (API 33+ verifies signatures via platform `Ed25519`).
 

@@ -9,8 +9,8 @@ Briefly describe what changed and why.
 - [ ] Documentation / tooling / CI only
 
 ## Documentation Updated
-- [ ] [`docs/implementation-status.md`](docs/implementation-status.md) updated if feature status, verification evidence, or known gaps changed
-- [ ] [`docs/architecture.md`](docs/architecture.md) updated if shared services, lifecycle, or integration constraints changed
+- [ ] [`docs/implementation-status.md`](/docs/implementation-status.md) updated if feature status, verification evidence, or known gaps changed
+- [ ] [`docs/architecture.md`](/docs/architecture.md) updated if shared services, lifecycle, or integration constraints changed
 - [ ] Not applicable (explain why)
 
 ## Verification
@@ -33,5 +33,5 @@ Report only checks actually run after the final edit, noting exact commands, tar
 ## Security, Hygiene, & Licensing Checklist
 - [ ] Zero committed credentials, API keys, Bearer tokens, keystores (`*.jks`, `*.keystore`, `keystore.properties`), or signing keys (`*.pem`, `offline-keys/`)
 - [ ] `app/src/main/assets/default_ogc_catalog.json` remains UTF-8 **without** a BOM
-- [ ] Technical claims follow [`AGENTS.md`](AGENTS.md) and [`docs/AGENTS.md`](docs/AGENTS.md) (Android 8.0+ / API 26+, Android Keystore AES-GCM, `STALE >= 10 min`, `{z}/{y}/{x}` tile order, `POINT(lon lat)` in `CRS84`)
-- [ ] **Contribution License Acknowledgment:** For external source-code PRs, I confirm I have prior maintainer approval and have signed (or am submitting alongside) the required CLA / dual-licensing grant described in [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- [ ] Technical claims follow [`AGENTS.md`](/AGENTS.md) and [`docs/AGENTS.md`](/docs/AGENTS.md) (Android 8.0+ / API 26+, Android Keystore AES-GCM, `STALE >= 10 min`, `{z}/{y}/{x}` tile order, `POINT(lon lat)` in `CRS84`)
+- [ ] **Contribution License Acknowledgment:** For external source-code PRs, I confirm I have prior maintainer approval and have signed (or am submitting alongside) the required CLA / dual-licensing grant described in [`CONTRIBUTING.md`](/CONTRIBUTING.md)

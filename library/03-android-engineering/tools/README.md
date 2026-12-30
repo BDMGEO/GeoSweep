@@ -1,17 +1,19 @@
-﻿# Catalog signing tools
+# Catalog signing tools
+
+> **Moved:** `sign_ogc_catalog.py` now lives at [`tools/sign_ogc_catalog.py`](../../../tools/sign_ogc_catalog.py).
 
 `sign_ogc_catalog.py` generates an offline Ed25519 keypair, validates a schema v2
-catalog (see `../default_ogc_catalog.schema-v2.json`), and writes/verifies a
+catalog (canonical BOM-free asset: [`../../../app/src/main/assets/default_ogc_catalog.json`](../../../app/src/main/assets/default_ogc_catalog.json)), and writes/verifies a
 Base64 detached signature (`v1.json.sig`) matching
 `com.geoauto.app.catalog.CatalogSignatureVerifier`. Needs `pip install cryptography`
 (falls back to the `openssl` CLI).
 
 ```powershell
-python sign_ogc_catalog.py keygen --out-dir $env:USERPROFILE\geosweep-offline-keys
-python sign_ogc_catalog.py sign --input ..\default_ogc_catalog.schema-v2.json `
+python tools/sign_ogc_catalog.py keygen --out-dir $env:USERPROFILE\geosweep-offline-keys
+python tools/sign_ogc_catalog.py sign --input app\src\main\assets\default_ogc_catalog.json `
   --private-key $env:USERPROFILE\geosweep-offline-keys\catalog_signing_private.pem `
   --out-sig .\out\v1.json.sig --copy-catalog-to .\out\v1.json
-python sign_ogc_catalog.py verify --input .\out\v1.json --sig .\out\v1.json.sig --public-key <pem|hex|base64>
+python tools/sign_ogc_catalog.py verify --input .\out\v1.json --sig .\out\v1.json.sig --public-key <pem|hex|base64>
 ```
 
 ## Key handling

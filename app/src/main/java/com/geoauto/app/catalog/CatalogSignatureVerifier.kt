@@ -22,7 +22,7 @@ interface CatalogSignatureVerifier {
  * provides Ed25519 without adding external crypto dependencies while keeping minSdk = 26.
  *
  * Accepts a 64-character hex raw Ed25519 public key (32 bytes), matching
- * `library/03-android-engineering/tools/sign_ogc_catalog.py keygen`.
+ * `tools/sign_ogc_catalog.py keygen`.
  */
 class Ed25519CatalogSignatureVerifier(
     publicKeyHex: String,

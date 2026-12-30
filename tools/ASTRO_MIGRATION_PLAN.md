@@ -13,4 +13,4 @@ Eliminate 15+ page HTML boilerplate duplication (navbar, mobile drawer, footer, 
 3. **Static Build Output:**
    - `astro build --outDir ../site` emits flat `.html` files + `sitemap.xml` + `tools/build_llms_corpus.py` Markdown mirrors with zero client framework runtime.
 4. **CI Gate:**
-   - Extend `.github/workflows/site-ci.yml` to run `npm run build` in `site-src/` before `tools/validate_site.py`.
+   - Extend `.github/workflows/android-ci.yml` and `.github/workflows/deploy-pages.yml` to run `npm run build` in `site-src/` before `python3 tools/run_checks.py` (which invokes `tools/validate_site.py`).

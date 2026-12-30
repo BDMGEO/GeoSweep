@@ -1,60 +1,86 @@
 <#
 .SYNOPSIS
-    Builds, verifies (16 KB ELF + RELRO + zipalign + apksigner), hashes, and publishes
-    a tagged GitHub Pre-Release or Release for GeoSweep (TR-006 / Phase 2).
+    Builds, verifies (16 KB ELF + RELRO + apksigner), hashes, and publishes
+    a tagged GitHub Pre-Release or Release for GeoSweep.
+
+    Matches .github/workflows/release.yml: public GitHub Release artifacts
+    include only the `sideload` APK and SHA256SUMS.txt. Passing
+    -IncludePlayBundle stages internal `play` artifacts in a separate folder
+    (build-output\play-internal-<Tag>) and never uploads them to GitHub Releases.
 #>
 param(
-    [string]$Tag = "v1.0.0-rc1",
+    [Parameter(Mandatory = $false)]
+    [string]$Tag = "",
     [switch]$DryRun,
     [switch]$PreRelease,
     [switch]$IncludePlayBundle,
-    [string]$NotesFile = "tools/release/RELEASE_NOTES_v1.0.0-rc1.md"
+    [string]$NotesFile = ""
 )
 
 $ErrorActionPreference = "Stop"
-$outDir = Join-Path (Get-Location) "build-output\release-$Tag"
+
+if (-not $Tag) {
+    $gradleText = Get-Content -Path "app\build.gradle.kts" -Raw
+    if ($gradleText -match 'versionName\s*=\s*"([^"]+)"') {
+        $Tag = "v$($Matches[1])"
+    } else {
+        throw "Could not determine versionName from app\build.gradle.kts; pass -Tag explicitly."
+    }
+}
+
+$publicOutDir = Join-Path (Get-Location) "build-output\release-$Tag"
+$playOutDir = Join-Path (Get-Location) "build-output\play-internal-$Tag"
 
 $sideloadSrc = "app\build\outputs\apk\sideload\release\app-sideload-release.apk"
 $playSrc = "app\build\outputs\apk\play\release\app-play-release.apk"
 $playBundleSrc = "app\build\outputs\bundle\playRelease\app-play-release.aab"
 
-$sideloadDst = Join-Path $outDir "geosweep-$Tag-sideload-release.apk"
-$playDst = Join-Path $outDir "geosweep-$Tag-play-release.apk"
-$playBundleDst = Join-Path $outDir "geosweep-$Tag-play-release.aab"
+$sideloadDst = Join-Path $publicOutDir "geosweep-$Tag-sideload-release.apk"
+$playDst = Join-Path $playOutDir "geosweep-$Tag-play-release.apk"
+$playBundleDst = Join-Path $playOutDir "geosweep-$Tag-play-release.aab"
 
+$notesSummary = if ($NotesFile) { "notes: $NotesFile" } else { "auto-generated notes" }
 if ($DryRun) {
-    $bundleNote = if ($IncludePlayBundle) { " + $playBundleDst" } else { "" }
-    Write-Host "[DRY-RUN] Would run Gradle dual-flavor tests/lint, build signed release artifacts, verify 16 KB ELF + apksigner, stage $sideloadDst + $playDst$bundleNote + SHA256SUMS.txt, and publish $Tag (notes: $NotesFile)."
+    $playNote = if ($IncludePlayBundle) { " Internal play artifacts (not published): $playBundleDst + $playDst + SHA256SUMS.play.txt." } else { "" }
+    Write-Host "[DRY-RUN] Would run :core:test, dual-flavor unit tests, and both release lints, build signed sideloadRelease APK, verify 16 KB ELF + apksigner, stage $sideloadDst + SHA256SUMS.txt, and publish $Tag ($notesSummary, sideload only).$playNote"
     exit 0
 }
 
-New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-
-Write-Host "1. Running dual-flavor unit tests and release lint..."
-& .\gradlew.bat :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease --console=plain
-if ($LASTEXITCODE -ne 0) { throw "Gradle verification gate failed." }
-
-Write-Host "2. Building signed sideloadRelease and playRelease APKs..."
-& .\gradlew.bat :app:assembleSideloadRelease :app:assemblePlayRelease --console=plain
-if ($LASTEXITCODE -ne 0) { throw "Release APK build failed." }
-if (-not (Test-Path $sideloadSrc)) { throw "Missing signed APK: $sideloadSrc" }
-if (-not (Test-Path $playSrc)) { throw "Missing signed APK: $playSrc" }
-
-$stagedArtifacts = @(
-    @{ Src = $sideloadSrc; Dst = $sideloadDst; CheckSig = $true },
-    @{ Src = $playSrc; Dst = $playDst; CheckSig = $true }
-)
-
-if ($IncludePlayBundle) {
-    Write-Host "2b. Building signed playRelease AAB..."
-    & .\gradlew.bat :app:bundlePlayRelease --console=plain
-    if ($LASTEXITCODE -ne 0) { throw "Play bundle build failed." }
-    if (-not (Test-Path $playBundleSrc)) { throw "Missing signed AAB: $playBundleSrc" }
-    $stagedArtifacts += @{ Src = $playBundleSrc; Dst = $playBundleDst; CheckSig = $false }
+if ($NotesFile -and -not (Test-Path $NotesFile)) {
+    throw "Notes file not found: $NotesFile"
 }
 
+New-Item -ItemType Directory -Force -Path $publicOutDir | Out-Null
+
+Write-Host "1. Running core tests, dual-flavor unit tests, and release lints..."
+& .\gradlew.bat :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease --console=plain
+if ($LASTEXITCODE -ne 0) { throw "Gradle verification gate failed." }
+
+Write-Host "2. Building signed sideloadRelease APK (public GitHub Release artifact)..."
+& .\gradlew.bat :app:assembleSideloadRelease --console=plain
+if ($LASTEXITCODE -ne 0) { throw "Sideload release APK build failed." }
+if (-not (Test-Path $sideloadSrc)) { throw "Missing signed APK: $sideloadSrc" }
+
+$publicArtifacts = @(
+    @{ Src = $sideloadSrc; Dst = $sideloadDst; CheckSig = $true }
+)
+$internalPlayArtifacts = @()
+
+if ($IncludePlayBundle) {
+    New-Item -ItemType Directory -Force -Path $playOutDir | Out-Null
+    Write-Host "2b. Building internal playRelease AAB and APK (NOT uploaded to GitHub Releases)..."
+    & .\gradlew.bat :app:bundlePlayRelease :app:assemblePlayRelease --console=plain
+    if ($LASTEXITCODE -ne 0) { throw "Play internal build failed." }
+    if (-not (Test-Path $playBundleSrc)) { throw "Missing signed AAB: $playBundleSrc" }
+    if (-not (Test-Path $playSrc)) { throw "Missing signed APK: $playSrc" }
+    $internalPlayArtifacts += @{ Src = $playBundleSrc; Dst = $playBundleDst; CheckSig = $false }
+    $internalPlayArtifacts += @{ Src = $playSrc; Dst = $playDst; CheckSig = $true }
+}
+
+$allArtifacts = $publicArtifacts + $internalPlayArtifacts
+
 Write-Host "3. Running strict 16 KB ELF (PT_LOAD + PT_GNU_RELRO + APK offset) verification..."
-foreach ($item in $stagedArtifacts) {
+foreach ($item in $allArtifacts) {
     & python tools\verify_16kb_elf_alignment.py $item.Src
     if ($LASTEXITCODE -ne 0) { throw "16 KB alignment verification failed for $($item.Src)" }
 }
@@ -62,16 +88,16 @@ foreach ($item in $stagedArtifacts) {
 Write-Host "4. Verifying APK Signature Scheme v2/v3 with apksigner..."
 $sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk" }
 $apksigner = Join-Path $sdkRoot "build-tools\36.0.0\apksigner.bat"
-foreach ($item in $stagedArtifacts | Where-Object { $_.CheckSig }) {
-    & $apksigner verify --verbose --print-certs $item.Src
+foreach ($item in $allArtifacts | Where-Object { $_.CheckSig }) {
+    & $apksigner verify --verbose --print-certs --min-sdk-version 26 $item.Src
     if ($LASTEXITCODE -ne 0) { throw "apksigner verification failed for $($item.Src)" }
 }
 
-Write-Host "5. Staging named artifacts and generating SHA256SUMS.txt..."
-$sumFile = Join-Path $outDir "SHA256SUMS.txt"
+Write-Host "5. Staging public sideload artifact and generating SHA256SUMS.txt..."
+$sumFile = Join-Path $publicOutDir "SHA256SUMS.txt"
 $releaseFiles = @()
 $sums = @()
-foreach ($item in $stagedArtifacts) {
+foreach ($item in $publicArtifacts) {
     Copy-Item $item.Src $item.Dst -Force
     $h = (Get-FileHash $item.Dst -Algorithm SHA256).Hash.ToLowerInvariant()
     $sums += "$h  $(Split-Path $item.Dst -Leaf)"
@@ -80,10 +106,27 @@ foreach ($item in $stagedArtifacts) {
 $sums | Set-Content -Path $sumFile -Encoding ascii
 $releaseFiles += $sumFile
 
-Write-Host "6. Publishing GitHub release $Tag via gh CLI..."
-$ghArgs = @("release", "create", $Tag) + $releaseFiles + @("--title", "GeoSweep $Tag", "--notes-file", $NotesFile)
+if ($internalPlayArtifacts.Count -gt 0) {
+    Write-Host "5b. Staging internal play artifacts into $playOutDir (not published)..."
+    $playSumFile = Join-Path $playOutDir "SHA256SUMS.play.txt"
+    $playSums = @()
+    foreach ($item in $internalPlayArtifacts) {
+        Copy-Item $item.Src $item.Dst -Force
+        $h = (Get-FileHash $item.Dst -Algorithm SHA256).Hash.ToLowerInvariant()
+        $playSums += "$h  $(Split-Path $item.Dst -Leaf)"
+    }
+    $playSums | Set-Content -Path $playSumFile -Encoding ascii
+}
+
+Write-Host "6. Publishing GitHub release $Tag (sideload APK + SHA256SUMS.txt only) via gh CLI..."
+$ghArgs = @("release", "create", $Tag) + $releaseFiles + @("--title", "GeoSweep $Tag")
+if ($NotesFile) {
+    $ghArgs += @("--notes-file", $NotesFile)
+} else {
+    $ghArgs += @("--generate-notes")
+}
 if ($PreRelease) { $ghArgs += "--prerelease" }
 & gh @ghArgs
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed." }
 
-Write-Host "DONE: Published $Tag with signed artifacts and SHA256SUMS.txt."
+Write-Host "DONE: Published $Tag with sideload release APK and SHA256SUMS.txt."

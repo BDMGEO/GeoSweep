@@ -41,4 +41,4 @@ Captured live on `GeoAuto_API_35` (`emulator-5554`, `app.geosweep.debug` v1.0.0)
 | [16_hud_daylight_landscape.png](./screenshots/16_hud_daylight_landscape.png) | Daylight HUD (Landscape) | `2400 × 1080` | Bright Basemap + radar, `2.5 / 5 mi` rings, `WindowInsets.safeDrawing` side rails, full-width Daylight scrubber |
 
 > [!NOTE]
-> **Superseded Concept Mockups:** The three root `.jpg` files ([Android.jpg](./Android.jpg), [Android-Landscape.jpg](./Android-Landscape.jpg), [Android-Auto-HUD.jpg](./Android-Auto-HUD.jpg)) were initial pre-implementation concept renders (showing an iOS-style `9:37` status bar and `-15m .. Now` timeline). They are retained solely for historical reference and **must not** be used in store listings, press kits, or documentation.
+> **Superseded Concept Mockups:** Three early pre-implementation concept renders (`Android.jpg`, `Android-Landscape.jpg`, `Android-Auto-HUD.jpg`, showing an iOS-style `9:37` status bar and `-15m .. Now` timeline) are no longer present in this directory and **must not** be used in store listings, press kits, or documentation.

@@ -67,9 +67,20 @@ They are **not** active task lists or proof of current runtime behavior.
 | [Blockers pack review](components/blockers-pack-review.md) | Per-file verdicts from the retired Git Integration & Architecture Suite |
 | [Site update checklist](SITE_UPDATE_CHECKLIST.md) | Historical 52-item website modernization checklist snapshot |
 
+## Supporting repository areas
+
+| Area | Purpose |
+| --- | --- |
+| [`core/`](../core/) | Pure Kotlin/JVM domain, OGC, temporal, and networking logic (`:core` Gradle module) |
+| [`app/`](../app/) | Android app, Compose UI, Jetpack Glance widget, Android Auto service, assets, and flavors (`:app` Gradle module) |
+| [`tools/`](../tools/README.md) | CI validators, press-kit/LLM corpus builders, Windows emulator/DHU launchers, release scripts, and Python tests |
+| [`workers/edr-bridge/`](../workers/edr-bridge/) | Cloudflare Worker (`edr.geosweep.app`) `CoverageJSON` bridge source and mocked tests (not live-probed here) |
+| [`site/`](../site/) | Publishable static website deployed to `https://geosweep.app/` (see [github-pages-website.md](components/github-pages-website.md)) |
+| [`library/`](../library/) | Brand suites, print assets, and historical proposals |
+
 ## Repository root & agent governance
 
-- **Root community & legal files:** [README.md](../README.md) &bull; [CONTRIBUTING.md](../CONTRIBUTING.md) &bull; [PRIVACY.md](../PRIVACY.md) &bull; [SECURITY.md](../SECURITY.md) &bull; [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) &bull; [LICENSE](../LICENSE) &bull; [NOTICE](../NOTICE) &bull; [CITATION.cff](../CITATION.cff)
+- **Root & `.github/` community/legal files:** [README.md](../README.md) &bull; [CONTRIBUTING.md](../CONTRIBUTING.md) &bull; [CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md) &bull; [SUPPORT.md](../.github/SUPPORT.md) &bull; [PRIVACY.md](../PRIVACY.md) &bull; [SECURITY.md](../SECURITY.md) &bull; [ACCESSIBILITY.md](../.github/ACCESSIBILITY.md) &bull; [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) &bull; [LICENSE](../LICENSE) &bull; [NOTICE](../NOTICE) &bull; [CITATION.cff](../CITATION.cff)
 - **Agent rules & maintenance skill:** [docs/AGENTS.md](AGENTS.md) &bull; [root AGENTS.md](../AGENTS.md) &bull; [`.agents/skills/geosweep-docs-maintenance/SKILL.md`](../.agents/skills/geosweep-docs-maintenance/SKILL.md)
 
 ## Ownership & review cadence
