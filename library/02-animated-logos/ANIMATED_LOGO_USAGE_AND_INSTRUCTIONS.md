@@ -1,4 +1,4 @@
-﻿# GeoSweep Animated Logo — Usage Guide, Placement Matrix, & Regeneration Instructions
+# GeoSweep Animated Logo — Usage Guide, Placement Matrix, & Regeneration Instructions
 
 Technical specification, platform matrix, and script regeneration parameters for the GeoSweep dynamic brand assets.
 
@@ -11,17 +11,16 @@ The GeoSweep animated logo functions as an instrument-grade visual anchor across
 - **Pulsing Location Halo:** A subtle concentric cyan emitter expanding from the primary coordinate origin point.
 - **Radar Echo Blips:** Faint spatial targets that illuminate with instantaneous peak luminance as the sweep beam intersects their azimuth, decaying smoothly into the background.
 
-### Asset Manifest (`animated-logo/`)
+### Asset Manifest (`library/02-animated-logos/`)
 
 | File Name | Format | Size / Specs | Primary Use Case |
 | --- | --- | --- | --- |
-| `generate_animated_logo.py` | Python Script | Python 3 (Pillow, NumPy, XML) | Source generator script for re-rendering all loop configurations |
-| `geosweep-logo-animated-512x512.gif` | Animated GIF | 512×512, 72 frames, 24 fps, 3s loop (~1.05 MB) | Social media embeds, marketing launch videos, high-res fallback |
-| `geosweep-logo-animated-256x256.gif` | Animated GIF | 256×256, quantized 128 colors (~597 KB) | GitHub markdown documentation, pull requests, dashboard widgets |
-| `geosweep-logo-animated-512x512.webp` | Animated WebP | 512×512, 24-bit RGBA (~546 KB) | Native Android in-app screens, modern desktop web runtimes |
-| `geosweep-logo-animated.svg` | Animated SVG | SMIL, pure vector (~2.5 KB) | Production web landing pages, zero-JS retina displays |
-| `geosweep-logo-animated-preview-strip.png` | Static PNG | 6-frame horizontal contact strip | Style guides, static asset inspection, print media inserts |
-| `geosweep-animated-logo-bundle.zip` | Archive | Bundled distribution | Single-archive distribution package for engineering handoff |
+| `geosweep-supercell-v2-animated-512x512.gif` | Animated GIF | 512×512 | Social media embeds, marketing launch videos, high-res fallback |
+| `geosweep-supercell-v2-animated-256x256.gif` | Animated GIF | 256×256 | GitHub markdown documentation, pull requests, dashboard widgets (copied to `site/assets/`) |
+| `geosweep-supercell-v2-animated-512x512.webp` | Animated WebP | 512×512, RGBA | Native Android in-app screens (`app/src/main/res/raw/geosweep_logo_animated.webp`), modern web runtimes (copied to `site/assets/`) |
+| `geosweep-supercell-v2-animated-preview-strip.png` | Static PNG | 6-frame horizontal contact strip | Style guides, static asset inspection, print media inserts |
+
+> **Note:** Earlier draft filenames (`geosweep-logo-animated-*`, `generate_animated_logo.py`, `geosweep-logo-animated.svg`, and `geosweep-animated-logo-bundle.zip`) are not present in this repository. Use the `geosweep-supercell-v2-animated-*` assets above and static `<symbol id="geosweep-mark-v2">` from `site/assets/icons.svg` for reduced-motion web fallbacks.
 
 ## 2. Where You Can Use the Animated Logo (Placement & Format Matrix)
 
@@ -32,8 +31,8 @@ Select asset formats according to target runtime constraints, rendering engine c
 | Android In-App Splash / Loading | Animated WebP or Native AVD | 192–512 dp, infinite loop during boot | Android 12+ system splash uses AnimatedVectorDrawable (<1000 ms limit). For bootstrapping and tile init overlays, load WebP via Coil or ImageDecoder. |
 | In-App Tile Buffering & OGC Sync | Animated WebP or 256×256 GIF | 48–72 dp, continuous loop | Deploy within diagnostics sheets, offline pack downloads, and 6-hour vector tile buffering modals. Low CPU overhead. |
 | About / Diagnostics Screen Header | Animated WebP | 96–128 dp, continuous loop | Anchors application metadata with a high-fidelity instrument display. Alpha channel preserves dark theme layering. |
-| GitHub README & Documentation | `geosweep-logo-animated-256x256.gif` | 256×256 standard (max-width constrained) | GitHub markdown strips external SVG SMIL scripts and inline CSS animations. Quantized GIF guarantees universal rendering. |
-| Project Website (geosweep.app) | `geosweep-logo-animated.svg` | Scalable vector (fallback to 512×512 WebP) | 2.5 KB footprint, zero JS execution overhead. Maintain crisp arcs on High-DPI displays. Honor accessibility motion flags. |
+| GitHub README & Documentation | `geosweep-supercell-v2-animated-256x256.gif` | 256×256 standard (max-width constrained) | GitHub markdown strips external SVG SMIL scripts and inline CSS animations. Quantized GIF guarantees universal rendering. |
+| Project Website (geosweep.app) | `geosweep-supercell-v2-animated-512x512.webp` (or static `icons.svg` `#geosweep-mark-v2`) | 512×512 WebP with static fallback | Honor `@media (prefers-reduced-motion: reduce)`. |
 | Social Media & Product Demos | 512×512 GIF or MP4 frame convert | 512×512 or 1080p video container | Bluesky, Mastodon, X, and LinkedIn render GIF directly. Convert raw frames to MP4 (h.264) for YouTube and Play Store promos. |
 | Home Assistant Dashboard Card | Animated SVG or 256×256 GIF | 64–128 dp equivalent inside Lovelace | Mounts inside custom Picture or Markdown cards to monitor background GeoSweep server ingestion nodes. |
 | Restricted Surface: Android Auto | **DO NOT USE (Restricted)** | Static monochrome vector only | Prohibited. Car App Quality Guidelines require distraction-free, non-animated automotive cluster and head-unit layouts. |
@@ -71,7 +70,7 @@ fun GeoSweepBufferingLogo(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     AsyncImage(
         model = ImageRequest.Builder(context)
-            .data("file:///android_asset/geosweep-logo-animated-512x512.webp")
+            .data("android.resource://<package>/raw/geosweep_logo_animated")
             .decoderFactory(AnimatedImageDecoder.Factory())
             .build(),
         contentDescription = "GeoSweep Spatial Engine Active",
@@ -82,7 +81,7 @@ fun GeoSweepBufferingLogo(modifier: Modifier = Modifier) {
 
 #### Option 2: Native Android ImageDecoder (API 28+)
 
-Place `geosweep-logo-animated-512x512.webp` into `res/raw/`.
+Place `geosweep-supercell-v2-animated-512x512.webp` into `res/raw/geosweep_logo_animated.webp` (already bundled in `app/src/main/res/raw/`).
 
 ```kotlin
 import android.graphics.ImageDecoder
@@ -103,33 +102,22 @@ fun bindAnimatedLogo(targetView: ImageView, @RawRes rawAsset: Int) {
 
 ### B. Web Implementation (geosweep.app)
 
-Embed the SMIL animated SVG directly while honoring user system accessibility preferences through CSS media queries.
+Embed the animated WebP (served from `site/assets/geosweep-supercell-v2-animated-512x512.webp`) while honoring user system accessibility preferences via `<picture>` and CSS media queries:
 
 ```html
 <picture class="geosweep-brand-mark">
   <!-- Use static fallback when user restricts motion -->
-  <source srcset="assets/geosweep-logo-static.png" media="(prefers-reduced-motion: reduce)">
-  <!-- High-efficiency SMIL animated SVG -->
-  <img src="assets/geosweep-logo-animated.svg"
+  <source srcset="./assets/geosweep-supercell-v2-icon-512x512.svg" media="(prefers-reduced-motion: reduce)">
+  <!-- Animated WebP -->
+  <img src="./assets/geosweep-supercell-v2-animated-512x512.webp"
        alt="GeoSweep Radar Logo"
        width="128"
        height="128"
        loading="eager" />
 </picture>
-
-<style>
-  .geosweep-brand-mark img {
-    display: block;
-    aspect-ratio: 1 / 1;
-    height: auto;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .geosweep-brand-mark img {
-      animation: none !important;
-    }
-  }
-</style>
 ```
+
+Keep styling rules in `site/styles.css` (do not add inline `<style>` tags to `site/*.html` under the strict CSP).
 
 ### C. GitHub Repository Markdown
 
@@ -137,7 +125,7 @@ Include the 256×256 quantized GIF within README.md docs to ensure inline animat
 
 ```html
 <p align="center">
-  <img src="./animated-logo/geosweep-logo-animated-256x256.gif" width="128" height="128" alt="GeoSweep Engine Active">
+  <img src="./library/02-animated-logos/geosweep-supercell-v2-animated-256x256.gif" width="128" height="128" alt="GeoSweep Engine Active">
 </p>
 ```
 

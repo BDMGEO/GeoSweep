@@ -25,6 +25,10 @@ WEB_ASSETS: list[tuple[Path, str]] = [
         "geosweep-supercell-v2-animated-512x512.webp",
     ),
     (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-dark.svg",
+        "geosweep-lockup-horizontal-dark.svg",
+    ),
+    (
         LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-light.svg",
         "geosweep-lockup-horizontal-light.svg",
     ),
@@ -84,7 +88,7 @@ ZIP_FILES: list[tuple[Path, str]] = [
     (LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-256x256.gif", "animated/geosweep-supercell-v2-animated-256x256.gif"),
     (LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-preview-strip.png", "animated/geosweep-supercell-v2-animated-preview-strip.png"),
     # social-and-qr/
-    (LIBRARY / "04-website-and-github-pages" / "og-image-1200x630.png", "social-and-qr/og-image-1200x630.png"),
+    (SITE / "og-image-1200x630.png", "social-and-qr/og-image-1200x630.png"),
     (LIBRARY / "05-launch-seo-and-legal" / "github-social-preview-1280x640.png", "social-and-qr/github-social-preview-1280x640.png"),
     (LIBRARY / "05-launch-seo-and-legal" / "social-header-banner-1500x500.png", "social-and-qr/social-header-banner-1500x500.png"),
     (LIBRARY / "06-marketing-and-promo" / "geosweep-qr-code.svg", "social-and-qr/geosweep-qr-code.svg"),

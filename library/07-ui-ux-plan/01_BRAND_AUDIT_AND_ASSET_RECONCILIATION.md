@@ -3,6 +3,8 @@
 **Audit Date:** 2026-12-07  
 **Baseline:** `app/src/main/java/com/geoauto/app/`, `app/src/main/res/`, `docs/implementation-status.md`, and live `GeoAuto_API_35` (`emulator-5554`) captures.
 
+> **Historical snapshot (2026-12-07):** This audit preserves pre-`v1.0.1` findings (`v0.1.0-draft`, `MapLibre 11.8.0`, `NavigationTemplate`, etc.) as a point-in-time record. Many flagged site/branding drift items were subsequently resolved (see commit `f0df4aa`). Use [`app/build.gradle.kts`](../../app/build.gradle.kts), [`docs/implementation-status.md`](../../docs/implementation-status.md), and [`site/`](../../site/) as current truth.
+
 ---
 
 ## 1. Existing Asset & Documentation Audit

@@ -18,7 +18,7 @@ This folder is the complete editorial, discoverability (ASO/SEO), multi-channel 
 | **`08_TERMS_OF_USE_AND_SAFETY_DISCLAIMER.md`** | Ready-to-host Terms of Use (`https://geosweep.app/terms`), driving-safety disclaimer, meteorological latency disclaimer, and in-app first-run safety modal copy. | Legal / In-App Onboarding |
 | **`09_THIRD_PARTY_NOTICES.md`** | Open-source attribution and license notices (MapLibre Native BSD-2-Clause, OkHttp, AndroidX/Compose/Glance/Car App Library, Coil, OGC & basemap attributions). | In-App About Screen / Repo |
 | **`10_PROTOCOL_COMPATIBILITY_AND_ROADMAP.md`** | Source-reconciled current protocol support, capability claim boundaries, differentiator proposals, and unresolved product policy decisions. | Engineering / Product / Launch Copy |
-| **`web-and-social-graphics/`** | Python generator script (`generate_web_and_social_graphics.py`), generated `1200×630` Open Graph card, `1280×640` GitHub social card, `1500×500` social header banner, full Favicon/PWA set (`favicon.ico`, `32×32`, `180×180`, `192×192`, `512×512`), `site.webmanifest`, `assetlinks.json`, and `seo-head-snippet.html`. | Web / GitHub / Social Profiles |
+| **Web, Social, & Favicon Assets** | Generator script lives in [`library/04-website-and-github-pages/`](../04-website-and-github-pages/README.md) (`generate_web_and_social_graphics.py`). Social banners (`github-social-preview-1280x640.png`, `social-header-banner-1500x500.png`) live in this folder. Live `og-image-1200x630.png`, favicons, PWA icons, `site.webmanifest`, `.well-known/assetlinks.json`, and `<head>` metadata live in [`site/`](../../site/). | Web / GitHub / Social Profiles |
 
 ---
 
@@ -30,10 +30,9 @@ Before using feature descriptions or protocol claims in the materials below, rec
    - Apply **Section 1 of `06_GOOGLE_PLAY_COMPLIANCE_AND_CLOSED_TESTING.md`**: bump `compileSdk = 36` and `targetSdk = 36` in `app/build.gradle.kts`, configure `bundleRelease` signing, and verify `POST_NOTIFICATIONS` + two-step background location flow.
    - Adopt the UI microcopy strings from **`01_EDITORIAL_STYLE_GUIDE.md`** (offline badge, stale-data lag badge, `CarToast` phrasing) and wire the first-run driving/weather safety notice from **`08_TERMS_OF_USE_AND_SAFETY_DISCLAIMER.md`** and open-source notices from **`09_THIRD_PARTY_NOTICES.md`** into the in-app About screen.
 2. **Web & Domain Setup (`geosweep.app`):**
-   - Register `geosweep.app` (HTTPS/HSTS mandatory on `.app` TLDs).
-   - Deploy `web-and-social-graphics/seo-head-snippet.html`, favicons, `site.webmanifest`, and `og-image-1200x630.png` to the site root.
-   - Host `07_PRIVACY_POLICY.md` at `https://geosweep.app/privacy` and `08_TERMS_OF_USE_AND_SAFETY_DISCLAIMER.md` at `https://geosweep.app/terms`.
-   - Replace the placeholder SHA-256 fingerprints in `web-and-social-graphics/assetlinks.json` and host at `https://geosweep.app/.well-known/assetlinks.json`.
+   - The live static site is maintained in [`site/`](../../site/) and deployed via [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) (HTTPS/HSTS mandatory on `.app` TLDs).
+   - Live `<head>` tags, favicons, `site.webmanifest`, `og-image-1200x630.png`, `privacy.html`, `terms.html`, and `.well-known/assetlinks.json` (single local release keystore SHA-256 fingerprint for the sideload-only track) are hosted directly from `site/`.
+   - Validate changes with `python tools/validate_site.py`, `python tools/check_contrast.py`, and `python tools/validate_repo_policy.py`.
 3. **Google Play Console Submission:**
    - Complete Trader Status declaration and opt in to the **Android Auto** form factor.
    - Paste store metadata from **`03_GOOGLE_PLAY_ASO_AND_STORE_PACK.md`** and the `ACCESS_FINE_LOCATION` justification from **`06_GOOGLE_PLAY_COMPLIANCE_AND_CLOSED_TESTING.md`**.

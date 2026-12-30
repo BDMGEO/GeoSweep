@@ -1,28 +1,16 @@
-# GeoSweep Static Website (`geosweep.app`)
+# GeoSweep Web Graphics Generator (`geosweep.app`)
 
-Ready-to-deploy GitHub Pages repository for **GeoSweep** — Real-Time Earth Observation for Android, Home-Screen Widgets, and Android Auto.
+Source generator for **GeoSweep** web, Open Graph, social, favicon, and PWA raster assets.
 
-## What's Included
-- `index.html`, `privacy.html`, `terms.html`, `404.html`, `styles.css` — Instrument-grade static site using relative `./` paths so it works identically on both `https://<username>.github.io/<repo>/` and `https://geosweep.app/`.
-- `.nojekyll` — Disables Jekyll so `.well-known/assetlinks.json` is served cleanly with `200 OK`.
-- `.well-known/assetlinks.json` — Android App Links verification template (replace the two placeholder SHA-256 fingerprints before Play launch).
-- `.github/workflows/deploy-pages.yml` — Automated GitHub Actions deployment workflow on push to `main`.
-- `og-image-1200x630.png`, `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon-180x180.png`, `icon-192x192.png`, `icon-512x512.png`, `site.webmanifest`, `robots.txt`, `sitemap.xml` — Complete SEO, Open Graph, and PWA asset set built from the approved GeoSweep Supercell v2 emblem.
-- `CNAME.example` — Rename to `CNAME` once your `geosweep.app` DNS records are configured.
+> **Canonical live website & assets:** The production static site and live raster assets (`og-image-1200x630.png`, `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon-180x180.png`, `icon-192x192.png`, `icon-512x512.png`) live in [`site/`](../../site/) and are validated and deployed by [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) to `https://geosweep.app/`. See [`docs/components/github-pages-website.md`](../../docs/components/github-pages-website.md) for the live site architecture, strict CSP, zero-cookie policy, and validation workflow.
 
-## Deploy to GitHub Pages (2 Minutes)
-1. Create a public GitHub repository (e.g., `geosweep-site`) and push the contents of this folder to `main`.
-2. In GitHub, open **Settings → Pages**:
-   - Under **Build and deployment → Source**, select **GitHub Actions** (uses `.github/workflows/deploy-pages.yml`) — or choose **Deploy from a branch** (`main` / `/ (root)`).
-3. Your preview site will go live immediately at `https://<your-username>.github.io/geosweep-site/`.
+Earlier standalone prototype HTML/CSS/workflow files and duplicate raster copies matching `site/` have been removed. [`tools/build_press_kit.py`](../../tools/build_press_kit.py) now packages `site/og-image-1200x630.png` directly into `site/press-kit.zip`.
 
-## Attaching Your Custom Domain (`geosweep.app`)
-1. At your domain registrar, add GitHub Pages' four apex `A` records:
-   - `185.199.108.153`
-   - `185.199.109.153`
-   - `185.199.110.153`
-   - `185.199.111.153`
-   *(Optional: add a `CNAME` record for `www` pointing to `<your-username>.github.io`.)*
-2. Rename `CNAME.example` to `CNAME` and push to `main` (or enter `geosweep.app` in **Settings → Pages → Custom domain**).
-3. Once DNS verifies, check **Enforce HTTPS** (required for `.app` HSTS compliance).
-4. Update `.well-known/assetlinks.json` with your Play App Signing and local `release.jks` SHA-256 certificate fingerprints.
+## What Remains Here
+- `generate_web_and_social_graphics.py` — Regenerates the Open Graph card (`1200×630`), GitHub social preview (`1280×640`), social header banner (`1500×500`), favicons (`favicon.ico`, `favicon-32x32.png`, `apple-touch-icon-180x180.png`), and PWA icons (`icon-192x192.png`, `icon-512x512.png`) from the approved Supercell v2 mark.
+
+## Regenerating Assets
+```bash
+python generate_web_and_social_graphics.py --out ./web-and-social-graphics
+```
+(The default `./web-and-social-graphics/*.png` output folder is gitignored.)

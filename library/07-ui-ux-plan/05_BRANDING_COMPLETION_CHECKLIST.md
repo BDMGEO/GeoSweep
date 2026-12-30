@@ -2,6 +2,8 @@
 
 **Package:** `library/07-ui-ux-plan/` | **App:** `app.geosweep` (`v1.0.0`) | **Updated:** 2026-12-07
 
+> **Historical snapshot (2026-12-07):** This checklist records the `v1.0.0` branding review baseline prior to `v1.0.1` and commit `f0df4aa` (which resolved the `site/press-kit.html` sync and `ANIMATED_LOGO_USAGE_AND_INSTRUCTIONS.md` filename drift). Use [`app/build.gradle.kts`](../../app/build.gradle.kts), [`docs/implementation-status.md`](../../docs/implementation-status.md), and [`site/`](../../site/) as current truth.
+
 ---
 
 ## 1. Brand Marks & Clear-Space Rules

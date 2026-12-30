@@ -1,4 +1,4 @@
-﻿# GeoSweep — Master Engineering, Brand, & Launch Merge Bridge
+# GeoSweep — Master Engineering, Brand, & Launch Merge Bridge
 
 **Planning playbook: reconcile against the current app before implementation**
 
@@ -17,7 +17,7 @@ Start with [`APP_AND_BRAND_INTEGRATION_REVIEW.md`](APP_AND_BRAND_INTEGRATION_REV
 | 03 | Project identity and platform decisions | • Decide whether to change `applicationId`/namespace, SDK targets, module topology, MapLibre/Car App versions, or car category.<br>• Plan preservation/export for existing local configuration before any package migration. | Written decision and migration/compatibility plan before source changes. Do not assume `app.geosweep` or SDK 36 is already the repository baseline. |
 | 04 | Attribution, privacy, and user-facing claims | • Review widget basemap attribution/provider configuration, backup rules, privacy copy, and any About/licensing surface.<br>• Reconcile feature claims with current `docs/implementation-status.md`; proposed GeoRecipe, corridor, geofencing, provenance, and cloud-native support remain roadmap until implemented. | Required attribution is visible on each rendering surface; privacy/feature copy matches actual behavior. |
 | 05 | Release build and CI | • Review the existing Gradle and workflow setup before adopting release signing, shrinking, or CI templates from `library/03-android-engineering/`.<br>• Keep private signing material outside source control. | Release configuration is reproducible and validated without committing credentials or signing keys. |
-| 06 | Web, legal, and store preparation | • Use the website, privacy, terms, third-party notices, and store packs under `library/04-website-and-github-pages/` and `library/05-launch-seo-and-legal/`.<br>• Verify domains, fingerprints, current Play requirements, and every capability statement before publication. | Deployed artifacts and legal/store claims are checked against the final application and current external requirements. |
+| 06 | Web, legal, and store preparation | • Maintain the live static site under `site/` (deployed via `.github/workflows/deploy-pages.yml`), regenerate web/social assets via `library/04-website-and-github-pages/`, and keep legal/launch drafts under `library/05-launch-seo-and-legal/` reconciled.<br>• Verify domains, fingerprints, current distribution requirements, and every capability statement before publication. | Deployed artifacts and legal/store claims are checked against the final application and current external requirements. |
 | 07 | QA and submission readiness | • Use `library/03-android-engineering/QA_TEST_MATRIX.csv` and device/host tests appropriate to the actual supported targets.<br>• Do not use the old Pixel XL/Android 10 Android Auto target assumption; validate the supported device matrix first. | Test evidence is recorded in the current implementation-status guide; submission readiness is not inferred from a successful build. |
 
 ## 3. Proposed Diagnostics & Privacy Guardrail
@@ -37,7 +37,7 @@ library/
 ├── 01-brand-and-icons/          # identity, color/type rules, icon art, brand guidance
 ├── 02-animated-logos/            # animated logo assets and use instructions
 ├── 03-android-engineering/      # Android resources, design tokens, CI, QA, integration review
-├── 04-website-and-github-pages/ # current static website source and deployment workflow
+├── 04-website-and-github-pages/ # web graphics generator and source OG/favicon/PWA assets (live site is in site/)
 ├── 05-launch-seo-and-legal/     # store, privacy, terms, notices, compliance material
 └── 06-marketing-and-promo/      # launch and promotional content
 ```

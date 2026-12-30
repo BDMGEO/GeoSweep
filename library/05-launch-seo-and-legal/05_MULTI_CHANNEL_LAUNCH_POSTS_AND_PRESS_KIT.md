@@ -14,7 +14,7 @@ Why I built it:
 Most mobile weather apps lock you into a single proprietary feed, bundle ad trackers, and cancel your active Google Maps/Waze route if you open them on Android Auto. I wanted an open-standards client that speaks OGC API - Tiles (WebMercatorQuad {z}/{y}/{x}) and OGC API - EDR (CRS84 POINT(lon lat) CoverageJSON) directly—including self-hosted pygeoapi or agency endpoints.
 
 Key technical details:
-- Passive Android Auto coexistence: Uses Android for Cars NavigationTemplate for Surface rendering without calling navigationStarted(), so active Google Maps/Waze turn-by-turn routes keep running.
+- Passive Android Auto coexistence: Uses Android for Cars MapWithContentTemplate (WEATHER category) for Surface rendering without calling navigationStarted(), so active Google Maps/Waze turn-by-turn routes keep running.
 - Flicker-free 6-hour playback: Preloads a bounded pool of MapLibre RasterLayers and animates opacity rather than mutating a single source URL, paired with a bottom-left -6h -> Now timeline and STALE lag indicator.
 - Hybrid heading + geodesic range rings: Fuses TYPE_ROTATION_VECTOR (declination-corrected) when stationary with GPS course-over-ground (>= 2.0 m/s) when driving, surrounded by 72-vertex WGS84 geodesic rings at 1, 2.5, and 5 miles.
 - Offline basemaps + portable JSON config: Pre-cache basemaps and static OGC layers for cellular dead zones, and export/import server presets as JSON.
@@ -63,7 +63,7 @@ More details at https://geosweep.app
 * **`r/gis`:** Focus on open standards (`OGC API - Tiles` `{z}/{y}/{x}` vs XYZ `{z}/{x}/{y}`, `OGC API - EDR` `CRS84` `POINT(lon lat)` `CoverageJSON`, dynamic `/collections` discovery, MapLibre Native offline regions, and JSON config portability).
 * **`r/meteorology`:** Focus on 6-hour flicker-free radar & satellite cloud-property loops, `-6h → Now` moving-dot timeline, automatic `STALE` feed-lag alerts, vertical `z` EDR point sampling, and true `1 / 2.5 / 5 mi` geodesic range rings.
 * **`r/AndroidAuto`:** Focus on passive coexistence with Google Maps / Waze (doesn't kill active navigation), Coolwalk split-screen `stableArea` padding, automatic Day/Night basemap switching, and offline highway caching.
-* **`r/selfhosted`:** Focus on connecting self-hosted `pygeoapi` / OGC tile servers over Tailscale/VPN with Android Keystore `EncryptedSharedPreferences` headers, live VPN/latency diagnostics, and zero third-party telemetry.
+* **`r/selfhosted`:** Focus on connecting self-hosted `pygeoapi` / OGC tile servers over Tailscale/VPN with Android Keystore (AES-GCM) encrypted headers, live VPN/latency diagnostics, and zero third-party telemetry.
 
 ---
 
@@ -74,7 +74,7 @@ More details at https://geosweep.app
 | **Product Name** | **GeoSweep** |
 | **Tagline** | *Real-time Earth observation on your phone, home screen, and dash.* |
 | **Website & Package** | `https://geosweep.app` • Android `applicationId`: `app.geosweep` |
-| **Platforms** | Android 8.0+ (API 26–36), Android Auto (`NavigationTemplate`), Jetpack Glance Home-Screen Widget |
+| **Platforms** | Android 8.0+ (API 26–36), Android Auto (`MapWithContentTemplate`, `WEATHER` category), Jetpack Glance Home-Screen Widget (`SizeMode.Responsive`, `110×110` to `250×220 dp`) |
 | **Core Standards** | `OGC API - Tiles` (`WebMercatorQuad`), `OGC API - EDR` (`CoverageJSON` / `CRS84`), GeoJSON |
 | **Tech Stack** | Kotlin, Jetpack Compose, MapLibre Native, Android for Cars App Library, Jetpack Glance, OkHttp, WorkManager |
 | **Privacy Stance** | On-device GPS only; zero third-party ad SDKs or location brokers; optional Android Keystore credential encryption |
@@ -84,7 +84,7 @@ More details at https://geosweep.app
 ---
 
 ## 3. Public FAQ Bank
-1. **What data sources work with GeoSweep?** Any standard `OGC API - Tiles` (`WebMercatorQuad`) or `OGC API - EDR` (`CoverageJSON`) endpoint—public, agency-hosted (NOAA/NASA), or self-hosted (`pygeoapi`).
+1. **What data sources work with GeoSweep?** Any standard `OGC API - Tiles` (`WebMercatorQuad`) or `OGC API - EDR` (`f=json`, `CoverageJSON`) endpoint—public, agency-hosted (IEM / NOAA NWS), or self-hosted (`pygeoapi`).
 2. **Does GeoSweep cancel Google Maps or Waze on Android Auto?** No. GeoSweep operates as a passive geospatial viewer so active turn-by-turn navigation in other apps continues uninterrupted.
 3. **Why are the range rings 1 mi, 2.5 mi, and 5 mi?** Those three concentric geodesic rings give immediate short- and mid-range storm proximity awareness across city and highway driving scales without cluttering the map.
 4. **How do I move my saved servers to a new phone?** Use **Export Config JSON** to save your server URLs, layer presets, opacities, and unit preferences, then tap **Import Config JSON** on your new device.

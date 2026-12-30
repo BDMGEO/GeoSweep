@@ -35,7 +35,7 @@
 | Omitting `NavigationManager.navigationStarted()` | Switch freely between Google Maps/Waze directions and GeoSweep radar without cancelling your route. |
 | `HeadingSensorFusion` (`TYPE_ROTATION_VECTOR` + GPS course `>= 2 m/s`) | Arrow points where your phone faces while standing still and switches to true travel direction when driving—no red-light map spin. |
 | `OfflineManager` dynamic offline style synthesis | Keep basemaps and static reference layers readable through mountain and rural cellular dead zones. |
-| Jetpack Glance `SizeMode.Exact` offscreen tile compositor | Pin a live, interactive radar map at any size (`2×2` to `5×4+`) directly on your Android home screen. |
+| Jetpack Glance `SizeMode.Responsive` offscreen tile compositor | Pin a live radar map snapshot (`110×110` to `250×220 dp`) directly on your Android home screen with an interactive top-right status pill. |
 
 ---
 
