@@ -178,6 +178,11 @@ class SlidingRasterFramePool(
         }
     }
 
+    fun remove(rasterLayerId: String) {
+        val frame = synchronized(lock) { mounted.remove(rasterLayerId) } ?: return
+        layerPort.removeRasterFrame(frame.sourceId, frame.rasterLayerId)
+    }
+
     fun clearAll() {
         val entries = synchronized(lock) {
             val snapshot = mounted.values.toList()

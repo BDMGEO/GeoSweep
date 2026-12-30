@@ -84,6 +84,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.geoauto.app.R
+import com.geoauto.app.map.getViewportMapAsync
 import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.offline.OfflineDownloadScheduler
@@ -1341,17 +1342,9 @@ private fun OfflineViewportMapPreview(
         modifier = Modifier.fillMaxSize(),
         factory = {
             previewMapView.apply {
-                getMapAsync { map ->
+                getViewportMapAsync { map ->
+                    // The style effect above owns the initial load and subsequent changes.
                     previewMap = map
-                    map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
-                        loadedStyle = style
-                        loadedStyleUrl = styleUrl
-                        applySelectedOfflineBoundsOverlay(
-                            style = style,
-                            bounds = selectedBounds,
-                            accentColorHex = accentColorHex,
-                        )
-                    }
                     if (!hasFramedInitialBounds && initialBounds != null) {
                         hasFramedInitialBounds = true
                         post {

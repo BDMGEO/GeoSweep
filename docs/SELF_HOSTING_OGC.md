@@ -21,7 +21,7 @@ GET https://ogc.example.org/collections/{collectionId}/tiles/WebMercatorQuad/{z}
 - **Index Order:** Serve `{z}/{y}/{x}` (`tileMatrix/tileRow/tileCol`). GeoSweep rejects OGC tile templates where `{x}` precedes `{y}` or `{z}` (standard `{z}/{x}/{y}` slippy URLs are handled only by the Glance widget basemap renderer and temporal `XYZ_TEMPORAL` catalog entries).
 - **Vector Tiles:** If serving MVT/PBF vector tiles, include the exact `sourceLayer` name and choose a style primitive (`line`, `fill`, or `circle`) in GeoSweep's OGC Layer Manager.
 - **Collection Discovery:** Expose standard `/collections` JSON metadata so GeoSweep can list available collections dynamically when you probe your server base URL.
-- **Fair-Use Rate Limiting:** Return standard HTTP `429` or `503` with a numeric `Retry-After` header (seconds). GeoSweep's `FairUseBackoffInterceptor` honors `Retry-After` (clamped `1–300 s`, `10 s` default) and suppresses repeated upstream calls during cooldown.
+- **Fair-Use Rate Limiting**. Return `Retry-After` in seconds or as an HTTP date with HTTP `429` or `503`. GeoSweep pauses new requests to that host and port for the indicated interval, defaulting to 10 seconds. Use `Cache-Control`, `ETag`, and stable timestamped tile URLs to allow reuse and conditional checks.
 
 ---
 

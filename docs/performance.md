@@ -25,9 +25,17 @@ No credentials, URLs, or coordinates are recorded in trace section names. Suspen
 ### Applied rendering optimizations
 
 - **Viewport requests**. Phone and Android Auto disable lower-zoom prefetching and mount one scan while paused. Playback prepares one additional scan unless under severe pressure. To check reuse, pause on a fixed archive time, note the zoom and view, then reopen the same view. Compare disk hits, downloads, and HTTP 304 responses in Diagnostics. MapLibre can satisfy a request before it reaches OkHttp, so an unchanged counter alone cannot prove a cache miss.
-- **Cached style anchor layer ID:** Both `MapLibreSlidingRasterLayerPort` ([`SlidingRasterFramePool.kt`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt)) and `StyleTemporalLayerPort` ([`MainActivity.kt`](../app/src/main/java/com/geoauto/app/ui/MainActivity.kt)) cache the resolved anchor layer ID per `Style` instance to avoid scanning `style.layers` on every mounted radar frame.
+- **Cached style anchor**. [`MapLibreTemporalLayerPortAdapter`](../app/src/main/java/com/geoauto/app/map/MapLibreTemporalLayerPortAdapter.kt) caches the anchor layer ID per style on both phone and Android Auto.
 - **Minimal layer reordering:** [`OgcLayerStyleController.kt`](../app/src/main/java/com/geoauto/app/map/OgcLayerStyleController.kt) preserves the matching prefix of unchanged enabled layers and re-inserts only from the first diverged index onward when layer order changes.
 - **Aligned catalog temporal `maxZoom`:** [`MainActivity.kt`](../app/src/main/java/com/geoauto/app/ui/MainActivity.kt) lowered static catalog temporal raster `maxZoom` from `12f` to `SlidingRasterFramePool.RADAR_MAX_ZOOM` (`10f`).
+
+### Checking Tile Requests
+
+1. For a controlled check, run `./gradlew :app:connectedSideloadDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.geoauto.app.map.ViewportTilesTest` with a connected test device. The test checks the exact source coordinates on a fresh and a restored map. The fixture intercepts MapLibre calls before network access.
+2. For an end-to-end comparison, use a test service you control. Record build, device, view size, layer, fixed timestamp, source zoom, and cache state. Reset counters without clearing tiles. Keep other surfaces and widgets idle. Record Diagnostics and server request counts for the initial view, a pan away and back, one loop, and a normal restart. Capture each session separately.
+3. Keep the view fixed and vary just the time or source zoom. Expect separate requests for distinct tile URLs. Verify a fresh disk hit, a conditional 304 after expiry, and a new body when a validator changes. An unchanged HTTP counter can also mean MapLibre served the tile internally.
+4. On the controlled service, return HTTP 429 with `Retry-After`. Confirm that a fresh tile still renders and that misses do not reach the server during cooldown. Count local blocks separately from upstream 429s. Compare equal-duration runs with the same camera path and cache state before drawing conclusions about rate limits.
+5. With a full Android Auto host, run `./tools/start_android_auto.ps1` as described in [emulator setup](../START-EMULATOR.md). Repeat the checks while parked. Verify one selected scan while paused, at most one lookahead scan while playing, and no new radar requests while hidden. Account for different phone and car viewports.
 
 ## Proposed performance budgets (not yet validated on target hardware)
 

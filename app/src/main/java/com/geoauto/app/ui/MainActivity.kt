@@ -95,6 +95,8 @@ import com.geoauto.app.diagnostics.BootHealth
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import com.geoauto.app.location.LocationForegroundService
 import com.geoauto.app.map.ConusCoverageGuard
+import com.geoauto.app.map.getViewportMapAsync
+import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.car.CarMotionPlaybackGate
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
@@ -477,6 +479,7 @@ private fun GeoSweepPhoneRoot(
             ?: state.longitude
         val initZoom = widgetTarget?.zoom
             ?: deepLinkTarget?.zoom
+            ?: savedCameraZoom?.takeIf { widgetTarget == null && deepLinkTarget?.latitude == null }
             ?: ringsFitZoomForMetrics(
                 widthPixels = context.resources.displayMetrics.widthPixels,
                 heightPixels = context.resources.displayMetrics.heightPixels,
@@ -824,9 +827,19 @@ private fun GeoSweepPhoneRoot(
         applyBasemapVisibility(style, basemapEnabled, basemapOpacity)
     }
 
-    LaunchedEffect(activeStyle, state.ogcLayers) {
+    val showObservations = playbackLayer == TemporalPlaybackLayer.OBSERVATIONS && nexradEnabled
+    val observationLayer = if (showObservations) {
+        state.ogcLayers.firstOrNull { it.enabled && it.opacity > 0f && it.type == MapLayerType.RASTER }
+    } else null
+    val obsTemplateForPlayback = if (showObservations) {
+        observationLayer?.urlTemplate ?: state.ogcTileTemplateUrl
+    } else null
+
+    LaunchedEffect(activeStyle, state.ogcLayers, observationLayer?.id) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
-        ogcLayerStyleController.apply(style, state.ogcLayers)
+        // The timeline owns the selected raster. A static copy would request the same area
+        // again without datetime and could show a different scan through transparent pixels.
+        ogcLayerStyleController.apply(style, state.ogcLayers.filterNot { it.id == observationLayer?.id })
     }
 
     LaunchedEffect(activeStyle) {
@@ -836,7 +849,7 @@ private fun GeoSweepPhoneRoot(
     LaunchedEffect(activeStyle, activeTemporalOverlayIds, catalogLayers, temporalOverlayOpacity) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         val desiredLayers = catalogLayers.filter { layer ->
-            layer.id != "iem-nexrad-n0q" &&
+            temporalOverlayOpacity > 0f && layer.id != "iem-nexrad-n0q" &&
                 layer.id in activeTemporalOverlayIds &&
                 layer.protocol.equals("XYZ_TEMPORAL", ignoreCase = true) &&
                 layer.tileUrlTemplate?.startsWith("https://", ignoreCase = true) == true
@@ -886,18 +899,11 @@ private fun GeoSweepPhoneRoot(
         appliedTemporalOverlayIds = desiredIds
     }
 
-    val obsTemplateForPlayback = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
-        state.ogcLayers.firstOrNull { it.enabled }?.urlTemplate
-            ?.takeIf { it.contains("{z}") && it.contains("{y}") && it.contains("{x}") }
-            ?: state.ogcTileTemplateUrl
-    } else {
-        null
-    }
-
     LaunchedEffect(
         activeStyle,
-        state.ogcTileTemplateUrl,
         obsTemplateForPlayback,
+        observationLayer?.minZoom,
+        observationLayer?.maxZoom,
         compositionScope,
         playbackLayer,
         radarHistoryEnd,
@@ -914,6 +920,8 @@ private fun GeoSweepPhoneRoot(
             layerPort = com.geoauto.app.map.MapLibreTemporalLayerPortAdapter(
                 style = style,
                 radarColorMode = radarColorMode,
+                sourceMinZoom = observationLayer?.minZoom?.toFloat() ?: 0f,
+                sourceMaxZoom = observationLayer?.maxZoom?.toFloat(),
                 symbolAnchorFilter = { !it.id.startsWith("geoauto-") && !it.id.startsWith("map_identify_") },
             ),
         )
@@ -1607,8 +1615,8 @@ private fun GeoSweepPhoneRoot(
                                                 }
                                             }
                                         }
-                                        getMapAsync { map ->
-                                            if (mapViewDisposed) return@getMapAsync
+                                        getViewportMapAsync { map ->
+                                            if (mapViewDisposed) return@getViewportMapAsync
                                             val isFirstBind = mapLibreMap == null
                                             mapLibreMap = map
                                             if (isFirstBind) {
@@ -1616,7 +1624,7 @@ private fun GeoSweepPhoneRoot(
                                                 val initialDeepLink = latestDeepLinkTarget.value
                                                 val followingOnLaunch = initialWidget == null &&
                                                     initialDeepLink?.latitude == null
-                                                if (!followingOnLaunch) {
+                                                if (!followingOnLaunch || savedCameraZoom != null) {
                                                     hasCenteredOnFirstFix = true
                                                 }
                                                 val initLat = initialWidget?.latitude
@@ -1631,6 +1639,7 @@ private fun GeoSweepPhoneRoot(
                                                     ?: latestState.value.longitude
                                                 val initZoom = initialWidget?.zoom
                                                     ?: initialDeepLink?.zoom
+                                                    ?: savedCameraZoom?.takeIf { followingOnLaunch }
                                                     ?: ringsFitZoom(
                                                         mapView,
                                                         initLat,

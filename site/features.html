@@ -245,8 +245,8 @@
           <article class="card">
             <h3>HTTP 429 / 502 / 503 Per-Host Backoff</h3>
             <p>
-              <code class="tnum notranslate" translate="no">FairUseBackoffInterceptor</code> honors <code class="tnum notranslate" translate="no">Retry-After</code> headers
-              (clamped 1&ndash;300 s, default 10 s) and synthesizes local cooldown responses so repeated taps emit zero extra upstream traffic.
+              GeoSweep honors <code translate="no">Retry-After</code> on the affected host and port.
+              Eligible cached tiles remain available while new downloads wait for the cooldown to end.
             </p>
           </article>
           <article class="card">

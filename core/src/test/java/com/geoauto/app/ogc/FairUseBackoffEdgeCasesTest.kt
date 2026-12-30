@@ -24,6 +24,31 @@ import java.util.concurrent.atomic.AtomicInteger
 class FairUseBackoffEdgeCasesTest {
 
     @Test
+    fun longRetryAfterAndOriginDateAreHonoredPerHost() {
+        var elapsed = 0L
+        val gate = FairUseBackoffInterceptor(clockEpochMs = { 0L }, clockElapsedMs = { elapsed })
+        val client = OkHttpClient.Builder().addInterceptor(gate).addInterceptor { chain ->
+            val request = chain.request()
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(429).message("Limited")
+                .header("Date", "Sun, 27 Dec 2026 11:00:00 GMT")
+                .header("Retry-After", if (request.url.host == "long.test") "900" else "Sun, 27 Dec 2026 11:06:00 GMT")
+                .body("".toResponseBody()).build()
+        }.build()
+        val numeric = Request.Builder().url("https://long.test/").build()
+        val date = Request.Builder().url("https://date.test/").build()
+        client.newCall(numeric).execute().close()
+        assertTrue(!gate.isCoolingDown(date.url))
+        client.newCall(date).execute().close()
+        elapsed = 359_999L
+        assertTrue(gate.isCoolingDown(date.url))
+        assertEquals(541, gate.remainingCooldownSeconds())
+        elapsed = 360_000L
+        assertTrue(!gate.isCoolingDown(date.url))
+        assertTrue(gate.isCoolingDown(numeric.url))
+    }
+
+    @Test
     fun cooldownUsesElapsedTimeWhenWallClockChanges() {
         var wallMs = 1_700_000_000_000L
         var elapsedMs = 10_000L
@@ -516,6 +541,8 @@ class FairUseBackoffEdgeCasesTest {
         // Advance past cooldown expiry so the next call becomes the single half-open probe.
         elapsedMs += 11_000L
         wallMs += 11_000L
+        assertNull(interceptor.remainingCooldownSeconds())
+        assertTrue(interceptor.activeCooldowns().isEmpty())
         returnCode.set(200)
 
         val executor = Executors.newSingleThreadExecutor()

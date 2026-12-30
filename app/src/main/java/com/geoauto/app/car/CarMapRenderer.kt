@@ -21,18 +21,15 @@ import androidx.car.app.SurfaceContainer
 import androidx.core.content.ContextCompat
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
-import com.geoauto.app.config.NexradHistoryWindow
 import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
+import com.geoauto.app.map.getViewportMapAsync
 import com.geoauto.app.map.OgcLayerStyleController
 import com.geoauto.app.map.RangeRingGeometryBuilder
-import com.geoauto.app.networking.SharedOkHttpFactory
-import com.geoauto.app.temporal.IemRadarTimeline
-import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
+import com.geoauto.app.temporal.IemRadarLayerConfig
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.PlaybackState
-import com.geoauto.app.temporal.TemporalLayerConfig
 import com.geoauto.app.temporal.TemporalPlaybackController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +43,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
@@ -56,7 +55,6 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import java.time.Instant
 import kotlin.math.log2
 
 internal object CarThermalFpsPolicy {
@@ -105,7 +103,8 @@ internal class CarMapRenderer(
     private var surfaceDpi = 0
     private var stableArea: Rect? = null
     private var state: LiveGeoState = initialState
-    private var hostStarted = false
+    private val hostActive = MutableStateFlow(false)
+    private val hostStarted get() = hostActive.value
     private var mapViewStarted = false
     private var mapViewResumed = false
     private var generation = 0
@@ -187,12 +186,12 @@ internal class CarMapRenderer(
     }
 
     fun onHostStarted() {
-        hostStarted = true
+        hostActive.value = true
         startMapView()
     }
 
     fun onHostStopped() {
-        hostStarted = false
+        hostActive.value = false
         temporalController?.pause()
         pauseMapView()
     }
@@ -465,8 +464,8 @@ internal class CarMapRenderer(
                 Log.w(TAG, "Car map style load failed: $error")
             }
         }
-        view.getMapAsync { loadedMap ->
-            if (closed || mapGeneration != generation || mapView !== view) return@getMapAsync
+        view.getViewportMapAsync { loadedMap ->
+            if (closed || mapGeneration != generation || mapView !== view) return@getViewportMapAsync
             map = loadedMap
             applyMapStyle(loadedMap, view, mapGeneration, currentIsDarkMode, resetCamera = true)
         }
@@ -682,6 +681,9 @@ internal class CarMapRenderer(
             if (nextFps != currentMaxFps) {
                 currentMaxFps = nextFps
                 mapView?.setMaximumFps(nextFps)
+                rendererScope.launch {
+                    temporalController?.onMemoryOrThermalPressure(nextFps == CarThermalFpsPolicy.THROTTLED_MAX_FPS)
+                }
             }
         }
         try {
@@ -725,38 +727,30 @@ internal class CarMapRenderer(
         temporalLoadJob = rendererScope.launch {
             try {
                 pendingClose?.join()
-                val initialWindow = preferencesStore.nexradHistoryWindow.value
-                val radarConfig = com.geoauto.app.temporal.IemRadarLayerConfig.create(
-                    opacity = com.geoauto.app.temporal.IemRadarLayerConfig.DEFAULT_CAR_OPACITY,
-                )
-                val end = IemRadarTimeline.liveEndFromDeviceClock(
-                    Instant.now(), serverClock.serverClockOffsetMs,
-                )
-                val timestamps = IemRadarTimeline.range(end, initialWindow.duration)
-                controller.loadTimeline(
-                    config = radarConfig,
-                    now = end,
-                    observedTimestamps = timestamps
-                )
-                controller.seekTo(controller.state.value.timestamps.lastIndex)
-                if (!_playbackDecision.value.allowAnimatedRadar) {
-                    enforceStaticRadarFrame()
-                }
-                var loadedWindow = initialWindow
-                preferencesStore.nexradHistoryWindow.collectLatest { nextWindow ->
-                    if (nextWindow == loadedWindow) delay(60_000L)
+                controller.onMemoryOrThermalPressure(currentMaxFps == CarThermalFpsPolicy.THROTTLED_MAX_FPS)
+                combine(
+                    hostActive,
+                    preferencesStore.nexradEnabled,
+                    preferencesStore.nexradOpacity,
+                    preferencesStore.nexradHistoryWindow,
+                ) { started, enabled, opacity, window ->
+                    if (started && enabled && opacity > 0f) opacity to window else null
+                }.distinctUntilChanged().collectLatest { selection ->
+                    if (selection == null) {
+                        controller.close()
+                        return@collectLatest
+                    }
+                    val (opacity, window) = selection
+                    controller.setOpacity(opacity)
+                    val radarConfig = IemRadarLayerConfig.create(opacity)
                     while (isActive) {
-                        if (!hostStarted) {
-                            delay(60_000L)
-                            continue
-                        }
-                        com.geoauto.app.temporal.IemRadarLayerConfig.refreshOnce(
+                        // refreshTimeline loads the latest frame on the first visible window.
+                        IemRadarLayerConfig.refreshOnce(
                             controller = controller,
                             config = radarConfig,
-                            windowDuration = nextWindow.duration,
+                            windowDuration = window.duration,
                             serverClockOffsetMs = { serverClock.serverClockOffsetMs },
                         )
-                        loadedWindow = nextWindow
                         if (!_playbackDecision.value.allowAnimatedRadar) {
                             enforceStaticRadarFrame()
                         }

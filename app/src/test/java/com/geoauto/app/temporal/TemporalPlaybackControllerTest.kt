@@ -952,6 +952,42 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
+    fun carPlaybackWrapsWithOneNeighborAndRetriesOnlyTheFailedScan() = runTest {
+        val port = RecordingLayerPort()
+        val controller = TemporalPlaybackController(
+            this, port, isCarMode = true, mapDispatcher = StandardTestDispatcher(testScheduler)
+        )
+        val start = Instant.parse("2026-12-05T12:00:00Z")
+        val times = List(72) { start.plusSeconds(it * 300L) }
+        val radar = IemRadarLayerConfig.create(0.72f)
+        try {
+            controller.refreshTimeline(radar, times)
+            assertEquals(setOf(radarLayerId(times.last())), port.mounted)
+            controller.play()
+            runCurrent()
+            assertEquals(setOf(radarLayerId(times[0]), radarLayerId(times[1])), port.mounted)
+            port.removed.clear()
+            controller.retryMountedFrames(listOf(times[1].toEpochMilli(), times[30].toEpochMilli()))
+            assertEquals(listOf(radarLayerId(times[1])), port.removed.map { it.second })
+            assertEquals(0.72f, port.opacities[radarLayerId(times[0])])
+            controller.onMemoryOrThermalPressure(true)
+            assertEquals(setOf(radarLayerId(times[0])), port.mounted)
+            controller.onMemoryOrThermalPressure(false)
+            assertEquals(2, port.mounted.size)
+            controller.pause()
+            runCurrent()
+            assertEquals(setOf(radarLayerId(times[0])), port.mounted)
+            controller.close()
+            assertTrue(port.mounted.isEmpty())
+            controller.refreshTimeline(radar, times)
+            assertEquals(setOf(radarLayerId(times.last())), port.mounted)
+            assertEquals(2, port.peakMounted)
+        } finally {
+            controller.close()
+        }
+    }
+
+    @Test
     fun viewportOnlyTimelineMountsOnePausedFrameAndOnePlaybackNeighbor() = runTest {
         val port = RecordingLayerPort()
         val controller = TemporalPlaybackController(this, port, mapDispatcher = StandardTestDispatcher(testScheduler))

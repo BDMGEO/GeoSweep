@@ -151,6 +151,8 @@ class NetworkTelemetryStore(private val failureHistoryLimit: Int = 20) {
 fun Response.isPureCacheHit(): Boolean =
     cacheResponse != null && networkResponse == null
 
+fun Response.isRevalidated(): Boolean = code == 304 || networkResponse?.code == 304
+
 class TelemetryInterceptor(
     private val telemetry: NetworkTelemetryStore
 ) : Interceptor {
@@ -166,15 +168,16 @@ class TelemetryInterceptor(
                 (response.networkResponse == null && request.cacheControl.onlyIfCached)
             ) return response
             val elapsed = (System.nanoTime() - startedNs) / 1_000_000L
-            val reportedLength = if (response.networkResponse?.code == 304) 0L else response.body.contentLength()
+            val reportedLength = if (response.isRevalidated()) 0L else response.body.contentLength()
             val bytes = if (reportedLength >= 0L) reportedLength else 0L
+            val success = response.isSuccessful || response.isRevalidated()
             telemetry.recordRequest(
                 latencyMs = elapsed,
                 bytesDownloaded = bytes,
                 bytesUploaded = uploaded,
-                success = response.isSuccessful,
-                failureHost = if (response.isSuccessful) null else request.url.host,
-                failureStatusCode = if (response.isSuccessful) null else response.code
+                success = success,
+                failureHost = if (success) null else request.url.host,
+                failureStatusCode = if (success) null else response.code
             )
             response
         } catch (error: Exception) {

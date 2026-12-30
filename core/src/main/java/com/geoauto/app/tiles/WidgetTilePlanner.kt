@@ -1,6 +1,7 @@
 package com.geoauto.app.tiles
 
 import com.geoauto.app.geo.WebMercator
+import kotlin.math.ceil
 import kotlin.math.floor
 
 object WidgetTilePlanner {
@@ -44,12 +45,13 @@ object WidgetTilePlanner {
         val boundedHeight = height.coerceIn(180, 540)
         val centerTileX = lonToTileX(longitude, boundedZoom)
         val centerTileY = latToTileY(latitude, boundedZoom)
-        val halfTilesX = (boundedWidth / (2.0 * TILE_SIZE)) + 1.0
-        val halfTilesY = (boundedHeight / (2.0 * TILE_SIZE)) + 1.0
+        // A snapshot never pans. Exclude tiles that only touch the right or bottom edge.
+        val halfTilesX = boundedWidth / (2.0 * TILE_SIZE)
+        val halfTilesY = boundedHeight / (2.0 * TILE_SIZE)
         val minTileX = floor(centerTileX - halfTilesX).toInt()
-        val maxTileX = floor(centerTileX + halfTilesX).toInt()
+        val maxTileX = ceil(centerTileX + halfTilesX).toInt() - 1
         val minTileY = floor(centerTileY - halfTilesY).toInt()
-        val maxTileY = floor(centerTileY + halfTilesY).toInt()
+        val maxTileY = ceil(centerTileY + halfTilesY).toInt() - 1
         val maxIndex = (1 shl boundedZoom) - 1
         val overlayEnabledAtZoom = overlayTemplate.isNotBlank() && boundedZoom >= overlayMinZoom
         val overlayZoom = overlayMaxZoom.coerceIn(2, boundedZoom)

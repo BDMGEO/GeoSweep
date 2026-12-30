@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WidgetTilePlannerTest {
+    @Test fun onlyTilesWithVisiblePixelsArePlanned() {
+        // At (0, 0) the center is a tile corner. A 512px square ends exactly on tile edges.
+        val tiles = WidgetTilePlanner.plan(512, 512, 0.0, 0.0, 5, "", "{z}/{x}/{y}")
+        assertEquals(setOf("5/15/15", "5/16/15", "5/15/16", "5/16/16"),
+            WidgetTilePlanner.sources(tiles).toSet())
+        for (lon in listOf(-180.0, -75.56, 0.0, 179.99)) {
+            for ((width, height) in listOf(240 to 180, 513 to 511, 720 to 540)) {
+                val plan = WidgetTilePlanner.plan(width, height, lon, 39.07, 10, "", "{z}/{x}/{y}")
+                assertTrue(plan.isNotEmpty())
+                assertTrue(plan.all { it.leftPx < width && it.topPx < height &&
+                    it.leftPx + 256 > 0 && it.topPx + 256 > 0 })
+            }
+        }
+    }
+
     @Test fun parentTilesAreFetchedOnceWithDistinctChildCrops() {
         val tiles = WidgetTilePlanner.plan(720, 540, 0.0, 0.0, 11, "", "{z}/{x}/{y}", 10)
         val urls = WidgetTilePlanner.sources(tiles)

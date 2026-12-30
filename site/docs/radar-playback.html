@@ -170,7 +170,8 @@
             <ul>
               <li><strong>Paused</strong>. Only the selected scan stays mounted. Hiding it at zero opacity releases its tile sources.</li>
               <li><strong>Playing</strong>. Phone and Android Auto prepare at most one upcoming scan. Under severe memory or thermal pressure, only the current scan stays active.</li>
-              <li><strong>Map coverage</strong>. MapLibre selects tiles for the view without an extra lower-zoom pass. Tiles along the edges can extend beyond the screen. GeoSweep no longer probes every timestamp. A missing scan can leave a gap in playback.</li>
+              <li><strong>Map coverage</strong>. GeoSweep disables the extra lower-zoom pass when opening or restoring a map. MapLibre loads whole tiles, so an edge tile can extend beyond the screen. A moving map can request tiles for intermediate views.</li>
+              <li><strong>Missing scans</strong>. GeoSweep checks imagery as you view it. Retrying a gap reloads the affected mounted scan and leaves the other scan in place.</li>
               <li><strong>Gesture-excluded scrubber:</strong> The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.</li>
             </ul>
           </section>
@@ -231,8 +232,8 @@ GET https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&a
               Return to the same service, time, area, and zoom to reuse eligible tiles. Storage pressure or clearing the cache can remove them earlier.
             </p>
             <ul>
-              <li><strong>Fixed timestamps</strong>. Eligible images can stay fresh for up to seven days from download, subject to shorter service limits. Other eligible active imagery uses a six-hour limit.</li>
-              <li><strong>IEM N0Q archive</strong>. Once a scan is at least ten minutes old, GeoSweep can reuse an expired image for up to seven days after download when the service permits it. Mandatory revalidation and explicit refresh still apply. This exception is specific to the built-in radar service. The original scan time remains visible.</li>
+              <li><strong>Service rules</strong>. For images without a stated expiry, GeoSweep normally uses seven days for fixed timestamps and six hours for other active imagery. A service can require earlier revalidation or prohibit storage. These rules also apply to the IEM N0Q archive.</li>
+              <li><strong>Tile identity</strong>. Changing the scan time, tile coordinates, bounding box, or requested image dimensions changes the tile URL. Each distinct URL has its own cache entry. Zooming past the radar source limit can reuse the same source tiles.</li>
               <li><strong>Concurrent requests</strong>. If two views request the same tile, the second waits for the first download and checks the cache. A rate-limit cooldown still permits eligible disk reads.</li>
               <li><strong>Persisted active layer state:</strong> <code class="tnum notranslate" translate="no">GeoSweepPreferencesStore</code> persists active NEXRAD and basemap visibility, opacity, and active playback layer (<code class="tnum notranslate" translate="no">RADAR_LIVE</code> or <code class="tnum notranslate" translate="no">OBSERVATIONS</code>) across restarts.</li>
               <li><strong>Check reuse</strong>. Open <a href="./diagnostics-and-recovery.html">Diagnostics</a> to compare disk hits, downloads, repeated URLs, and rate limits. Saved offline basemaps use separate storage.</li>

@@ -1,6 +1,7 @@
 package com.geoauto.app.temporal
 
 import com.geoauto.app.networking.isPureCacheHit
+import com.geoauto.app.networking.isRevalidated
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
@@ -162,7 +163,7 @@ class TimeSliceTelemetryInterceptor(
         return try {
             val response = chain.proceed(request)
             val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
-            if (response.isSuccessful && response.code != 204) {
+            if (response.isRevalidated() || (response.isSuccessful && response.code != 204)) {
                 val fromCache = response.isPureCacheHit()
                 tracker.onTileRequestSucceeded(
                     epochMillis = matched.epochMillis,

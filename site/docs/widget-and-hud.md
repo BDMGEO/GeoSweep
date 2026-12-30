@@ -18,7 +18,9 @@ Displays the live offscreen-composited map with radar overlay, concentric range 
 
 Strips inline buttons to prevent clipping on tight launcher grids—tapping the map body deep-links directly into `MainActivity` at the matching viewport. When offline, `NetworkType.CONNECTED` constraints preserve battery and render the last cached frame with an amber `Offline – Cached` badge.
 
-- Per-widget state isolation: Viewports and cached snapshot PNGs are namespaced by `appWidgetId`, so placing separate Home and Commute widgets never causes collisions.
+- Snapshot coverage. Each refresh requests only overlay tiles that overlap the widget. Beyond the source zoom limit, the widget fetches each parent tile once and crops it for the visible area.
+
+- Per-widget settings. Each widget keeps its own viewport and saved snapshot.
 
 - Static iconography: Home-screen widgets always use the static Supercell v2 mark and respect launcher dark and light contrast.
 

@@ -88,7 +88,6 @@ object IemRadarTimeline {
 object IemRadarLayerConfig {
     const val LAYER_ID = "iem-nexrad-n0q"
     const val LAYER_NAME = "IEM NEXRAD N0Q"
-    const val DEFAULT_CAR_OPACITY = 0.72f
 
     fun create(opacity: Float): TemporalLayerConfig = TemporalLayerConfig(
         layerId = LAYER_ID,

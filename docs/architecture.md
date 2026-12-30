@@ -64,8 +64,8 @@ default, excluded from backups alongside `geosweep_last_location.xml`, `ogc_cred
 `mbgl-offline.db`, `basemaps/`, and `cache/` in
 [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and
 [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml)).
-MapLibre receives that same OkHttp client through `HttpRequestUtil`, and `temporalFrameCache`
-is shared across both phone (`MainActivity`) and Android Auto (`CarMapRenderer`).
+[`GeoAutoApplication`](../app/src/main/java/com/geoauto/app/GeoAutoApplication.kt) gives MapLibre the same OkHttp client through `HttpRequestUtil`.
+The optional `temporalFrameCache` indexes probe results. Tile bodies live in the HTTP cache and MapLibre's own stores.
 
 [`LiveGeoRepository`](../app/src/main/java/com/geoauto/app/data/LiveGeoRepository.kt)
 owns the canonical live location, adaptive `GnssProfile` (`DRIVING` 2 s vs `STATIONARY` 10 s, with stationary heartbeat updates),
@@ -93,56 +93,63 @@ duplicating mutable location state in a presentation layer.
   origin-scoped credentials. Never bypass it with a per-request client or log
   secrets.
 
-## Temporal playback
+## Temporal Playback and Tile Requests
 
 [`TemporalPlaybackController`](../app/src/main/java/com/geoauto/app/temporal/TemporalPlaybackController.kt)
-owns the phone's shared temporal playback model backed by
+uses a separate controller per map style backed by
 [`SlidingRasterFramePool`](../app/src/main/java/com/geoauto/app/temporal/SlidingRasterFramePool.kt).
 It can display the OGC observations timeline or Iowa Environmental Mesonet N0Q radar frames
-through the same play, pause, speed, and scrub controls, while capping mounted MapLibre
-`RasterSource`/`RasterLayer` slots at `<= 6` on phone (`<= 3` in car mode or under memory/thermal
-pressure) and evicting out-of-window frames cleanly. Radar frames use the five-minute WMS-T
+through the same play, pause, speed, and scrub controls. Radar frames use the five-minute WMS-T
 endpoint with `maxZoom = 10f` and `rasterFadeDuration = 0`. Live radar slides a
 configurable lookback window (`NexradHistoryWindow`: `-6hr`, `-5hr`, `-4hr`, `-3hr`,
 `-2hr`, `-1hr`, or default `-30 min`) while retaining overlapping frames, synced from
 `GeoSweepPreferencesStore` across `MainActivity` (via `MainViewModel`),
 `HudQuickSettingsPopup`, `SettingsAboutScreen`, and `CarMapRenderer`. Historical
 windows are selectable from one to six hours, with timestamps aligned to UTC
-five-minute boundaries. Phone and car controllers are scoped to their map styles.
-Both use the shared HTTP client and disable MapLibre's lower-zoom prefetch pass.
-MapLibre selects tiles intersecting its view. Edge tiles can extend beyond the screen.
-The timeline mounts only the selected scan while paused and at most one additional
-scan during playback. Zero opacity unmounts the window. Timeline entries are
-selectable immediately, so missing imagery can appear as a gap. Actual viewport
-responses drive slice health. The optional probe index has no role in tile reuse.
+five-minute boundaries.
+
+[`MainActivity`](../app/src/main/java/com/geoauto/app/ui/MainActivity.kt), [`CarMapRenderer`](../app/src/main/java/com/geoauto/app/car/CarMapRenderer.kt),
+and the offline preview set the MapLibre prefetch zoom delta to zero. [`getViewportMapAsync`](../app/src/main/java/com/geoauto/app/map/ViewportTiles.kt)
+reapplies it before style installation because MapLibre 13.8.1 can skip options on state restoration.
+MapLibre selects whole tiles for each camera position. A tile can extend past the view, and a pan or zoom can request
+intermediate views. The camera zoom can differ from the source zoom for 256 px tiles or at a source limit.
+Explicit offline region downloads cover the selected region and zoom range.
+
+Both renderers use [`MapLibreTemporalLayerPortAdapter`](../app/src/main/java/com/geoauto/app/map/MapLibreTemporalLayerPortAdapter.kt).
+Neither injects the optional frame preloader. Pausing keeps one scan. Playing adds at most one upcoming scan
+at near-zero opacity, including at loop wrap. Severe pressure drops that lookahead. Zero opacity releases the window.
+The phone excludes the selected observation raster from static layers. Android Auto releases radar when its host stops
+or radar is hidden. A retry remounts only affected scans already in the window. Others retry when shown.
+[`WidgetTilePlanner`](../core/src/main/java/com/geoauto/app/tiles/WidgetTilePlanner.kt) independently computes
+snapshot intersections, wraps longitude, and fetches each shared parent once for all visible crops.
 
 1. **Requests and disk storage**. [TileReuseInterceptor](../app/src/main/java/com/geoauto/app/networking/TileReuseInterceptor.kt)
-   serializes concurrent cache fills for the same URL. The first response passes through
-   the decoded size guard and fills OkHttp's buffer to EOF before waiters retry the cache.
-   OkHttp checks URL, freshness, and `Vary` for each caller. Service, timestamp, bounding
-   box, dimensions, and zoom remain distinct. The dispatcher allows six asynchronous
-   requests per host. During cooldown, cache-only reads can still succeed.
+   serializes eligible GETs by full URL. A network 200 passes through the decoded 5 MiB guard
+   and reaches EOF before the URL is released, even when no waiter has arrived at header time.
+   Each caller goes through OkHttp's freshness and `Vary` checks. XYZ coordinates include source zoom.
+   WMS uses `TIME`, `BBOX`, `WIDTH`, and `HEIGHT`. OGC observation tiles include `datetime`.
+   A new URL gets a separate entry. A changed `Vary` header can replace the representation at one URL.
+   The dispatcher allows six asynchronous requests per host.
    The shared `250 MiB` cache at `cacheDir/ogc_shared_http_cache` survives normal
    restarts. Eviction, Android storage pressure, or manual clearing can remove entries.
    Offline basemaps use separate storage. Identify and credentialed requests bypass reuse.
 2. **Freshness and diagnostics**. [SixHourImageryCachePolicy](../app/src/main/java/com/geoauto/app/networking/SixHourImageryCacheInterceptor.kt)
-   caps eligible fixed-time imagery at seven days from download and other active
-   imagery at six hours, subject to shorter origin lifetimes. For the built-in IEM N0Q
-   GetMap endpoint only, scans at least ten minutes old by server-adjusted time can
-   use a cache-only `max-stale` lookup for up to seven days after receipt. This requires
-   a positive max-age and excludes private, cookie-setting, no-store, no-cache, and
-   must-revalidate responses. Explicit refresh bypasses this path. Cache reuse never
-   changes the scan timestamp or the `STALE` threshold.
+   defaults eligible fixed-time imagery to seven days and other active imagery to six hours.
+   Shorter `max-age` values, explicit `Expires` without `max-age`, mandatory validation, and explicit
+   refresh requests take precedence. Private, cookie-setting, authenticated, and `no-store` tiles bypass storage.
+   The scan's `STALE` threshold is independent of HTTP expiry. Maps and widgets never request extra stale time.
+   [`FairUseBackoffInterceptor`](../core/src/main/java/com/geoauto/app/ogc/FairUseBackoffInterceptor.kt)
+   uses elapsed time per host and port for HTTP 429, 502, and 503. Eligible tiles can pass a cache-only check
+   while the service cools down. An expired timer admits one network probe even if Diagnostics polled the countdown.
    [Diagnostics](../app/src/main/java/com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt)
-   separates HTTP disk occupancy from session bytes served. Tile counters distinguish
-   hits, downloads, repeated URLs among the last 4,096 distinct downloads, HTTP 304,
-   upstream 429, local cooldowns, failures, and cancellations. Only URL digests are
-   retained for repeat detection. Visible gaps retry immediately on request outside
-   cooldown. Other gaps retry when shown.
-3. **Active radar and imagery preferences ([`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt)):**
-   `MainActivity` and `CarMapRenderer` restore `nexradEnabled`, `nexradOpacity`,
-   `basemapEnabled`, `basemapOpacity`, and `activePlaybackLayerName` (`RADAR_LIVE` /
-   `OBSERVATIONS`, while `RADAR_HISTORICAL` stays session-only) on reopen.
+   separates HTTP disk occupancy from session bytes served. Two bounded sets track digests of the last
+   4,096 distinct requested and downloaded URLs. A disk hit can be a repeat request without being a repeat download.
+   Raw MapLibre 304 responses and OkHttp's merged 304 responses count as revalidations.
+   Upstream 429s, local blocks, cache-only misses, errors, and cancellations have separate counters.
+   MapLibre memory or native cache reads can bypass OkHttp entirely.
+3. [`GeoSweepPreferencesStore`](../app/src/main/java/com/geoauto/app/config/GeoSweepPreferencesStore.kt)
+   shares radar visibility, opacity, and history duration across phone and car. The phone also restores
+   basemap preferences and the live radar or observations selection. Historical playback stays session-only.
 
 ## Playback, Location, and Download Ownership
 

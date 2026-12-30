@@ -64,7 +64,7 @@ object SensitiveRequestHeaders {
     private val sensitiveName = Regex("(?i).*(authorization|api[-_]?key|access[-_]?token|auth[-_]?token|credential|secret|password).*" )
 
     fun hasSensitiveHeader(request: Request): Boolean =
-        request.headers.names().any(sensitiveName::matches)
+        request.header("Cookie") != null || request.headers.names().any(sensitiveName::matches)
 }
 
 /** Applies credentials before OkHttp's cache lookup and prevents shared-disk reuse. */

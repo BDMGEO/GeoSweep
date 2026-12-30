@@ -1,175 +1,147 @@
 package com.geoauto.app.networking
 
 import com.geoauto.app.ogc.FairUseBackoffInterceptor
-import com.geoauto.app.temporal.IemRadarWmsUrlBuilder
-import com.geoauto.app.temporal.StaleDataPolicy
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.Request
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
+import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 data class TileTrafficSnapshot(
+    val requests: Int = 0,
+    val repeatRequests: Int = 0,
     val hits: Int = 0,
     val downloads: Int = 0,
     val repeats: Int = 0,
-    val archiveHits: Int = 0,
     val revalidated: Int = 0,
     val waitedHits: Int = 0,
+    val cooldownHits: Int = 0,
+    val cacheOnlyMisses: Int = 0,
     val rateLimited: Int = 0,
     val blocked: Int = 0,
     val errors: Int = 0,
     val canceled: Int = 0,
 ) {
     fun summary(): String = """
-        Tile requests this session
+        Tile requests this session $requests · Repeat requests $repeatRequests
         Disk hits $hits · After waiting $waitedHits
-        IEM archive hits $archiveHits
-        Downloads $downloads · Repeats (last 4,096 URLs) $repeats
+        Hits during cooldown $cooldownHits · Cache-only misses $cacheOnlyMisses
+        Downloads $downloads · Repeat downloads $repeats
         Revalidated (304) $revalidated · HTTP 429 $rateLimited
         Blocked by cooldown $blocked · Errors $errors · Canceled $canceled
+        Repeats use the last 4,096 distinct URLs per counter.
     """.trimIndent()
 }
 
 internal class TileTraffic {
     private val counters = MutableStateFlow(TileTrafficSnapshot())
     val state = counters.asStateFlow()
-    // Bound memory and retain no service URLs, query parameters or credentials.
-    private val recent = LinkedHashSet<okio.ByteString>()
+    private val recentRequests = LinkedHashSet<ByteString>()
+    private val recentDownloads = LinkedHashSet<ByteString>()
 
     @Synchronized fun reset() {
-        recent.clear()
+        recentRequests.clear()
+        recentDownloads.clear()
         counters.value = TileTrafficSnapshot()
     }
 
-    fun record(response: Response, waited: Boolean, archive: Boolean = false) {
-        val localCooldown = response.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN) != null
-        val isDownload = !localCooldown && response.isSuccessful &&
-            response.networkResponse?.code != 304 && !response.isPureCacheHit() && response.code == 200
-        // Compute SHA-256 outside the monitor so concurrent tile threads never stall on hashing.
-        val urlDigest = if (isDownload) response.request.url.toString().encodeUtf8().sha256() else null
+    private fun LinkedHashSet<ByteString>.seen(digest: ByteString): Boolean {
+        val repeat = remove(digest)
+        add(digest)
+        if (size > 4096) remove(first())
+        return repeat
+    }
+
+    // Count each caller once, including failures. Internal cache probes never enter this method.
+    fun record(
+        request: Request,
+        response: Response?,
+        waited: Boolean = false,
+        cooldownHit: Boolean = false,
+        canceled: Boolean = false,
+    ) {
+        val digest = request.url.toString().encodeUtf8().sha256()
         synchronized(this) {
-            val s = counters.value
+            val old = counters.value
+            val s = old.copy(
+                requests = old.requests + 1,
+                repeatRequests = old.repeatRequests + if (recentRequests.seen(digest)) 1 else 0,
+            )
             counters.value = when {
-                localCooldown -> s.copy(blocked = s.blocked + 1)
+                canceled -> s.copy(canceled = s.canceled + 1)
+                response == null -> s.copy(errors = s.errors + 1)
+                response.networkResponse == null && response.code == 429 &&
+                    response.header(FairUseBackoffInterceptor.HEADER_LOCAL_COOLDOWN) != null ->
+                    s.copy(blocked = s.blocked + 1)
                 response.code == 429 -> s.copy(rateLimited = s.rateLimited + 1)
-                !response.isSuccessful -> s.copy(errors = s.errors + 1)
-                response.networkResponse?.code == 304 -> s.copy(revalidated = s.revalidated + 1)
-                response.isPureCacheHit() ->
-                    s.copy(
-                        hits = s.hits + 1,
-                        archiveHits = s.archiveHits + if (archive) 1 else 0,
-                        waitedHits = s.waitedHits + if (waited) 1 else 0,
-                    )
-                urlDigest != null -> {
-                    val repeat = recent.remove(urlDigest)
-                    recent.add(urlDigest)
-                    if (recent.size > 4096) recent.remove(recent.first())
-                    s.copy(downloads = s.downloads + 1, repeats = s.repeats + if (repeat) 1 else 0)
-                }
-                else -> s.copy(errors = s.errors + 1)
+                request.cacheControl.onlyIfCached && response.code == 504 && response.networkResponse == null ->
+                    s.copy(cacheOnlyMisses = s.cacheOnlyMisses + 1)
+                // A MapLibre validator can yield a raw 304. OkHttp's own revalidation returns a merged 200.
+                response.isRevalidated() -> s.copy(revalidated = s.revalidated + 1)
+                response.code != 200 -> s.copy(errors = s.errors + 1)
+                response.isPureCacheHit() -> s.copy(
+                    hits = s.hits + 1,
+                    waitedHits = s.waitedHits + if (waited) 1 else 0,
+                    cooldownHits = s.cooldownHits + if (cooldownHit) 1 else 0,
+                )
+                else -> s.copy(
+                    downloads = s.downloads + 1,
+                    repeats = s.repeats + if (recentDownloads.seen(digest)) 1 else 0,
+                )
             }
         }
     }
-
-    @Synchronized fun failure(canceled: Boolean) {
-        val s = counters.value
-        counters.value = if (canceled) s.copy(canceled = s.canceled + 1) else s.copy(errors = s.errors + 1)
-    }
 }
 
-/** Wait for a concurrent cache fill, then let OkHttp enforce freshness, Vary and credentials.
- * Install after authentication checks and before backoff and the decoded response size guard.
- */
+/** Install after authentication checks and before backoff and the decoded response size guard. */
 internal class TileReuseInterceptor(
     private val policy: SixHourImageryCachePolicy,
     private val traffic: TileTraffic,
-    private val radarEndpoint: HttpUrl = IemRadarWmsUrlBuilder.ENDPOINT.toHttpUrl(),
-    private val coolingDown: () -> Boolean,
+    private val backoff: FairUseBackoffInterceptor,
 ) : Interceptor {
-    private class CoalesceEntry {
-        val done = CountDownLatch(1)
-        val waiters = AtomicInteger(0)
-    }
-
-    private val active = ConcurrentHashMap<HttpUrl, CoalesceEntry>()
-
-    // Only the built-in, time-pinned radar product is treated as a fixed archive.
-    // Never send max-stale upstream or relax restrictions on a custom service.
-    private fun isArchive(request: Request): Boolean {
-        val url = request.url
-        val layersParam = url.queryParameterNames.firstOrNull { it.equals("LAYERS", ignoreCase = true) }
-        val timeParams = url.queryParameterNames.filter { it.equals("TIME", ignoreCase = true) }
-        if (!url.hasSameOrigin(radarEndpoint) || url.encodedPath != radarEndpoint.encodedPath ||
-            layersParam == null || url.queryParameter(layersParam) != IemRadarWmsUrlBuilder.LAYER ||
-            !SixHourImageryCachePolicy.isWmsGetMap(url) ||
-            timeParams.size != 1 || url.queryParameterValues(timeParams[0]).size != 1 ||
-            request.header("Cache-Control") != null || request.header("Pragma") != null
-        ) return false
-        val timestamp = SixHourImageryCachePolicy.extractFrameTimestamp(url) ?: return false
-        return StaleDataPolicy.isStale(timestamp, policy.currentNow())
-    }
-
-    private fun canReuseArchive(response: Response): Boolean {
-        val rules = response.cacheControl
-        return response.code == 200 && SixHourImageryCachePolicy.isImageContentType(response) &&
-            !rules.noCache && !rules.noStore && !rules.isPrivate && !rules.mustRevalidate &&
-            rules.maxAgeSeconds > 0 && response.header("Set-Cookie") == null &&
-            System.currentTimeMillis() - response.receivedResponseAtMillis in
-                0L until SixHourImageryCachePolicy.ARCHIVE_SECONDS * 1000L
-    }
+    private val active = ConcurrentHashMap<HttpUrl, CountDownLatch>()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (policy.isExcludedRequest(request) || !SixHourImageryCachePolicy.isActiveImageryTileUrl(request.url)) {
-            return chain.proceed(request)
-        }
+        if (!policy.isActiveImageryTileRequest(request)) return chain.proceed(request)
+
         val control = request.cacheControl
         val reusable = !control.noStore && !control.noCache && !control.onlyIfCached &&
+            control.maxAgeSeconds != 0 && request.header("Range") == null &&
             request.tag(CredentialRequestTag::class.java) == null &&
             !SensitiveRequestHeaders.hasSensitiveHeader(request)
+        val done = CountDownLatch(1)
+        var leader = false
         var waited = false
-        var isLeader = false
-        val entry = CoalesceEntry()
         try {
             if (reusable) {
-                val waitDeadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(MAX_COALESCE_WAIT_MS)
+                val start = System.nanoTime()
                 while (true) {
-                    val pending = active.putIfAbsent(request.url, entry)
-                    if (pending == null) {
-                        isLeader = true
-                        break
-                    }
+                    val pending = active.putIfAbsent(request.url, done) ?: break
                     waited = true
-                    pending.waiters.incrementAndGet()
-                    try {
-                        while (!pending.done.await(100, TimeUnit.MILLISECONDS)) {
-                            if (chain.call().isCanceled()) throw IOException("Canceled")
-                            if (System.nanoTime() >= waitDeadlineNanos) break
+                    while (!pending.await(100, TimeUnit.MILLISECONDS)) {
+                        if (chain.call().isCanceled()) throw IOException("Canceled")
+                        if (System.nanoTime() - start >= TimeUnit.SECONDS.toNanos(30)) {
+                            throw InterruptedIOException("Timed out waiting for tile")
                         }
-                    } finally {
-                        pending.waiters.decrementAndGet()
                     }
-                    if (System.nanoTime() >= waitDeadlineNanos) break
                 }
+                leader = true
                 if (chain.call().isCanceled()) throw IOException("Canceled")
-                val archive = isArchive(request)
-                if (archive || coolingDown()) {
-                    val lookup = request.newBuilder().addHeader("Cache-Control", "only-if-cached")
-                    if (archive) {
-                        lookup.addHeader("Cache-Control", "max-stale=" + SixHourImageryCachePolicy.ARCHIVE_SECONDS)
-                    }
-                    val cached = chain.proceed(lookup.build())
-                    if (cached.cacheResponse != null && (!archive || canReuseArchive(cached))) {
-                        traffic.record(cached, waited, archive)
+                if (backoff.isCoolingDown(request.url)) {
+                    // Preserve caller restrictions, validators and Vary. Never opt into stale data.
+                    val lookup = request.newBuilder().addHeader("Cache-Control", "only-if-cached").build()
+                    val cached = chain.proceed(lookup)
+                    if (cached.isPureCacheHit()) {
+                        traffic.record(request, cached, waited, cooldownHit = true)
                         return cached.newBuilder().request(request).build()
                     }
                     cached.close()
@@ -177,14 +149,14 @@ internal class TileReuseInterceptor(
             }
             val response = chain.proceed(request)
             try {
-                if (reusable && isLeader && entry.waiters.get() > 0 &&
-                    response.code == 200 && response.networkResponse != null &&
-                    !response.cacheControl.noStore) {
-                    // OkHttp commits only at EOF. Only pre-fill the bounded Okio buffer
-                    // when concurrent waiters are actually blocked on this URL.
-                    response.body.source().request(SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES + 1)
+                if (response.networkResponse?.code == 200) {
+                    // OkHttp commits at EOF. A follower can arrive even after headers were
+                    // received. Finish the bounded read before releasing this URL to anyone.
+                    if (response.body.source().request(SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES + 1)) {
+                        throw IOException("Tile response exceeded size limit")
+                    }
                 }
-                traffic.record(response, waited)
+                traffic.record(request, response, waited)
                 return response
             } catch (error: IOException) {
                 response.close()
@@ -192,20 +164,16 @@ internal class TileReuseInterceptor(
             }
         } catch (error: InterruptedException) {
             Thread.currentThread().interrupt()
-            traffic.failure(true)
+            traffic.record(request, null, canceled = true)
             throw IOException("Interrupted waiting for tile", error)
         } catch (error: IOException) {
-            traffic.failure(chain.call().isCanceled())
+            traffic.record(request, null, canceled = chain.call().isCanceled())
             throw error
         } finally {
-            if (isLeader) {
-                active.remove(request.url, entry)
-                entry.done.countDown()
+            if (leader) {
+                active.remove(request.url, done)
+                done.countDown()
             }
         }
-    }
-
-    private companion object {
-        const val MAX_COALESCE_WAIT_MS = 10_000L
     }
 }

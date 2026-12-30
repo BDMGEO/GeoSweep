@@ -23,5 +23,6 @@ internal fun retryAfterSeconds(header: String?, nowMs: Long): Long? {
     val value = header?.trim() ?: return null
     value.toLongOrNull()?.let { return it }
     val targetMs = ServerClockInterceptor.parseRfc1123EpochMs(value) ?: return null
-    return ((targetMs - nowMs) / 1000L).coerceAtLeast(1L)
+    // A partial second is still inside the service's cooldown.
+    return ((targetMs - nowMs + 999L) / 1000L).coerceAtLeast(1L)
 }

@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.ui.theme.GeoSweepTheme
@@ -80,13 +83,9 @@ class DiagnosticsFooterLayoutTest {
         val densityPx = composeRule.density.density
         val shareBtnBounds = composeRule.onNodeWithTag("diagnostics_footer_share_btn").fetchSemanticsNode().boundsInRoot
         val checkBtnBounds = composeRule.onNodeWithTag("diagnostics_footer_check_btn").fetchSemanticsNode().boundsInRoot
-        val shareTextBounds = composeRule.onNodeWithText("Share Log").fetchSemanticsNode().boundsInRoot
-        val checkTextBounds = composeRule.onNodeWithText("Run Check").fetchSemanticsNode().boundsInRoot
 
         val shareBtnHeightDp = shareBtnBounds.height / densityPx
         val checkBtnHeightDp = checkBtnBounds.height / densityPx
-        val shareTextHeightDp = shareTextBounds.height / densityPx
-        val checkTextHeightDp = checkTextBounds.height / densityPx
 
         assertTrue(
             "Expected Share Log button height ($shareBtnHeightDp dp) <= 50dp at fontScale=$fontScale",
@@ -96,15 +95,15 @@ class DiagnosticsFooterLayoutTest {
             "Expected Run Check button height ($checkBtnHeightDp dp) <= 50dp at fontScale=$fontScale",
             checkBtnHeightDp <= 50f,
         )
-        // Single-line text stays well under 40dp even at 2.0x scale of 12sp (=24dp font size)
-        assertTrue(
-            "Expected Share Log text single-line height ($shareTextHeightDp dp) <= 40dp at fontScale=$fontScale",
-            shareTextHeightDp <= 40f,
-        )
-        assertTrue(
-            "Expected Run Check text single-line height ($checkTextHeightDp dp) <= 40dp at fontScale=$fontScale",
-            checkTextHeightDp <= 40f,
-        )
+        // Buttons merge their label semantics. Measure each Text child directly.
+        for (label in listOf("Share Log", "Run Check")) {
+            val node = composeRule.onNodeWithText(label, useUnmergedTree = true)
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val heightDp = node.fetchSemanticsNode().boundsInRoot.height / densityPx
+            assertTrue("Expected one line for $label at fontScale=$fontScale", layouts.single().lineCount == 1)
+            assertTrue("Expected $label height ($heightDp dp) <= 40dp at fontScale=$fontScale", heightDp <= 40f)
+        }
     }
 }
 

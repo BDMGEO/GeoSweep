@@ -19,6 +19,8 @@ class MapLibreTemporalLayerPortAdapter(
     private val radarColorMode: RadarColorMode? = null,
     private val symbolAnchorFilter: (SymbolLayer) -> Boolean = { true },
     private val removeSourceOnLayerFailure: Boolean = false,
+    private val sourceMinZoom: Float = 0f,
+    private val sourceMaxZoom: Float? = null,
 ) : MapLibreTemporalLayerPort {
     private var anchorResolved = false
     private var cachedAnchorLayerId: String? = null
@@ -41,8 +43,8 @@ class MapLibreTemporalLayerPortAdapter(
     override fun addRasterFrame(spec: TemporalRasterFrameSpec) {
         if (style.getSource(spec.sourceId) != null) return
         val tileSet = TileSet("2.2.0", spec.tileUrlTemplate).apply {
-            minZoom = 0f
-            maxZoom = spec.maxZoom
+            minZoom = sourceMinZoom
+            maxZoom = minOf(sourceMaxZoom ?: spec.maxZoom, spec.maxZoom).coerceAtLeast(sourceMinZoom)
         }
         style.addSource(RasterSource(spec.sourceId, tileSet, spec.tileSize))
         try {

@@ -174,7 +174,8 @@
               </article>
             </div>
             <ul>
-              <li><strong>Per-widget state isolation:</strong> Viewports and cached snapshot PNGs are namespaced by <code class="tnum notranslate" translate="no">appWidgetId</code>, so placing separate <em>Home</em> and <em>Commute</em> widgets never causes collisions.</li>
+              <li><strong>Snapshot coverage</strong>. Each refresh requests only overlay tiles that overlap the widget. Beyond the source zoom limit, the widget fetches each parent tile once and crops it for the visible area.</li>
+              <li><strong>Per-widget settings</strong>. Each widget keeps its own viewport and saved snapshot.</li>
               <li><strong>Static iconography:</strong> Home-screen widgets always use the static Supercell v2 mark and respect launcher dark and light contrast.</li>
             </ul>
           </section>

@@ -1,5 +1,10 @@
 package com.geoauto.app.networking
 
+import com.geoauto.app.data.network.NoOgcCredentialProvider
+import com.geoauto.app.temporal.TimeSliceHealthTracker
+import com.geoauto.app.temporal.TimeSliceStatus
+import com.geoauto.app.temporal.TimeSliceTelemetryInterceptor
+import com.geoauto.app.temporal.TimeSliceTileUrlMatcher
 import okhttp3.Cache
 import okhttp3.CacheControl
 import okhttp3.Dns
@@ -36,6 +41,7 @@ class SixHourImageryCacheTest {
     private val serverRunning = AtomicBoolean(true)
     private var port: Int = 0
     private val serverHits = AtomicInteger(0)
+    private val validators = java.util.concurrent.CopyOnWriteArrayList<String>()
     @Volatile
     private var responseHeaders: Map<String, String> = mapOf("Cache-Control" to "public, max-age=604800")
     @Volatile
@@ -67,9 +73,13 @@ class SixHourImageryCacheTest {
                         while (true) {
                             val headerLine = reader.readLine() ?: break
                             if (headerLine.isEmpty()) break
+                            if (headerLine.startsWith("If-None-Match:", ignoreCase = true)) {
+                                validators += headerLine.substringAfter(':').trim()
+                            }
                         }
                         serverHits.incrementAndGet()
-                        val payload = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+                        val payload = if (responseCode == 304) byteArrayOf()
+                            else byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
                         val headersText = buildString {
                             append("HTTP/1.1 $responseCode OK\r\n")
                             append("Content-Type: $responseContentType\r\n")
@@ -102,6 +112,8 @@ class SixHourImageryCacheTest {
 
     private val traffic = TileTraffic()
     private val backoff = com.geoauto.app.ogc.FairUseBackoffInterceptor()
+    private val telemetry = NetworkTelemetryStore()
+    private val health = TimeSliceHealthTracker()
 
     private fun buildClient(
         cacheDir: File = tempCacheDir,
@@ -122,12 +134,14 @@ class SixHourImageryCacheTest {
             .cache(cache)
             .dns(loopbackAliasDns)
             .addInterceptor(SixHourImageryRequestInterceptor())
-            .addInterceptor(TileReuseInterceptor(
-                policy, traffic, Request.Builder().url("http://radar.example.test:$port/radar").build().url
-            ) { backoff.activeCooldown.value != null })
+            .addInterceptor(AuthenticatedRequestCacheBypassInterceptor(NoOgcCredentialProvider))
+            .addInterceptor(TimeSliceTelemetryInterceptor(health, TimeSliceTileUrlMatcher { null }))
+            .addInterceptor(TileReuseInterceptor(policy, traffic, backoff))
             .addInterceptor(backoff)
+            .addInterceptor(TelemetryInterceptor(telemetry))
             .addInterceptor(SafeRedirectAndSizeInterceptor())
             .addNetworkInterceptor(SafeRedirectAndSizeInterceptor())
+            .addNetworkInterceptor(OgcCredentialInterceptor(NoOgcCredentialProvider))
         if (extraNetworkInterceptor != null) {
             builder.addNetworkInterceptor(extraNetworkInterceptor)
         }
@@ -136,7 +150,7 @@ class SixHourImageryCacheTest {
     }
 
     @Test
-    fun onlyPinnedRadarCanReuseExpiredImagesWithoutMandatoryRevalidation() {
+    fun evenPinnedRadarMustRespectOriginExpiry() {
         val (client, cache) = buildClient()
         val endpoint = "http://radar.example.test:$port/radar?REQUEST=GetMap&LAYERS=nexrad-n0q-wmst"
         fun twice(time: String, rules: String, path: String = endpoint) {
@@ -148,16 +162,166 @@ class SixHourImageryCacheTest {
         }
         try {
             twice("2026-12-14T05:50:00Z", "max-age=300")
-            assertEquals(1, serverHits.get())
-            assertEquals(1, traffic.state.value.archiveHits)
+            assertEquals(2, serverHits.get())
             twice("2026-12-14T05:55:00Z", "max-age=300")
             twice("2026-12-14T05:45:00Z", "max-age=300, must-revalidate")
             twice("2026-12-14T05:40:00Z", "max-age=0")
             twice("2026-12-14T05:35:00Z", "no-store")
             twice("2026-12-14T05:30:00Z", "max-age=300", endpoint.replace("/radar?", "/custom?"))
-            assertEquals(11, serverHits.get())
+            assertEquals(12, serverHits.get())
+            assertEquals(6, traffic.state.value.repeats)
         } finally {
             cache.close()
+        }
+    }
+
+    @Test
+    fun lateFollowerCanReuseTileBeforeFirstCallerReadsItsBody() {
+        val (client, cache) = buildClient()
+        val request = Request.Builder().url("http://tiles.example.test:$port/5/2/1.png").build()
+        cache.use {
+            client.newCall(request).execute().use { first ->
+                client.newCall(request).execute().use { second ->
+                    assertTrue(second.isPureCacheHit())
+                    assertTrue(second.body.bytes().contentEquals(first.body.bytes()))
+                }
+            }
+            assertEquals(1, serverHits.get())
+            assertEquals(TileTrafficSnapshot(requests = 2, hits = 1, downloads = 1, repeatRequests = 1),
+                traffic.state.value)
+            traffic.reset()
+            client.newCall(request).execute().use { assertTrue(it.isPureCacheHit()) }
+            assertEquals(TileTrafficSnapshot(requests = 1, hits = 1), traffic.state.value)
+        }
+    }
+
+    @Test
+    fun wmsServiceBoundsSizeTimeAndVaryRemainDistinctAcrossRestart() {
+        responseHeaders = mapOf("Vary" to "Accept")
+        val base = "http://radar.example.test:$port/wms?REQUEST=GetMap&TIME=2026-12-14T05:00:00Z" +
+            "&BBOX=0,0,256,256&WIDTH=256&HEIGHT=256"
+        val urls = listOf(base, base.replace("radar.", "tiles."), base.replace("05:00", "05:05"),
+            base.replace("0,0,256,256", "256,0,512,256"), base.replace("WIDTH=256", "WIDTH=512"))
+        fun request(url: String, accept: String = "image/png") =
+            Request.Builder().url(url).header("Accept", accept).build()
+        repeat(2) { pass ->
+            val (client, cache) = buildClient()
+            cache.use {
+                for (url in urls) {
+                    client.newCall(request(url)).execute().use {
+                        assertEquals(pass == 1, it.isPureCacheHit())
+                        assertEquals(4, it.body.bytes().size)
+                    }
+                }
+                if (pass == 1) client.newCall(request(base, "image/webp")).execute().close()
+            }
+        }
+        assertEquals(6, serverHits.get())
+        assertEquals(5, traffic.state.value.hits)
+        assertEquals(6, traffic.state.value.repeatRequests)
+        assertEquals(1, traffic.state.value.repeats)
+    }
+
+    @Test
+    fun rawMapLibreAndMergedOkHttp304sAreRevalidationsWithoutErrors() {
+        val (client, cache) = buildClient()
+        val epoch = fixedNow.toEpochMilli()
+        health.configureTimeline("Radar", 5, listOf(epoch), listOf(epoch))
+        val tile = Request.Builder().url("http://radar.example.test:$port/5/2/1.png?time=$fixedNow").build()
+        responseHeaders = mapOf("Cache-Control" to "max-age=0", "ETag" to "\"scan\"")
+        cache.use {
+            client.newCall(tile).execute().use { assertEquals(4, it.body.bytes().size) }
+            responseCode = 304
+            client.newCall(tile).execute().use {
+                assertEquals(200, it.code)
+                assertEquals(304, it.networkResponse?.code)
+                assertEquals(4, it.body.bytes().size)
+            }
+            client.newCall(tile.newBuilder().header("If-None-Match", "\"scan\"").build()).execute().use {
+                assertEquals(304, it.code)
+            }
+            assertEquals(listOf("\"scan\"", "\"scan\""), validators)
+            assertEquals(TileTrafficSnapshot(requests = 3, repeatRequests = 2, downloads = 1, revalidated = 2),
+                traffic.state.value)
+            assertEquals(0, telemetry.state.value.recentFailureCount)
+            assertEquals(TimeSliceStatus.READY, health.state.value.activeWindowSlices.single().status)
+        }
+    }
+
+    @Test
+    fun expiryCookiesPrivateAndAuthenticatedTilesCannotBecomeReusablePublicHits() {
+        val (client, cache) = buildClient()
+        cache.use {
+            val headers = listOf(
+                mapOf("Expires" to "Wed, 01 Jan 2020 00:00:00 GMT", "Date" to "Thu, 02 Jan 2020 00:00:00 GMT"),
+                mapOf("Cache-Control" to "private, max-age=600"),
+                mapOf("Cache-Control" to "public, max-age=600", "Set-Cookie" to "a=b"),
+                mapOf("Cache-Control" to "no-store"),
+            )
+            headers.forEachIndexed { index, rules ->
+                responseHeaders = rules
+                val tile = Request.Builder().url("http://tiles.example.test:$port/5/1/$index.png").build()
+                repeat(2) { client.newCall(tile).execute().use { assertFalse(it.isPureCacheHit()) } }
+            }
+            responseHeaders = emptyMap()
+            val tile = Request.Builder().url("http://tiles.example.test:$port/5/1/9.png").build()
+            client.newCall(tile).execute().close()
+            for (name in listOf("Authorization", "Cookie")) {
+                client.newCall(tile.newBuilder().header(name, "private").build()).execute().use {
+                    assertFalse(it.isPureCacheHit())
+                    assertTrue(it.cacheControl.noStore)
+                }
+            }
+            assertEquals(11, serverHits.get())
+            assertEquals(0, traffic.state.value.hits)
+        }
+    }
+
+    @Test
+    fun tileErrorsCancellationsAndRepeatsStaySeparateFromMetadataAndSecrets() {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(TileReuseInterceptor(SixHourImageryCachePolicy(), traffic, backoff))
+            .addInterceptor { chain ->
+                if (chain.request().header("Cancel") != null) chain.call().cancel()
+                throw java.io.IOException("fixture")
+            }.build()
+        val tile = Request.Builder().url("https://tiles.example.test/4/1/2@2x.png?key=private").build()
+        val metadata = Request.Builder().url("https://tiles.example.test/collections/obs?datetime=$fixedNow")
+            .header("X-GeoAuto-Layer-Id", "temporal-metadata").build()
+        for (request in listOf(tile, tile.newBuilder().header("Cancel", "true").build(), metadata)) {
+            assertTrue(runCatching { client.newCall(request).execute().close() }.exceptionOrNull() is java.io.IOException)
+        }
+        val snapshot = traffic.state.value
+        assertEquals(TileTrafficSnapshot(requests = 2, repeatRequests = 1, errors = 1, canceled = 1), snapshot)
+        assertTrue(snapshot.summary().contains("Repeat downloads 0"))
+        assertFalse(snapshot.summary().contains("private"))
+        assertFalse(snapshot.summary().contains("tiles.example.test"))
+    }
+
+    @Test
+    fun cooldownBlocksExpiredTilesAndExplicitRefreshButNotAnotherService() {
+        val (client, cache) = buildClient()
+        val root = "http://radar.example.test:$port/tiles/5/1/"
+        fun tile(id: Int) = Request.Builder().url("$root$id.png").build()
+        cache.use {
+            responseHeaders = mapOf("Cache-Control" to "max-age=1", "Age" to "600")
+            client.newCall(tile(1)).execute().close()
+            responseHeaders = emptyMap()
+            client.newCall(tile(2)).execute().close()
+            responseCode = 429
+            client.newCall(tile(3)).execute().close()
+            responseCode = 200
+            client.newCall(tile(1)).execute().use { assertEquals(429, it.code) }
+            client.newCall(tile(2).newBuilder().cacheControl(CacheControl.FORCE_NETWORK).build())
+                .execute().use { assertEquals(429, it.code) }
+            client.newCall(tile(2)).execute().use { assertTrue(it.isPureCacheHit()) }
+            client.newCall(tile(4).newBuilder().cacheControl(CacheControl.Builder().onlyIfCached().build()).build())
+                .execute().use { assertEquals(504, it.code) }
+            client.newCall(Request.Builder().url(root.replace("radar.", "tiles.") + "1.png").build())
+                .execute().use { assertEquals(200, it.code) }
+            assertEquals(4, serverHits.get())
+            assertEquals(TileTrafficSnapshot(requests = 8, repeatRequests = 3, downloads = 3, hits = 1,
+                cooldownHits = 1, rateLimited = 1, blocked = 2, cacheOnlyMisses = 1), traffic.state.value)
         }
     }
 
@@ -444,7 +608,7 @@ class SixHourImageryCacheTest {
             }.build()
 
         client.newCall(request).execute().use { response ->
-            assertEquals("max-age=60, must-revalidate", response.header("Cache-Control"))
+            assertEquals("must-revalidate, max-age=60", response.header("Cache-Control"))
         }
     }
 

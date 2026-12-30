@@ -1,10 +1,18 @@
 # Implementation status
 
-**Last Updated** December 28, 2026
+**Last Updated** December 29, 2026
+
+## December 29 Viewport and Cache Checks
+
+- **Implemented**. [Tile request handling](architecture.md#temporal-playback-and-tile-requests) covers new and restored maps, single-scan retries, hidden layers, Android Auto host visibility, and widget bounds. The HTTP client finishes eligible tile reads before releasing waiters. Expired IEM archive responses now follow the same validation rules as other tiles. Diagnostics separates repeat requests and downloads.
+- **Build and test verified**. The Gradle run passed 82 core tests and 455 tests per debug flavor, both debug assemblies, and both release lint checks. Both debug APKs passed the 16 KB alignment and signature checks. The local HTTP fixture in [`SixHourImageryCacheTest`](../app/src/test/java/com/geoauto/app/networking/SixHourImageryCacheTest.kt) observed one transfer for six concurrent requests. It separately tested cache reopen, origin and resolution distinctions, raw and merged 304 responses, and fresh reads during cooldown.
+- **Runtime verified**. [`ViewportTilesTest`](../app/src/androidTest/java/com/geoauto/app/map/ViewportTilesTest.kt) passed on a read-only API 35 emulator. A 384 × 384 px map at camera zoom 5 requested exactly four 256 px raster tiles at source zoom 6 on initial creation and again after restoring saved state. Each pass used a separate path and an in-memory PNG fixture to isolate native tile selection.
+- **Diagnostics on the same emulator**. All six tests in [the footer suite](../app/src/androidTest/java/com/geoauto/app/ui/diagnostics/DiagnosticsFooterLayoutTest.kt) and [the per-layer cache suite](../app/src/androidTest/java/com/geoauto/app/ui/diagnostics/PerLayerTileCacheRowLayoutTest.kt) passed after correcting the label measurement and cache row layout. Checks included 360 dp width, long cache values, and footer labels at 1×, 1.5×, and 2× font scale.
+- **Remaining evidence**. The emulator checks did not exercise real providers, app process restarts, or moving cameras. No change in live request rates or HTTP 429 frequency has been measured. [!] Blocked on External Asset for Android Auto host and physical device checks. See the [measurement procedure](performance.md#checking-tile-requests).
 
 ## December 28 Radar Tile Reuse
 
-- **Implemented**. Phone and car maps request the selected scan and prepare one more during playback. [Tile reuse](architecture.md) coordinates simultaneous downloads and permits bounded reuse of eligible IEM archive images across restarts.
+- **Implemented at the time**. Phone and car maps requested the selected scan and prepared one more during playback. The December 29 change supersedes the expired-archive exception.
 - **Build and test verified**. The final Gradle run passed 58 core tests and 420 tests per debug flavor, both debug assemblies, and both release lint gates. Three new regression tests cover concurrent fills and cooldowns after reopening, expired archive tiles and origin restrictions, and on-demand playback.
 - **Runtime verified**. On a read-only API 35 emulator, 12 radar cache entries across two scan times retained the same filenames and modification times after a force-stop and relaunch. Each scan had six 256 by 256 tiles. This check preceded the expired-archive lookup change, which was verified against a local HTTP fixture. An Android System UI hang limited visual checks. No field throughput or rate-limit reduction was measured.
 
@@ -35,9 +43,9 @@ Verification status:
 - **Build & unit verified:** `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`,
   `:app:lintVitalPlayRelease`, and `:app:compilePlayDebugAndroidTestKotlin` passed
   (`DiagnosticsMessagingCenterMapperTest`: 4/4).
-- **Pending runtime/device QA:** Execute `DiagnosticsFooterLayoutTest` on an Android device or
-  emulator to confirm single-line footer rendering at `360.dp` width and `1.5x–2.0x` font scale,
-  plus visual Night HUD / Daylight checks of `DiagnosticsMessageCenter` expansion and copy action.
+- **Runtime follow-up**. The [December 29 checks](#december-29-viewport-and-cache-checks) verified
+  the footer on API 35. Visual Night HUD and Daylight checks of `DiagnosticsMessageCenter`
+  expansion and copy action remain pending.
 
 ## December 27 Diagnostics Alert Messaging Redesign
 

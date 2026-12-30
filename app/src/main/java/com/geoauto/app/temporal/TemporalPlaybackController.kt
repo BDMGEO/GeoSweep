@@ -86,20 +86,19 @@ class TemporalPlaybackController(
         synchronized(lock) { _tileErrorMessage.value = null }
     }
 
-    /** Unmounted timestamps naturally retry on the next seek. Rebuild a failed
-     * visible window immediately without probing unrelated locations or scans. */
+    /** Leave successful sources mounted. Unmounted scans naturally retry on the next seek. */
     suspend fun retryMountedFrames(epochs: Collection<Long>) = withContext(mapDispatcher) {
         val target: Int
         val version: Long
         synchronized(lock) {
-            if (frames.none { it.timestamp.toEpochMilli() in epochs && framePool.isMounted(it.rasterLayerId) }) {
-                return@withContext
-            }
+            val failed = frames.filter { it.timestamp.toEpochMilli() in epochs && framePool.isMounted(it.rasterLayerId) }
+            if (failed.isEmpty()) return@withContext
             target = activeTargetIndex
             version = generation
-            framePool.clearAll()
-            visibleFrameIndex = null
+            failed.forEach { framePool.remove(it.rasterLayerId) }
+            if (visibleFrameIndex?.let { frames[it] in failed } == true) visibleFrameIndex = null
         }
+        syncWindowTo(target, version)
         activateIfAvailable(target, version)
     }
 

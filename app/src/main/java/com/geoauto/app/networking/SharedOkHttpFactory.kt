@@ -100,9 +100,7 @@ object SharedOkHttpFactory {
                     )
                 }
             }
-            .addInterceptor(TileReuseInterceptor(sixHourImageryCachePolicy, tileTraffic) {
-                fairUseBackoffInterceptor.activeCooldown.value != null
-            })
+            .addInterceptor(TileReuseInterceptor(sixHourImageryCachePolicy, tileTraffic, fairUseBackoffInterceptor))
             .addInterceptor(fairUseBackoffInterceptor)
             .addInterceptor(serverClockInterceptor)
             .addInterceptor(TelemetryInterceptor(telemetry))

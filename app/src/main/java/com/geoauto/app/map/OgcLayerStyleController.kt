@@ -28,8 +28,8 @@ class OgcLayerStyleController {
             appliedLayers = emptyList()
             appliedStyleRef = WeakReference(style)
         }
-        val previousEnabled = appliedLayers.filter { it.enabled }
-        val nextEnabled = layers.filter { it.enabled }
+        val previousEnabled = appliedLayers
+        val nextEnabled = layers.filter { it.enabled && it.opacity > 0f }
         val orderChanged = previousEnabled.map { it.id } != nextEnabled.map { it.id }
         val nextById = nextEnabled.associateBy { it.id }
         val previousById = previousEnabled.associateBy { it.id }
@@ -76,7 +76,7 @@ class OgcLayerStyleController {
             }
         }
 
-        appliedLayers = layers.toList()
+        appliedLayers = nextEnabled
     }
 
     fun reset() {

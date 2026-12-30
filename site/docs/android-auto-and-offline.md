@@ -62,7 +62,7 @@ Offline region quotas and ephemeral disk cache caps
 | Maximum Saved Regions | 8 regions | `OfflineCacheLimits` |
 | Persistent Basemap Cap | 256 MiB / 20,000 tiles | `filesDir/basemaps/` + `mbgl-offline.db` (excluded from backups) |
 | Pre-Flight Free Space Guard | Required + 150 MiB | `StatFs` pre-flight check before transfer |
-| Shared HTTP Cache | 250 MiB | Phone and Android Auto share downloaded tiles in `cacheDir/ogc_shared_http_cache`. Eligible fixed IEM scans can be reused for up to seven days. Storage pressure or clearing the cache can remove tiles sooner. |
+| Shared HTTP Cache | 250 MiB | Phone and Android Auto share eligible tiles in `cacheDir/ogc_shared_http_cache` across normal restarts. Different views can need different tiles. Service expiry, storage pressure, and manual clearing limit reuse. Android Auto releases the radar layers when the host stops or you hide radar on the phone. |
 | Background Transfer (API 34+) | User-Initiated Job | `OfflineDownloadJobService` (`RUN_USER_INITIATED_JOBS`) over `127.0.0.1` |
 
 - Two-tier storage isolation: Persistent offline basemaps (`filesDir/basemaps/` + `mbgl-offline.db`) stay completely separate from ephemeral tile caches (`cacheDir/ogc_shared_http_cache` and `cacheDir/ogc_tiles/`)—clearing ephemeral cache never deletes your saved offline regions.

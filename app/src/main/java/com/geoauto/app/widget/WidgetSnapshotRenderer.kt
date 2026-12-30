@@ -78,7 +78,6 @@ object WidgetSnapshotRenderer {
     private const val MAX_TILE_RESPONSE_BYTES = 1_048_576
     private const val MAX_TILE_DIMENSION_PX = 512
     private const val FORCE_REFRESH_RADAR_MAX_AGE_SECONDS = 60
-    private const val STALE_CACHE_FALLBACK_HOURS = 6
 
     private data class FetchedTile(
         val bitmap: Bitmap,
@@ -121,7 +120,7 @@ object WidgetSnapshotRenderer {
         } else {
             AppServicesContainer.ogcMapConfigurationStore.load()?.layers.orEmpty()
         }).firstOrNull { it.enabled && it.type == MapLayerType.RASTER && isSupportedTileTemplate(it.urlTemplate) }
-        val overlayTemplate = catalogLayer?.tileUrlTemplate ?: customLayer?.urlTemplate
+        val selectedTemplate = catalogLayer?.tileUrlTemplate ?: customLayer?.urlTemplate
             ?: if (preferences.nexradEnabled.value &&
                 preferences.activePlaybackLayerName.value != GeoSweepPreferencesStore.PLAYBACK_LAYER_OBSERVATIONS
             ) DEFAULT_RADAR_TILE_TEMPLATE else ""
@@ -130,6 +129,7 @@ object WidgetSnapshotRenderer {
             customLayer != null -> customLayer.opacity
             else -> widgetRadarOpacity(preferences.nexradOpacity.value)
         }
+        val overlayTemplate = if (overlayOpacity > 0f) selectedTemplate else ""
         val liveOverlayTimestamp: Instant = IemRadarTimeline.liveEndFromDeviceClock(
             Instant.now(),
             SharedOkHttpFactory.serverClockOffsetMs()
@@ -187,7 +187,9 @@ object WidgetSnapshotRenderer {
             basemapTemplate = "",
             overlayTemplate = overlayTemplate,
             overlayMaxZoom = if (catalogLayer != null || customLayer == null) RADAR_MAX_ZOOM else customLayer.maxZoom.toInt(),
-            overlayMinZoom = 2
+            overlayMinZoom = if (catalogLayer == null && customLayer != null) {
+                kotlin.math.ceil(customLayer.minZoom).toInt()
+            } else 2
         )
 
         if (!WidgetSnapshotWorker.isInstalled(appContext, appWidgetId)) {
@@ -488,11 +490,9 @@ object WidgetSnapshotRenderer {
         executeTileCall(encodedUrl, userAgent, layerId, primaryCacheControl, fromStaleCache = false)
             ?.let { return it }
 
-        // Fall back to the last cached tile (up to 6 hours old) in ogc_shared_http_cache
-        // when offline, timed out, or upstream rate-limited.
+        // Relax only the widget's own refresh interval. The origin's expiry still applies.
         val staleFallbackControl = CacheControl.Builder()
             .onlyIfCached()
-            .maxStale(STALE_CACHE_FALLBACK_HOURS, TimeUnit.HOURS)
             .build()
         return executeTileCall(encodedUrl, userAgent, layerId, staleFallbackControl, fromStaleCache = true)
     }

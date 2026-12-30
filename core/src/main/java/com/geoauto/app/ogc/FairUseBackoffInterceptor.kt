@@ -1,12 +1,14 @@
 package com.geoauto.app.ogc
 
 import com.geoauto.app.networking.retryAfterSeconds
+import com.geoauto.app.networking.isPureCacheHit
 import com.geoauto.app.networking.ServerClockInterceptor
 import com.geoauto.app.temporal.StaleDataPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.Interceptor
+import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Response
@@ -64,14 +66,18 @@ class FairUseBackoffInterceptor(
         return (estimatedServerNowMs() - frameTimestampEpochMs) >= maxLagMs
     }
 
-    /**
-     * Returns all currently active per-host cooldowns sorted longest-remaining first.
-     */
+    fun isCoolingDown(url: HttpUrl): Boolean = synchronized(stateLock) {
+        val key = "${url.host}:${url.port}"
+        key in halfOpenProbes || cooldownsByHost[key]?.let { it.untilElapsedMs > clockElapsedMs() } == true
+    }
+
+    // Keep expired entries until the next probe or capacity eviction. Polling Diagnostics
+    // must not lift the single-request gate at the end of a cooldown.
     fun activeCooldowns(): List<BackoffCooldownState> {
         val nowElapsedMs = clockElapsedMs()
         return synchronized(stateLock) {
-            cooldownsByHost.entries.removeIf { it.value.untilElapsedMs <= nowElapsedMs }
             cooldownsByHost.values
+                .filter { it.untilElapsedMs > nowElapsedMs }
                 .sortedByDescending { it.untilElapsedMs }
                 .map { cooldown ->
                     BackoffCooldownState(
@@ -90,23 +96,12 @@ class FairUseBackoffInterceptor(
         val nowMs = clockElapsedMs()
         return synchronized(stateLock) {
             if (_activeCooldown.value == null) return@synchronized null
-            val removed = cooldownsByHost.entries.removeIf { it.value.untilElapsedMs <= nowMs }
             val longest = cooldownsByHost.values.maxByOrNull { it.untilElapsedMs }
-            if (longest == null) {
+            if (longest == null || longest.untilElapsedMs <= nowMs) {
                 _activeCooldown.value = null
                 return@synchronized null
-            }
-            if (removed) {
-                _activeCooldown.value = BackoffCooldownState(
-                    host = longest.host,
-                    retryUntilEpochMs = longest.untilEpochMs,
-                )
             }
             val remainingMs = longest.untilElapsedMs - nowMs
-            if (remainingMs <= 0L) {
-                _activeCooldown.value = null
-                return@synchronized null
-            }
             ((remainingMs + 999L) / 1000L).toInt().coerceAtLeast(1)
         }
     }
@@ -119,26 +114,19 @@ class FairUseBackoffInterceptor(
         val host = request.url.host
         val hostKey = "${host}:${request.url.port}"
         val nowMs = clockElapsedMs()
-        var isHalfOpenProbe = false
+        var probe: HostCooldown? = null
         var localCooldownRetryAfterSeconds: Long? = null
 
         synchronized(stateLock) {
             val existingCooldown = cooldownsByHost[hostKey]
-            if (existingCooldown != null && existingCooldown.untilElapsedMs > nowMs) {
-                localCooldownRetryAfterSeconds =
-                    ((existingCooldown.untilElapsedMs - nowMs + 999L) / 1000L).coerceAtLeast(1L)
-            } else {
-                if (existingCooldown != null) {
-                    cooldownsByHost.remove(hostKey, existingCooldown)
+            when {
+                existingCooldown != null && existingCooldown.untilElapsedMs > nowMs ->
+                    localCooldownRetryAfterSeconds = (existingCooldown.untilElapsedMs - nowMs + 999L) / 1000L
+                hostKey in halfOpenProbes -> localCooldownRetryAfterSeconds = 1L
+                existingCooldown != null -> {
                     refreshActiveCooldownLocked(nowMs)
-                    if (hostKey in halfOpenProbes) {
-                        localCooldownRetryAfterSeconds = 1L
-                    } else {
-                        halfOpenProbes.add(hostKey)
-                        isHalfOpenProbe = true
-                    }
-                } else if (hostKey in halfOpenProbes) {
-                    localCooldownRetryAfterSeconds = 1L
+                    halfOpenProbes.add(hostKey)
+                    probe = existingCooldown
                 }
             }
         }
@@ -164,7 +152,10 @@ class FairUseBackoffInterceptor(
                 throw io
             }
 
+            // A local read says nothing about the health of the origin. Leave the probe due.
+            if (response.isPureCacheHit()) return response
             synchronized(stateLock) {
+                probe?.let { cooldownsByHost.remove(hostKey, it) }
                 consecutiveIoFailuresByHost.remove(hostKey)
             }
 
@@ -184,11 +175,13 @@ class FairUseBackoffInterceptor(
             }
 
             if (response.code == 429 || response.code == 502 || response.code == 503) {
-                val retryAfterSeconds = retryAfterSeconds(response.header("Retry-After"), clockEpochMs()) ?: 10L
-                tripCooldown(host, hostKey, clockElapsedMs(), retryAfterSeconds.coerceIn(1L, 300L))
+                val originNow = clockSource.header("Date")?.let(ServerClockInterceptor::parseRfc1123EpochMs)
+                    ?: clockEpochMs()
+                val retrySeconds = retryAfterSeconds(response.header("Retry-After"), originNow) ?: 10L
+                tripCooldown(host, hostKey, clockElapsedMs(), retrySeconds.coerceIn(1L, Int.MAX_VALUE.toLong()))
             }
         } finally {
-            if (isHalfOpenProbe) {
+            if (probe != null) {
                 synchronized(stateLock) {
                     halfOpenProbes.remove(hostKey)
                 }
@@ -239,16 +232,15 @@ class FairUseBackoffInterceptor(
     }
 
     private fun refreshActiveCooldownLocked(nowMs: Long) {
-        cooldownsByHost.entries.removeIf { it.value.untilElapsedMs <= nowMs }
-        val longest = cooldownsByHost.values.maxByOrNull { it.untilElapsedMs }
+        val longest = cooldownsByHost.values.maxByOrNull { it.untilElapsedMs }?.takeIf { it.untilElapsedMs > nowMs }
         _activeCooldown.value = longest?.let {
             BackoffCooldownState(host = it.host, retryUntilEpochMs = it.untilEpochMs)
         }
     }
 
     private fun evictExpiredAndBoundCooldownsLocked(nowMs: Long, hostKey: String) {
-        cooldownsByHost.entries.removeIf { it.value.untilElapsedMs <= nowMs }
         if (cooldownsByHost.size >= MAX_TRACKED_HOSTS && !cooldownsByHost.containsKey(hostKey)) {
+            cooldownsByHost.entries.removeIf { it.value.untilElapsedMs <= nowMs }
             val overflow = cooldownsByHost.size - MAX_TRACKED_HOSTS + 1
             repeat(overflow) {
                 val earliest = cooldownsByHost.entries.minByOrNull { it.value.untilElapsedMs } ?: return
@@ -257,7 +249,10 @@ class FairUseBackoffInterceptor(
         }
     }
 
-    fun trackedCooldownHostCount(): Int = synchronized(stateLock) { cooldownsByHost.size }
+    fun trackedCooldownHostCount(): Int = synchronized(stateLock) {
+        val nowMs = clockElapsedMs()
+        cooldownsByHost.values.count { it.untilElapsedMs > nowMs }
+    }
 
     companion object {
         const val CONSECUTIVE_IO_FAILURE_THRESHOLD = 3

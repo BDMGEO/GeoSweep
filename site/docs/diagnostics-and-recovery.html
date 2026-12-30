@@ -151,12 +151,11 @@
           </section>
 
           <section id="backoff">
-            <h2>2. HTTP 429 / 503 Per-Host Fair-Use Backoff</h2>
+            <h2>2. HTTP 429 / 502 / 503 Per-Host Cooldowns</h2>
             <p>
-              <code translate="no" class="notranslate">FairUseBackoffInterceptor</code> protects both public agency servers and your own self-hosted <code translate="no" class="notranslate">pygeoapi</code> instance
-              from retry storms. When an upstream host returns HTTP <code class="tnum">429</code> or <code class="tnum">503</code>, <span translate="no" class="notranslate">GeoSweep</span> honors the numeric
-              <code translate="no" class="notranslate">Retry-After</code> header (clamped between <code class="tnum">1 s</code> and <code class="tnum">300 s</code>, defaulting to <code class="tnum">10 s</code>)
-              and synthesizes local cooldown responses with zero extra upstream hits until the timer clears.
+              After a service returns HTTP 429, 502, or 503, GeoSweep pauses new network requests to that host and port.
+              It reads <code translate="no">Retry-After</code> as seconds or an HTTP date and waits 10 seconds if the header is missing or invalid.
+              Fresh tiles can still load from disk. If a tile needs validation or a download, wait for the cooldown to end before retrying.
             </p>
           </section>
 
@@ -176,14 +175,16 @@
               HTTP latency, per-layer hit rates, and the shared HTTP cache size. Clearing this cache leaves saved offline basemaps intact.
             </p>
             <ul>
-              <li><strong>Disk hits</strong> count tiles served by OkHttp without a network request. Archive hits and hits after waiting for an identical request are included in this total.</li>
-              <li><strong>Downloads</strong> count HTTP 200 responses. Repeats track the last 4,096 distinct downloaded URLs in this session. A different time, zoom, or tile area can require a new download.</li>
-              <li><strong>Revalidated (304)</strong> means the server confirmed a saved tile was still valid. The image body stayed on disk.</li>
+              <li><strong>Tile requests</strong> cover completed calls from maps and widgets through the shared HTTP client. A repeat request can end in a disk hit, a download, or an error.</li>
+              <li><strong>Disk hits</strong> include hits after waiting for another request and hits during cooldown. A cache-only miss means no eligible copy was available locally.</li>
+              <li><strong>Downloads</strong> are HTTP 200 tile transfers. Repeat downloads count URLs downloaded again. Each repeat counter tracks its own last 4,096 distinct URLs since launch or reset.</li>
+              <li><strong>Revalidated (304)</strong> counts checks where the service confirmed a saved tile was still valid without sending the tile body again.</li>
               <li><strong>HTTP 429</strong> counts rate limits returned by a service. <strong>Blocked by cooldown</strong> counts attempts GeoSweep stopped locally. Wait for the cooldown to end before retrying gaps.</li>
+              <li><strong>Errors</strong> include other unsuccessful tile responses and read failures. <strong>Canceled</strong> tracks interrupted requests, which can happen when the view changes.</li>
               <li><strong>Shared HTTP Cache</strong> shows disk space in use. Writes and aborted writes cover all shared HTTP entries since launch. Per-layer bytes served include repeated reads.</li>
             </ul>
             <p>
-              To check reuse, pause on a fixed archive time, pan away, and return at the same zoom. Compare downloads and hits. MapLibre can also reuse tiles without contacting OkHttp, so both counters may stay unchanged.
+              To check reuse, pause on a fixed archive time, pan away, and return at the same zoom. Compare repeat requests with repeat downloads. MapLibre can reuse tiles without contacting OkHttp, so both counters may stay unchanged.
               Resetting counters keeps the tiles. Clearing the cache removes them.
               Tapping
               <strong>Export Redacted Log</strong> automatically strips <code translate="no" class="notranslate">Authorization</code> headers, API keys, and query secrets.

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -297,7 +299,7 @@ fun DiagnosticsSheet(
             SharedOkHttpFactory.tileTraffic.reset()
             timeSliceHealthTracker?.onResetStats()
             resolvedDismissController.clearAllDismissals()
-            localFeedback = "Tile cache hit/miss counters reset."
+            localFeedback = "Tile traffic and cache counters reset. Saved tiles were kept."
         },
         onRetryTimeSlice = { slice ->
             if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) {
@@ -834,7 +836,7 @@ private fun DiagnosticsSheetContentInternal(
                     HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                     Text(
                         text = state.tileTraffic.summary() + "\n" + state.cacheWrites,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = colors.textSecondary,
                     )
                     HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
@@ -1109,6 +1111,7 @@ private fun DiagnosticsDaylightPreview() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PerLayerTileCacheCard(
     layerCacheStats: List<LayerCacheStats>,
@@ -1220,18 +1223,17 @@ internal fun PerLayerTileCacheCard(
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
-                                        .padding(vertical = 6.dp)
+                                        .padding(vertical = 4.dp)
                                         .testTag("cache_metrics_and_bar_${layer.layerId}"),
-                                    verticalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Row(
+                                    FlowRow(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("cache_metrics_row_${layer.layerId}")
                                             .semantics(mergeDescendants = true) {},
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Text(
                                             text = "Served: ${"%.2f".format(java.util.Locale.US, layer.diskSizeMb)} MB",
@@ -1261,21 +1263,29 @@ internal fun PerLayerTileCacheCard(
                                             modifier = Modifier.testTag("cache_hit_${layer.layerId}"),
                                         )
                                     }
-                                    LinearProgressIndicator(
-                                        progress = { hitRateFraction },
+                                    // Measure the visible bar independently of Material's expanded semantics bounds.
+                                    Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("cache_progress_${layer.layerId}"),
-                                        color = colors.accentPrimary,
-                                        trackColor = colors.borderSubtle.copy(alpha = 0.4f),
-                                    )
+                                    ) {
+                                        LinearProgressIndicator(
+                                            progress = { hitRateFraction },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = colors.accentPrimary,
+                                            trackColor = colors.borderSubtle.copy(alpha = 0.4f),
+                                        )
+                                    }
                                 }
                                 OutlinedButton(
                                     onClick = { onClearLayerCache(layer.layerId) },
                                     shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(1.dp, colors.borderSubtle),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.testTag("cache_clear_btn_${layer.layerId}"),
+                                    modifier = Modifier
+                                        .heightIn(min = 50.dp)
+                                        .fillMaxHeight()
+                                        .testTag("cache_clear_btn_${layer.layerId}"),
                                 ) {
                                     Text(stringResource(R.string.ui_clear), maxLines = 1)
                                 }

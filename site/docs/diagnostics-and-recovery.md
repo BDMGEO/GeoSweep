@@ -19,12 +19,11 @@ or corrupted cache causes 3 rapid crashes within 10 seconds before GeoSweep reac
 
 - Restart GeoSweep: Resets the crash counter and relaunches `MainActivity` normally.
 
-## 2. HTTP 429 / 503 Per-Host Fair-Use Backoff
+## 2. HTTP 429 / 502 / 503 Per-Host Cooldowns
 
-`FairUseBackoffInterceptor` protects both public agency servers and your own self-hosted `pygeoapi` instance
-from retry storms. When an upstream host returns HTTP `429` or `503`, GeoSweep honors the numeric
-`Retry-After` header (clamped between `1 s` and `300 s`, defaulting to `10 s`)
-and synthesizes local cooldown responses with zero extra upstream hits until the timer clears.
+After a service returns HTTP 429, 502, or 503, GeoSweep pauses new network requests to that host and port.
+It reads `Retry-After` as seconds or an HTTP date and waits 10 seconds if the header is missing or invalid.
+Fresh tiles can still load from disk. If a tile needs validation or a download, wait for the cooldown to end before retrying.
 
 ## 3. Ed25519 Signed Catalog Verification
 
@@ -37,17 +36,21 @@ If signature verification fails by even 1 byte, or if no remote key is configure
 Open Diagnostics from the quick menu to inspect active transport (Wi-Fi, 5G, Tailscale/VPN, or Offline),
 HTTP latency, per-layer hit rates, and the shared HTTP cache size. Clearing this cache leaves saved offline basemaps intact.
 
-- Disk hits count tiles served by OkHttp without a network request. Archive hits and hits after waiting for an identical request are included in this total.
+- Tile requests cover completed calls from maps and widgets through the shared HTTP client. A repeat request can end in a disk hit, a download, or an error.
 
-- Downloads count HTTP 200 responses. Repeats track the last 4,096 distinct downloaded URLs in this session. A different time, zoom, or tile area can require a new download.
+- Disk hits include hits after waiting for another request and hits during cooldown. A cache-only miss means no eligible copy was available locally.
 
-- Revalidated (304) means the server confirmed a saved tile was still valid. The image body stayed on disk.
+- Downloads are HTTP 200 tile transfers. Repeat downloads count URLs downloaded again. Each repeat counter tracks its own last 4,096 distinct URLs since launch or reset.
+
+- Revalidated (304) counts checks where the service confirmed a saved tile was still valid without sending the tile body again.
 
 - HTTP 429 counts rate limits returned by a service. Blocked by cooldown counts attempts GeoSweep stopped locally. Wait for the cooldown to end before retrying gaps.
 
+- Errors include other unsuccessful tile responses and read failures. Canceled tracks interrupted requests, which can happen when the view changes.
+
 - Shared HTTP Cache shows disk space in use. Writes and aborted writes cover all shared HTTP entries since launch. Per-layer bytes served include repeated reads.
 
-To check reuse, pause on a fixed archive time, pan away, and return at the same zoom. Compare downloads and hits. MapLibre can also reuse tiles without contacting OkHttp, so both counters may stay unchanged.
+To check reuse, pause on a fixed archive time, pan away, and return at the same zoom. Compare repeat requests with repeat downloads. MapLibre can reuse tiles without contacting OkHttp, so both counters may stay unchanged.
 Resetting counters keeps the tiles. Clearing the cache removes them.
 Tapping
 Export Redacted Log automatically strips `Authorization` headers, API keys, and query secrets.

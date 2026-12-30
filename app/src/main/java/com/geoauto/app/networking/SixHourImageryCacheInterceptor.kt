@@ -26,7 +26,7 @@ class SixHourImageryCachePolicy(
 
         val path = url.encodedPath
         val layerId = request.header("X-GeoAuto-Layer-Id")
-        if (layerId == "edr-identify" ||
+        if (layerId == "edr-identify" || layerId == "temporal-metadata" ||
             path.endsWith("/position", ignoreCase = true) ||
             url.queryParameterNames.any { it.equals("coords", ignoreCase = true) }
         ) {
@@ -56,7 +56,8 @@ class SixHourImageryCachePolicy(
         if (isExcludedRequest(request)) return false
         if (isActiveImageryTileUrl(request.url)) return true
         val layerId = request.header("X-GeoAuto-Layer-Id")
-        return layerId != null && (layerId.startsWith("temporal-") || layerId.startsWith("ogc-"))
+        return layerId == "widget-ogc-overlay" ||
+            (layerId != null && (layerId.startsWith("temporal-") || layerId.startsWith("ogc-")))
     }
 
     fun computeRetentionTtlSeconds(request: Request, response: Response): Long? =
@@ -64,35 +65,31 @@ class SixHourImageryCachePolicy(
 
     fun computeRetentionTtlSeconds(request: Request, response: Response, now: Instant): Long? {
         if (response.code != 200) return null
-        if (isExcludedRequest(request)) return null
+        if (!isActiveImageryTileRequest(request)) return null
         // Authenticated tiles are intentionally not cached: OkHttp's disk cache is
         // URL/Vary keyed and would otherwise share bytes between credential sets.
         if (SensitiveRequestHeaders.hasSensitiveHeader(request) ||
             request.tag(CredentialRequestTag::class.java) != null || request.cacheControl.noStore ||
             response.cacheControl.isPrivate || response.header("Set-Cookie") != null
         ) return null
-        if (response.cacheControl.noStore || response.cacheControl.noCache) return null
+        val rules = response.cacheControl
+        if (rules.noStore || rules.noCache || rules.maxAgeSeconds == 0) return null
+        // Expires and mandatory validation also apply to unpinned XYZ and live imagery.
+        if (rules.maxAgeSeconds < 0 && (response.header("Expires") != null || rules.mustRevalidate)) return null
         if (!isImageContentType(response)) return null
 
         val frameTimestamp = extractFrameTimestamp(request.url)
         if (frameTimestamp != null && !frameTimestamp.isAfter(now)) {
             // An archive scan's acquisition date is independent of its HTTP freshness.
-            // Preserve explicit expiration when the origin supplies no max-age.
-            if (response.cacheControl.maxAgeSeconds < 0 && response.header("Expires") != null) return null
             return capByServerDirective(ARCHIVE_SECONDS, response)
         }
 
-        if (isActiveImageryTileRequest(request)) {
-            return capByServerDirective(SIX_HOURS_SECONDS, response)
-        }
-
-        return null
+        return capByServerDirective(SIX_HOURS_SECONDS, response)
     }
 
     private fun capByServerDirective(policyTtl: Long, response: Response): Long? {
         val maxAge = response.cacheControl.maxAgeSeconds
         if (maxAge < 0) return policyTtl
-        if (maxAge == 0) return null
         return minOf(policyTtl, maxAge.toLong())
     }
 
@@ -100,7 +97,7 @@ class SixHourImageryCachePolicy(
         const val ARCHIVE_SECONDS = 7L * 24 * 60 * 60
         const val SIX_HOURS_SECONDS = 6L * 60L * 60L
         const val HEADER_FORCE_REFRESH = "X-GeoSweep-Force-Refresh"
-        private val TILE_XYZ_REGEX = Regex("/\\d+/\\d+/\\d+(\\.\\w+)?$")
+        private val TILE_XYZ_REGEX = Regex("/\\d+/\\d+/\\d+(@\\d+x)?(\\.\\w+)?$")
 
         fun isImageContentType(response: Response): Boolean {
             val mediaType = response.header("Content-Type")?.substringBefore(';')?.trim()
@@ -114,10 +111,9 @@ class SixHourImageryCachePolicy(
             }
 
         fun isActiveImageryTileUrl(url: HttpUrl): Boolean {
-            if (extractFrameTimestamp(url) != null) return true
             if (isWmsGetMap(url)) return true
             val path = url.encodedPath
-            if (path.contains("/tiles/", ignoreCase = true)) return true
+            if (path.contains("/tiles/", ignoreCase = true) && !path.endsWith(".json", ignoreCase = true)) return true
             return TILE_XYZ_REGEX.containsMatchIn(path)
         }
 
@@ -165,9 +161,20 @@ class SixHourImageryResponseInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val response = chain.proceed(request)
+        // OkHttp is a private cache and can otherwise store these responses by default.
+        if ((response.cacheControl.isPrivate || response.header("Set-Cookie") != null) &&
+            policy.isActiveImageryTileRequest(request)
+        ) {
+            return response.newBuilder().header("Cache-Control", "no-store").build()
+        }
         val now = policy.currentNow()
         val ttlSeconds = policy.computeRetentionTtlSeconds(request, response, now) ?: return response
         val expiresHeader = RFC_1123_UTC_FORMATTER.format(now.plusSeconds(ttlSeconds))
+        if (response.cacheControl.maxAgeSeconds.toLong() == ttlSeconds) {
+            // Preserve additional origin directives when the lifetime is already in bounds.
+            return if (response.header("Expires") != null) response
+                else response.newBuilder().header("Expires", expiresHeader).build()
+        }
         val scope = if (response.cacheControl.isPublic) "public, " else ""
         val mustRevalidate = if (response.cacheControl.mustRevalidate) ", must-revalidate" else ""
         return response.newBuilder()

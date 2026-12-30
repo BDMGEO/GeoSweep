@@ -18,7 +18,9 @@ to manage a bounded pool of discrete MapLibre Native `RasterSource` and
 
 - Playing. Phone and Android Auto prepare at most one upcoming scan. Under severe memory or thermal pressure, only the current scan stays active.
 
-- Map coverage. MapLibre selects tiles for the view without an extra lower-zoom pass. Tiles along the edges can extend beyond the screen. GeoSweep no longer probes every timestamp. A missing scan can leave a gap in playback.
+- Map coverage. GeoSweep disables the extra lower-zoom pass when opening or restoring a map. MapLibre loads whole tiles, so an edge tile can extend beyond the screen. A moving map can request tiles for intermediate views.
+
+- Missing scans. GeoSweep checks imagery as you view it. Retrying a gap reloads the affected mounted scan and leaves the other scan in place.
 
 - Gesture-excluded scrubber: The bottom horizontal playback bar registers Android system gesture-exclusion rects so dragging the timeline never accidentally triggers edge-swipe Back navigation.
 
@@ -62,9 +64,9 @@ Freshness is anchored against HTTP `Date` response headers so local clock skew c
 The six-hour window controls how much history you can play. The shared 250 MiB disk cache can keep tiles across normal app restarts.
 Return to the same service, time, area, and zoom to reuse eligible tiles. Storage pressure or clearing the cache can remove them earlier.
 
-- Fixed timestamps. Eligible images can stay fresh for up to seven days from download, subject to shorter service limits. Other eligible active imagery uses a six-hour limit.
+- Service rules. For images without a stated expiry, GeoSweep normally uses seven days for fixed timestamps and six hours for other active imagery. A service can require earlier revalidation or prohibit storage. These rules also apply to the IEM N0Q archive.
 
-- IEM N0Q archive. Once a scan is at least ten minutes old, GeoSweep can reuse an expired image for up to seven days after download when the service permits it. Mandatory revalidation and explicit refresh still apply. This exception is specific to the built-in radar service. The original scan time remains visible.
+- Tile identity. Changing the scan time, tile coordinates, bounding box, or requested image dimensions changes the tile URL. Each distinct URL has its own cache entry. Zooming past the radar source limit can reuse the same source tiles.
 
 - Concurrent requests. If two views request the same tile, the second waits for the first download and checks the cache. A rate-limit cooldown still permits eligible disk reads.
 

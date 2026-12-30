@@ -28,7 +28,7 @@ class HttpResponseSupportTest {
 
     @Test fun retryDateUsesSuppliedClockAndLeavesNumericPolicyToCaller() {
         val date = "Thu, 1 Jan 1970 00:00:10 GMT"
-        assertEquals(8L, retryAfterSeconds(date, 1500L))
+        assertEquals(9L, retryAfterSeconds(date, 1500L))
         assertEquals(1L, retryAfterSeconds(date, 12000L))
         assertEquals(450L, retryAfterSeconds(" 450 ", 0L))
         assertNull(retryAfterSeconds("invalid", 0L))
