@@ -1,5 +1,7 @@
 package com.geoauto.app.ui.offline
 
+import com.geoauto.app.format.Formatters
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.StatFs
@@ -81,7 +83,7 @@ internal fun formatStorageMegabytes(bytes: Long): String {
     return if (mb >= 10.0) {
         String.format(Locale.US, "%.0f MB", mb)
     } else {
-        String.format(Locale.US, "%.1f MB", mb)
+        Formatters.formatMegabytesShort(bytes)
     }
 }
 
@@ -89,7 +91,7 @@ internal fun formatStorageSize(bytes: Long): String {
     val safe = bytes.coerceAtLeast(0L)
     val gb = safe / (1024.0 * 1024.0 * 1024.0)
     return if (gb >= 1.0) {
-        String.format(Locale.US, "%.1f GB", gb)
+        Formatters.formatStorageSize(safe)
     } else {
         formatStorageMegabytes(safe)
     }

@@ -143,7 +143,10 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":core")) {
+        // Android supplies org.json. Local JVM tests use JSON-java below.
+        exclude(group = "org.json", module = "json")
+    }
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
@@ -155,7 +158,6 @@ dependencies {
 
     // Home-screen widget
     implementation("androidx.glance:glance-appwidget:1.1.1")
-    implementation("androidx.glance:glance-material3:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
@@ -168,12 +170,12 @@ dependencies {
 
     // Location & Networking
     implementation("com.google.android.gms:play-services-location:21.4.0")
-    implementation("com.squareup.okhttp3:okhttp:5.5.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation(libs.okhttp)
+    implementation(libs.coroutines.android)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20261213")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.json)
+    testImplementation(libs.coroutines.test)
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")

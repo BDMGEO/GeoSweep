@@ -1,5 +1,6 @@
 package com.geoauto.app.ogc
 
+import com.geoauto.app.networking.retryAfterSeconds
 import com.geoauto.app.networking.ServerClockInterceptor
 import com.geoauto.app.temporal.StaleDataPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,8 +12,6 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -175,23 +174,17 @@ class FairUseBackoffInterceptor(
                 ServerClockInterceptor.isDefaultTrustedHost(host) &&
                 ServerClockInterceptor.isDefaultTrustedHost(clockSource.request.url.host)
             ) {
-                val dateHeader = clockSource.header("Date")
-                dateHeader?.let { header ->
-                    runCatching {
-                        val serverMs = ZonedDateTime.parse(header.trim(), DateTimeFormatter.RFC_1123_DATE_TIME)
-                            .toInstant()
-                            .toEpochMilli()
-                        val clampedSkew = (serverMs - clockEpochMs()).coerceIn(
-                            -ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
-                            ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
-                        )
-                        lastServerSkewMs.set(clampedSkew)
-                    }
+                clockSource.header("Date")?.let(ServerClockInterceptor::parseRfc1123EpochMs)?.let { serverMs ->
+                    val clampedSkew = (serverMs - clockEpochMs()).coerceIn(
+                        -ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
+                        ServerClockInterceptor.MAX_CLOCK_SKEW_MS,
+                    )
+                    lastServerSkewMs.set(clampedSkew)
                 }
             }
 
             if (response.code == 429 || response.code == 502 || response.code == 503) {
-                val retryAfterSeconds = parseRetryAfterSeconds(response.header("Retry-After"), clockEpochMs()) ?: 10L
+                val retryAfterSeconds = retryAfterSeconds(response.header("Retry-After"), clockEpochMs()) ?: 10L
                 tripCooldown(host, hostKey, clockElapsedMs(), retryAfterSeconds.coerceIn(1L, 300L))
             }
         } finally {
@@ -257,28 +250,14 @@ class FairUseBackoffInterceptor(
         cooldownsByHost.entries.removeIf { it.value.untilElapsedMs <= nowMs }
         if (cooldownsByHost.size >= MAX_TRACKED_HOSTS && !cooldownsByHost.containsKey(hostKey)) {
             val overflow = cooldownsByHost.size - MAX_TRACKED_HOSTS + 1
-            cooldownsByHost.entries
-                .sortedBy { it.value.untilElapsedMs }
-                .take(overflow)
-                .forEach { entry ->
-                    cooldownsByHost.remove(entry.key, entry.value)
-                }
+            repeat(overflow) {
+                val earliest = cooldownsByHost.entries.minByOrNull { it.value.untilElapsedMs } ?: return
+                cooldownsByHost.remove(earliest.key, earliest.value)
+            }
         }
     }
 
     fun trackedCooldownHostCount(): Int = synchronized(stateLock) { cooldownsByHost.size }
-
-    private fun parseRetryAfterSeconds(header: String?, nowMs: Long): Long? {
-        if (header.isNullOrBlank()) return null
-        val trimmed = header.trim()
-        trimmed.toLongOrNull()?.let { return it }
-        return runCatching {
-            val targetMs = ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME)
-                .toInstant()
-                .toEpochMilli()
-            ((targetMs - nowMs) / 1000L).coerceAtLeast(1L)
-        }.getOrNull()
-    }
 
     companion object {
         const val CONSECUTIVE_IO_FAILURE_THRESHOLD = 3

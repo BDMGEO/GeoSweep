@@ -7,7 +7,7 @@
   var currentPage = 1;
 
   var filterBtns = document.querySelectorAll(".filter-btn[data-filter]");
-  var rows = Array.prototype.slice.call(document.querySelectorAll("#manifest-table tbody tr"));
+  var rows = Array.from(document.querySelectorAll("#manifest-table tbody tr"));
   var filterStatus = document.getElementById("filter-status");
   var pageIndicators = document.querySelectorAll(".js-page-indicator");
   var prevBtns = document.querySelectorAll(".js-page-prev");

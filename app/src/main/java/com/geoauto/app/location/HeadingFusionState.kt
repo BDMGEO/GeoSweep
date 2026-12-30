@@ -98,7 +98,7 @@ internal class HeadingFusionState {
 
     private fun emitSmoothed(targetDegrees: Float, source: String, alpha: Float = SMOOTHING_ALPHA) {
         if (!targetDegrees.isFinite()) return
-        val normalizedTarget = (targetDegrees % 360f + 360f) % 360f
+        val normalizedTarget = normalizeHeading(targetDegrees)
         val nextHeading = smoothedHeading?.let { current ->
             lerpAngleDegrees(current, normalizedTarget, alpha)
         } ?: normalizedTarget
@@ -124,7 +124,7 @@ internal class HeadingFusionState {
     private fun lerpAngleDegrees(current: Float, target: Float, alpha: Float): Float {
         val delta = (target - current + 540f) % 360f - 180f
         if (abs(delta) < 0.4f) return current
-        return (current + delta * alpha + 360f) % 360f
+        return normalizeHeading(current + delta * alpha)
     }
 
     private companion object {

@@ -1,5 +1,7 @@
 package com.geoauto.app.data
 
+import com.geoauto.app.networking.readBoundedUtf8
+import com.geoauto.app.networking.retryAfterSeconds
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
 import kotlinx.coroutines.CancellationException
@@ -17,8 +19,6 @@ import okhttp3.ResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resumeWithException
 
 class OgcEdrClient(
@@ -64,7 +64,8 @@ class OgcEdrClient(
             executeCancellable(httpClient.newCall(requestBuilder.build())).use { response ->
                 when {
                     response.code == 429 || response.code == 503 -> {
-                        val retryAfter = parseRetryAfterSeconds(response.header("Retry-After")) ?: 10L
+                        val retryAfter = retryAfterSeconds(response.header("Retry-After"), System.currentTimeMillis())
+                            ?.coerceIn(1L, 300L) ?: 10L
                         EdrResult.RateLimited(
                             retryAfterSeconds = retryAfter,
                             message = "EDR HTTP ${response.code}: ${response.message}"
@@ -176,17 +177,6 @@ class OgcEdrClient(
         }
     }
 
-    private fun parseRetryAfterSeconds(header: String?): Long? {
-        if (header.isNullOrBlank()) return null
-        header.trim().toLongOrNull()?.let { return it.coerceIn(1L, 300L) }
-        return runCatching {
-            val targetMs = ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME)
-                .toInstant()
-                .toEpochMilli()
-            ((targetMs - System.currentTimeMillis()) / 1000L).coerceIn(1L, 300L)
-        }.getOrNull()
-    }
-
     companion object {
         const val MAX_EDR_BYTES = 512L * 1024L
 
@@ -214,12 +204,8 @@ class OgcEdrClient(
                 })
             }
 
-        fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? {
-            if (body.contentLength() > maxBytes) return null
-            val source = body.source()
-            if (maxBytes < Long.MAX_VALUE && source.request(maxBytes + 1L)) return null
-            return source.readUtf8()
-        }
+        fun readBoundedUtf8(body: ResponseBody, maxBytes: Long): String? =
+            body.readBoundedUtf8(maxBytes)
     }
 
     private fun collectionUrl(collectionId: String): HttpUrl.Builder {

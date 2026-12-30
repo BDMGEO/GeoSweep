@@ -83,7 +83,6 @@ import com.geoauto.app.config.PortableConfigCodec
 import com.geoauto.app.config.PortableLayerPreset
 import com.geoauto.app.config.PortableOgcEndpoint
 import com.geoauto.app.config.UnitPreference
-import com.geoauto.app.data.OgcCoordinateFormatter
 import com.geoauto.app.data.network.AndroidKeystoreOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCollection
 import com.geoauto.app.data.network.OgcEndpointDiscoveryClient
@@ -92,7 +91,6 @@ import com.geoauto.app.ui.DeepLinkParser
 import com.geoauto.app.ui.DeepLinkTarget
 import com.geoauto.app.ui.credentialOriginForEndpoint
 import com.geoauto.app.ui.inferTileTemplate
-import com.geoauto.app.ui.isAllowedCleartextHost
 import com.geoauto.app.ui.theme.GeoSweepIcons
 import com.geoauto.app.ui.theme.GeoSweepMonoStyles
 import com.geoauto.app.ui.theme.GeoSweepTheme
@@ -101,7 +99,6 @@ import com.geoauto.app.ui.theme.ThemeMode
 import com.geoauto.app.ui.validateEndpoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,7 +117,7 @@ fun CustomOgcServerScreen(
     onImportPortableConfig: ((PortableConfig) -> Unit)? = null,
     onApplyDeepLinkTarget: ((DeepLinkTarget) -> Unit)? = null,
     onBack: () -> Unit,
-    onSaveAndConnect: (url: String, selectedCollectionId: String?) -> Unit,
+    onSaveAndConnect: (ValidatedEndpoint) -> Unit,
 ) {
     val colors = GeoSweepThemeTokens.colors
     val context = LocalContext.current
@@ -147,20 +144,18 @@ fun CustomOgcServerScreen(
     var portableStatusMessage by remember { mutableStateOf<String?>(null) }
     var portableStatusIsError by remember { mutableStateOf(false) }
 
-    val normalizedTileTemplate = remember(endpointUrl) {
-        OgcCoordinateFormatter.normalizeTileTemplate(endpointUrl.trim())
-    }
     val discoveryBaseUrl = remember(endpointUrl) {
         extractDiscoveryBaseUrl(endpointUrl)
     }
     val credentialOrigin = remember(discoveryBaseUrl, endpointUrl) {
         credentialOriginForEndpoint(discoveryBaseUrl ?: endpointUrl.substringBefore('?'))
     }
-    val isTileTemplateValid = remember(normalizedTileTemplate) {
-        isValidHttpsWebMercatorTileTemplate(normalizedTileTemplate)
+    val connection = remember(endpointUrl, selectedCollection?.id) {
+        validateConnection(endpointUrl, selectedCollection?.id)
     }
+    val isTileTemplateValid = connection is ValidatedEndpoint.Tiles
     val canDiscover = discoveryBaseUrl != null && !isDiscovering
-    val canSave = isTileTemplateValid || (discoveryBaseUrl != null && selectedCollection != null)
+    val canSave = connection != null
 
     LaunchedEffect(credentialProvider, credentialOrigin) {
         hasStoredCredential = credentialOrigin?.let { origin ->
@@ -218,7 +213,7 @@ fun CustomOgcServerScreen(
         }
 
         val validatedUrl = validateEndpoint(trimmed)
-        if (validatedUrl != null || isValidHttpsWebMercatorTileTemplate(trimmed)) {
+        if (validatedUrl != null || validateConnection(trimmed, null) is ValidatedEndpoint.Tiles) {
             if (fromExternalScanner) {
                 pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = trimmed)
                 portableStatusIsError = false
@@ -344,7 +339,7 @@ fun CustomOgcServerScreen(
             ) {
                 Button(
                     onClick = {
-                        val trimmedUrl = normalizedTileTemplate.trim()
+                        val validated = connection ?: return@Button
                         val origin = credentialOrigin
                         if (useBearer && bearerTokenState.text.isNotBlank()) {
                             if (origin == null) {
@@ -370,7 +365,7 @@ fun CustomOgcServerScreen(
                             )
                             if (!storedOk) return@Button
                         }
-                        onSaveAndConnect(trimmedUrl, selectedCollection?.id)
+                        onSaveAndConnect(validated)
                     },
                     enabled = canSave,
                     modifier = Modifier
@@ -416,11 +411,13 @@ fun CustomOgcServerScreen(
                         value = endpointUrl,
                         onValueChange = {
                             endpointUrl = it
+                            selectedCollection = null
                             discoveryError = null
                         },
                         textStyle = GeoSweepMonoStyles.urlInput,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        isError = endpointUrl.isNotBlank() && !isTileTemplateValid && discoveryBaseUrl == null,
+                        isError = endpointUrl.isNotBlank() && !isTileTemplateValid &&
+                            (discoveryBaseUrl == null || '{' in endpointUrl || '}' in endpointUrl),
                         placeholder = {
                             Text(
                         text = stringResource(R.string.custom_ogc_endpoint_placeholder),
@@ -981,7 +978,7 @@ private fun CustomOgcServerPreview() {
             initialUrl = "https://gis.example.org/collections/radar/tiles/{z}/{y}/{x}",
             initialUseBearer = true,
             onBack = {},
-            onSaveAndConnect = { _, _ -> },
+            onSaveAndConnect = {},
         )
     }
 }

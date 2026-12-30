@@ -1,8 +1,11 @@
 package com.geoauto.app.ui.ogc
 
-import com.geoauto.app.ui.isAllowedCleartextHost
+import com.geoauto.app.BuildConfig
+import com.geoauto.app.offline.CachePolicy
+import com.geoauto.app.offline.MapLayerConfig
+import com.geoauto.app.offline.MapLayerType
+import com.geoauto.app.tiles.TileTemplate
 import com.geoauto.app.ui.validateEndpoint
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal const val MAX_IMPORT_PAYLOAD_CHARS = 64 * 1024
 
@@ -24,18 +27,32 @@ internal fun extractDiscoveryBaseUrl(rawUrl: String): String? {
     return validateEndpoint(baseCandidate)
 }
 
-internal fun isValidHttpsWebMercatorTileTemplate(normalizedTemplate: String): Boolean {
-    val hasOrder = normalizedTemplate.indexOf("{z}") >= 0 &&
-        normalizedTemplate.indexOf("{y}") > normalizedTemplate.indexOf("{z}") &&
-        normalizedTemplate.indexOf("{x}") > normalizedTemplate.indexOf("{y}")
-    if (!hasOrder) return false
+internal fun isValidHttpsWebMercatorTileTemplate(normalizedTemplate: String): Boolean =
+    TileTemplate.validOgc(normalizedTemplate, BuildConfig.DEBUG)
 
-    val probe = normalizedTemplate
-        .replace("{z}", "0")
-        .replace("{y}", "0")
-        .replace("{x}", "0")
-        .toHttpUrlOrNull() ?: return false
-    val allowedScheme = probe.scheme == "https" ||
-        (probe.scheme == "http" && isAllowedCleartextHost(probe.host))
-    return allowedScheme && probe.username.isEmpty() && probe.password.isEmpty()
+sealed interface ValidatedEndpoint {
+    data class Tiles(val layer: MapLayerConfig, val baseUrl: String?) : ValidatedEndpoint
+    data class Collection(val baseUrl: String, val id: String) : ValidatedEndpoint
+}
+
+internal fun validateConnection(raw: String, collectionId: String?): ValidatedEndpoint? {
+    val template = TileTemplate.normalize(raw)
+    val base = extractDiscoveryBaseUrl(raw)
+    if ('{' !in template && '}' !in template) {
+        return if (base != null && !collectionId.isNullOrBlank()) {
+            ValidatedEndpoint.Collection(base, collectionId)
+        } else null
+    }
+    if (!isValidHttpsWebMercatorTileTemplate(template)) return null
+    val layer = runCatching {
+        MapLayerConfig(
+            id = collectionId?.let { "custom-$it" } ?: "custom-ogc-layer",
+            name = collectionId ?: "Custom OGC Layer",
+            urlTemplate = template,
+            type = MapLayerType.RASTER,
+            cachePolicy = CachePolicy.OFFLINE_CACHEABLE,
+            minZoom = 0.0, maxZoom = 18.0, opacity = 0.8f,
+        )
+    }.getOrNull() ?: return null
+    return ValidatedEndpoint.Tiles(layer, base)
 }

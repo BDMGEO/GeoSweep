@@ -1,5 +1,6 @@
 package com.geoauto.app.data
 
+import com.geoauto.app.geo.GeoPoint
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -44,10 +45,7 @@ internal fun hasLocationPermission(context: Context): Boolean =
         PackageManager.PERMISSION_GRANTED
 
 internal fun isValidGeoCoordinate(latitude: Double, longitude: Double): Boolean =
-    latitude.isFinite() &&
-        longitude.isFinite() &&
-        latitude in -90.0..90.0 &&
-        longitude in -180.0..180.0 &&
+    GeoPoint.inBounds(latitude, longitude) &&
         !(latitude == 0.0 && longitude == 0.0)
 
 internal fun haversineMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double =

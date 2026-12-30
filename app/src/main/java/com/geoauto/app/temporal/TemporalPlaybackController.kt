@@ -174,7 +174,7 @@ class TemporalPlaybackController(
         val timeline = if (config.wmsTimeParameter &&
             observedTimestamps.isNotEmpty()
         ) {
-            observedTimestamps.distinct().sorted().takeLast(config.boundedFrameCount)
+            FrameWindowPlanner.normalize(observedTimestamps).takeLast(config.boundedFrameCount)
         } else {
             generateTimeline(
                 now = now,
@@ -234,9 +234,8 @@ class TemporalPlaybackController(
                 latestPlayable != null -> latestPlayable
                 else -> null
             }
-            pendingIndices = if (preloader == null) emptyList() else installedFrames.indices
+            pendingIndices = if (preloader == null) emptyList() else installedFrames.indices.reversed()
                 .filter { availability[it] != FrameAvailability.AVAILABLE }
-                .sortedDescending()
         }
 
         withContext(mapDispatcher) {
@@ -285,14 +284,14 @@ class TemporalPlaybackController(
 
     /** Slides a live window by retaining overlapping layers and loading only new frames. */
     suspend fun refreshTimeline(config: TemporalLayerConfig, timestamps: List<Instant>) {
-        val timeline = timestamps.distinct().sorted()
+        val timeline = FrameWindowPlanner.normalize(timestamps)
         if (timeline.isEmpty()) return
         val decision: RefreshDecision = synchronized(lock) {
             if (layer?.layerId != config.layerId || frames.isEmpty()) {
                 RefreshDecision.InitialLoad
             } else {
                 lastTimelineAnchor = maxOf(lastTimelineAnchor, timeline.last())
-                val sameTimeline = frames.map { it.timestamp } == timeline
+                val sameTimeline = frames.size == timeline.size && frames.indices.all { frames[it].timestamp == timeline[it] }
                 if (sameTimeline) {
                     val retryIndices = frames.indices.filter { idx ->
                         val status = availability[idx]
@@ -324,44 +323,28 @@ class TemporalPlaybackController(
                     preloadJob = null
                     lazyRetryJob = null
                     val oldFrames = frames
-                    val byTimestamp = oldFrames.associateBy { it.timestamp }
-                    val oldAvailability = oldFrames.mapIndexedNotNull { index, frame ->
-                        availability[index]?.let { frame.timestamp to it }
-                    }.toMap()
-                    val nextFrames = timeline.map { timestamp ->
-                        byTimestamp[timestamp] ?: createFrame(config, timestamp)
+                    val delta = FrameWindowPlanner.plan(
+                        previous = oldFrames.map { it.timestamp },
+                        next = timeline,
+                        availability = availability,
+                        current = _state.value.currentTimestamp,
+                        visibleIndex = visibleFrameIndex,
+                        playing = _state.value.isPlaying,
+                        preload = preloader != null,
+                    )
+                    val nextFrames = delta.previousIndices.mapIndexed { index, old ->
+                        old?.let(oldFrames::get) ?: createFrame(config, timeline[index])
                     }
-                    val nextIndices = nextFrames.withIndex().associate { it.value.timestamp to it.index }
-                    val added = if (preloader == null) emptyList() else nextFrames.mapIndexedNotNull { index, frame ->
-                        val prior = oldAvailability[frame.timestamp]
-                        if (frame.timestamp in byTimestamp && prior == FrameAvailability.AVAILABLE) {
-                            null
-                        } else {
-                            index to frame
-                        }
-                    }
-                    val removed = oldFrames.filter { it.timestamp !in nextIndices }
-                    val currentTimestamp = _state.value.currentTimestamp
-                    val mappedCurrent = currentTimestamp?.let(nextIndices::get)
-                    val oldVisible = visibleFrameIndex?.let(oldFrames::getOrNull)
-                    val activeFrameToDrop = oldVisible?.takeIf { frame -> removed.any { it.timestamp == frame.timestamp } }
+                    val added = delta.pending.map { it to nextFrames[it] }
+                    val activeFrameToDrop = visibleFrameIndex?.let(oldFrames::getOrNull)
+                        ?.takeIf { delta.visibleIndex == null }
                     frames = nextFrames
                     layer = config
                     availability.clear()
-                    nextFrames.forEachIndexed { index, frame ->
-                        oldAvailability[frame.timestamp]?.let { availability[index] = it }
-                    }
+                    availability.putAll(delta.availability)
                     val latestAvailable = latestAvailableIndexLocked()
-                    val nextCurrentIndex = when {
-                        preloader == null && !_state.value.isPlaying &&
-                            currentTimestamp == oldFrames.last().timestamp -> nextFrames.lastIndex
-                        !_state.value.isPlaying && mappedCurrent != null -> mappedCurrent
-                        !_state.value.isPlaying && latestAvailable != null -> latestAvailable
-                        mappedCurrent != null -> mappedCurrent
-                        else -> latestAvailable ?: nextFrames.lastIndex
-                    }
-                    visibleFrameIndex = if (activeFrameToDrop != null) null else
-                        oldVisible?.let { nextIndices[it.timestamp] }
+                    val nextCurrentIndex = delta.currentIndex
+                    visibleFrameIndex = delta.visibleIndex
                     activeTargetIndex = nextCurrentIndex
                     val loadedCount = availability.values.count { it == FrameAvailability.AVAILABLE }
                     val missingIndices = availability.filterValues { it == FrameAvailability.MISSING }.keys
@@ -430,7 +413,8 @@ class TemporalPlaybackController(
             launchNewestFirstPreload(
                 expectedGeneration = window.nextGeneration,
                 config = config,
-                orderedFrames = window.added.sortedByDescending { it.first }
+                // Both the retry indices and newly planned frames arrive in chronological order.
+                orderedFrames = window.added.asReversed()
             )
         }
         if (preloader == null || window.activeFrameToDrop != null) {
@@ -1006,12 +990,11 @@ class TemporalPlaybackController(
                     targets = emptyList()
                 } else {
                     config = layer ?: return
-                    targets = frames.indices
+                    targets = frames.indices.reversed()
                         .filter { idx ->
                             val status = availability[idx]
                             status == FrameAvailability.MISSING || status == FrameAvailability.FAILED
                         }
-                        .sortedDescending()
                         .map { idx -> idx to frames[idx] }
                 }
             }

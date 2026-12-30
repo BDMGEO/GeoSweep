@@ -17,6 +17,16 @@ class WebMercatorTest {
     }
 
     @Test
+    fun projectedTileBoundariesChooseTheEasternAndSouthernTiles() {
+        val side = 1L shl 17
+        assertEquals(side / 2L, WebMercator.tileX(0.0, side))
+        assertEquals(side / 2L, WebMercator.tileY(0.0, side))
+        assertEquals(side / 2L - 1, WebMercator.tileX(-1e-8, side))
+        assertEquals(side / 2L - 1, WebMercator.tileY(1e-8, side))
+        assertEquals(side / 2L, WebMercator.tileY(-1e-8, side))
+    }
+
+    @Test
     fun tileXAndTileYClampSafelyAtPolesAndAntimeridian() {
         val tilesPerSide = 1L shl 5
         assertEquals(0L, WebMercator.tileX(-180.0, tilesPerSide))

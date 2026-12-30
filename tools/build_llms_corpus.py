@@ -136,7 +136,7 @@ class CleanArticleMarkdownExtractor(HTMLParser):
 
         if tag == "a" and self.link_stack:
             href, buf = self.link_stack.pop()
-            label = re.sub(r"\s+", " ", "".join(buf)).strip()
+            label = " ".join("".join(buf).split())
             if href and label and not href.startswith("#") and not href.startswith("javascript:"):
                 self._emit(f"[{label}]({href})")
             elif label:
@@ -152,7 +152,7 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             elif tag == "code":
                 self._emit("`")
             elif tag in ("th", "td") and self.cur_cell is not None and self.cur_row is not None:
-                text = re.sub(r"\s+", " ", "".join(self.cur_cell)).strip().replace("|", "\\|")
+                text = " ".join("".join(self.cur_cell).split()).replace("|", "\\|")
                 self.cur_row.append(text)
                 self.cur_cell = None
             elif tag == "tr" and self.cur_row is not None:
@@ -162,7 +162,7 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             elif tag == "table":
                 self.in_table = False
                 self.in_caption = False
-                caption = re.sub(r"\s+", " ", "".join(self.table_caption)).strip()
+                caption = " ".join("".join(self.table_caption).split())
                 if self.table_rows:
                     col_count = max(len(r) for r in self.table_rows)
                     norm = [r + [""] * (col_count - len(r)) for r in self.table_rows]

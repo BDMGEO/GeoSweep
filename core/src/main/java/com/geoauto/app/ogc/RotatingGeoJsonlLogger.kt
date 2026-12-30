@@ -78,14 +78,14 @@ class RotatingGeoJsonlLogger(
                     { it.name }
                 )
             )
-            ?.toMutableList()
+            ?.let { ArrayDeque(it) }
             ?: return
 
         var totalBytes = (if (activeFile.isFile) activeFile.length() else 0L) +
             rotated.sumOf { it.length() }
 
         while (rotated.isNotEmpty() && (rotated.size > maxRotatedFiles || totalBytes > maxTotalBytes)) {
-            val oldest = rotated.removeAt(0)
+            val oldest = rotated.removeFirst()
             val oldestLength = oldest.length()
             if (oldest.delete()) {
                 totalBytes = (totalBytes - oldestLength).coerceAtLeast(0L)

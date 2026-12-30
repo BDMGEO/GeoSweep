@@ -1,5 +1,12 @@
 package com.geoauto.app.map
 
+import com.geoauto.app.geo.GeoPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -27,7 +34,15 @@ import org.maplibre.android.style.sources.GeoJsonSource
  *
  * Keep an instance per map surface. Ring cache state is deliberately not shared between maps.
  */
-class LocationAndRangeOverlayManager {
+class LocationAndRangeOverlayManager(private val scope: CoroutineScope) {
+    private var ringJob: Job? = null
+
+    fun cancelRingBuild() {
+        ringJob?.cancel()
+        ringJob = null
+        ringCache.invalidate()
+    }
+
 
     private val ringCache = RangeRingOverlayCache()
     private var lastShowRings: Boolean? = null
@@ -184,7 +199,7 @@ class LocationAndRangeOverlayManager {
 
         ensureIdentifyLayersInstalled(style)
 
-        ringCache.invalidate()
+        cancelRingBuild()
         lastShowRings = null
         lastHighContrastRings = null
         lastIsDarkTheme = null
@@ -213,8 +228,7 @@ class LocationAndRangeOverlayManager {
         showRingLabels: Boolean = true,
     ) {
         if (!style.isFullyLoaded) return
-        require(latitude.isFinite() && latitude in -90.0..90.0)
-        require(longitude.isFinite() && longitude in -180.0..180.0)
+        require(GeoPoint.inBounds(latitude, longitude))
         require(headingDegrees.isFinite())
 
         if (lastLocLat != latitude || lastLocLon != longitude || lastLocHeading != headingDegrees) {
@@ -256,6 +270,7 @@ class LocationAndRangeOverlayManager {
 
         if (!showRings) {
             if (lastShowRings != false) {
+                if (ringJob?.isActive == true) cancelRingBuild()
                 RING_LINE_LAYERS.forEach { layerId ->
                     style.getLayer(layerId)?.setProperties(PropertyFactory.visibility(Property.NONE))
                 }
@@ -335,17 +350,24 @@ class LocationAndRangeOverlayManager {
         }
 
         if (ringCache.shouldRebuild(latitude, longitude, movedMeters)) {
-            style.getSourceAs<GeoJsonSource>(SRC_RINGS)?.setGeoJson(
-                RangeRingGeometryBuilder.buildRingsGeoJson(
-                    centerLat = latitude,
-                    centerLon = longitude,
-                    rings = rings,
-                    dashedSegments = true
-                )
-            )
-            style.getSourceAs<GeoJsonSource>(SRC_RING_LABELS)?.setGeoJson(
-                RangeRingGeometryBuilder.buildRingLabelsGeoJson(latitude, longitude, rings)
-            )
+            ringJob?.cancel()
+            ringJob = scope.launch(Dispatchers.Main.immediate) {
+                // Cancellation on a new center/style prevents a stale result from reaching MapLibre.
+                val (lines, labels) = withContext(Dispatchers.Default) {
+                    RangeRingGeometryBuilder.buildRingsGeoJson(
+                        centerLat = latitude,
+                        centerLon = longitude,
+                        rings = rings,
+                        dashedSegments = true,
+                    ) to RangeRingGeometryBuilder.buildRingLabelsGeoJson(latitude, longitude, rings)
+                }
+                if (!style.isFullyLoaded) {
+                    ringCache.invalidate()
+                    return@launch
+                }
+                style.getSourceAs<GeoJsonSource>(SRC_RINGS)?.setGeoJson(lines)
+                style.getSourceAs<GeoJsonSource>(SRC_RING_LABELS)?.setGeoJson(labels)
+            }
         }
     }
 
@@ -385,8 +407,7 @@ class LocationAndRangeOverlayManager {
      */
     fun updateIdentifyCrosshair(style: Style, latitude: Double, longitude: Double) {
         if (!style.isFullyLoaded) return
-        require(latitude.isFinite() && latitude in -90.0..90.0)
-        require(longitude.isFinite() && longitude in -180.0..180.0)
+        require(GeoPoint.inBounds(latitude, longitude))
 
         ensureIdentifyLayersInstalled(style)
         style.getSourceAs<GeoJsonSource>(SRC_IDENTIFY_CROSSHAIR)?.setGeoJson(

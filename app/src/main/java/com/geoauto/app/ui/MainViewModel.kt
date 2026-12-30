@@ -1,5 +1,6 @@
 package com.geoauto.app.ui
 
+import com.geoauto.app.geo.GeoPoint
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.geoauto.app.config.MeasurementSystem
@@ -38,7 +39,7 @@ class MainViewModel(
 
     fun updateCamera(lat: Double, lon: Double, zoom: Double) {
         if (!lat.isFinite() || !lon.isFinite() || !zoom.isFinite()) return
-        if (lat !in -90.0..90.0 || lon !in -180.0..180.0 || zoom !in 0.0..22.0) return
+        if (!GeoPoint.inBounds(lat, lon) || zoom !in 0.0..22.0) return
         savedStateHandle[KEY_CAMERA_LAT] = lat
         savedStateHandle[KEY_CAMERA_LON] = lon
         savedStateHandle[KEY_CAMERA_ZOOM] = zoom

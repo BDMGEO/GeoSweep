@@ -104,9 +104,8 @@ object DeepLinkParser {
         val result = LinkedHashMap<String, String>()
         for (pair in rawQuery.split('&')) {
             if (pair.isEmpty()) continue
-            val idx = pair.indexOf('=')
-            val rawKey = if (idx >= 0) pair.substring(0, idx) else pair
-            val rawValue = if (idx >= 0) pair.substring(idx + 1) else ""
+            val rawKey = pair.substringBefore('=')
+            val rawValue = pair.substringAfter('=', "")
             val key = runCatching {
                 URLDecoder.decode(rawKey, StandardCharsets.UTF_8.name())
             }.getOrNull()?.lowercase(Locale.ROOT) ?: continue

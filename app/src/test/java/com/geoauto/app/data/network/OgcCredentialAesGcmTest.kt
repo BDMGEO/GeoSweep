@@ -29,7 +29,7 @@ class OgcCredentialAesGcmTest {
             plaintext,
             OgcCredentialAesGcmCodec.decrypt(key, origin, first)
         )
-        assertNotEquals(first.toHex(), second.toHex())
+        assertNotEquals(first.toHexString(), second.toHexString())
     }
 
     @Test
@@ -83,6 +83,4 @@ class OgcCredentialAesGcmTest {
         assertFalse(isUnrecoverableKeystoreError(IllegalArgumentException("other failure")))
     }
 
-    private fun ByteArray.toHex(): String =
-        joinToString("") { "%02x".format(it) }
 }

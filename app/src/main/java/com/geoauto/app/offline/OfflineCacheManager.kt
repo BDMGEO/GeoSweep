@@ -11,8 +11,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -68,6 +66,7 @@ class OfflineCacheManager(
     private val observers = ConcurrentHashMap<Long, OfflineRegion.OfflineRegionObserver>()
     private val regionErrors = ConcurrentHashMap<Long, String>()
     private val regionControlLock = Any()
+    private var ledger = OfflineRegionLedger.from(emptyList())
     private val controlEpochGuard = RegionControlEpochGuard()
 
     suspend fun createRegion(request: OfflineRegionRequest): Long = mutex.withLock {
@@ -79,13 +78,10 @@ class OfflineCacheManager(
             }
             val baseSources = JSONObject(request.baseStyleJson).optJSONObject("sources")
                 ?.let { sources ->
-                    val keys = sources.keys()
-                    var count = 0
-                    while (keys.hasNext()) {
-                        val source = sources.optJSONObject(keys.next())
-                        if (source?.has("url") == true || source?.has("tiles") == true) count++
+                    sources.keys().asSequence().count { key ->
+                        val source = sources.optJSONObject(key)
+                        source?.has("url") == true || source?.has("tiles") == true
                     }
-                    count
                 } ?: 0
             val offlineSources = request.cacheableLayers.count {
                 it.enabled && it.cachePolicy == CachePolicy.OFFLINE_CACHEABLE
@@ -142,7 +138,8 @@ class OfflineCacheManager(
                 }
                 val existingSummaries = existingRegions.map { readSummary(it) }
                 publish(existingSummaries)
-                val storedEstimate = existingRegions.sumOf { metadataLong(it, META_ESTIMATED_BYTES) }
+                val existingMetadata = existingRegions.map(::parseMetadata)
+                val storedEstimate = existingMetadata.sumOf { it.estimatedBytes }
                 require(existingRegions.size < limits.maxRegions) {
                     "Offline region limit reached (${limits.maxRegions}). Delete a region before creating another."
                 }
@@ -152,7 +149,7 @@ class OfflineCacheManager(
                 require(existingSummaries.sumOf { it.completedBytes } + estimatedBytes <= limits.maxStoredBytes) {
                     "Offline storage budget reached. Delete an existing region to free space."
                 }
-                val existingTiles = existingRegions.sumOf { metadataLong(it, META_ESTIMATED_TILES) }
+                val existingTiles = existingMetadata.sumOf { it.estimatedTiles }
                 require(maxOf(existingTiles, existingSummaries.sumOf { it.completedTiles }) + estimatedTiles <= limits.maxEstimatedTiles) {
                     "Offline tile budget reached. Delete an existing region to continue."
                 }
@@ -166,15 +163,14 @@ class OfflineCacheManager(
                     request.pixelRatio,
                     request.includeIdeographs
                 )
-                val metadata = JSONObject()
-                    .put(META_NAME, request.name.trim())
-                    .put(META_STYLE_FILE, styleFile.absolutePath)
-                    .put(META_STYLE_URL, localOfflineStyleUrl(styleFile.name))
-                    .put(META_ESTIMATED_TILES, estimatedTiles)
-                    .put(META_ESTIMATED_BYTES, estimatedBytes)
-                    .put(META_WIFI_UNMETERED_ONLY, request.wifiUnmeteredOnly)
-                    .toString()
-                    .encodeToByteArray()
+                val metadata = OfflineRegionMetadata.encode(
+                    name = request.name.trim(),
+                    styleFile = styleFile.absolutePath,
+                    styleUrl = localOfflineStyleUrl(styleFile.name),
+                    estimatedTiles = estimatedTiles,
+                    estimatedBytes = estimatedBytes,
+                    wifiOnly = request.wifiUnmeteredOnly,
+                )
                 val region = withContext(NonCancellable) {
                     createNativeRegion(manager, definition, metadata).also { createdRegion = it }
                 }
@@ -275,12 +271,11 @@ class OfflineCacheManager(
     suspend fun resume(regionId: Long, scheduleJob: Boolean = true) {
         val resumeEpoch = controlEpochGuard.currentEpoch(regionId)
         mutex.withLock {
-            val estimatedBytes = withContext(Dispatchers.Main.immediate) {
-                metadataLong(requireRegion(regionId), META_ESTIMATED_BYTES)
+            val metadata = withContext(Dispatchers.Main.immediate) {
+                parseMetadata(requireRegion(regionId))
             }
-            val wifiUnmeteredOnly = withContext(Dispatchers.Main.immediate) {
-                metadataBoolean(requireRegion(regionId), META_WIFI_UNMETERED_ONLY, true)
-            }
+            val estimatedBytes = metadata.estimatedBytes
+            val wifiUnmeteredOnly = metadata.wifiOnly
             if (!withContext(Dispatchers.IO) { diskSpaceChecker(estimatedBytes) }) {
                 val requiredMb = (estimatedBytes + DEFAULT_DISK_HEADROOM_BYTES + (1024L * 1024L) - 1L) / (1024L * 1024L)
                 val message = "Insufficient disk space to resume download. At least $requiredMb MB free (including 150 MB headroom) is required."
@@ -289,7 +284,7 @@ class OfflineCacheManager(
             }
             withContext(Dispatchers.Main.immediate) {
                 val region = requireRegion(regionId)
-                normalizeRegionMetadataIfNeeded(region)
+                normalizeRegionMetadataIfNeeded(region, metadata)
                 if (scheduleJob) {
                     regionErrors.remove(regionId)
                     // Stay inactive until the scheduler confirms the required network is available.
@@ -301,7 +296,7 @@ class OfflineCacheManager(
                         OfflineDownloadScheduler.scheduleDownload(
                             context = appContext,
                             regionId = regionId,
-                            regionName = metadataString(region, META_NAME).ifBlank { "Offline region $regionId" },
+                            regionName = metadata.name,
                             estimatedBytes = estimatedBytes,
                             wifiUnmeteredOnly = wifiUnmeteredOnly
                         )
@@ -358,9 +353,9 @@ class OfflineCacheManager(
     }
 
     internal fun sweepOrphanedStyleFiles(referencedStylePaths: Set<String>) {
-        val canonicalReferenced = referencedStylePaths.mapNotNull { path ->
+        val canonicalReferenced = referencedStylePaths.mapNotNullTo(mutableSetOf()) { path ->
             runCatching { File(path).canonicalPath }.getOrNull()
-        }.toSet()
+        }
         listOf(offlineStylesDir(appContext), legacyStylesDir(appContext)).forEach { dir ->
             if (!dir.isDirectory) return@forEach
             dir.listFiles { file ->
@@ -379,7 +374,7 @@ class OfflineCacheManager(
     suspend fun deleteRegion(regionId: Long) = mutex.withLock {
         withContext(Dispatchers.Main.immediate) {
             val region = requireRegion(regionId)
-            val stylePath = metadataString(region, META_STYLE_FILE)
+            val stylePath = parseMetadata(region).styleFile.orEmpty()
             region.setDownloadState(OfflineRegion.STATE_INACTIVE)
             runCatching { OfflineDownloadScheduler.cancelDownload(appContext, regionId) }
             deleteNativeRegion(region)
@@ -439,26 +434,19 @@ class OfflineCacheManager(
             })
         }
 
-    private fun summaryFromStatus(region: OfflineRegion, status: OfflineRegionStatus): OfflineRegionSummary {
+    private fun summaryFromStatus(
+        region: OfflineRegion,
+        status: OfflineRegionStatus,
+        identity: OfflineRegionSummary = summaryFromMetadata(region),
+    ): OfflineRegionSummary {
         val error = regionErrors[region.id]
-        val meta = parseMetadata(region)
-        val styleFile = meta?.optString(META_STYLE_FILE)?.takeIf { it.isNotBlank() && it != "null" }
         val phase = when {
             status.isComplete -> OfflineRegionPhase.Complete
             status.downloadState == OfflineRegion.STATE_ACTIVE -> OfflineRegionPhase.Downloading(lastError = error)
             error != null -> OfflineRegionPhase.Failed(error)
             else -> OfflineRegionPhase.Idle
         }
-        return OfflineRegionSummary(
-            id = region.id,
-            name = meta?.optString(META_NAME)?.takeIf { it.isNotBlank() && it != "null" }
-                ?: "Offline region ${region.id}",
-            styleUrl = styleFile?.let {
-                val stored = meta.optString(META_STYLE_URL).takeIf { s -> s != "null" }.orEmpty()
-                val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
-                normalizeLoopbackStyleUrl(resolved)
-            },
-            bounds = extractBounds(region),
+        return identity.copy(
             completedResources = status.completedResourceCount,
             requiredResources = status.requiredResourceCount,
             completedTiles = status.completedTileCount,
@@ -470,15 +458,11 @@ class OfflineCacheManager(
     private fun summaryFromMetadata(region: OfflineRegion): OfflineRegionSummary {
         val error = regionErrors[region.id]
         val meta = parseMetadata(region)
-        val styleFile = meta?.optString(META_STYLE_FILE)?.takeIf { it.isNotBlank() && it != "null" }
         return OfflineRegionSummary(
             id = region.id,
-            name = meta?.optString(META_NAME)?.takeIf { it.isNotBlank() && it != "null" }
-                ?: "Offline region ${region.id}",
-            styleUrl = styleFile?.let {
-                val stored = meta.optString(META_STYLE_URL).takeIf { s -> s != "null" }.orEmpty()
-                val resolved = if (stored.isBlank()) localOfflineStyleUrl(File(it).name) else stored
-                normalizeLoopbackStyleUrl(resolved)
+            name = meta.name,
+            styleUrl = meta.styleFile?.let {
+                normalizeLoopbackStyleUrl(meta.styleUrl ?: localOfflineStyleUrl(File(it).name))
             },
             bounds = extractBounds(region),
             phase = if (error != null) OfflineRegionPhase.Failed(error) else OfflineRegionPhase.Idle,
@@ -500,15 +484,12 @@ class OfflineCacheManager(
         }
     }.getOrNull()
 
-    private fun normalizeRegionMetadataIfNeeded(region: OfflineRegion) {
-        val raw = runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)) }.getOrNull() ?: return
-        val currentUrl = raw.optString(META_STYLE_URL)
-        if (currentUrl.isBlank()) return
+    private fun normalizeRegionMetadataIfNeeded(region: OfflineRegion, metadata: OfflineRegionMetadata) {
+        val currentUrl = metadata.styleUrl ?: return
         val normalized = normalizeLoopbackStyleUrl(currentUrl)
         if (normalized != currentUrl) {
-            raw.put(META_STYLE_URL, normalized)
             region.updateMetadata(
-                raw.toString().encodeToByteArray(),
+                metadata.withStyleUrl(normalized),
                 object : OfflineRegion.OfflineRegionUpdateMetadataCallback {
                     override fun onUpdate(metadata: ByteArray) = Unit
                     override fun onError(error: String) = Unit
@@ -518,107 +499,74 @@ class OfflineCacheManager(
     }
 
     private fun publish(summaries: List<OfflineRegionSummary>) {
-        val completedBytes = summaries.sumOf { it.completedBytes }
-        _storageUsedBytes.value = completedBytes
-        if (completedBytes >= limits.maxStoredBytes) {
-            _lastError.value = "Offline storage budget reached; active downloads are being paused."
-            val boundedSummaries = summaries.map { summary ->
-                if (!summary.isActive) {
-                    summary
-                } else {
-                    synchronized(regionControlLock) {
-                        controlEpochGuard.advance(summary.id)
-                        nativeRegions[summary.id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
-                    }
-                    runCatching { OfflineDownloadScheduler.cancelDownload(appContext, summary.id) }
-                    regionErrors[summary.id] = STORAGE_LIMIT_PAUSED_MESSAGE
-                    summary.copy(phase = OfflineRegionPhase.Failed(STORAGE_LIMIT_PAUSED_MESSAGE))
-                }
+        applyProgress { OfflineRegionLedger.from(summaries) }
+    }
+
+    private inline fun applyProgress(transform: (OfflineRegionLedger) -> OfflineRegionLedger) {
+        val paused = synchronized(regionControlLock) {
+            val result = transform(ledger).enforceBudget(limits.maxStoredBytes, STORAGE_LIMIT_PAUSED_MESSAGE)
+            ledger = result.ledger
+            _storageUsedBytes.value = ledger.bytes
+            _regions.value = ledger.rows
+            if (ledger.bytes >= limits.maxStoredBytes) {
+                _lastError.value = "Offline storage budget reached; active downloads are being paused."
             }
-            _regions.value = boundedSummaries.sortedBy { it.name.lowercase() }
-        } else {
-            _regions.value = summaries.sortedBy { it.name.lowercase() }
+            result.pause.forEach { id ->
+                regionErrors[id] = STORAGE_LIMIT_PAUSED_MESSAGE
+                controlEpochGuard.advance(id)
+                nativeRegions[id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
+            }
+            result.pause
         }
+        paused.forEach { id -> runCatching { OfflineDownloadScheduler.cancelDownload(appContext, id) } }
     }
 
     private fun installObserver(region: OfflineRegion) {
         if (observers.containsKey(region.id)) return
+        // Only a local style server restart can change the region's style URL.
+        var identity = summaryFromMetadata(region)
+        var stylePort = OfflineStyleFileServer.activePort
         val observer = object : OfflineRegion.OfflineRegionObserver {
             override fun onStatusChanged(status: OfflineRegionStatus) {
-                if (!nativeRegions.containsKey(region.id)) return
-                val summary = summaryFromStatus(region, status)
-                val newList = _regions.updateAndGet { current ->
-                    if (!nativeRegions.containsKey(region.id)) return@updateAndGet current
-                    val updated = current
-                        .filterNot { it.id == region.id }
-                        .plus(summary)
-                    val completedBytes = updated.sumOf { it.completedBytes }
-                    if (completedBytes >= limits.maxStoredBytes) {
-                        updated.map { item ->
-                            if (!item.isActive) {
-                                item
-                            } else {
-                                item.copy(phase = OfflineRegionPhase.Failed(STORAGE_LIMIT_PAUSED_MESSAGE))
-                            }
-                        }.sortedBy { it.name.lowercase() }
-                    } else {
-                        updated.sortedBy { it.name.lowercase() }
+                applyProgress { current ->
+                    if (nativeRegions[region.id] !== region) return
+                    if (stylePort != OfflineStyleFileServer.activePort) {
+                        stylePort = OfflineStyleFileServer.activePort
+                        identity = summaryFromMetadata(region)
                     }
-                }
-                if (!nativeRegions.containsKey(region.id)) return
-                val completedBytes = newList.sumOf { it.completedBytes }
-                _storageUsedBytes.value = completedBytes
-                if (completedBytes >= limits.maxStoredBytes) {
-                    _lastError.value = "Offline storage budget reached; active downloads are being paused."
-                    newList.forEach { item ->
-                        if (item.error == STORAGE_LIMIT_PAUSED_MESSAGE) {
-                            regionErrors[item.id] = STORAGE_LIMIT_PAUSED_MESSAGE
-                            synchronized(regionControlLock) {
-                                controlEpochGuard.advance(item.id)
-                                nativeRegions[item.id]?.setDownloadState(OfflineRegion.STATE_INACTIVE)
-                            }
-                            runCatching { OfflineDownloadScheduler.cancelDownload(appContext, item.id) }
-                        }
-                    }
+                    current.update(summaryFromStatus(region, status, identity))
                 }
             }
 
             override fun onError(error: org.maplibre.android.offline.OfflineRegionError) {
-                if (!nativeRegions.containsKey(region.id)) return
+                if (nativeRegions[region.id] !== region) return
                 regionErrors[region.id] = error.message
-                _regions.update { current ->
-                    if (!nativeRegions.containsKey(region.id)) return@update current
-                    current.map {
-                        if (it.id == region.id) {
-                            val nextPhase = when (it.phase) {
-                                is OfflineRegionPhase.Downloading -> OfflineRegionPhase.Downloading(lastError = error.message)
-                                OfflineRegionPhase.Complete -> OfflineRegionPhase.Complete
-                                OfflineRegionPhase.Idle,
-                                is OfflineRegionPhase.Failed -> OfflineRegionPhase.Failed(error.message)
-                            }
-                            it.copy(phase = nextPhase)
-                        } else {
-                            it
-                        }
+                applyProgress { current ->
+                    if (nativeRegions[region.id] !== region) return
+                    val row = current.rows.firstOrNull { it.id == region.id } ?: return
+                    val phase = when (row.phase) {
+                        is OfflineRegionPhase.Downloading -> OfflineRegionPhase.Downloading(error.message)
+                        OfflineRegionPhase.Complete -> OfflineRegionPhase.Complete
+                        else -> OfflineRegionPhase.Failed(error.message)
                     }
+                    current.update(row.copy(phase = phase))
                 }
             }
 
             override fun mapboxTileCountLimitExceeded(limit: Long) {
-                if (!nativeRegions.containsKey(region.id)) return
+                if (nativeRegions[region.id] !== region) return
                 val message = "MapLibre offline tile limit reached ($limit)."
                 regionErrors[region.id] = message
                 synchronized(regionControlLock) {
                     controlEpochGuard.advance(region.id)
-                    if (nativeRegions.containsKey(region.id)) {
+                    if (nativeRegions[region.id] === region) {
                         region.setDownloadState(OfflineRegion.STATE_INACTIVE)
                     }
                 }
-                _regions.update { current ->
-                    if (!nativeRegions.containsKey(region.id)) return@update current
-                    current.map {
-                        if (it.id == region.id) it.copy(phase = OfflineRegionPhase.Failed(message)) else it
-                    }
+                applyProgress { current ->
+                    if (nativeRegions[region.id] !== region) return
+                    val row = current.rows.firstOrNull { it.id == region.id } ?: return
+                    current.update(row.copy(phase = OfflineRegionPhase.Failed(message)))
                 }
             }
         }
@@ -689,17 +637,8 @@ class OfflineCacheManager(
     private fun requireRegion(regionId: Long): OfflineRegion =
         nativeRegions[regionId] ?: error("Offline region $regionId was not found. Refresh the region list.")
 
-    private fun parseMetadata(region: OfflineRegion): JSONObject? =
-        runCatching { JSONObject(String(region.metadata, Charsets.UTF_8)) }.getOrNull()
-
-    private fun metadataString(region: OfflineRegion, key: String): String =
-        parseMetadata(region)?.optString(key)?.takeIf { it != "null" }.orEmpty()
-
-    private fun metadataLong(region: OfflineRegion, key: String): Long =
-        parseMetadata(region)?.optLong(key, 0L) ?: 0L
-
-    private fun metadataBoolean(region: OfflineRegion, key: String, default: Boolean): Boolean =
-        parseMetadata(region)?.optBoolean(key, default) ?: default
+    private fun parseMetadata(region: OfflineRegion): OfflineRegionMetadata =
+        OfflineRegionMetadata.decode(region.id, region.metadata)
 
     private fun estimateTileCount(bounds: OfflineBounds, minZoom: Double, maxZoom: Double): Long {
         return estimateTileCount(bounds, floor(minZoom).toInt(), ceil(maxZoom).toInt())
@@ -758,12 +697,6 @@ class OfflineCacheManager(
             return candidate.isFile && candidate.delete()
         }
         private const val STYLE_DIRECTORY = "offline_styles"
-        private const val META_NAME = "name"
-        private const val META_STYLE_FILE = "styleFile"
-        private const val META_STYLE_URL = "styleUrl"
-        private const val META_ESTIMATED_TILES = "estimatedTiles"
-        private const val META_ESTIMATED_BYTES = "estimatedBytes"
-        private const val META_WIFI_UNMETERED_ONLY = "wifiUnmeteredOnly"
 
         fun persistentBasemapsDir(context: Context): File =
             File(context.applicationContext.filesDir, BASEMAPS_DIRECTORY)

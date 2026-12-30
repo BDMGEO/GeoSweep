@@ -298,7 +298,7 @@ class WidgetUnitTest {
     @Test
     fun snapshotRenderAllowsOverlayOnlyWhenBasemapFailsWithoutExistingFrame() {
         assertFalse(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 6,
                 basemapSuccessCount = 0,
                 overlaySuccessCount = 6,
@@ -307,7 +307,7 @@ class WidgetUnitTest {
             )
         )
         assertTrue(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 6,
                 basemapSuccessCount = 0,
                 overlaySuccessCount = 6,
@@ -316,7 +316,7 @@ class WidgetUnitTest {
             )
         )
         assertTrue(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 6,
                 basemapSuccessCount = 0,
                 overlaySuccessCount = 0,
@@ -325,7 +325,7 @@ class WidgetUnitTest {
             )
         )
         assertFalse(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 6,
                 basemapSuccessCount = 6,
                 overlaySuccessCount = 6,
@@ -339,7 +339,7 @@ class WidgetUnitTest {
     fun snapshotRenderReplacesStaleFrameWhenRadarLoadsDespiteBasemapGaps() {
         // A couple of failed basemap tiles must not pin the widget to an old radar frame.
         assertFalse(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 12,
                 basemapSuccessCount = 10,
                 overlaySuccessCount = 12,
@@ -350,7 +350,7 @@ class WidgetUnitTest {
         )
         // Mostly-failed radar keeps the previous frame instead of publishing a radar-less map.
         assertTrue(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 12,
                 basemapSuccessCount = 12,
                 overlaySuccessCount = 0,
@@ -360,7 +360,7 @@ class WidgetUnitTest {
             )
         )
         assertTrue(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 12,
                 basemapSuccessCount = 12,
                 overlaySuccessCount = 5,
@@ -371,7 +371,7 @@ class WidgetUnitTest {
         )
         // First render with radar failures still publishes a frame (labelled "Radar unavailable").
         assertFalse(
-            WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = 12,
                 basemapSuccessCount = 12,
                 overlaySuccessCount = 0,

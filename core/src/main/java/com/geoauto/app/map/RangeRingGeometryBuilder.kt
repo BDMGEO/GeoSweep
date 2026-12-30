@@ -1,6 +1,7 @@
 package com.geoauto.app.map
 
 import com.geoauto.app.config.MeasurementSystem
+import com.geoauto.app.geo.WebMercator
 import com.geoauto.app.ogc.AntimeridianRingSplitter
 import com.geoauto.app.ogc.LonLat
 import org.json.JSONArray
@@ -52,7 +53,6 @@ object RangeRingGeometryBuilder {
         MeasurementSystem.METRIC -> METRIC_RINGS
     }
 
-    private const val EARTH_RADIUS_METERS = 6_371_008.8
     private const val VERTEX_COUNT = 72
     private const val LABEL_CLOCK_BEARING_DEGREES = 300.0
 
@@ -125,10 +125,7 @@ object RangeRingGeometryBuilder {
                 append(",\"label\":")
                 append(JSONObject.quote(ring.label))
                 append(",\"dashPattern\":[")
-                for (dIdx in ring.dashPattern.indices) {
-                    if (dIdx > 0) append(',')
-                    append(ring.dashPattern[dIdx].toDouble())
-                }
+                ring.dashPattern.joinTo(this, separator = ",") { it.toDouble().toString() }
                 append("]},\"geometry\":{\"type\":\"MultiLineString\",\"coordinates\":[")
                 for (sIdx in segments.indices) {
                     if (sIdx > 0) append(',')
@@ -297,7 +294,7 @@ object RangeRingGeometryBuilder {
 
         if (distanceMeters == 0.0) return latDeg to lonDeg
 
-        val angularDist = distanceMeters / EARTH_RADIUS_METERS
+        val angularDist = distanceMeters / WebMercator.MEAN_EARTH_RADIUS_METERS
         if (kotlin.math.abs(latDeg) >= 90.0 - 1e-9) {
             val isNorthPole = latDeg > 0.0
             val ringLat = if (isNorthPole) {
@@ -306,8 +303,7 @@ object RangeRingGeometryBuilder {
                 (-90.0 + Math.toDegrees(angularDist)).coerceIn(-90.0, 90.0)
             }
             val rawLon = if (isNorthPole) lonDeg + 180.0 - bearingDeg else lonDeg + bearingDeg
-            val wrappedLon = ((rawLon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
-            return ringLat to wrappedLon
+            return ringLat to WebMercator.wrapLongitude(rawLon)
         }
         val bearingRad = Math.toRadians(bearingDeg)
         val lat1 = Math.toRadians(latDeg)
@@ -325,8 +321,7 @@ object RangeRingGeometryBuilder {
 
         val outLat = Math.toDegrees(lat2)
         val longitude = Math.toDegrees(lon2)
-        val outLon = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
-        return outLat to outLon
+        return outLat to WebMercator.wrapLongitude(longitude)
     }
 
     private fun validateCenter(latitude: Double, longitude: Double) {

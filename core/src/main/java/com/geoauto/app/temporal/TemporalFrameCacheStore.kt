@@ -296,22 +296,12 @@ class FileTemporalFrameCacheIndex(
         entryKeyCache[cacheKey]?.let { return it }
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(tileUrlTemplate.encodeToByteArray())
-        val computed = "$layerId|${digest.toLowerHex()}"
+        val computed = "$layerId|${digest.toHexString()}"
         if (entryKeyCache.size >= MAX_ENTRY_KEY_CACHE) {
             entryKeyCache.clear()
         }
         entryKeyCache[cacheKey] = computed
         return computed
-    }
-
-    private fun ByteArray.toLowerHex(): String {
-        val out = CharArray(size * 2)
-        for (i in indices) {
-            val v = this[i].toInt() and 0xFF
-            out[i * 2] = HEX_CHARS[v ushr 4]
-            out[i * 2 + 1] = HEX_CHARS[v and 0x0F]
-        }
-        return String(out)
     }
 
     private companion object {
@@ -320,7 +310,6 @@ class FileTemporalFrameCacheIndex(
         const val MAX_KEYS = 16
         const val MAX_PARSED_KEYS = 64
         const val MAX_ENTRY_KEY_CACHE = 64
-        val HEX_CHARS = "0123456789abcdef".toCharArray()
         private val LOGGER: Logger = Logger.getLogger(FileTemporalFrameCacheIndex::class.java.name)
         private val FILE_LOCKS = java.util.concurrent.ConcurrentHashMap<String, Any>()
 

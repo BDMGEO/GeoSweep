@@ -149,16 +149,17 @@ internal class GeoCarMapRendererBridge(
     }
 
     override fun triggerPointIdentify(onResult: (summaryText: String) -> Unit) {
-        val (lon, lat) = mapRenderer.currentIdentifyTarget()
+        val point = mapRenderer.currentIdentifyTarget()
         val configSnapshot = latestState
         identifyJob?.cancel()
         identifyJob = scope.launch {
-            val outcome = identifyServiceProvider().identify(
+            val service = identifyServiceProvider()
+            val resolved = service.resolvePlan(
                 edrBaseUrl = configSnapshot.edrBaseUrl,
                 edrCollectionId = configSnapshot.edrCollectionId,
-                lon = lon,
-                lat = lat,
+                point = point,
             )
+            val outcome = service.identify(resolved)
             val stale = outcome is IdentifyState.Succeeded && !EdrTelemetryMapper.isFresh(
                 outcome.result,
                 Instant.now(),

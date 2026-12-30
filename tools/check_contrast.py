@@ -8,7 +8,9 @@ SITE = Path(__file__).resolve().parent.parent / "site"
 def lum(h):
     h = h.lstrip("#")
     if len(h) == 3: h = "".join(c*2 for c in h)
-    rgb = [int(h[i:i+2], 16)/255 for i in (0, 2, 4)]
+    if len(h) != 6:
+        raise ValueError(f"Unsupported CSS color: #{h}")
+    rgb = [channel / 255 for channel in bytes.fromhex(h)]
     f = lambda c: c/12.92 if c <= 0.03928 else ((c+0.055)/1.055)**2.4
     r, g, b = map(f, rgb)
     return 0.2126*r + 0.7152*g + 0.0722*b
@@ -46,21 +48,19 @@ def main():
             fg = re.search(r"(?<![-\w])color:\s*(#[0-9A-Fa-f]{6})", body)
             bg = re.search(r"background(?:-color)?:\s*(?:[^;]*?)?(#[0-9A-Fa-f]{6})\s*[;\s]", body)
             rg = re.search(r"background(?:-color)?:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)", body)
-            if fg and rg and not bg:
+            bg_color = bg.group(1) if bg else None
+            if fg and rg and not bg_color:
                 day_rule = "data-theme" in sel
                 base = (255, 255, 255) if day_rule else (15, 23, 42)
                 a = float(rg.group(4))
                 mix = tuple(round(a*int(rg.group(i+1)) + (1-a)*base[i]) for i in range(3))
-                class _M:  # minimal match-like wrapper
-                    def __init__(s, v): s.v = v
-                    def group(s, i): return s.v
-                bg = _M("#%02X%02X%02X" % mix)
-            if fg and bg:
-                r = ratio(fg.group(1), bg.group(1))
+                bg_color = "#%02X%02X%02X" % mix
+            if fg and bg_color:
+                r = ratio(fg.group(1), bg_color)
                 flag = "" if r >= 4.5 else "  <-- FAIL"
                 fails += r < 4.5
                 if flag or "-v" in sys.argv:
-                    print(f"{fn}: {sel.strip()[:70]!r} {fg.group(1)} on {bg.group(1)}: {r:.2f}{flag}")
+                    print(f"{fn}: {sel.strip()[:70]!r} {fg.group(1)} on {bg_color}: {r:.2f}{flag}")
     print(f"\nfailures (<4.5:1): {fails}")
     return 1 if fails else 0
 

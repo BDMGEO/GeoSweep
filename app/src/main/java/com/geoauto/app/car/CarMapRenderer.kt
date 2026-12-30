@@ -1,5 +1,6 @@
 package com.geoauto.app.car
 
+import com.geoauto.app.geo.GeoPoint
 import android.app.Presentation
 import android.content.Context
 import android.content.res.Configuration
@@ -93,7 +94,7 @@ internal class CarMapRenderer(
     private var map: MapLibreMap? = null
     private var activeStyle: Style? = null
     private val ogcLayerStyleController = OgcLayerStyleController()
-    private val locationOverlayManager = LocationAndRangeOverlayManager()
+    private val locationOverlayManager = LocationAndRangeOverlayManager(rendererScope)
     private var timelineStamp: CarTimelineStampView? = null
     private var temporalController: TemporalPlaybackController? = null
     private var previousCloseJob: Job? = null
@@ -257,12 +258,12 @@ internal class CarMapRenderer(
      * Returns (longitude, latitude) of the current map center if available,
      * falling back to the latest vehicle/GPS coordinates.
      */
-    fun currentIdentifyTarget(): Pair<Double, Double> {
+    fun currentIdentifyTarget(): GeoPoint {
         val target = map?.cameraPosition?.target
         if (target != null && isValidLatLon(target.latitude, target.longitude)) {
-            return target.longitude to target.latitude
+            return GeoPoint(target.latitude, target.longitude)
         }
-        return state.longitude to state.latitude
+        return GeoPoint(state.latitude, state.longitude)
     }
 
     fun onScroll(distanceX: Float, distanceY: Float) {
@@ -624,6 +625,7 @@ internal class CarMapRenderer(
     }
 
     private fun destroyDisplay() {
+        locationOverlayManager.cancelRingBuild()
         generation += 1
         styleRequestGeneration += 1
         styleRetryJob?.cancel()
@@ -831,6 +833,6 @@ internal class CarMapRenderer(
         const val MAX_GESTURE_PIXELS = 250f
 
         fun isValidLatLon(latitude: Double, longitude: Double): Boolean =
-            latitude in -90.0..90.0 && longitude in -180.0..180.0
+            GeoPoint.inBounds(latitude, longitude)
     }
 }

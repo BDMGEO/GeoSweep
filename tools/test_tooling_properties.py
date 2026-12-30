@@ -1,6 +1,10 @@
+from io import BytesIO
+from pathlib import Path
 import random
 import struct
+import tempfile
 import unittest
+import zipfile
 
 import validate_site
 from verify_16kb_elf_alignment import (
@@ -9,6 +13,7 @@ from verify_16kb_elf_alignment import (
     ELF_MAGIC,
     MIN_PAGE_ALIGN,
     PT_LOAD,
+    check_apk_so_zip_offset,
     page_down,
     page_up,
     parse_elf64_segments,
@@ -34,6 +39,55 @@ def _build_elf64(e_phentsize: int, phdrs: list[tuple[int, int, int, int, int, in
 
 
 class ToolingPropertyTests(unittest.TestCase):
+    def test_directory_requires_index_file_with_and_without_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory).resolve()
+            (site / "bad" / "index.html").mkdir(parents=True)
+            (site / "good").mkdir()
+            index = site / "good" / "index.html"
+            index.touch()
+            for cache in ({}, None):
+                result, error = validate_site.resolve_site_target(
+                    site, site, "bad/", dir_entries_cache=cache
+                )
+                self.assertIsNone(result)
+                self.assertIn("missing index.html", error)
+                self.assertEqual(
+                    validate_site.resolve_site_target(site, site, "good/", dir_entries_cache=cache),
+                    (index, None),
+                )
+
+    def test_directory_and_parent_links_cannot_escape_site(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            site = root / "site"
+            site.mkdir()
+            (root / "outside").mkdir()
+            (root / "index.html").touch()
+            (site / "index.html").touch()
+            (site / "docs").mkdir()
+            try:
+                (site / "link").symlink_to(root / "outside", target_is_directory=True)
+                (site / "docs" / "index.html").symlink_to(root / "index.html")
+            except OSError as exc:
+                self.skipTest(f"Symlinks unavailable: {exc}")
+            for ref in ("link/../index.html", "docs/"):
+                result, error = validate_site.resolve_site_target(site, site, ref, dir_entries_cache={})
+                self.assertIsNone(result)
+                self.assertIn("escapes site", error)
+
+    def test_zip_offset_reads_local_filename_and_extra_lengths(self):
+        stream = BytesIO()
+        info = zipfile.ZipInfo("lib/arm64-v8a/test.so")
+        info.extra = struct.pack("<HH", 123, 0)
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("first", b"data")
+            archive.writestr(info, b"payload")
+        offset = stream.getvalue().index(b"payload")
+        self.assertEqual(check_apk_so_zip_offset(stream, info), (False, offset))
+        with self.assertRaises(zipfile.BadZipFile):
+            check_apk_so_zip_offset(BytesIO(b""), info)
+
     def test_parse_elf64_rejects_short_phentsize(self):
         rng = random.Random(0x6E05_F1F0)
         for phentsize in list(range(0, 56)) + [rng.randint(1, 55) for _ in range(20)]:

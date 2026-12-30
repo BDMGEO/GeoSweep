@@ -24,12 +24,9 @@ fun generateTimeline(
     val start = end.minusSeconds(windowSeconds)
 
     if (observedTimestamps.isNotEmpty()) {
-        val timestamps = observedTimestamps.asSequence()
-            .filter { !it.isBefore(start) && !it.isAfter(end) }
-            .distinct()
-            .sorted()
-            .toList()
-            .takeLast(boundedCount)
+        val timestamps = FrameWindowPlanner.normalize(
+            observedTimestamps.filter { !it.isBefore(start) && !it.isAfter(end) }
+        ).takeLast(boundedCount)
         if (timestamps.isNotEmpty()) return timestamps
     }
 

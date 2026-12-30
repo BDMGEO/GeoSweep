@@ -129,7 +129,7 @@ data class TimeSliceHealthUiState(
      */
     fun toSanitizedDiagnosticSummary(): String {
         val avgText = averageLoadSeconds?.let { String.format(java.util.Locale.US, "%.2fs", it) } ?: "n/a"
-        val errorHistogram = allSlices
+        val errorHistogram = allSlices.asSequence()
             .mapNotNull { it.errorCategory?.displayLabel }
             .groupingBy { it }
             .eachCount()

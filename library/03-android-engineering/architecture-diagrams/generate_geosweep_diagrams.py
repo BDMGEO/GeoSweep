@@ -1,7 +1,7 @@
+import math
 import os
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-import numpy as np
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else "."
 
@@ -182,7 +182,7 @@ def build_diagram_3(out_dir):
     ax.add_patch(warn)
     ax.text(cx - 0.15, cy + 0.25, "On-Device Geofence\n(Warning Polygon)", color=CORAL, fontsize=8, fontweight="bold")
 
-    puck = patches.RegularPolygon((cx, cy), numVertices=3, radius=0.02, orientation=np.deg2rad(-12),
+    puck = patches.RegularPolygon((cx, cy), numVertices=3, radius=0.02, orientation=math.radians(-12),
                                   facecolor=TEAL, edgecolor="white", linewidth=1.2)
     ax.add_patch(puck)
 

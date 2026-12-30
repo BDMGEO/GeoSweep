@@ -19,6 +19,8 @@ import kotlin.math.tan
  */
 object WebMercator {
     const val EARTH_RADIUS_METERS = 6_371_000.0
+    // The range rings and derived course use the mean radius at higher precision.
+    const val MEAN_EARTH_RADIUS_METERS = 6_371_008.8
     const val EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
     const val HALF_WORLD_METERS = 20_037_508.342789244
     const val MAX_MERCATOR_LAT = 85.05112878
@@ -56,21 +58,15 @@ object WebMercator {
 
     /** Tile column index in `[0, tilesPerSide - 1]` for a given longitude. */
     fun tileX(longitude: Double, tilesPerSide: Long): Long =
-        floor(((longitude + 180.0) / 360.0) * tilesPerSide)
+        floor(lonToWorld(longitude, tilesPerSide.toDouble()))
             .toLong()
             .coerceIn(0L, tilesPerSide - 1L)
 
     /** Tile row index in `[0, tilesPerSide - 1]` for a given latitude. */
-    fun tileY(latitude: Double, tilesPerSide: Long): Long {
-        val clamped = latitude.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT)
-        val radians = Math.toRadians(clamped)
-        val tangent = tan(radians)
-        val asinh = ln(tangent + sqrt(tangent * tangent + 1.0))
-        val mercator = (1.0 - asinh / PI) / 2.0
-        return floor(mercator * tilesPerSide)
+    fun tileY(latitude: Double, tilesPerSide: Long): Long =
+        floor(latToWorld(latitude, tilesPerSide.toDouble()))
             .toLong()
             .coerceIn(0L, tilesPerSide - 1L)
-    }
 
     /** Converts `(latitude, longitude, zoom)` to a Web Mercator XYZ tile coordinate. */
     fun latLonToTile(latitude: Double, longitude: Double, zoom: Int, maxZoom: Int = 18): TileCoord {
@@ -108,13 +104,16 @@ object WebMercator {
     }
 
     /** Great-circle distance in meters using the haversine formula. */
-    fun haversineMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    fun haversineMeters(
+        lat1: Double, lon1: Double, lat2: Double, lon2: Double,
+        radiusMeters: Double = EARTH_RADIUS_METERS
+    ): Double {
         val dLat = Math.toRadians(lat2 - lat1)
         val dLon = Math.toRadians(lon2 - lon1)
         val a = sin(dLat / 2) * sin(dLat / 2) +
             cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
             sin(dLon / 2) * sin(dLon / 2)
-        return EARTH_RADIUS_METERS * 2 * atan2(sqrt(a), sqrt((1 - a).coerceAtLeast(0.0)))
+        return radiusMeters * 2 * atan2(sqrt(a), sqrt((1 - a).coerceAtLeast(0.0)))
     }
 
     /**

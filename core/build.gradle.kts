@@ -14,12 +14,12 @@ kotlin {
 }
 
 dependencies {
-    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-    api("com.squareup.okhttp3:okhttp:5.5.1")
-    api("org.json:json:20261213")
+    api(libs.coroutines.core)
+    api(libs.okhttp)
+    api(libs.json)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
 }
 
 tasks.withType<Test>().configureEach {

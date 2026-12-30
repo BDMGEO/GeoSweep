@@ -1,5 +1,6 @@
 package com.geoauto.app.data
 
+import com.geoauto.app.geo.GeoPoint
 import android.content.Context
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
@@ -200,7 +201,9 @@ object LiveGeoRepository {
         identifyAt(lon, lat)
     }
 
-    fun identifyAt(lon: Double, lat: Double): Long = synchronized(lock) {
+    fun identifyAt(lon: Double, lat: Double): Long = identifyAt(GeoPoint(lat, lon))
+
+    fun identifyAt(point: GeoPoint): Long = synchronized(lock) {
         val config = configStoreRef.state.value
         val requestId = identifyRequestId.incrementAndGet()
         val service = identifyServiceRef ?: PointIdentifyService(
@@ -210,15 +213,14 @@ object LiveGeoRepository {
         val resolved = service.resolvePlan(
             edrBaseUrl = config.edrBaseUrl,
             edrCollectionId = config.edrCollectionId,
-            lon = lon,
-            lat = lat,
+            point = point,
         )
         // Publish the in-flight state synchronously so the UI never treats the previous
         // result as the answer for this new point while the request is being launched.
         val loading = IdentifyState.Loading(
             requestId = requestId,
             attribution = resolved.initialAttribution,
-            summary = String.format(Locale.US, "Querying OGC API - EDR @ %.4f, %.4f...", lat, lon),
+            summary = String.format(Locale.US, "Querying OGC API - EDR @ %.4f, %.4f...", point.latitude, point.longitude),
         )
         identifyState.value = loading
         _state.update { it.copy(identify = loading) }
@@ -226,13 +228,7 @@ object LiveGeoRepository {
         val previousJob = identifyJob.also { identifyJob = null }
         previousJob?.cancel()
         val launched = scope.launch {
-            val outcome = service.identify(
-                edrBaseUrl = config.edrBaseUrl,
-                edrCollectionId = config.edrCollectionId,
-                lon = lon,
-                lat = lat,
-                requestId = requestId,
-            )
+            val outcome = service.identify(resolved, requestId)
             if (identifyRequestId.get() == requestId) {
                 identifyState.value = outcome
                 _state.update { state ->

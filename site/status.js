@@ -20,22 +20,28 @@
     cell.replaceChildren(span);
   }
 
-  function probe(p) {
+  async function probe(p) {
     var cell = document.getElementById(p.id);
-    if (!cell) return Promise.resolve();
+    if (!cell) return;
     var t0 = performance.now();
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 8000);
-    return fetch(p.url, { method: "GET", cache: "no-store", signal: controller.signal })
-      .then(function (res) {
-        var ms = Math.round(performance.now() - t0);
-        renderPill(cell, res.ok ? "badge-verified" : "badge-blocked", "HTTP " + res.status + " \u2022 " + ms + " ms");
-      })
-      .catch(function (e) {
-        if (e && e.name === "AbortError") renderPill(cell, "badge-blocked", "Timed out after 8 s");
-        else renderPill(cell, "badge-blocked", p.note || "CORS / Network / Blocked");
-      })
-      .then(function () { clearTimeout(timer); });
+    var signal, timer;
+    if (typeof AbortSignal.timeout === "function") {
+      signal = AbortSignal.timeout(8000);
+    } else {
+      var controller = new AbortController();
+      signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, 8000);
+    }
+    try {
+      var res = await fetch(p.url, { cache: "no-store", signal: signal });
+      var ms = Math.round(performance.now() - t0);
+      renderPill(cell, res.ok ? "badge-verified" : "badge-blocked", "HTTP " + res.status + " \u2022 " + ms + " ms");
+    } catch (e) {
+      var timedOut = e && (e.name === "TimeoutError" || e.name === "AbortError");
+      renderPill(cell, "badge-blocked", timedOut ? "Timed out after 8 s" : p.note || "CORS / Network / Blocked");
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
   }
 
   btn.addEventListener("click", function () {

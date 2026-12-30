@@ -278,13 +278,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
         preferenceKeyCache[origin]?.let { return it }
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(origin.toByteArray(StandardCharsets.UTF_8))
-        val out = CharArray(digest.size * 2)
-        for (i in digest.indices) {
-            val v = digest[i].toInt() and 0xFF
-            out[i * 2] = HEX_CHARS[v ushr 4]
-            out[i * 2 + 1] = HEX_CHARS[v and 0x0F]
-        }
-        val key = PREFERENCE_KEY_PREFIX + String(out)
+        val key = PREFERENCE_KEY_PREFIX + digest.toHexString()
         if (preferenceKeyCache.size >= MAX_PREFERENCE_KEY_CACHE) {
             preferenceKeyCache.clear()
         }
@@ -311,7 +305,6 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
         private const val MAX_STORED_VALUE_LENGTH = MAX_CREDENTIAL_LENGTH + BEARER_PREFIX_LENGTH
         private const val MAX_HEADER_NAME_LENGTH = 256
         private const val MAX_PREFERENCE_KEY_CACHE = 64
-        private val HEX_CHARS = "0123456789abcdef".toCharArray()
         private const val AUTHORIZATION_HEADER = "Authorization"
         private const val DEFAULT_API_KEY_HEADER = "X-API-Key"
         private const val HEADER_NAME_SEPARATORS = "()<>@,;:\\\"/[]?={} \t"

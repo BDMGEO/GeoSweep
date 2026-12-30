@@ -49,6 +49,7 @@ from datetime import datetime, timezone
 import hashlib
 import html
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -1728,6 +1729,12 @@ python3 generate_geosweep_print_pack_v2.py --no-crop-marks --formats pdf,svg,png
 """
 
 
+def file_metadata(path: Path) -> tuple[int, str]:
+    with path.open("rb") as stream:
+        size = os.fstat(stream.fileno()).st_size
+        return size, hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def build_web_integration_assets(
     cfg: dict[str, Any],
     out_dir: Path,
@@ -1740,8 +1747,7 @@ def build_web_integration_assets(
     base_url = w["base_download_path"]
 
     def file_entry(path: Path, rel_group: str, fmt: str, title: str, dims: str, alt: str) -> dict[str, Any]:
-        data = path.read_bytes()
-        size_bytes = len(data)
+        size_bytes, digest = file_metadata(path)
         return {
             "filename": path.name,
             "path": f"{base_url}{rel_group}{path.name}",
@@ -1750,7 +1756,7 @@ def build_web_integration_assets(
             "dimensions": dims,
             "sizeBytes": size_bytes,
             "sizeHuman": f"{size_bytes / 1024:.1f} KB" if size_bytes < 1024 * 1024 else f"{size_bytes / (1024 * 1024):.2f} MB",
-            "sha256": hashlib.sha256(data).hexdigest(),
+            "sha256": digest,
             "alt": alt[:140],
         }
 
@@ -2354,8 +2360,7 @@ def main_v22() -> None:
         entries: list[dict[str, Any]] = []
         for k, path in pdf_paths.items():
             if path.exists():
-                data = path.read_bytes()
-                sz = len(data)
+                sz, digest = file_metadata(path)
                 entries.append({
                     "filename": path.name,
                     "path": f"{base_url}{path.name}",
@@ -2364,12 +2369,11 @@ def main_v22() -> None:
                     "dimensions": "Press-Ready PDF (0.125\" bleed)" if "10Up" not in path.name and "Brand_Guide" not in path.name else "8.5\" × 11\" US Letter",
                     "sizeBytes": sz,
                     "sizeHuman": f"{sz / 1024:.1f} KB" if sz < 1024 * 1024 else f"{sz / (1024 * 1024):.2f} MB",
-                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "sha256": digest,
                     "alt": f"GeoSweep print-ready PDF: {path.stem.replace('_', ' ')}.",
                 })
         for path in svg_paths:
-            data = path.read_bytes()
-            sz = len(data)
+            sz, digest = file_metadata(path)
             entries.append({
                 "filename": path.name,
                 "path": f"{base_url}svg/{path.name}",
@@ -2378,12 +2382,11 @@ def main_v22() -> None:
                 "dimensions": "Scalable Vector",
                 "sizeBytes": sz,
                 "sizeHuman": f"{sz / 1024:.1f} KB",
-                "sha256": hashlib.sha256(data).hexdigest(),
+                "sha256": digest,
                 "alt": f"GeoSweep scalable vector graphic: {path.stem.replace('_', ' ')}.",
             })
         for path in png_paths:
-            data = path.read_bytes()
-            sz = len(data)
+            sz, digest = file_metadata(path)
             entries.append({
                 "filename": path.name,
                 "path": f"{base_url}png/{path.name}",
@@ -2392,7 +2395,7 @@ def main_v22() -> None:
                 "dimensions": f"{dpi} DPI",
                 "sizeBytes": sz,
                 "sizeHuman": f"{sz / 1024:.1f} KB" if sz < 1024 * 1024 else f"{sz / (1024 * 1024):.2f} MB",
-                "sha256": hashlib.sha256(data).hexdigest(),
+                "sha256": digest,
                 "alt": f"GeoSweep 300 DPI preview: {path.stem.replace('_', ' ')}.",
             })
 

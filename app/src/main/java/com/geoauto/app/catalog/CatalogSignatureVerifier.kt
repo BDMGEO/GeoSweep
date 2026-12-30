@@ -88,14 +88,11 @@ class Ed25519CatalogSignatureVerifier(
         internal fun decodeRawEd25519Hex(hex: String): ByteArray? {
             val clean = hex.trim()
             if (clean.length != ED25519_RAW_PUBLIC_KEY_BYTES * 2) return null
-            val out = ByteArray(ED25519_RAW_PUBLIC_KEY_BYTES)
-            for (i in out.indices) {
-                val hi = Character.digit(clean[i * 2], 16)
-                val lo = Character.digit(clean[i * 2 + 1], 16)
-                if (hi < 0 || lo < 0) return null
-                out[i] = ((hi shl 4) or lo).toByte()
+            return try {
+                clean.hexToByteArray()
+            } catch (_: IllegalArgumentException) {
+                null
             }
-            return out
         }
     }
 }

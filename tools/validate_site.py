@@ -249,68 +249,29 @@ class SiteHtmlParser(HTMLParser):
             self.text_chunks.append(data)
 
 
-def _fast_exists_in_dir(
-    full_path: Path,
-    dir_entries_cache: dict[Path, dict[str, bool]] | None,
-) -> bool:
-    """Check existence using a per-run os.scandir cache when available."""
-    if dir_entries_cache is None:
-        return full_path.exists()
-    parent = full_path.parent
-    entries = dir_entries_cache.get(parent)
-    if entries is None:
-        entries = {}
+def _entry_is_file(path: Path, cache: dict[Path, dict[str, bool]] | None) -> bool | None:
+    """True for files, False for directories and None for missing entries."""
+    if cache is None:
+        return True if path.is_file() else False if path.is_dir() else None
+    parent = path.parent
+    if parent not in cache:
         try:
-            with os.scandir(parent) as it:
-                for entry in it:
-                    try:
-                        entries[entry.name] = entry.is_file(follow_symlinks=True)
-                    except OSError:
-                        entries[entry.name] = False
+            with os.scandir(parent) as entries:
+                cache[parent] = {
+                    entry.name: entry.is_file()
+                    for entry in entries if entry.is_file() or entry.is_dir()
+                }
         except OSError:
-            pass
-        dir_entries_cache[parent] = entries
-    return full_path.name in entries
+            return None
+    return cache[parent].get(path.name)
 
 
-def _dir_has_symlink(
-    directory: Path,
-    root: Path | None,
-    symlink_cache: dict[Path, bool],
-) -> bool:
-    """Return True if directory or any ancestor (up to root) is a symlink."""
-    cached = symlink_cache.get(directory)
-    if cached is not None:
-        return cached
-    if directory.is_symlink():
-        symlink_cache[directory] = True
-        return True
-    if root is not None and directory == root:
-        symlink_cache[directory] = False
-        return False
-    parent = directory.parent
-    if parent == directory:
-        symlink_cache[directory] = False
-        return False
-    res = _dir_has_symlink(parent, root, symlink_cache)
-    symlink_cache[directory] = res
-    return res
-
-
-def _norm_resolve(
-    base_dir: Path,
-    rel_path: str,
-    root_resolved: Path | None = None,
-    symlink_cache: dict[Path, bool] | None = None,
-) -> Path:
-    """Normalize a relative path, falling back to full .resolve() if any segment is a symlink."""
-    joined = os.path.normpath(os.path.join(str(base_dir), rel_path))
-    p = Path(joined)
-    if p.is_symlink():
-        return p.resolve()
-    if symlink_cache is not None and _dir_has_symlink(p.parent, root_resolved, symlink_cache):
-        return p.resolve()
-    return p
+def _resolve_path(base: Path, relative: str) -> Path:
+    # Resolve before traversing ".." even on Windows, which normalizes it lexically.
+    target = base
+    for part in Path(relative).parts:
+        target = target.resolve().parent if part == ".." else target / part
+    return target.resolve()
 
 
 def resolve_site_target(
@@ -321,7 +282,6 @@ def resolve_site_target(
     site_resolved: Path | None = None,
     resolve_cache: dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
-    symlink_cache: dict[Path, bool] | None = None,
 ) -> tuple[Path | None, str | None]:
     """Resolve a relative href/src inside site/ and verify it exists."""
     ref = raw_ref.strip()
@@ -340,45 +300,25 @@ def resolve_site_target(
     if site_resolved is None:
         site_resolved = site_dir.resolve()
 
-    def _classify(resolved: Path, orig_ref: str) -> tuple[Path | None, str | None]:
-        if not resolved.is_relative_to(site_resolved):
-            return None, f"reference escapes site/ directory: {orig_ref!r}"
-        if dir_entries_cache is not None:
-            parent = resolved.parent
-            entries = dir_entries_cache.get(parent)
-            if entries is None:
-                entries = {}
-                try:
-                    with os.scandir(parent) as it:
-                        for entry in it:
-                            try:
-                                entries[entry.name] = entry.is_file(follow_symlinks=True)
-                            except OSError:
-                                entries[entry.name] = False
-                except OSError:
-                    pass
-                dir_entries_cache[parent] = entries
-            is_file_flag = entries.get(resolved.name)
-            if is_file_flag is True:
-                return resolved, None
-            if is_file_flag is False:
-                index_file = resolved / "index.html"
-                if _fast_exists_in_dir(index_file, dir_entries_cache):
-                    return index_file, None
-                if allow_root_relative and orig_ref.startswith("/"):
-                    return None, f"target does not exist: {orig_ref!r}"
-                return None, f"directory target missing index.html: {orig_ref!r}"
-            return None, f"target does not exist: {orig_ref!r}"
-        if resolved.is_file():
-            return resolved, None
-        if resolved.is_dir():
-            index_file = resolved / "index.html"
-            if index_file.is_file():
-                return index_file, None
-            if allow_root_relative and orig_ref.startswith("/"):
-                return None, f"target does not exist: {orig_ref!r}"
-            return None, f"directory target missing index.html: {orig_ref!r}"
-        return None, f"target does not exist: {orig_ref!r}"
+    def _classify(base: Path, relative: str) -> tuple[Path | None, str | None]:
+        target = _resolve_path(base, relative)
+        if not target.is_relative_to(site_resolved):
+            return None, f"reference escapes site/ directory: {raw_ref!r}"
+        # Preserve the supplied spelling for the directory cache on Windows.
+        name = Path(relative).name
+        candidate = target.with_name(name) if name and name != ".." and name.casefold() == target.name.casefold() else target
+        is_file = _entry_is_file(candidate, dir_entries_cache)
+        if is_file:
+            return target, None
+        if is_file is False:
+            index = target / "index.html"
+            if not index.resolve().is_relative_to(site_resolved):
+                return None, f"reference escapes site/ directory: {raw_ref!r}"
+            if _entry_is_file(index, dir_entries_cache):
+                return index, None
+            if not (allow_root_relative and ref.startswith("/")):
+                return None, f"directory target missing index.html: {raw_ref!r}"
+        return None, f"target does not exist: {raw_ref!r}"
 
     result: tuple[Path | None, str | None]
     if ref.startswith("/"):
@@ -387,16 +327,14 @@ def resolve_site_target(
         else:
             parsed = urllib.parse.urlsplit(ref)
             rel_path = urllib.parse.unquote(parsed.path).lstrip("/")
-            resolved = _norm_resolve(site_resolved, rel_path or "index.html", site_resolved, symlink_cache)
-            result = _classify(resolved, raw_ref)
+            result = _classify(site_resolved, rel_path or "index.html")
     else:
         parsed = urllib.parse.urlsplit(ref)
         rel_path = urllib.parse.unquote(parsed.path)
         if not rel_path:
             result = (None, f"relative reference has empty path: {raw_ref!r}")
         else:
-            resolved = _norm_resolve(base_dir, rel_path, site_resolved, symlink_cache)
-            result = _classify(resolved, raw_ref)
+            result = _classify(base_dir, rel_path)
 
     if resolve_cache is not None:
         resolve_cache[cache_key] = result
@@ -478,7 +416,6 @@ def check_html_files(
     site_resolved: Path | None = None,
     resolve_cache: dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
-    symlink_cache: dict[Path, bool] | None = None,
     incremental_cache: dict | None = None,
 ) -> int:
     html_files = sorted(site_dir.rglob("*.html"))
@@ -492,8 +429,6 @@ def check_html_files(
         resolve_cache = {}
     if dir_entries_cache is None:
         dir_entries_cache = {}
-    if symlink_cache is None:
-        symlink_cache = {}
     cached_html = incremental_cache.setdefault("html", {}) if incremental_cache is not None else None
 
     for html_path in html_files:
@@ -524,7 +459,6 @@ def check_html_files(
                         site_resolved=site_resolved,
                         resolve_cache=resolve_cache,
                         dir_entries_cache=dir_entries_cache,
-                        symlink_cache=symlink_cache,
                     )
                     if err:
                         errors.append(
@@ -616,7 +550,6 @@ def check_html_files(
                 site_resolved=site_resolved,
                 resolve_cache=resolve_cache,
                 dir_entries_cache=dir_entries_cache,
-                symlink_cache=symlink_cache,
             )
             if err:
                 errors.append(
@@ -642,7 +575,6 @@ def check_json_configs(
     site_resolved: Path | None = None,
     resolve_cache: dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
-    symlink_cache: dict[Path, bool] | None = None,
 ) -> None:
     manifest_path = site_dir / "site.webmanifest"
     if manifest_path.is_file():
@@ -668,7 +600,6 @@ def check_json_configs(
                         site_resolved=site_resolved,
                         resolve_cache=resolve_cache,
                         dir_entries_cache=dir_entries_cache,
-                        symlink_cache=symlink_cache,
                     )
                     if err:
                         errors.append(
@@ -704,10 +635,7 @@ def check_sitemap(
         return 0
 
     root = tree.getroot()
-    locs = [
-        elem for elem in root.iter()
-        if elem.tag == "loc" or elem.tag.endswith("}loc")
-    ]
+    locs = root.findall(".//{*}loc")
     if not locs:
         errors.append("site/sitemap.xml: contains no <loc> entries")
         return 0
@@ -842,7 +770,6 @@ def check_markdown_links(
     errors: list[str],
     repo_resolved: Path | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
-    symlink_cache: dict[Path, bool] | None = None,
 ) -> tuple[int, int]:
     md_files: list[Path] = []
     for root_doc in ("README.md", "PRIVACY.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
@@ -860,8 +787,6 @@ def check_markdown_links(
         repo_resolved = repo_root.resolve()
     if dir_entries_cache is None:
         dir_entries_cache = {}
-    if symlink_cache is None:
-        symlink_cache = {}
     resolve_cache: dict[tuple[Path, str], tuple[bool, bool]] = {}
 
     link_count = 0
@@ -897,13 +822,13 @@ def check_markdown_links(
             cache_key = (md_parent, path_part)
             cached = resolve_cache.get(cache_key)
             if cached is None:
-                resolved = _norm_resolve(md_parent, path_part, repo_resolved, symlink_cache)
+                resolved = _resolve_path(md_parent, path_part)
                 skip_build = False
                 if resolved.is_relative_to(repo_resolved):
                     skip_build = "build" in resolved.relative_to(repo_resolved).parts
                 cached = (
                     skip_build,
-                    True if skip_build else _fast_exists_in_dir(resolved, dir_entries_cache),
+                    skip_build or _entry_is_file(resolved, dir_entries_cache) is not None,
                 )
                 resolve_cache[cache_key] = cached
             skip_build, exists = cached
@@ -1015,7 +940,6 @@ def main() -> int:
     site_resolved = site_dir.resolve()
     resolve_cache: dict[tuple[Path, str, bool], tuple[Path | None, str | None]] = {}
     dir_entries_cache: dict[Path, dict[str, bool]] = {}
-    symlink_cache: dict[Path, bool] = {}
 
     check_required_files(site_dir, errors)
     check_cloudflare_headers(site_dir, errors)
@@ -1026,7 +950,6 @@ def main() -> int:
         site_resolved=site_resolved,
         resolve_cache=resolve_cache,
         dir_entries_cache=dir_entries_cache,
-        symlink_cache=symlink_cache,
         incremental_cache=incremental_cache,
     )
     check_json_configs(
@@ -1035,7 +958,6 @@ def main() -> int:
         site_resolved=site_resolved,
         resolve_cache=resolve_cache,
         dir_entries_cache=dir_entries_cache,
-        symlink_cache=symlink_cache,
     )
     sitemap_count = check_sitemap(site_dir, errors, site_resolved=site_resolved)
     md_count, md_link_count = check_markdown_links(
@@ -1043,7 +965,6 @@ def main() -> int:
         errors,
         repo_resolved=repo_root,
         dir_entries_cache=dir_entries_cache,
-        symlink_cache=symlink_cache,
     )
     check_no_duplicate_library_configs(repo_root, errors)
     check_hardened_repo_hygiene(repo_root, site_dir, errors)

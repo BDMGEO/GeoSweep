@@ -1,5 +1,8 @@
 package com.geoauto.app.temporal
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +20,7 @@ import kotlin.math.roundToLong
  * emitting immutable TimeSliceHealthUiState snapshots via StateFlow.
  */
 class TimeSliceHealthTracker(
+    private val publicationScope: CoroutineScope? = null,
     private val clockMillisProvider: () -> Long = { System.currentTimeMillis() },
 ) {
     private enum class TileState {
@@ -42,6 +46,22 @@ class TimeSliceHealthTracker(
     }
 
     private val lock = Any()
+    private var publicationPending = false
+    private val durations = SliceDurationAverage()
+
+    // Batch routine traffic only. Failures, resets and timeline changes publish immediately.
+    private fun schedulePublicationLocked() {
+        val scope = publicationScope ?: return publishLocked()
+        if (publicationPending) return
+        publicationPending = true
+        scope.launch {
+            delay(50)
+            synchronized(lock) {
+                publicationPending = false
+                if (dirtyEpochs.isNotEmpty()) publishLocked()
+            }
+        }
+    }
 
     private var layerTitle: String = "NEXRAD Base Reflectivity"
     private var cadenceMinutes: Int = 5
@@ -70,14 +90,19 @@ class TimeSliceHealthTracker(
         history6hEpochsUtc: List<Long>,
         activeWindowEpochsUtc: List<Long>,
         activePlaybackEpochUtc: Long? = activeWindowEpochsUtc.lastOrNull(),
-    ) {
+    ) = configureTimeline(
+        TimelinePlan.fromEpochs(layerTitle, cadenceMinutes, history6hEpochsUtc, activeWindowEpochsUtc),
+        activePlaybackEpochUtc,
+    )
+
+    internal fun configureTimeline(plan: TimelinePlan, activePlaybackEpochUtc: Long?) {
         synchronized(lock) {
-            val safeCadence = cadenceMinutes.coerceAtLeast(1)
-            val layerChanged = this.layerTitle != layerTitle || this.cadenceMinutes != safeCadence
-            this.layerTitle = layerTitle
-            this.cadenceMinutes = safeCadence
-            this.historyEpochs = history6hEpochsUtc.distinct().sorted()
-            this.activeWindowEpochs = activeWindowEpochsUtc.distinct().sorted()
+            val safeCadence = plan.cadenceMinutes
+            val layerChanged = layerTitle != plan.title || cadenceMinutes != safeCadence
+            layerTitle = plan.title
+            cadenceMinutes = safeCadence
+            historyEpochs = plan.history
+            activeWindowEpochs = plan.active
             this.activePlaybackEpochMillis = activePlaybackEpochUtc
 
             if (layerChanged) {
@@ -86,7 +111,10 @@ class TimeSliceHealthTracker(
                 dirtyEpochs.clear()
             }
 
+            durations.reset(historyEpochs.ifEmpty { activeWindowEpochs })
+            cachedDiagnostics.values.forEach(durations::update)
             val retained = (this.historyEpochs + this.activeWindowEpochs).toHashSet()
+            utcLabelCache.keys.removeAll { it.first !in retained || it.second != safeCadence }
             accumulators.keys.retainAll(retained)
             cachedDiagnostics.keys.retainAll(retained)
             dirtyEpochs.retainAll(retained)
@@ -111,7 +139,7 @@ class TimeSliceHealthTracker(
             if (this.statusPillLabel == statusPillLabel && this.isStale == isStale) return
             this.statusPillLabel = statusPillLabel
             this.isStale = isStale
-            publishLocked()
+            _state.value = _state.value.copy(statusPillLabel = statusPillLabel, isStale = isStale)
         }
     }
 
@@ -122,7 +150,7 @@ class TimeSliceHealthTracker(
         synchronized(lock) {
             if (this.activePlaybackEpochMillis == epochMillis) return
             this.activePlaybackEpochMillis = epochMillis
-            publishLocked()
+            _state.value = _state.value.copy(activePlaybackEpochMillis = epochMillis)
         }
     }
 
@@ -162,7 +190,7 @@ class TimeSliceHealthTracker(
                 existing.errorCategory = null
             }
             dirtyEpochs.add(acc.epochMillis)
-            publishLocked()
+            schedulePublicationLocked()
         }
     }
 
@@ -186,7 +214,7 @@ class TimeSliceHealthTracker(
             record.durationMs = durationMs.coerceAtLeast(0L)
             record.errorCategory = null
             dirtyEpochs.add(acc.epochMillis)
-            publishLocked()
+            schedulePublicationLocked()
         }
     }
 
@@ -223,7 +251,7 @@ class TimeSliceHealthTracker(
             if (existing.state == TileState.IN_FLIGHT) {
                 acc.tiles.remove(tileKey)
                 dirtyEpochs.add(acc.epochMillis)
-                publishLocked()
+                schedulePublicationLocked()
             }
         }
     }
@@ -306,23 +334,21 @@ class TimeSliceHealthTracker(
 
     private fun resolveNearestEpochLocked(epochMillis: Long): Long? {
         if (accumulators.containsKey(epochMillis)) return epochMillis
-        if (historyEpochs.isEmpty() && activeWindowEpochs.isEmpty()) return null
         val candidates = historyEpochs.ifEmpty { activeWindowEpochs }
+        val index = candidates.binarySearch(epochMillis)
+        if (index >= 0) return candidates[index]
+        val insertion = index.inv()
+        val earlier = candidates.getOrNull(insertion - 1)
+        val later = candidates.getOrNull(insertion)
         val maxDriftMs = (cadenceMinutes * 60_000L) / 2L
-        var best: Long? = null
-        var bestDiff = Long.MAX_VALUE
-        for (candidate in candidates) {
-            val diff = if (candidate >= epochMillis) {
-                (candidate - epochMillis).let { if (it < 0L) Long.MAX_VALUE else it }
-            } else {
-                (epochMillis - candidate).let { if (it < 0L) Long.MAX_VALUE else it }
-            }
-            if (diff < bestDiff && diff <= maxDriftMs) {
-                bestDiff = diff
-                best = candidate
-            }
+        // Sorted neighbors make negative differences possible only on Long overflow.
+        val before = earlier?.let { epochMillis - it }?.takeIf { it in 0L..maxDriftMs }
+        val after = later?.let { it - epochMillis }?.takeIf { it in 0L..maxDriftMs }
+        return when {
+            before != null && (after == null || before <= after) -> earlier
+            after != null -> later
+            else -> null
         }
-        return best
     }
 
     private fun publishLocked() {
@@ -343,6 +369,7 @@ class TimeSliceHealthTracker(
                 return cached
             }
             val built = buildDiagnosticLocked(epoch, referenceLatestEpoch)
+            durations.update(built)
             cachedDiagnostics[epoch] = built
             dirtyEpochs.remove(epoch)
             return built
@@ -350,21 +377,6 @@ class TimeSliceHealthTracker(
 
         val historyDiagnostics = historyEpochs.map(::diagnosticFor)
         val activeDiagnostics = activeWindowEpochs.map(::diagnosticFor)
-
-        val networkDurations = (historyDiagnostics.ifEmpty { activeDiagnostics })
-            .mapNotNull { slice ->
-                if (!slice.isPrimarilyCached) slice.loadDurationMs else null
-            }
-            .filter { it > 0L }
-
-        val avgSeconds = if (networkDurations.isNotEmpty()) {
-            (networkDurations.average() / 1000.0).toFloat()
-        } else {
-            val fallbackAny = (historyDiagnostics.ifEmpty { activeDiagnostics })
-                .mapNotNull { it.loadDurationMs }
-                .filter { it > 0L }
-            if (fallbackAny.isNotEmpty()) (fallbackAny.average() / 1000.0).toFloat() else null
-        }
 
         val activeStartLabel = activeDiagnostics.firstOrNull()?.relativeLabel ?: "-30m"
 
@@ -377,7 +389,7 @@ class TimeSliceHealthTracker(
             activeWindowSlices = activeDiagnostics,
             history6hSlices = historyDiagnostics,
             activePlaybackEpochMillis = activePlaybackEpochMillis,
-            averageLoadSeconds = avgSeconds,
+            averageLoadSeconds = durations.seconds,
         )
     }
 
@@ -394,17 +406,18 @@ class TimeSliceHealthTracker(
         var failed = 0
         var inFlight = 0
         var dominantError: SliceErrorCategory? = acc?.preflightUnavailableCategory
-        val durations = mutableListOf<Long>()
+        var durationTotal = 0.0
+        var durationCount = 0
 
         for (t in tiles) {
             when (t.state) {
                 TileState.LOADED_NETWORK -> {
                     loadedNetwork++
-                    t.durationMs?.let { durations += it }
+                    t.durationMs?.let { durationTotal += it; durationCount++ }
                 }
                 TileState.LOADED_CACHE -> {
                     loadedCache++
-                    t.durationMs?.let { durations += it }
+                    t.durationMs?.let { durationTotal += it; durationCount++ }
                 }
                 TileState.FAILED -> {
                     failed++
@@ -426,8 +439,8 @@ class TimeSliceHealthTracker(
             else -> TimeSliceStatus.GAP_FAILED
         }
 
-        val avgDurationMs = if (durations.isNotEmpty()) {
-            durations.average().roundToLong()
+        val avgDurationMs = if (durationCount > 0) {
+            (durationTotal / durationCount).roundToLong()
         } else {
             null
         }
@@ -478,12 +491,6 @@ class TimeSliceHealthTracker(
             latestAlignedEpochMillis: Long,
             sliceCount: Int,
             cadenceMinutes: Int = 5,
-        ): List<Long> {
-            val stepMs = cadenceMinutes * 60_000L
-            return List(sliceCount.coerceAtLeast(0)) { index ->
-                val stepsBack = (sliceCount - 1) - index
-                latestAlignedEpochMillis - (stepsBack * stepMs)
-            }
-        }
+        ): List<Long> = TimelinePlan.alignedEpochs(latestAlignedEpochMillis, sliceCount, cadenceMinutes)
     }
 }

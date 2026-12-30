@@ -1,10 +1,10 @@
 package com.geoauto.app.catalog
 
+import com.geoauto.app.networking.readBoundedBytes
 import com.geoauto.app.BuildConfig
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.ResponseBody
 import java.io.File
 import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
@@ -113,12 +113,12 @@ class CatalogRepository(
             val contentType = response.header("Content-Type")?.lowercase().orEmpty()
             if (contentType.contains("text/html")) return null
             val responseBody = response.body
-            val payload = readBoundedBytes(responseBody, MAX_CATALOG_BYTES) ?: return null
+            val payload = responseBody.readBoundedBytes(MAX_CATALOG_BYTES) ?: return null
 
             val sig = httpClient.newCall(Request.Builder().url(sigUrl).build()).execute().use { sigResponse ->
                 if (!sigResponse.isSuccessful) return null
                 val sigBody = sigResponse.body
-                readBoundedBytes(sigBody, MAX_SIGNATURE_BYTES)?.decodeToString()?.trim().orEmpty()
+                sigBody.readBoundedBytes(MAX_SIGNATURE_BYTES)?.decodeToString()?.trim().orEmpty()
             }
             if (sig.isEmpty() || !signatureVerifier.verify(payload, sig)) return null
 
@@ -209,13 +209,6 @@ class CatalogRepository(
             }
             throw t
         }
-    }
-
-    private fun readBoundedBytes(body: ResponseBody, maxBytes: Int): ByteArray? {
-        if (body.contentLength() > maxBytes) return null
-        val source = body.source()
-        if (source.request(maxBytes + 1L)) return null
-        return source.readByteArray()
     }
 
     companion object {

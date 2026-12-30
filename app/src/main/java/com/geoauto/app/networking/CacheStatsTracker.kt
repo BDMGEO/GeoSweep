@@ -1,5 +1,9 @@
 package com.geoauto.app.networking
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
 import android.content.Context
 import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,13 +51,16 @@ data class CacheClearResult(
 
 class CacheStatsTracker internal constructor(
     private val cacheProvider: () -> Cache,
+    private val publicationScope: CoroutineScope? = null,
     private val onCacheCleared: (() -> Unit)? = null
 ) {
     constructor(
         context: Context,
+        publicationScope: CoroutineScope? = null,
         onCacheCleared: (() -> Unit)? = null
     ) : this(
         cacheProvider = { SharedOkHttpFactory.sharedCache(context.applicationContext) },
+        publicationScope = publicationScope,
         onCacheCleared = onCacheCleared
     )
 
@@ -61,7 +68,8 @@ class CacheStatsTracker internal constructor(
     private var clearGeneration: Long = 0L
     private val perLayerBytes = LinkedHashMap<String, Long>()
     private val perLayerTiles = LinkedHashMap<String, Long>()
-    private val stats = LinkedHashMap<String, LayerCacheStats>()
+    private val stats = sortedMapOf<String, LayerCacheStats>()
+    private var pending = false
     private val _state = MutableStateFlow<Map<String, LayerCacheStats>>(emptyMap())
     val state: StateFlow<Map<String, LayerCacheStats>> = _state.asStateFlow()
 
@@ -116,7 +124,7 @@ class CacheStatsTracker internal constructor(
                 sessionNetworkFetches = old.sessionNetworkFetches + if (!isHit) 1 else 0,
                 lastUpdatedEpochMs = System.currentTimeMillis()
             )
-            publishLocked()
+            schedulePublicationLocked()
         }
     }
 
@@ -135,7 +143,7 @@ class CacheStatsTracker internal constructor(
                 diskSizeMb = updatedBytes / (1024.0 * 1024.0),
                 lastUpdatedEpochMs = System.currentTimeMillis()
             )
-            publishLocked()
+            schedulePublicationLocked()
         }
     }
 
@@ -235,8 +243,22 @@ class CacheStatsTracker internal constructor(
     fun actualCacheSizeMb(cache: Cache): Double =
         cache.size().coerceAtLeast(0L) / (1024.0 * 1024.0)
 
+    private fun schedulePublicationLocked() {
+        val scope = publicationScope ?: return publishLocked()
+        if (pending) return
+        pending = true
+        scope.launch {
+            delay(50)
+            synchronized(lock) {
+                pending = false
+                // Always snapshot current counters, including any intervening reset or clear.
+                publishLocked()
+            }
+        }
+    }
+
     private fun publishLocked() {
-        _state.value = stats.toSortedMap()
+        _state.value = LinkedHashMap(stats)
     }
 }
 

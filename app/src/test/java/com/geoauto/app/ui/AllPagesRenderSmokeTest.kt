@@ -339,7 +339,7 @@ class AllPagesRenderSmokeTest {
                     OgcEndpointDiscoveryClient(OkHttpClient(), endpoint)
                 },
                 onBack = {},
-                onSaveAndConnect = { _, _ -> },
+                onSaveAndConnect = {},
             )
         }
     }

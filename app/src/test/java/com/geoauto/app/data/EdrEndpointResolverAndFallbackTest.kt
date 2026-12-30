@@ -1,5 +1,8 @@
 package com.geoauto.app.data
 
+import com.geoauto.app.data.network.NoOgcCredentialProvider
+import com.geoauto.app.geo.GeoPoint
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,6 +10,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EdrEndpointResolverAndFallbackTest {
+
+    @Test
+    fun resolvedPointKeepsProtocolSpecificCoordinateOrder() {
+        val service = PointIdentifyService(OkHttpClient(), NoOgcCredentialProvider)
+        val point = GeoPoint(latitude = 39.0707, longitude = -75.5602)
+        val request = service.resolvePlan("https://demo.pygeoapi.io/master", "icoads-sst", point)
+        assertEquals(point, request.point)
+        assertTrue(request.plan.primaryUrl.startsWith("https://api.weather.gov/points/39.0707,-75.5602"))
+        assertTrue(request.plan.fallbackUrl.orEmpty().contains("POINT(-75.56020%2039.07070)"))
+    }
+
 
     @Test
     fun usInlandUsesNwsPrimaryWithEdrBridgeFallback() {

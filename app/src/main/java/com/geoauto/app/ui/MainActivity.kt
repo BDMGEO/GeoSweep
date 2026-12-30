@@ -1,9 +1,11 @@
 package com.geoauto.app.ui
 
+import com.geoauto.app.geo.GeoPoint
+import com.geoauto.app.ui.ogc.ValidatedEndpoint
 import com.geoauto.app.R
 import androidx.compose.ui.res.stringResource
 import com.geoauto.app.BuildConfig
-import android.Manifest
+import com.geoauto.app.data.hasLocationPermission
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ClipData
@@ -13,7 +15,6 @@ import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -73,7 +74,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
@@ -105,8 +105,6 @@ import com.geoauto.app.map.RangeRingGeometryBuilder
 import com.geoauto.app.networking.NetworkTransport
 import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.offline.CachePolicy
-import com.geoauto.app.offline.MapLayerConfig
-import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.IemRadarTimeline
@@ -115,12 +113,11 @@ import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.PlaybackSpeed
 import com.geoauto.app.temporal.PlaybackState
 import com.geoauto.app.temporal.StaleDataPolicy
-import com.geoauto.app.temporal.TemporalCollectionExtentClient
-import com.geoauto.app.temporal.TemporalLayerConfig
+import com.geoauto.app.temporal.PhonePlaybackCoordinator
+import com.geoauto.app.temporal.TemporalPlaybackLayer
 import com.geoauto.app.temporal.SlidingRasterFramePool
 import com.geoauto.app.temporal.TemporalPlaybackController
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
-import com.geoauto.app.temporal.TimeSliceHealthTracker
 import com.geoauto.app.temporal.TimeSliceRetryCoordinator
 import com.geoauto.app.ui.components.HudGlassCard
 import com.geoauto.app.ui.components.RadarFreshnessStatus
@@ -150,7 +147,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -346,7 +342,7 @@ private data class WidgetLaunchTarget(
 private fun extractWidgetTarget(intent: Intent?): WidgetLaunchTarget? {
     val lat = intent?.getDoubleExtra("lat", Double.NaN) ?: Double.NaN
     val lon = intent?.getDoubleExtra("lon", Double.NaN) ?: Double.NaN
-    if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+    if (!GeoPoint.inBounds(lat, lon)) {
         return null
     }
     val zoom = intent?.getDoubleExtra("zoom", Double.NaN)
@@ -359,12 +355,6 @@ private enum class CameraFollowMode {
     HEADING_UP,
     NORTH_UP,
     FREE_PAN,
-}
-
-private enum class TemporalPlaybackLayer {
-    OBSERVATIONS,
-    RADAR_LIVE,
-    RADAR_HISTORICAL,
 }
 
 @Composable
@@ -519,7 +509,7 @@ private fun GeoSweepPhoneRoot(
     var endpointCheckJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var endpointCheckGeneration by remember { mutableIntStateOf(0) }
     var onStopWidgetRefreshJob by remember(mapView) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    val locationOverlayManager = remember(mapView) { LocationAndRangeOverlayManager() }
+    val locationOverlayManager = remember(mapView) { LocationAndRangeOverlayManager(compositionScope) }
     val ogcLayerStyleController = remember(mapView) { OgcLayerStyleController() }
 
     val hasWidgetTarget = widgetTarget != null
@@ -548,7 +538,7 @@ private fun GeoSweepPhoneRoot(
     }
     var showAboutSheet by remember { mutableStateOf(false) }
     var showIdentifySheet by remember { mutableStateOf(false) }
-    var identifyCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var identifyCoords by remember { mutableStateOf<GeoPoint?>(null) }
     var identifyRequestId by remember { mutableLongStateOf(0L) }
     var capturedOfflineBounds by remember { mutableStateOf<OfflineBounds?>(null) }
 
@@ -600,12 +590,13 @@ private fun GeoSweepPhoneRoot(
     val temporalTileError by temporalTileErrorFlow.collectAsState()
 
     fun triggerPointIdentify(lat: Double, lon: Double) {
-        identifyCoords = lat to lon
+        val point = GeoPoint(lat, lon)
+        identifyCoords = point
         showIdentifySheet = true
         latestActiveStyle.value?.takeIf { it.isFullyLoaded }?.let { style ->
             locationOverlayManager.updateIdentifyCrosshair(style, lat, lon)
         }
-        identifyRequestId = LiveGeoRepository.identifyAt(lon, lat)
+        identifyRequestId = LiveGeoRepository.identifyAt(point)
     }
 
     LaunchedEffect(activeBackoff) {
@@ -780,6 +771,7 @@ private fun GeoSweepPhoneRoot(
             lifecycleOwner.lifecycle.removeObserver(observer)
             onPause()
             onStop()
+            locationOverlayManager.cancelRingBuild()
             if (!destroyed) {
                 mapView.onDestroy()
                 destroyed = true
@@ -849,7 +841,7 @@ private fun GeoSweepPhoneRoot(
                 layer.protocol.equals("XYZ_TEMPORAL", ignoreCase = true) &&
                 layer.tileUrlTemplate?.startsWith("https://", ignoreCase = true) == true
         }
-        val desiredIds = desiredLayers.map { it.id }.toSet()
+        val desiredIds = desiredLayers.mapTo(mutableSetOf()) { it.id }
 
         (appliedTemporalOverlayIds - desiredIds).forEach { id ->
             val layerId = "geoauto-catalog-temporal-$id-layer"
@@ -926,67 +918,14 @@ private fun GeoSweepPhoneRoot(
             ),
         )
         try {
-            if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
-                val obsTemplate = state.ogcLayers.firstOrNull { it.enabled }?.urlTemplate
-                    ?.takeIf { it.contains("{z}") && it.contains("{y}") && it.contains("{x}") }
-                    ?: state.ogcTileTemplateUrl
-                if (obsTemplate.contains("{z}") && obsTemplate.contains("{y}") && obsTemplate.contains("{x}")) {
-                    controller.loadFromCollection(
-                        config = TemporalLayerConfig(
-                            layerId = "geoauto-observations",
-                            layerName = "Observations",
-                            tileUrlTemplate = obsTemplate,
-                            collectionId = "obs",
-                            cadence = Duration.ofMinutes(10),
-                            opacity = if (nexradEnabled) nexradOpacity else 0f,
-                        ),
-                        extentClient = TemporalCollectionExtentClient(
-                            baseUrl = state.edrBaseUrl,
-                            httpClient = AppServicesContainer.httpClient,
-                        ),
-                        now = Instant.now(),
-                        selectedTimestamp = restoredTimestamp,
-                    )
-                }
-            } else if (nexradEnabled) {
-                val end = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                    IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), SharedOkHttpFactory.serverClockOffsetMs())
-                } else {
-                    radarHistoryEnd
-                }
-                val window = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                    latestNexradHistoryWindow.value.duration
-                } else {
-                    Duration.ofHours(radarHistoryHours.toLong().coerceIn(1L, 6L))
-                }
-                val timestamps = IemRadarTimeline.range(end, window)
-                if (AppServicesContainer.isInitialized && timestamps.isNotEmpty()) {
-                    val latestEpoch = timestamps.last().toEpochMilli()
-                    val activeEpochs = timestamps.map { it.toEpochMilli() }
-                    val historyEpochs = TimeSliceHealthTracker.generateAlignedEpochs(
-                        latestAlignedEpochMillis = latestEpoch,
-                        sliceCount = (6 * 60) / 5,
-                        cadenceMinutes = 5,
-                    )
-                    AppServicesContainer.timeSliceHealthTracker.configureTimeline(
-                        layerTitle = if (playbackLayer == TemporalPlaybackLayer.RADAR_HISTORICAL) {
-                            "NEXRAD Archive (${radarHistoryHours}h)"
-                        } else {
-                            "NEXRAD Base Reflectivity"
-                        },
-                        cadenceMinutes = 5,
-                        history6hEpochsUtc = historyEpochs,
-                        activeWindowEpochsUtc = activeEpochs,
-                        activePlaybackEpochUtc = latestEpoch,
-                    )
-                }
-                controller.loadTimeline(
-                    config = com.geoauto.app.temporal.IemRadarLayerConfig.create(opacity = nexradOpacity),
-                    now = end,
-                    observedTimestamps = timestamps,
-                    selectedTimestamp = restoredTimestamp,
-                )
-            }
+            val coordinator = PhonePlaybackCoordinator(
+                controller, playbackLayer, radarHistoryHours,
+                if (AppServicesContainer.isInitialized) AppServicesContainer.timeSliceHealthTracker else null,
+            )
+            coordinator.load(
+                obsTemplateForPlayback, state.edrBaseUrl, nexradEnabled, nexradOpacity,
+                radarHistoryEnd, latestNexradHistoryWindow.value.duration, restoredTimestamp,
+            )
             temporalPlaybackController = controller
             if (pendingAutoPlay) {
                 pendingAutoPlay = false
@@ -999,7 +938,7 @@ private fun GeoSweepPhoneRoot(
                     controller.play()
                 }
             }
-            awaitCancellation()
+            coordinator.observeTimeline()
         } finally {
             withContext(NonCancellable) {
                 controller.close()
@@ -1028,63 +967,7 @@ private fun GeoSweepPhoneRoot(
         val currentTs = temporalPlaybackState.currentTimestamp
         if (currentTs != null) {
             mainViewModel.updateSelectedTimestampIso(currentTs.toString())
-            if (AppServicesContainer.isInitialized) {
-                AppServicesContainer.timeSliceHealthTracker.updateActivePlaybackFrame(currentTs.toEpochMilli())
-            }
         }
-    }
-
-    LaunchedEffect(
-        temporalPlaybackState.timestamps,
-        playbackLayer,
-        nexradEnabled,
-        nexradHistoryWindow,
-        radarHistoryEnd,
-        radarHistoryHours,
-    ) {
-        if (!AppServicesContainer.isInitialized) return@LaunchedEffect
-        val tracker = AppServicesContainer.timeSliceHealthTracker
-        val isTemporalActive = nexradEnabled || playbackLayer == TemporalPlaybackLayer.OBSERVATIONS
-        val activeTimestamps = temporalPlaybackState.timestamps
-        if (!isTemporalActive || activeTimestamps.isEmpty()) {
-            tracker.configureTimeline(
-                layerTitle = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
-                    "Observations"
-                } else {
-                    "NEXRAD Base Reflectivity"
-                },
-                cadenceMinutes = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) 10 else 5,
-                history6hEpochsUtc = emptyList(),
-                activeWindowEpochsUtc = emptyList(),
-                activePlaybackEpochUtc = null,
-            )
-            return@LaunchedEffect
-        }
-        val cadenceMinutes = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) 10 else 5
-        val layerTitle = when (playbackLayer) {
-            TemporalPlaybackLayer.OBSERVATIONS -> "OGC Observations"
-            TemporalPlaybackLayer.RADAR_HISTORICAL -> "NEXRAD Archive (${radarHistoryHours}h)"
-            TemporalPlaybackLayer.RADAR_LIVE -> "NEXRAD Base Reflectivity"
-        }
-        val latestEpoch = activeTimestamps.last().toEpochMilli()
-        val activeEpochs = activeTimestamps.map { it.toEpochMilli() }
-        val historyEpochs = if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
-            activeEpochs
-        } else {
-            val archiveCount = (6 * 60) / cadenceMinutes // 72 five-minute slices
-            TimeSliceHealthTracker.generateAlignedEpochs(
-                latestAlignedEpochMillis = latestEpoch,
-                sliceCount = archiveCount,
-                cadenceMinutes = cadenceMinutes,
-            )
-        }
-        tracker.configureTimeline(
-            layerTitle = layerTitle,
-            cadenceMinutes = cadenceMinutes,
-            history6hEpochsUtc = historyEpochs,
-            activeWindowEpochsUtc = activeEpochs,
-            activePlaybackEpochUtc = temporalPlaybackState.currentTimestamp?.toEpochMilli() ?: latestEpoch,
-        )
     }
 
     LaunchedEffect(activeStyle, radarColorMode, temporalPlaybackState.timestamps) {
@@ -1945,7 +1828,7 @@ private fun GeoSweepPhoneRoot(
             }
 
             if (showIdentifySheet) {
-                val (targetLat, targetLon) = identifyCoords ?: (state.latitude to state.longitude)
+                val (targetLat, targetLon) = identifyCoords ?: GeoPoint(state.latitude, state.longitude)
                 TimedOgcPointIdentifySheet(
                     targetLat = targetLat,
                     targetLon = targetLon,
@@ -2218,32 +2101,17 @@ private fun GeoSweepPhoneRoot(
                     }
                 },
                 onBack = onBack,
-                onSaveAndConnect = { url, selectedCollectionId ->
-                    val normalizedTemplate = com.geoauto.app.data.OgcCoordinateFormatter.normalizeTileTemplate(url)
-                    val baseUrl = com.geoauto.app.ui.ogc.extractDiscoveryBaseUrl(url) ?: state.ogcBaseUrl
-                    val isTileTemplate = normalizedTemplate.contains("{z}") &&
-                        normalizedTemplate.contains("{y}") &&
-                        normalizedTemplate.contains("{x}")
-                    val nextLayers = if (isTileTemplate) {
-                        val customId = selectedCollectionId?.let { "custom-$it" } ?: "custom-ogc-layer"
-                        val customLayer = MapLayerConfig(
-                            id = customId,
-                            name = selectedCollectionId ?: "Custom OGC Layer",
-                            urlTemplate = normalizedTemplate,
-                            type = MapLayerType.RASTER,
-                            cachePolicy = CachePolicy.OFFLINE_CACHEABLE,
-                            minZoom = 0.0,
-                            maxZoom = 18.0,
-                            opacity = 0.8f,
-                        )
-                        state.ogcLayers.filterNot { it.id == customId } + customLayer
-                    } else {
-                        state.ogcLayers
+                onSaveAndConnect = { endpoint ->
+                    when (endpoint) {
+                        is ValidatedEndpoint.Tiles -> {
+                            val layers = state.ogcLayers.filterNot { it.id == endpoint.layer.id } + endpoint.layer
+                            persistAndApplyLayers(endpoint.baseUrl ?: state.ogcBaseUrl, layers, compositionScope, ogcConfigurationStore)
+                        }
+                        is ValidatedEndpoint.Collection -> {
+                            LiveGeoRepository.configureEdrEndpoint(endpoint.baseUrl, endpoint.id)
+                            persistAndApplyLayers(endpoint.baseUrl, state.ogcLayers, compositionScope, ogcConfigurationStore)
+                        }
                     }
-                    if (!isTileTemplate && !selectedCollectionId.isNullOrBlank()) {
-                        LiveGeoRepository.configureEdrEndpoint(baseUrl, selectedCollectionId)
-                    }
-                    persistAndApplyLayers(baseUrl, nextLayers, compositionScope, ogcConfigurationStore)
                     onBack()
                 },
             )
@@ -2426,16 +2294,6 @@ private fun ringsFitZoomForMetrics(
         defaultZoom = DEFAULT_FOLLOW_ZOOM,
     )
 }
-
-private fun hasLocationPermission(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-    ) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED
 
 internal fun recommendedHudTimeoutMillis(context: Context, baseTimeoutMs: Long = 5_000L): Long {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return baseTimeoutMs

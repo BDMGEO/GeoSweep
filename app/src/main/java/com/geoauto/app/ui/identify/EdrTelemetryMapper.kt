@@ -1,5 +1,6 @@
 package com.geoauto.app.ui.identify
 
+import com.geoauto.app.geo.GeoPoint
 import com.geoauto.app.config.MeasurementSystem
 import com.geoauto.app.config.PhysicalUnit
 import com.geoauto.app.config.UnitConverter
@@ -110,7 +111,7 @@ object EdrTelemetryMapper {
     }
 
     private fun formatSafePoint(lon: Double, lat: Double): String =
-        if (lon.isFinite() && lat.isFinite() && lon in -180.0..180.0 && lat in -90.0..90.0) {
+        if (GeoPoint.inBounds(lat, lon)) {
             OgcCoordinateFormatter.formatCrs84Point(lon, lat)
         } else {
             "POINT(-- --)"
@@ -356,10 +357,8 @@ object EdrTelemetryMapper {
 
         val parsed = clean.split('|')
             .mapNotNull { segment ->
-                val parts = segment.split(':', limit = 2)
-                if (parts.size != 2) return@mapNotNull null
-                val rawKey = parts[0].trim()
-                val rawVal = parts[1].trim()
+                val rawKey = segment.substringBefore(':').trim()
+                val rawVal = segment.substringAfter(':', "").trim()
                 if (rawKey.isEmpty() || rawVal.isEmpty()) return@mapNotNull null
                 val converted = convertInlineValueIfRecognized(rawKey, rawVal, unitSystem)
                 IdentifyTelemetryReading(

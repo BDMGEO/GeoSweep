@@ -1,5 +1,6 @@
 package com.geoauto.app.data
 
+import com.geoauto.app.geo.GeoPoint
 import com.geoauto.app.networking.SharedOkHttpFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +36,7 @@ internal class NwsPointTelemetryClient(
 ) {
 
     suspend fun queryPoint(lon: Double, lat: Double): PointTelemetryResponse = withContext(Dispatchers.IO) {
-        if (!lon.isFinite() || !lat.isFinite() || lon !in -180.0..180.0 || lat !in -90.0..90.0) {
+        if (!GeoPoint.inBounds(lat, lon)) {
             return@withContext PointTelemetryResponse(
                 result = EdrResult.UpstreamError(0, "Coordinates out of range", retryable = false),
                 attribution = NWS_ATTRIBUTION

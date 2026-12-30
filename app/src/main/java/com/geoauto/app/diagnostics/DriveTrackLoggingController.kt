@@ -1,5 +1,6 @@
 package com.geoauto.app.diagnostics
 
+import com.geoauto.app.geo.GeoPoint
 import android.content.Context
 import com.geoauto.app.ogc.RotatingGeoJsonlLogger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,8 +75,7 @@ class DriveTrackLoggingController(
         timestampEpochMs: Long = clockEpochMs(),
     ): Boolean {
         if (!preferenceStore.isEnabled()) return false
-        if (!latitude.isFinite() || latitude !in -90.0..90.0) return false
-        if (!longitude.isFinite() || longitude !in -180.0..180.0) return false
+        if (!GeoPoint.inBounds(latitude, longitude)) return false
 
         val properties = JSONObject().put("timestampEpochMs", timestampEpochMs)
         if (bearingDegrees.isFinite()) {

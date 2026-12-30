@@ -1,7 +1,7 @@
 package com.geoauto.app.ui
 
 import com.geoauto.app.BuildConfig
-import com.geoauto.app.data.OgcCoordinateFormatter
+import com.geoauto.app.tiles.TileTemplate
 import com.geoauto.app.data.network.OgcCollection
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
@@ -56,24 +56,5 @@ internal fun inferTileTemplate(collection: OgcCollection, endpoint: String): Str
             .replace("%7B", "{", ignoreCase = true)
             .replace("%7D", "}", ignoreCase = true)
     }.getOrNull() ?: return null
-    return runCatching { normalizeTileTemplate(resolved) }.getOrNull()
-}
-
-private fun normalizeTileTemplate(value: String): String {
-    val normalized = OgcCoordinateFormatter.normalizeTileTemplate(value)
-    val isHttps = normalized.startsWith("https://", ignoreCase = true)
-    val isLocalHttp = normalized.startsWith("http://", ignoreCase = true) && run {
-        val host = runCatching { URI(normalized.replace("{", "%7B").replace("}", "%7D")).host?.lowercase() }.getOrNull()
-        isAllowedCleartextHost(host)
-    }
-    require(isHttps || isLocalHttp) {
-        "Tile URL template must use HTTPS (HTTP is permitted only for 127.0.0.1, or 10.0.2.2 in debug builds)."
-    }
-    val zCount = normalized.split("{z}").size - 1
-    val yCount = normalized.split("{y}").size - 1
-    val xCount = normalized.split("{x}").size - 1
-    require(zCount == 1 && yCount == 1 && xCount == 1 && normalized.contains("{z}/{y}/{x}")) {
-        "Tile template must preserve OGC tileMatrix/tileRow/tileCol ordering: {z}/{y}/{x}."
-    }
-    return normalized
+    return TileTemplate.normalize(resolved).takeIf { TileTemplate.validOgc(it, BuildConfig.DEBUG) }
 }

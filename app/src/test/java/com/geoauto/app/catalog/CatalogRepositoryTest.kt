@@ -227,8 +227,8 @@ class CatalogRepositoryTest {
         // X.509 SPKI DER for Ed25519 is 12-byte header + 32-byte raw public key.
         val spki = pair.public.encoded
         assertEquals(44, spki.size)
-        val pubHex = spki.copyOfRange(12, 44).joinToString("") { "%02x".format(it) }
-        val wrongHex = wrongPair.public.encoded.copyOfRange(12, 44).joinToString("") { "%02x".format(it) }
+        val pubHex = spki.toHexString(12, 44)
+        val wrongHex = wrongPair.public.encoded.toHexString(12, 44)
 
         val payload = validJson.toByteArray()
         val sig = sign(pair, payload)
@@ -352,7 +352,7 @@ class CatalogRepositoryTest {
     @Test
     fun oneByteTamperedEd25519SignatureFailsClosedToBundled() {
         val pair = pair()
-        val pubHex = pair.public.encoded.copyOfRange(12, 44).joinToString("") { "%02x".format(it) }
+        val pubHex = pair.public.encoded.toHexString(12, 44)
         val payloadBytes = validJson.toByteArray()
         val validSigBytes = Base64.getDecoder().decode(sign(pair, payloadBytes))
         assertEquals(64, validSigBytes.size)

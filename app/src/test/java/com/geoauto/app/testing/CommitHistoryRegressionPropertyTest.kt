@@ -158,7 +158,7 @@ class CommitHistoryRegressionPropertyTest {
         )
 
         PropertyCheck.forAll(
-            name = "WidgetSnapshotRenderer.shouldAbortSnapshotRender",
+            name = "com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious",
             generator = { rng ->
                 val overlayReq = rng.nextInt(0, 12)
                 val baseReq = rng.nextInt(0, 12)
@@ -175,7 +175,7 @@ class CommitHistoryRegressionPropertyTest {
                 )
             },
         ) { c ->
-            val abort = WidgetSnapshotRenderer.shouldAbortSnapshotRender(
+            val abort = com.geoauto.app.widget.SnapshotPublicationPolicy.shouldKeepPrevious(
                 tileRequestCount = c.tileReq,
                 basemapSuccessCount = c.baseOk,
                 overlaySuccessCount = c.overlayOk,

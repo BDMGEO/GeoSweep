@@ -26,6 +26,9 @@ import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.FileTemporalFrameCacheIndex
 import com.geoauto.app.temporal.TemporalCachePruneWorker
 import com.geoauto.app.temporal.TimeSliceHealthTracker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 import java.io.File
 
@@ -67,7 +70,8 @@ object AppServicesContainer {
     val renderSurfaceArbiter: RenderSurfaceArbiter
         get() = RenderSurfaceArbiter.Default
     val diagnosticsLogger = DiagnosticsLogger()
-    val timeSliceHealthTracker = TimeSliceHealthTracker()
+    private val metricsScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val timeSliceHealthTracker = TimeSliceHealthTracker(publicationScope = metricsScope)
     val serverClockInterceptor: ServerClockInterceptor
         get() = SharedOkHttpFactory.serverClockInterceptor
     val fairUseBackoffInterceptor: FairUseBackoffInterceptor
@@ -91,6 +95,7 @@ object AppServicesContainer {
             }
         )
         cacheStats = CacheStatsTracker(
+            publicationScope = metricsScope,
             context = appContext,
             onCacheCleared = { temporalFrameCache.clear() }
         )

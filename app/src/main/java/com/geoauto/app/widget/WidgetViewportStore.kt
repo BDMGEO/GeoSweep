@@ -1,5 +1,6 @@
 package com.geoauto.app.widget
 
+import com.geoauto.app.geo.WebMercator
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -551,10 +552,10 @@ object WidgetViewportStore {
                     template.contains("{tileCol}")
             ) { "OGC tile templates must include tileMatrix, tileRow, and tileCol" }
             require(
-                template.split("{tileMatrix}").size - 1 == 1 &&
-                    template.split("{tileRow}").size - 1 == 1 &&
-                    template.split("{tileCol}").size - 1 == 1 &&
-                    template.contains("{tileMatrix}/{tileRow}/{tileCol}")
+                template.contains("{tileMatrix}/{tileRow}/{tileCol}") &&
+                    listOf("{tileMatrix}", "{tileRow}", "{tileCol}").all { token ->
+                        template.indexOf(token) == template.lastIndexOf(token)
+                    }
             ) { "OGC tile path order must be a single {tileMatrix}/{tileRow}/{tileCol} ({z}/{y}/{x})" }
             template
                 .replace("{tileMatrixSetId}", "WebMercatorQuad")
@@ -589,7 +590,7 @@ object WidgetViewportStore {
     internal fun normalizeCenter(lat: Double, lon: Double): Pair<Double, Double> {
         require(lat.isFinite()) { "Latitude must be finite" }
         val boundedLon = if (lon.isFinite()) {
-            ((lon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+            WebMercator.wrapLongitude(lon)
         } else {
             0.0
         }

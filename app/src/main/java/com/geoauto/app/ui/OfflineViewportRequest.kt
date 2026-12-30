@@ -1,23 +1,16 @@
 package com.geoauto.app.ui
 
+import com.geoauto.app.data.OgcEdrClient
+import com.geoauto.app.networking.readBoundedBytes
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.OfflineBounds
 import com.geoauto.app.offline.OfflineRegionRequest
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.Request
-import okhttp3.Response
 import org.maplibre.android.maps.MapLibreMap
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.nio.charset.StandardCharsets
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 internal fun captureCurrentMapOfflineBounds(
     map: MapLibreMap?,
@@ -74,43 +67,13 @@ internal suspend fun createCurrentViewportOfflineRequest(
         val call = AppServicesContainer.httpClient.newCall(
             Request.Builder().url(styleUrl).header("Accept", "application/json").build(),
         )
-        val response = suspendCancellableCoroutine<Response> { cont ->
-            cont.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (cont.isActive) cont.resumeWithException(e)
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    if (cont.isActive) {
-                        cont.resume(response)
-                    } else {
-                        response.close()
-                    }
-                }
-            })
-        }
-        response.use { res ->
+        OgcEdrClient.executeCancellable(call).use { res ->
             check(res.isSuccessful) {
                 "Could not load map style for offline download: HTTP ${res.code}"
             }
-            val body = res.body
-            val maxBytes = 2 * 1024 * 1024
-            val buffer = ByteArrayOutputStream()
-            val chunk = ByteArray(8 * 1024)
-            body.byteStream().use { input ->
-                var total = 0
-                while (true) {
-                    val read = input.read(chunk)
-                    if (read == -1) break
-                    total += read
-                    check(total <= maxBytes) {
-                        "Map style response exceeded 2 MiB size limit."
-                    }
-                    buffer.write(chunk, 0, read)
-                }
-            }
-            buffer.toString(StandardCharsets.UTF_8.name())
+            checkNotNull(res.body.readBoundedBytes(2 * 1024 * 1024)) {
+                "Map style response exceeded 2 MiB size limit."
+            }.decodeToString()
         }
     }
 

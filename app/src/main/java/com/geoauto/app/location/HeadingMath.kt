@@ -1,9 +1,10 @@
 package com.geoauto.app.location
 
+import com.geoauto.app.geo.GeoPoint
+import com.geoauto.app.geo.WebMercator
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 enum class HeadingMode {
     AUTO,
@@ -36,26 +37,21 @@ internal fun deriveCourseFromDisplacement(
     currTimeMs: Long,
     minDisplacementMeters: Float = 4.0f
 ): DerivedCourse? {
-    if (!prevLat.isFinite() || !prevLon.isFinite() || !currLat.isFinite() || !currLon.isFinite()) {
-        return null
-    }
-    if (prevLat !in -90.0..90.0 || currLat !in -90.0..90.0 ||
-        prevLon !in -180.0..180.0 || currLon !in -180.0..180.0 ||
+    if (!GeoPoint.inBounds(prevLat, prevLon) || !GeoPoint.inBounds(currLat, currLon) ||
         currTimeMs <= prevTimeMs || !minDisplacementMeters.isFinite() || minDisplacementMeters < 0f
     ) return null
-    val earthRadiusM = 6_371_008.8
+    val distanceM = WebMercator.haversineMeters(
+        prevLat, prevLon, currLat, currLon, WebMercator.MEAN_EARTH_RADIUS_METERS
+    ).toFloat()
+    if (distanceM < minDisplacementMeters) return null
+
     val lat1 = Math.toRadians(prevLat)
     val lat2 = Math.toRadians(currLat)
-    val dLat = lat2 - lat1
     val dLon = Math.toRadians(currLon - prevLon)
-    val a = sin(dLat / 2.0) * sin(dLat / 2.0) +
-        cos(lat1) * cos(lat2) * sin(dLon / 2.0) * sin(dLon / 2.0)
-    val distanceM = (2.0 * earthRadiusM * atan2(sqrt(a), sqrt((1.0 - a).coerceAtLeast(0.0)))).toFloat()
-    if (distanceM < minDisplacementMeters) return null
 
     val y = sin(dLon) * cos(lat2)
     val x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
-    val bearingDeg = ((Math.toDegrees(atan2(y, x)) + 360.0) % 360.0).toFloat()
+    val bearingDeg = normalizeHeading(Math.toDegrees(atan2(y, x)).toFloat())
     val dtSec = ((currTimeMs - prevTimeMs).coerceIn(250L, 15_000L)) / 1_000f
     val impliedSpeedMps = distanceM / dtSec
     return DerivedCourse(
@@ -64,5 +60,11 @@ internal fun deriveCourseFromDisplacement(
     )
 }
 
+internal fun normalizeHeading(degrees: Float): Float {
+    val wrapped = degrees.mod(360f)
+    // Tiny negative angles can round to exactly 360 in single precision.
+    return if (wrapped == 360f || wrapped == 0f) 0f else wrapped
+}
+
 internal fun applyMagneticDeclination(magneticAzimuthDeg: Float, declinationDeg: Float): Float =
-    ((magneticAzimuthDeg + declinationDeg) % 360f + 360f) % 360f
+    normalizeHeading(magneticAzimuthDeg + declinationDeg)

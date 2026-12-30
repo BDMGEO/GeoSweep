@@ -77,12 +77,6 @@ interface MapLibreTemporalLayerPort {
     fun removeRasterFrame(sourceId: String, rasterLayerId: String)
 }
 
-enum class FrameAvailability {
-    AVAILABLE,
-    MISSING,
-    FAILED
-}
-
 fun interface TemporalFramePreloader {
     suspend fun preload(layer: TemporalLayerConfig, frame: TemporalFrame): FrameAvailability
 }

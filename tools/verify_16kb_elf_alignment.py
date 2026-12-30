@@ -17,6 +17,7 @@ import pathlib
 import struct
 import sys
 import zipfile
+from typing import BinaryIO
 
 ELF_MAGIC = b"\x7fELF"
 ELFCLASS64 = 2
@@ -112,10 +113,14 @@ def relro_page_safe(relro: dict, loads: list[dict]) -> bool:
     return False
 
 
-def check_apk_so_zip_offset(archive_bytes: bytes, info: zipfile.ZipInfo) -> tuple[bool, int]:
+def check_apk_so_zip_offset(archive: BinaryIO, info: zipfile.ZipInfo) -> tuple[bool, int]:
     """Compute exact data offset of an uncompressed ZIP entry and test mod 16384."""
     lh_offset = info.header_offset
-    fname_len, extra_len = struct.unpack_from("<HH", archive_bytes, lh_offset + 26)
+    archive.seek(lh_offset + 26)
+    lengths = archive.read(4)
+    if len(lengths) != 4:
+        raise zipfile.BadZipFile(f"Truncated local header for {info.filename}")
+    fname_len, extra_len = struct.unpack("<HH", lengths)
     data_offset = lh_offset + 30 + fname_len + extra_len
     return (data_offset % MIN_PAGE_ALIGN == 0), data_offset
 
@@ -126,11 +131,10 @@ def verify_archive(archive_path: pathlib.Path, strict_relro: bool = True) -> int
         return 2
 
     is_apk = archive_path.suffix.lower() == ".apk"
-    archive_bytes = archive_path.read_bytes() if is_apk else b""
     failures = []
     checked = 0
 
-    with zipfile.ZipFile(archive_path, "r") as zf:
+    with archive_path.open("rb") as archive, zipfile.ZipFile(archive) as zf:
         so_entries = sorted(n for n in zf.namelist() if is_target_so(n))
         if not so_entries:
             print(f"ERROR: No 64-bit native .so libraries found in {archive_path}", file=sys.stderr)
@@ -178,7 +182,7 @@ def verify_archive(archive_path: pathlib.Path, strict_relro: bool = True) -> int
                     print(f"    [FAIL] APK .so is compressed (compress_type={info.compress_type}); expected ZIP_STORED")
                     failures.append(f"{entry}: APK .so is compressed instead of ZIP_STORED")
                 else:
-                    aligned, data_offset = check_apk_so_zip_offset(archive_bytes, info)
+                    aligned, data_offset = check_apk_so_zip_offset(archive, info)
                     print(f"    [{'PASS' if aligned else 'FAIL'}] APK ZIP_STORED offset=0x{data_offset:x} (mod 16KB={data_offset % MIN_PAGE_ALIGN})")
                     if not aligned:
                         failures.append(f"{entry}: uncompressed APK .so offset 0x{data_offset:x} not 16 KB aligned (run zipalign -P 16)")

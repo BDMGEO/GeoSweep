@@ -57,16 +57,14 @@
       if (themeToggle) themeToggle.setAttribute("aria-pressed", "false");
       if (themeLabel) themeLabel.textContent = "Day";
     }
-    var themeImgs = Array.prototype.slice.call(
-      document.querySelectorAll("img[data-night-src][data-day-src]")
-    );
+    var themeImgs = document.querySelectorAll("img[data-night-src][data-day-src]");
     themeImgs.forEach(function (img) {
       var nextSrc = isDay ? img.getAttribute("data-day-src") : img.getAttribute("data-night-src");
       var nextAlt = isDay ? img.getAttribute("data-day-alt") : img.getAttribute("data-night-alt");
       if (nextSrc) {
         var pic = img.parentElement;
         if (pic && pic.tagName === "PICTURE") {
-          Array.prototype.slice.call(pic.querySelectorAll("source")).forEach(function (srcEl) {
+          pic.querySelectorAll("source").forEach(function (srcEl) {
             var explicitSet = isDay ? srcEl.getAttribute("data-day-srcset") : srcEl.getAttribute("data-night-srcset");
             if (explicitSet) {
               srcEl.setAttribute("srcset", explicitSet);
@@ -111,15 +109,11 @@
   var primaryNav = document.getElementById("primary-nav");
   var mainEl = document.querySelector("main");
   var footerEl = document.querySelector("footer");
+  var mobileMq = window.matchMedia("(max-width: 880px)");
   function setDrawerBackgroundInert(isOpen) {
     [mainEl, footerEl].forEach(function (el) {
       if (!el) return;
-      el.inert = Boolean(isOpen);
-      if (isOpen) {
-        el.setAttribute("inert", "");
-      } else {
-        el.removeAttribute("inert");
-      }
+      el.toggleAttribute("inert", isOpen);
     });
   }
   if (navMenuBtn && primaryNav) {
@@ -149,7 +143,6 @@
       }
     });
     primaryNav.querySelectorAll("a").forEach(function (link) { link.addEventListener("click", closeNav); });
-    var mobileMq = window.matchMedia("(max-width: 880px)");
     var onMobileNavBp = function (ev) {
       if (!ev.matches && primaryNav.classList.contains("is-open")) closeNav();
     };
@@ -175,7 +168,7 @@
     docNav.insertBefore(docToggle, docNav.firstChild);
 
     function syncDocNavForViewport() {
-      if (window.innerWidth <= 880) {
+      if (mobileMq.matches) {
         if (!docToggle.dataset.userToggled) {
           docNav.classList.add("is-collapsed");
           docToggle.setAttribute("aria-expanded", "false");
@@ -192,9 +185,8 @@
       docToggle.setAttribute("aria-expanded", String(!collapsed));
     });
     syncDocNavForViewport();
-    var docNavMq = window.matchMedia("(max-width: 880px)");
-    if (docNavMq.addEventListener) docNavMq.addEventListener("change", syncDocNavForViewport);
-    else if (docNavMq.addListener) docNavMq.addListener(syncDocNavForViewport);
+    if (mobileMq.addEventListener) mobileMq.addEventListener("change", syncDocNavForViewport);
+    else if (mobileMq.addListener) mobileMq.addListener(syncDocNavForViewport);
   }
 
   /* Mobile Back-to-Top Button (pure DOM, zero innerHTML) */
@@ -228,7 +220,7 @@
     auto: { chip: "Android Auto \u2022 Coolwalk", meta: "Car App Library 1.7.0 \u2022 Day/Night", rings: "Rings: 1 / 2.5 / 5 mi", coords: "Coexists w/ Maps & Waze", transport: "Play / Sideload Gating" },
     widget: { chip: "Glance Widget \u2022 4\u00D72 & 2\u00D72", meta: "Per-Widget Tile Composite", rings: "1-Tap EDR Identify", coords: "GPS Follow: Active", transport: "Low Power" }
   };
-  var surfaceTabs = Array.prototype.slice.call(document.querySelectorAll(".surface-tab"));
+  var surfaceTabs = document.querySelectorAll(".surface-tab");
   var hudCard = document.querySelector(".hud-card");
   var hudViewport = document.querySelector(".hud-viewport");
   var hudChip = document.getElementById("hud-surface-chip");
@@ -354,7 +346,7 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden && playing) stopPlayback(); });
 
   /* OGC Copy Helpers (pure DOM, zero innerHTML) */
-  var ogcTabs = Array.prototype.slice.call(document.querySelectorAll(".ogc-tab[data-ogc-tab]"));
+  var ogcTabs = document.querySelectorAll(".ogc-tab[data-ogc-tab]");
   var codeOutput = document.getElementById("ogc-code-output");
   var copyBtn = document.getElementById("ogc-copy-btn");
   var copyBtnDesktop = document.getElementById("ogc-copy-btn-desktop");
@@ -423,7 +415,7 @@
   });
 
   /* Copy Buttons on Standalone Pre Blocks */
-  Array.prototype.slice.call(document.querySelectorAll("pre.code-panel, .doc-article pre")).forEach(function (pre) {
+  document.querySelectorAll("pre.code-panel, .doc-article pre").forEach(function (pre) {
     if (pre.id === "ogc-code-output") return;
     if (pre.parentElement && pre.parentElement.classList.contains("code-block-wrap")) return;
     pre.classList.add("has-copy-btn");
@@ -450,7 +442,7 @@
   });
 
   /* Accessible Screenshot Lightbox (pure DOM, zero innerHTML) */
-  var galleryImgs = Array.prototype.slice.call(document.querySelectorAll(".screenshot-card img"));
+  var galleryImgs = document.querySelectorAll(".screenshot-card img");
   if (galleryImgs.length > 0 && typeof HTMLDialogElement !== "undefined") {
     var dialog = document.createElement("dialog");
     dialog.className = "lightbox-dialog";
@@ -554,8 +546,8 @@
   }
 
   /* Feeds Directory Filter */
-  var filterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-feed-filter]"));
-  var feedCards = Array.prototype.slice.call(document.querySelectorAll("[data-feed-category]"));
+  var filterBtns = document.querySelectorAll("[data-feed-filter]");
+  var feedCards = document.querySelectorAll("[data-feed-category]");
   if (filterBtns.length > 0 && feedCards.length > 0) {
     filterBtns.forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -606,10 +598,13 @@
     var rawColl = (ogcColl.value || "nexrad_n0q").trim() || "nexrad_n0q";
     var coll = encodeURIComponent(rawColl);
     var coords = coordRes.ok ? coordRes.value : "-75.5602 39.0707";
-    var encodedCoords = encodeURIComponent(coords).replace(/%20/g, " ");
-    ogcSnippets.both = "# OGC API - Tiles (WebMercatorQuad \u2014 tileMatrix / tileRow / tileCol)\nGET " + base + "/collections/" + coll + "/tiles/WebMercatorQuad/{z}/{y}/{x}?datetime={isoTimestamp}\n\n# OGC API - EDR Position Query (CRS84 \u2014 longitude first, f=json returning CoverageJSON)\nGET " + base + "/collections/" + coll + "/position?coords=POINT(" + encodedCoords + ")&f=json";
-    ogcSnippets.tiles = "# OGC API - Tiles (WebMercatorQuad \u2014 {z}/{y}/{x} order)\nGET " + base + "/collections/" + coll + "/tiles/WebMercatorQuad/8/97/74?datetime={isoTimestamp}\n\n# Collection Discovery\nGET " + base + "/collections?f=json";
-    ogcSnippets.edr = "# OGC API - EDR Position Query (CRS84 \u2014 POINT(lon lat), f=json)\nGET " + base + "/collections/" + coll + "/position?coords=POINT(" + encodedCoords + ")&f=json";
+    // Display readable WKT and literal tile placeholders in these copyable examples.
+    var collectionUrl = base + "/collections/" + coll;
+    var tilesUrl = collectionUrl + "/tiles/WebMercatorQuad/";
+    var positionUrl = collectionUrl + "/position?coords=POINT(" + encodeURIComponent(coords).replace(/%20/g, " ") + ")&f=json";
+    ogcSnippets.both = "# OGC API - Tiles (WebMercatorQuad \u2014 tileMatrix / tileRow / tileCol)\nGET " + tilesUrl + "{z}/{y}/{x}?datetime={isoTimestamp}\n\n# OGC API - EDR Position Query (CRS84 \u2014 longitude first, f=json returning CoverageJSON)\nGET " + positionUrl;
+    ogcSnippets.tiles = "# OGC API - Tiles (WebMercatorQuad \u2014 {z}/{y}/{x} order)\nGET " + tilesUrl + "8/97/74?datetime={isoTimestamp}\n\n# Collection Discovery\nGET " + base + "/collections?f=json";
+    ogcSnippets.edr = "# OGC API - EDR Position Query (CRS84 \u2014 POINT(lon lat), f=json)\nGET " + positionUrl;
     var activeTab = document.querySelector(".ogc-tab[aria-selected='true']");
     codeOutput.textContent = ogcSnippets[activeTab ? activeTab.getAttribute("data-ogc-tab") : "both"] || ogcSnippets.both;
   }
@@ -711,7 +706,7 @@
 
   /* Cmd+K Docs Quick Search (pure DOM, zero innerHTML, zero inline styles) */
   if (typeof HTMLDialogElement !== "undefined") {
-    var docPrefix = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "/docs/" : "/docs/";
+    var docPrefix = "/docs/";
     var docEntries = [
       { title: "Docs Overview", url: docPrefix, tags: "overview architecture stack" },
       { title: "OGC Setup & Data Feeds", url: docPrefix + "ogc-setup.html", tags: "tiles zyx ed25519" },
@@ -776,7 +771,7 @@
           var term = (q || "").toLowerCase().trim();
           var nodes = [];
           docEntries.filter(function (item) {
-            return !term || item.title.toLowerCase().indexOf(term) !== -1 || item.tags.indexOf(term) !== -1;
+            return !term || item.title.toLowerCase().includes(term) || item.tags.includes(term);
           }).forEach(function (item) {
             var li = document.createElement("li");
             var a = document.createElement("a");
@@ -806,7 +801,6 @@
 
   /* Offline-First Docs Service Worker Registration */
   if ("serviceWorker" in navigator) {
-    var swPath = window.location.pathname.indexOf("/docs/") !== -1 || window.location.pathname.indexOf("/open/") !== -1 ? "/sw.js" : "/sw.js";
-    window.addEventListener("load", function () { navigator.serviceWorker.register(swPath).catch(function () {}); });
+    window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
   }
 })();

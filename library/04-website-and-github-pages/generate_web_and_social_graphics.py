@@ -50,7 +50,7 @@ def make_radial_bg(w: int, h: int, cx_ratio: float = 0.5, cy_ratio: float = 0.5,
     y, x = np.ogrid[:h, :w]
     cx, cy = w * cx_ratio, h * cy_ratio
     max_r = math.hypot(max(cx, w - cx), max(cy, h - cy))
-    dist = np.clip(np.sqrt((x - cx) ** 2 + (y - cy) ** 2) / max_r, 0.0, 1.0)
+    dist = np.clip(np.hypot(x - cx, y - cy) / max_r, 0.0, 1.0)
     t = dist ** 1.15
     arr = np.zeros((h, w, 4), dtype=np.uint8)
     for ch in range(3):
@@ -133,7 +133,7 @@ def build_stepped_supercell_layer(w: int, h: int, radar_cx: float, radar_cy: flo
             rgba[:, :, 2] = rgba[:, :, 2] * (1.0 - t) + b * t
             rgba[:, :, 3] = rgba[:, :, 3] * (1.0 - t) + a * t
 
-    dist_center = np.sqrt((xx - radar_cx) ** 2 + (yy - radar_cy) ** 2)
+    dist_center = np.hypot(xx - radar_cx, yy - radar_cy)
     radial_mask = np.clip((outer_r * 0.99 - dist_center) / max(3.0, outer_r * 0.025), 0.0, 1.0)
     rgba[:, :, 3] = np.clip(rgba[:, :, 3] * radial_mask, 0, 255)
     return Image.fromarray(rgba.astype(np.uint8), mode="RGBA")

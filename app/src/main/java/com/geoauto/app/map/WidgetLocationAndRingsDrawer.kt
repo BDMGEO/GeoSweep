@@ -1,5 +1,6 @@
 package com.geoauto.app.map
 
+import com.geoauto.app.geo.GeoPoint
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
@@ -59,8 +60,7 @@ object WidgetLocationAndRingsDrawer {
         tileSizePx: Int = 256,
         rings: List<RangeRingSpec> = RangeRingGeometryBuilder.DEFAULT_RINGS
     ): List<ProjectedRing> {
-        require(latitude.isFinite() && latitude in -90.0..90.0)
-        require(longitude.isFinite() && longitude in -180.0..180.0)
+        require(GeoPoint.inBounds(latitude, longitude))
         require(tileSizePx > 0)
 
         val boundedZoom = zoom.coerceIn(0, MAX_SUPPORTED_ZOOM)
@@ -130,8 +130,7 @@ object WidgetLocationAndRingsDrawer {
         longitude: Double = 0.0,
         unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL
     ) {
-        require(latitude.isFinite() && latitude in -90.0..90.0)
-        require(longitude.isFinite() && longitude in -180.0..180.0)
+        require(GeoPoint.inBounds(latitude, longitude))
         require(headingDegrees.isFinite())
         require(tileSizePx > 0)
 
@@ -248,8 +247,7 @@ object WidgetLocationAndRingsDrawer {
         longitude: Double = 0.0,
         unitSystem: MeasurementSystem = MeasurementSystem.IMPERIAL
     ) {
-        require(latitude.isFinite() && latitude in -90.0..90.0)
-        require(longitude.isFinite() && longitude in -180.0..180.0)
+        require(GeoPoint.inBounds(latitude, longitude))
         require(tileSizePx > 0)
 
         val casingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

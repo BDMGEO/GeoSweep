@@ -1,5 +1,6 @@
 package com.geoauto.app.data
 
+import com.geoauto.app.geo.GeoPoint
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,9 @@ class PointIdentifyService(
     private val credentialProvider: OgcCredentialProvider,
 ) {
     data class ResolvedPlan(
+        val point: GeoPoint,
+        val edrBaseUrl: String,
+        val edrCollectionId: String,
         val plan: EdrEndpointResolverAndFallback.ResolvedIdentifyPlan,
         val initialAttribution: String?,
     )
@@ -23,8 +27,7 @@ class PointIdentifyService(
     fun resolvePlan(
         edrBaseUrl: String,
         edrCollectionId: String,
-        lon: Double,
-        lat: Double,
+        point: GeoPoint,
     ): ResolvedPlan {
         val configuredCollectionUrl = if (
             edrBaseUrl.trimEnd('/').equals(
@@ -38,8 +41,8 @@ class PointIdentifyService(
         }
         val plan = EdrEndpointResolverAndFallback.resolvePlan(
             configuredCollectionUrl = configuredCollectionUrl,
-            lon = lon,
-            lat = lat,
+            lon = point.longitude,
+            lat = point.latitude,
         )
         val initialAttribution = when (plan.strategy) {
             EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR ->
@@ -48,22 +51,12 @@ class PointIdentifyService(
             EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT ->
                 NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION
         }
-        return ResolvedPlan(plan = plan, initialAttribution = initialAttribution)
+        return ResolvedPlan(point, edrBaseUrl, edrCollectionId, plan, initialAttribution)
     }
 
-    suspend fun identify(
-        edrBaseUrl: String,
-        edrCollectionId: String,
-        lon: Double,
-        lat: Double,
-        requestId: Long = 0L,
-    ): IdentifyState {
-        val resolved = resolvePlan(
-            edrBaseUrl = edrBaseUrl,
-            edrCollectionId = edrCollectionId,
-            lon = lon,
-            lat = lat,
-        )
+    suspend fun identify(resolved: ResolvedPlan, requestId: Long = 0L): IdentifyState {
+        val lat = resolved.point.latitude
+        val lon = resolved.point.longitude
         val (result, attribution) = try {
             when (resolved.plan.strategy) {
                 EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE -> {
@@ -87,11 +80,11 @@ class PointIdentifyService(
                 EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR -> {
                     val client = OgcEdrClient(
                         httpClient = httpClient,
-                        baseUrl = edrBaseUrl,
+                        baseUrl = resolved.edrBaseUrl,
                         credentialProvider = credentialProvider,
                     )
                     val edrResult = client.queryPositionResult(
-                        collectionId = edrCollectionId,
+                        collectionId = resolved.edrCollectionId,
                         lon = lon,
                         lat = lat,
                     )

@@ -190,7 +190,9 @@ class TemporalFrameCachePersistenceTest {
         val persistedText = indexFile.readText(Charsets.UTF_8)
         assertFalse(persistedText.contains("super-secret-token-123"))
         assertFalse(persistedText.contains("api_key"))
-        assertTrue(persistedText.contains("$layerId|"))
+        // Independently computed SHA-256 of secretTemplate, matching existing on-disk keys.
+        val expectedDigest = "45d84ee6eba3c170f8420a2a275a8e0cdc2cb7912f2f6887c2eadb3d78ceea0d"
+        assertTrue(persistedText.contains("$layerId|$expectedDigest"))
 
         val reader = FileTemporalFrameCacheIndex(indexFile)
         assertEquals(setOf(recent), reader.loadValidTimestamps(layerId, secretTemplate, now = now))

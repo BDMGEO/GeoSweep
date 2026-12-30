@@ -224,7 +224,7 @@ class HeadingSensorFusion(context: Context) : SensorEventListener {
             }
 
             SensorManager.getOrientation(finalMatrix, orientationAngles)
-            val magneticAzimuthDeg = (Math.toDegrees(orientationAngles[0].toDouble()).toFloat() + 360f) % 360f
+            val magneticAzimuthDeg = normalizeHeading(Math.toDegrees(orientationAngles[0].toDouble()).toFloat())
             val trueAzimuthDeg = applyMagneticDeclination(magneticAzimuthDeg, cachedDeclinationDeg)
 
             fusionState.onCompassHeading(trueAzimuthDeg)
