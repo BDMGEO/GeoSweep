@@ -29,13 +29,16 @@ class CatalogRepository(
     private val remoteCatalogUrl: String = DEFAULT_REMOTE_CATALOG_URL,
     private val remoteSignatureUrl: String = DEFAULT_REMOTE_SIGNATURE_URL,
     private val currentAppVersion: String = BuildConfig.VERSION_NAME,
+    private val onLayersResolved: (List<CatalogLayer>) -> Unit = {},
 ) {
     private val cacheLock = Any()
     private val cachedCatalogFile = File(cacheDir, "cached_catalog_v1.json")
     private val cachedSigFile = File(cacheDir, "cached_catalog_v1.json.sig")
     private val cachedEtagFile = File(cacheDir, "cached_catalog_v1.etag")
 
-    fun resolveCatalog(): CatalogLoadResult {
+    fun resolveCatalog(): CatalogLoadResult = loadCatalog().also { onLayersResolved(it.catalog.layers) }
+
+    private fun loadCatalog(): CatalogLoadResult {
         if (!signatureVerifier.isSupported) {
             LOGGER.warning(
                 signatureVerifier.unavailableReason

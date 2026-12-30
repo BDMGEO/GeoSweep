@@ -19,11 +19,11 @@ object TemporalTileUrlBuilder {
         )
         var protectedTemplate = template
         tokenMap.forEach { (token, marker) -> protectedTemplate = protectedTemplate.replace(token, marker) }
-        val builder = protectedTemplate.toHttpUrl().newBuilder()
-            .removeAllQueryParameters("datetime")
-            .addQueryParameter("datetime", timestamp.toString())
-            .removeAllQueryParameters("f")
-            .addQueryParameter("f", "png")
+        val url = protectedTemplate.toHttpUrl()
+        val builder = url.newBuilder()
+        url.queryParameterNames.filter { it.lowercase() in setOf("datetime", "time", "f") }
+            .forEach { builder.removeAllQueryParameters(it) }
+        builder.addQueryParameter("datetime", timestamp.toString()).addQueryParameter("f", "png")
         var result = builder.build().toString()
         tokenMap.forEach { (token, marker) -> result = result.replace(marker, token) }
         return result
@@ -39,7 +39,12 @@ object IemRadarWmsUrlBuilder {
     fun build(endpoint: String = ENDPOINT, timestamp: Instant): String {
         val aligned = IemRadarTimeline.floorToFiveMinutes(timestamp)
         val token = "__MAPLIBRE_BBOX_EPSG_3857__"
-        val url = endpoint.toHttpUrl().newBuilder()
+        val base = endpoint.toHttpUrl()
+        val url = base.newBuilder()
+            .apply {
+                base.queryParameterNames.filter { it.equals("time", true) || it.equals("datetime", true) }
+                    .forEach { removeAllQueryParameters(it) }
+            }
             .removeAllQueryParameters("SERVICE").addQueryParameter("SERVICE", "WMS")
             .removeAllQueryParameters("VERSION").addQueryParameter("VERSION", "1.1.1")
             .removeAllQueryParameters("REQUEST").addQueryParameter("REQUEST", "GetMap")
@@ -50,7 +55,7 @@ object IemRadarWmsUrlBuilder {
             .removeAllQueryParameters("BBOX").addQueryParameter("BBOX", token)
             .removeAllQueryParameters("WIDTH").addQueryParameter("WIDTH", "256")
             .removeAllQueryParameters("HEIGHT").addQueryParameter("HEIGHT", "256")
-            .removeAllQueryParameters("TIME").addQueryParameter("TIME", IemRadarTimeline.formatUtc(aligned))
+            .addQueryParameter("TIME", IemRadarTimeline.formatUtc(aligned))
             .build().toString()
         return url.replace(token, BBOX_TOKEN)
     }
@@ -103,14 +108,12 @@ object IemRadarLayerConfig {
         controller: TemporalPlaybackController,
         config: TemporalLayerConfig,
         windowDuration: Duration,
-        serverClockOffsetMs: () -> Long,
+        latestScan: suspend () -> Instant,
     ) {
+        if (config.opacity == 0f) return
         controller.refreshTimeline(
             config,
-            IemRadarTimeline.range(
-                IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), serverClockOffsetMs()),
-                windowDuration,
-            ),
+            IemRadarTimeline.range(latestScan(), windowDuration),
         )
     }
 }

@@ -124,7 +124,8 @@ class SixHourImageryCacheTest {
         val policy = SixHourImageryCachePolicy { now }
         val loopbackAliasDns = object : Dns {
             override fun lookup(hostname: String): List<InetAddress> =
-                if (hostname == "radar.example.test" || hostname == "tiles.example.test") {
+                if (hostname == "radar.example.test" || hostname == "tiles.example.test" ||
+                    hostname == com.geoauto.app.data.DefaultEndpoints.IEM_RADAR_HOST) {
                     listOf(InetAddress.getLoopbackAddress())
                 } else {
                     Dns.SYSTEM.lookup(hostname)
@@ -147,6 +148,64 @@ class SixHourImageryCacheTest {
         }
         builder.addNetworkInterceptor(SixHourImageryResponseInterceptor(policy))
         return builder.build() to cache
+    }
+
+    @Test
+    fun simultaneousIemMissesAreSpacedAndQueuedCallsSeeNewCooldown() {
+        val starts = java.util.concurrent.CopyOnWriteArrayList<Long>()
+        val (client, cache) = buildClient(extraNetworkInterceptor = Interceptor { chain ->
+            starts.add(System.nanoTime())
+            if (starts.size == 3) {
+                responseCode = 429
+                responseHeaders = mapOf("Retry-After" to "60", "Cache-Control" to "no-store")
+            }
+            chain.proceed(chain.request())
+        })
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+        val gate = java.util.concurrent.CyclicBarrier(6)
+        val before = System.nanoTime()
+        try {
+            val jobs = (1..6).map { tile ->
+                pool.submit<Int> {
+                    val request = Request.Builder()
+                        .url("http://mesonet.agron.iastate.edu:$port/5/2/$tile.png").build()
+                    gate.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    client.newCall(request).execute().use { it.code }
+                }
+            }
+            assertEquals(listOf(200, 200, 429, 429, 429, 429),
+                jobs.map { it.get(10, java.util.concurrent.TimeUnit.SECONDS) }.sorted())
+            assertEquals(3, serverHits.get())
+            assertTrue(starts[1] - before >= 250_000_000L)
+            assertTrue(starts[2] - before >= 500_000_000L)
+            assertEquals(1, traffic.state.value.rateLimited)
+            assertEquals(3, traffic.state.value.blocked)
+        } finally {
+            pool.shutdownNow()
+            cache.close()
+        }
+    }
+
+    @Test
+    fun iemCacheHitsBypassPacingAndTheNextMissHonorsRetryAfter() {
+        val (client, cache) = buildClient()
+        fun get(tile: Int) = client.newCall(Request.Builder()
+            .url("http://mesonet.agron.iastate.edu:$port/5/2/$tile.png").build()).execute()
+        cache.use {
+            get(1).use { assertEquals(200, it.code) }
+            get(1).use { assertTrue(it.isPureCacheHit()) }
+            responseCode = 429
+            responseHeaders = mapOf("Retry-After" to "60", "Cache-Control" to "no-store")
+            get(2).use { assertEquals(429, it.code) }
+            get(3).use { assertEquals(429, it.code) }
+            get(1).use { assertTrue(it.isPureCacheHit()) }
+            assertEquals(2, serverHits.get())
+            val totals = traffic.state.value
+            assertEquals(2, totals.hits)
+            assertEquals(1, totals.cooldownHits)
+            assertEquals(1, totals.rateLimited)
+            assertEquals(1, totals.blocked)
+        }
     }
 
     @Test

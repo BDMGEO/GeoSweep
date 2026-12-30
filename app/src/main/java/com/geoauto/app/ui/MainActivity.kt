@@ -846,8 +846,12 @@ private fun GeoSweepPhoneRoot(
         appliedTemporalOverlayIds = emptySet()
     }
 
-    LaunchedEffect(activeStyle, activeTemporalOverlayIds, catalogLayers, temporalOverlayOpacity) {
+    val waitingForRadar = playbackLayer == TemporalPlaybackLayer.RADAR_LIVE &&
+        nexradEnabled && nexradOpacity > 0f && temporalPlaybackController == null
+    LaunchedEffect(activeStyle, activeTemporalOverlayIds, catalogLayers, temporalOverlayOpacity, waitingForRadar) {
         val style = activeStyle?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
+        // Register the published radar scan before mounting other IEM sources.
+        if (waitingForRadar) return@LaunchedEffect
         val desiredLayers = catalogLayers.filter { layer ->
             temporalOverlayOpacity > 0f && layer.id != "iem-nexrad-n0q" &&
                 layer.id in activeTemporalOverlayIds &&
@@ -931,7 +935,7 @@ private fun GeoSweepPhoneRoot(
                 if (AppServicesContainer.isInitialized) AppServicesContainer.timeSliceHealthTracker else null,
             )
             coordinator.load(
-                obsTemplateForPlayback, state.edrBaseUrl, nexradEnabled, nexradOpacity,
+                obsTemplateForPlayback, nexradEnabled, nexradOpacity,
                 radarHistoryEnd, latestNexradHistoryWindow.value.duration, restoredTimestamp,
             )
             temporalPlaybackController = controller
@@ -1040,7 +1044,7 @@ private fun GeoSweepPhoneRoot(
                     controller = controller,
                     config = radarConfig,
                     windowDuration = nexradHistoryWindow.duration,
-                    serverClockOffsetMs = SharedOkHttpFactory::serverClockOffsetMs,
+                    latestScan = AppServicesContainer.radarScans::latest,
                 )
                 delay(60 * 1_000L)
             }

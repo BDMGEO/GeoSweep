@@ -711,7 +711,6 @@ internal class CarMapRenderer(
         val pendingClose = previousCloseJob
         if (!AppServicesContainer.isInitialized) return
         val preferencesStore = AppServicesContainer.preferencesStore
-        val serverClock = AppServicesContainer.serverClockInterceptor
         val controller = TemporalPlaybackController(
             scope = rendererScope,
             layerPort = createTemporalLayerPort(style),
@@ -749,7 +748,7 @@ internal class CarMapRenderer(
                             controller = controller,
                             config = radarConfig,
                             windowDuration = window.duration,
-                            serverClockOffsetMs = { serverClock.serverClockOffsetMs },
+                            latestScan = AppServicesContainer.radarScans::latest,
                         )
                         if (!_playbackDecision.value.allowAnimatedRadar) {
                             enforceStaticRadarFrame()

@@ -18,43 +18,51 @@ fun generateTimeline(
     require(!cadence.isZero && !cadence.isNegative) { "cadence must be positive" }
     require(windowSeconds > 0L) { "windowSeconds must be positive" }
     val boundedCount = maxFrames.coerceIn(1, MAX_GENERATED_FRAMES)
-    val observedLatest = observedTimestamps.maxOrNull()
-    val end = serverExtent?.end ?: observedLatest ?: floorToCadence(now, cadence)
-    if (boundedCount == 1) return listOf(end)
-    val start = end.minusSeconds(windowSeconds)
-
-    if (observedTimestamps.isNotEmpty()) {
-        val timestamps = FrameWindowPlanner.normalize(
-            observedTimestamps.filter { !it.isBefore(start) && !it.isAfter(end) }
-        ).takeLast(boundedCount)
-        if (timestamps.isNotEmpty()) return timestamps
+    val intervals = serverExtent?.intervals.orEmpty().ifEmpty {
+        listOf(serverExtent?.start to serverExtent?.end)
     }
-
-    val cadenceMillis = cadence.toMillis().coerceAtLeast(1L)
-    val windowMillis = windowSeconds * 1_000L
-    val estimatedCount = windowMillis / cadenceMillis + 1L
-    val candidates = mutableListOf<Instant>()
-    if (estimatedCount <= 10_000L) {
-        var cursor = end
-        while (!cursor.isBefore(start)) {
-            candidates.add(cursor)
-            cursor = cursor.minusMillis(cadenceMillis)
+    val observed = observedTimestamps.ifEmpty { serverExtent?.values.orEmpty() }
+    if (observed.isNotEmpty()) {
+        val valid = observed.filter { time ->
+            time <= now && intervals.any { (from, to) ->
+                (from == null || time >= from) && (to == null || time <= to)
+            }
         }
-        candidates.reverse()
-        if (candidates.firstOrNull() != start) candidates.add(0, start)
-    } else {
-        // Avoid allocating an unbounded list for accidentally sub-second cadences.
-        repeat(boundedCount) { index ->
-            val offset = windowMillis * index / (boundedCount - 1).coerceAtLeast(1)
-            candidates.add(start.plusMillis(offset))
-        }
+        val latest = valid.maxOrNull() ?: return emptyList()
+        val start = minOf(serverExtent?.end ?: latest, now).minusSeconds(windowSeconds)
+        return FrameWindowPlanner.normalize(valid.filter { it >= start }).takeLast(boundedCount)
     }
 
-    if (candidates.size <= boundedCount) return candidates
-    return (0 until boundedCount).map { index ->
-        val sourceIndex = index.toLong() * (candidates.lastIndex) / (boundedCount - 1).coerceAtLeast(1)
-        candidates[sourceIndex.toInt()]
+    // Work in whole scan steps. An arbitrary window boundary or a sampled wall-clock
+    // offset need not be a valid scan, even for a perfectly regular source.
+    val step = cadence.toMillis()
+    require(step > 0L) { "cadence must be at least one millisecond" }
+    val ranges = intervals.mapNotNull { (from, to) ->
+        if (from != null && from > now) return@mapNotNull null
+        val end = when {
+            to != null && to <= now -> to
+            to != null -> {
+                val ahead = Duration.between(now, to).toMillis()
+                val candidate = to.minusMillis(ahead / step * step)
+                if (candidate > now) candidate.minusMillis(step) else candidate
+            }
+            from != null -> from.plusMillis(Duration.between(from, now).toMillis() / step * step)
+            else -> floorToCadence(now, cadence)
+        }
+        from to end
     }
+    val start = (ranges.maxOfOrNull { it.second } ?: return emptyList()).minusSeconds(windowSeconds)
+    val candidates = ranges.flatMap { (from, end) ->
+        val lower = maxOf(from ?: start, start)
+        if (lower > end) return@flatMap emptyList()
+        val steps = Duration.between(lower, end).toMillis() / step
+        val count = minOf(steps + 1, boundedCount.toLong()).toInt()
+        List(count) { index ->
+            val offset = if (count == 1) 0 else steps - index * steps / (count - 1)
+            end.minusMillis(offset * step)
+        }
+    }
+    return FrameWindowPlanner.normalize(candidates).takeLast(boundedCount)
 }
 
 internal fun floorToCadence(instant: Instant, cadence: Duration): Instant {

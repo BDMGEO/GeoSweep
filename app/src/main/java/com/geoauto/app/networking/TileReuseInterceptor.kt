@@ -106,12 +106,15 @@ internal class TileReuseInterceptor(
     private val policy: SixHourImageryCachePolicy,
     private val traffic: TileTraffic,
     private val backoff: FairUseBackoffInterceptor,
+    private val pacer: IemRequestPacer = IemRequestPacer(),
 ) : Interceptor {
     private val active = ConcurrentHashMap<HttpUrl, CountDownLatch>()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!policy.isActiveImageryTileRequest(request)) return chain.proceed(request)
+        if (!policy.isActiveImageryTileRequest(request)) {
+            return pacer.runPaced(request, chain.call()::isCanceled) { chain.proceed(request) }
+        }
 
         val control = request.cacheControl
         val reusable = !control.noStore && !control.noCache && !control.onlyIfCached &&
@@ -136,31 +139,33 @@ internal class TileReuseInterceptor(
                 }
                 leader = true
                 if (chain.call().isCanceled()) throw IOException("Canceled")
-                if (backoff.isCoolingDown(request.url)) {
+                val coolingDown = backoff.isCoolingDown(request.url)
+                if (coolingDown || pacer.applies(request)) {
                     // Preserve caller restrictions, validators and Vary. Never opt into stale data.
                     val lookup = request.newBuilder().addHeader("Cache-Control", "only-if-cached").build()
                     val cached = chain.proceed(lookup)
                     if (cached.isPureCacheHit()) {
-                        traffic.record(request, cached, waited, cooldownHit = true)
+                        traffic.record(request, cached, waited, cooldownHit = coolingDown)
                         return cached.newBuilder().request(request).build()
                     }
                     cached.close()
                 }
             }
-            val response = chain.proceed(request)
-            try {
-                if (response.networkResponse?.code == 200) {
-                    // OkHttp commits at EOF. A follower can arrive even after headers were
-                    // received. Finish the bounded read before releasing this URL to anyone.
-                    if (response.body.source().request(SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES + 1)) {
-                        throw IOException("Tile response exceeded size limit")
+            return pacer.runPaced(request, chain.call()::isCanceled) {
+                val response = chain.proceed(request)
+                try {
+                    if (response.networkResponse?.code == 200) {
+                        // Commit at EOF before releasing either the URL or the IEM permit.
+                        if (response.body.source().request(SafeRedirectAndSizeInterceptor.MAX_TILE_RESPONSE_BYTES + 1)) {
+                            throw IOException("Tile response exceeded size limit")
+                        }
                     }
+                    traffic.record(request, response, waited)
+                    response
+                } catch (error: IOException) {
+                    response.close()
+                    throw error
                 }
-                traffic.record(request, response, waited)
-                return response
-            } catch (error: IOException) {
-                response.close()
-                throw error
             }
         } catch (error: InterruptedException) {
             Thread.currentThread().interrupt()

@@ -47,7 +47,9 @@ data class TemporalTileCoordinate(val z: Int, val x: Int, val y: Int) {
 
 data class TemporalExtent(
     val start: Instant?,
-    val end: Instant?
+    val end: Instant?,
+    val values: List<Instant> = emptyList(),
+    val intervals: List<Pair<Instant?, Instant?>> = emptyList(),
 )
 
 data class TemporalFrame(

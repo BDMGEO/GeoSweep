@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -16,10 +17,18 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.format.DateTimeParseException
 
-/**
- * Queries `/collections/{id}?f=json` and extracts the newest temporal interval endpoint.
- * Null/open interval ends are treated as unavailable, allowing the caller's fallback.
- */
+/** Derive metadata from the raster's own collection. Never forward tile query parameters. */
+internal fun tileCollection(template: String): Pair<String, String>? {
+    val url = template.toHttpUrlOrNull() ?: return null
+    val segments = url.pathSegments
+    val index = segments.indexOfLast { it == "collections" }
+    if (index < 0 || segments.getOrNull(index + 2) != "tiles") return null
+    val id = segments[index + 1].takeIf { it.isNotBlank() && '{' !in it } ?: return null
+    val base = url.newBuilder().query(null).fragment(null)
+    for (i in segments.lastIndex downTo index) base.removePathSegment(i)
+    return base.build().toString() to id
+}
+
 class TemporalCollectionExtentClient(
     private val baseUrl: String,
     private val httpClient: OkHttpClient
@@ -47,28 +56,43 @@ class TemporalCollectionExtentClient(
                 ) ?: return@use null
                 parseTemporalExtent(body)
             }
-        }.getOrNull()
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
     }
 }
 
 fun parseTemporalExtent(collectionJson: String): TemporalExtent? {
     val root = JSONObject(collectionJson)
-    val interval = root.optJSONObject("extent")
-        ?.optJSONObject("temporal")
-        ?.optJSONArray("interval")
-        ?: return null
-
-    var earliest: Instant? = null
-    var latest: Instant? = null
-    val maxIntervals = minOf(interval.length(), 128)
-    for (index in 0 until maxIntervals) {
-        val pair = interval.optJSONArray(index) ?: continue
-        val start = parseInstant(pair.optString(0))
-        val end = parseInstant(pair.optString(1))
-        if (start != null && (earliest == null || start.isBefore(earliest))) earliest = start
-        if (end != null && (latest == null || end.isAfter(latest))) latest = end
+    val temporal = root.optJSONObject("extent")?.optJSONObject("temporal") ?: return null
+    val intervals = mutableListOf<Pair<Instant?, Instant?>>()
+    temporal.optJSONArray("interval")?.let { ranges ->
+        // Bound work for untrusted collection metadata. Prefer the recent intervals.
+        for (index in (ranges.length() - 128).coerceAtLeast(0) until ranges.length()) {
+            val pair = ranges.optJSONArray(index) ?: continue
+            val start = parseInstant(pair.optString(0))
+            val end = parseInstant(pair.optString(1))
+            if (start == null && end == null) continue
+            if (start != null && end != null && end < start) continue
+            intervals.add(start to end)
+        }
     }
-    return if (earliest == null && latest == null) null else TemporalExtent(earliest, latest)
+    // OGC collections may lead with the overall extent, then list separate data periods.
+    if (intervals.size > 1) {
+        val (start, end) = intervals.first()
+        if (intervals.drop(1).all { (from, to) ->
+                (start == null || from != null && from >= start) &&
+                    (end == null || to != null && to <= end)
+            }) intervals.removeAt(0)
+    }
+    val values = temporal.optJSONArray("values")?.let { times ->
+        (0 until times.length()).mapNotNull { parseInstant(times.optString(it)) }
+    }.orEmpty()
+    if (intervals.isEmpty() && values.isEmpty()) return null
+    return TemporalExtent(
+        start = if (intervals.any { it.first == null }) null else intervals.mapNotNull { it.first }.minOrNull(),
+        end = if (intervals.any { it.second == null }) null else intervals.mapNotNull { it.second }.maxOrNull(),
+        values = values,
+        intervals = intervals,
+    )
 }
 
 private val FLEXIBLE_ISO_FORMATTER: DateTimeFormatter = DateTimeFormatterBuilder()

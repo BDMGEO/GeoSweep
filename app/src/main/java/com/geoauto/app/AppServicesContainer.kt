@@ -24,6 +24,7 @@ import com.geoauto.app.networking.TileTraffic
 import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import com.geoauto.app.offline.OfflineCacheManager
 import com.geoauto.app.temporal.FileTemporalFrameCacheIndex
+import com.geoauto.app.temporal.IemRadarScanClient
 import com.geoauto.app.temporal.TemporalCachePruneWorker
 import com.geoauto.app.temporal.TimeSliceHealthTracker
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +41,8 @@ object AppServicesContainer {
         get() = initialized
 
     lateinit var httpClient: OkHttpClient
+        private set
+    internal lateinit var radarScans: IemRadarScanClient
         private set
     lateinit var networkTelemetry: NetworkTelemetryStore
         private set
@@ -108,6 +111,7 @@ object AppServicesContainer {
             diagnosticsLogger = diagnosticsLogger,
             timeSliceHealthTracker = timeSliceHealthTracker
         )
+        radarScans = IemRadarScanClient(httpClient, serverClockInterceptor::estimatedServerNow)
         TemporalCachePruneWorker.enqueue(appContext)
         networkMonitor = NetworkMonitor(appContext, networkTelemetry).also {
             it.registerHttpClient(httpClient)
@@ -116,6 +120,7 @@ object AppServicesContainer {
         offlineCacheManager = OfflineCacheManager(appContext)
         catalogRepository = CatalogRepository(
             httpClient = httpClient,
+            onLayersResolved = SharedOkHttpFactory.iemPacer::configure,
             cacheDir = File(appContext.cacheDir, "ogc_catalog"),
             signatureVerifier = Ed25519CatalogSignatureVerifier(BuildConfig.CATALOG_ED25519_PUBKEY_HEX),
             readBundledAssetJson = {

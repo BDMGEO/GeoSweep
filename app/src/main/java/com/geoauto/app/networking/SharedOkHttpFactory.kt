@@ -19,6 +19,7 @@ object SharedOkHttpFactory {
     const val HTTP_CACHE_MAX_BYTES = 250L * 1024L * 1024L
 
     internal val tileTraffic = TileTraffic()
+    internal val iemPacer = IemRequestPacer()
     val serverClockInterceptor = ServerClockInterceptor()
     val fairUseBackoffInterceptor = FairUseBackoffInterceptor(
         serverClockNowMs = { serverClockInterceptor.estimatedServerNow().toEpochMilli() }
@@ -100,7 +101,7 @@ object SharedOkHttpFactory {
                     )
                 }
             }
-            .addInterceptor(TileReuseInterceptor(sixHourImageryCachePolicy, tileTraffic, fairUseBackoffInterceptor))
+            .addInterceptor(TileReuseInterceptor(sixHourImageryCachePolicy, tileTraffic, fairUseBackoffInterceptor, iemPacer))
             .addInterceptor(fairUseBackoffInterceptor)
             .addInterceptor(serverClockInterceptor)
             .addInterceptor(TelemetryInterceptor(telemetry))

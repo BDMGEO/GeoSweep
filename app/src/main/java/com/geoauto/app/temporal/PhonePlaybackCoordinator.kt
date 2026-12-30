@@ -34,7 +34,6 @@ internal class PhonePlaybackCoordinator(
 
     suspend fun load(
         obsTemplate: String?,
-        edrBaseUrl: String,
         nexradEnabled: Boolean,
         nexradOpacity: Float,
         radarHistoryEnd: Instant,
@@ -44,30 +43,30 @@ internal class PhonePlaybackCoordinator(
         if (playbackLayer == TemporalPlaybackLayer.OBSERVATIONS) {
             if (obsTemplate != null && obsTemplate.contains("{z}") &&
                 obsTemplate.contains("{y}") && obsTemplate.contains("{x}")) {
-                controller.loadFromCollection(
+                val collection = tileCollection(obsTemplate)
+                val extent = collection?.let { (base, id) ->
+                    TemporalCollectionExtentClient(base, AppServicesContainer.httpClient).fetch(id)
+                }
+                controller.loadTimeline(
                     config = TemporalLayerConfig(
                         layerId = "geoauto-observations",
                         layerName = "Observations",
                         tileUrlTemplate = obsTemplate,
-                        collectionId = "obs",
+                        collectionId = collection?.second,
                         cadence = Duration.ofMinutes(10),
                         opacity = if (nexradEnabled) nexradOpacity else 0f,
                     ),
-                    extentClient = TemporalCollectionExtentClient(
-                        baseUrl = edrBaseUrl,
-                        httpClient = AppServicesContainer.httpClient,
-                    ),
-                    now = Instant.now(),
+                    serverExtent = extent,
+                    now = SharedOkHttpFactory.serverClockInterceptor.estimatedServerNow(),
                     selectedTimestamp = restoredTimestamp,
                 )
             }
         } else if (nexradEnabled) {
-            val end = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
-                IemRadarTimeline.liveEndFromDeviceClock(Instant.now(), SharedOkHttpFactory.serverClockOffsetMs())
-            } else {
-                radarHistoryEnd
-            }
-            val window = if (playbackLayer == TemporalPlaybackLayer.RADAR_LIVE) {
+            val live = playbackLayer == TemporalPlaybackLayer.RADAR_LIVE
+            // The first visible refresh will load a published time when starting hidden.
+            if (live && nexradOpacity == 0f) return
+            val end = if (live) AppServicesContainer.radarScans.latest() else radarHistoryEnd
+            val window = if (live) {
                 liveWindow
             } else {
                 Duration.ofHours(radarHistoryHours.toLong().coerceIn(1L, 6L))
