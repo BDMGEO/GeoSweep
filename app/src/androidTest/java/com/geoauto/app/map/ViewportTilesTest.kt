@@ -14,6 +14,7 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,11 +35,16 @@ class ViewportTilesTest {
     @Test
     fun freshAndRestoredMapsRequestOnlyTheFourIntersectingRasterTiles() {
         val paths = CopyOnWriteArrayList<String>()
+        val requested = Array(2) { CountDownLatch(1) }
+        val release = Array(2) { CountDownLatch(1) }
         val png = ByteArrayOutputStream().apply {
             Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
         }.toByteArray()
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             paths += chain.request().url.encodedPath
+            val pass = chain.request().url.pathSegments.first().toInt()
+            requested[pass].countDown()
+            release[pass].await(30, TimeUnit.SECONDS)
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                 .code(200).message("OK").header("Cache-Control", "no-store")
                 .body(png.toResponseBody("image/png".toMediaType())).build()
@@ -51,6 +57,7 @@ class ViewportTilesTest {
                     paths.clear()
                     val idle = CountDownLatch(1)
                     lateinit var view: MapView
+                    lateinit var adapter: MapLibreTemporalLayerPortAdapter
                     scenario.onActivity { activity ->
                         val options = MapLibreMapOptions.createFromAttributes(activity)
                             .pixelRatio(1f).setPrefetchZoomDelta(0)
@@ -60,24 +67,34 @@ class ViewportTilesTest {
                         activity.setContentView(view, FrameLayout.LayoutParams(384, 384))
                         view.onStart()
                         view.onResume()
-                        view.addOnDidBecomeIdleListener { if (paths.isNotEmpty()) idle.countDown() }
+                        view.addOnDidBecomeIdleListener { if (release[pass].count == 0L) idle.countDown() }
                         view.getViewportMapAsync { map ->
                             map.setStyle(Style.Builder().fromJson("""{"version":8,"sources":{},"layers":[]}""")) { style ->
-                                val adapter = MapLibreTemporalLayerPortAdapter(style)
+                                adapter = MapLibreTemporalLayerPortAdapter(style, mapView = view)
                                 adapter.addRasterFrame(TemporalRasterFrameSpec(
                                     "source", "layer", "https://tiles.invalid/$pass/{z}/{x}/{y}.png", 256,
                                 ))
-                                adapter.setRasterOpacity("layer", 1f)
+                                // Second pass exercises the low-opacity playback lookahead.
+                                if (pass == 0) adapter.setRasterOpacity("layer", 1f)
                             }
                         }
                     }
                     try {
+                        assertTrue("Expected viewport requests", requested[pass].await(30, TimeUnit.SECONDS))
+                        scenario.onActivity { assertFalse(adapter.isRasterFrameReady("source")) }
+                        release[pass].countDown()
                         val finished = idle.await(30, TimeUnit.SECONDS)
                         assertTrue("Map did not finish rendering pass $pass, paths $paths", finished)
+                        scenario.onActivity {
+                            assertTrue("Expected native tile completion", adapter.isRasterFrameReady("source"))
+                            adapter.removeRasterFrame("source", "layer")
+                            assertFalse(adapter.isRasterFrameReady("source"))
+                        }
                         // Map zoom 5 with 256px raster tiles uses source zoom 6.
                         assertEquals(listOf("/$pass/6/31/31.png", "/$pass/6/31/32.png",
                             "/$pass/6/32/31.png", "/$pass/6/32/32.png"), paths.sorted())
                     } finally {
+                        release[pass].countDown()
                         scenario.onActivity {
                             if (pass == 0) view.onSaveInstanceState(saved)
                             view.onPause()

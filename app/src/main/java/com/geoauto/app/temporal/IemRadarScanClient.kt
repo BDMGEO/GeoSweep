@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONException
@@ -18,10 +19,16 @@ import java.util.concurrent.TimeUnit
 
 /** The USCOMP index reports acquisition time. HTTP Date is only a clock reference. */
 internal class IemRadarScanClient(
-    private val client: OkHttpClient,
+    client: OkHttpClient,
     private val serverNow: () -> Instant,
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
+    // OkHttp holds excess async calls outside the interceptor chain (and call timeout).
+    // Let this single coalesced lookup reach the shared IEM pacer even when tiles fill
+    // every per-host slot. newBuilder retains the cache, pool, backoff and interceptors.
+    private val metadataClient = client.newBuilder()
+        .dispatcher(Dispatcher(client.dispatcher.executorService))
+        .build()
     private val mutex = Mutex()
     private var checkedAt: Long? = null
     private var confirmed: Instant? = null
@@ -49,7 +56,7 @@ internal class IemRadarScanClient(
             .header("X-GeoAuto-Layer-Id", "temporal-metadata")
             .cacheControl(CacheControl.Builder().maxAge(60, TimeUnit.SECONDS).build())
             .build()
-        val call = client.newCall(request)
+        val call = metadataClient.newCall(request)
         call.timeout().timeout(3, TimeUnit.SECONDS)
         return try {
             OgcEdrClient.executeCancellable(call).use { response ->

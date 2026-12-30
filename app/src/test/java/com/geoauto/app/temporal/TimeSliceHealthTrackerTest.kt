@@ -112,12 +112,20 @@ class TimeSliceHealthTrackerTest {
         assertEquals(TimeSliceStatus.GAP_FAILED, ui.history6hSlices[4].status)
         assertEquals("Missing upstream scan", ui.history6hSlices[4].formattedErrorDetail())
 
-        // Retry all gaps clears failed markers and returns both epochs
-        val retried = tracker.onRetryAllGapsRequested()
+        // Scheduling a retry cannot make an unmounted or failed frame healthy.
+        val retried = tracker.gapEpochs()
         assertEquals(listOf(failedEpoch, partialEpoch), retried)
-        assertEquals(0, tracker.state.value.totalGapCount)
+        assertEquals(ui, tracker.state.value)
+        tracker.onTileRequestStarted(partialEpoch, "6/19/24")
+        assertEquals(TimeSliceStatus.LOADING, tracker.state.value.history6hSlices[5].status)
+        tracker.onTileRequestCanceled(partialEpoch, "6/19/24")
+        assertEquals(TimeSliceStatus.PARTIAL, tracker.state.value.history6hSlices[5].status)
+        assertEquals(3, tracker.state.value.history6hSlices[5].totalTiles)
+        tracker.onTileRequestStarted(partialEpoch, "6/19/24")
+        tracker.onTileRequestSucceeded(partialEpoch, "6/19/24", 150L, false)
+        assertEquals(listOf(failedEpoch), tracker.gapEpochs())
         assertEquals(TimeSliceStatus.READY, tracker.state.value.history6hSlices[5].status)
-        assertEquals(TimeSliceStatus.QUEUED, tracker.state.value.history6hSlices[4].status)
+        assertEquals(TimeSliceStatus.GAP_FAILED, tracker.state.value.history6hSlices[4].status)
     }
 
     @Test

@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.Instant
 
@@ -616,13 +617,22 @@ class TemporalPlaybackController(
                 delay(100L)
                 continue
             }
-            synchronized(lock) {
-                if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) {
-                    return
+            if (preloader == null) {
+                val ready = awaitViewport(
+                    current.currentFrameIndex, nextIndex, expectedGeneration, expectedPlaybackGeneration
+                )
+                if (!ready) continue
+            }
+            val advance = synchronized(lock) {
+                if (playbackGeneration != expectedPlaybackGeneration || !_state.value.isPlaying) return
+                if (generation != expectedGeneration || activeTargetIndex != current.currentFrameIndex) {
+                    return@synchronized false
                 }
                 activeTargetIndex = nextIndex
                 _state.update { it.copy(phase = PlaybackPhase.Playing, currentFrameIndex = nextIndex) }
+                true
             }
+            if (!advance) continue
             activateIfAvailable(nextIndex, expectedGeneration, expectedPlaybackGeneration)
             syncWindowTo(nextIndex, expectedGeneration, expectedPlaybackGeneration)
             val duration = (frameDurationMs / current.playbackSpeed.multiplier).toLong().coerceAtLeast(1L)
@@ -631,6 +641,47 @@ class TemporalPlaybackController(
                 delay(_state.value.loopPauseMs)
             }
         }
+    }
+
+    /** Keep the current scan visible while MapLibre fills the one-frame lookahead.
+     * Under thermal pressure only the current source is mounted, so wait for it alone. */
+    private suspend fun awaitViewport(
+        current: Int,
+        next: Int,
+        version: Long,
+        playback: Long,
+    ): Boolean = withContext(mapDispatcher) {
+        fun stillCurrent() = generation == version && playbackGeneration == playback &&
+            activeTargetIndex == current && _state.value.isPlaying
+
+        // On play/resume the paused window contains only the current source.
+        syncWindowTo(current, version, playback)
+        val ready = withTimeoutOrNull(30_000L) {
+            while (true) {
+                val loaded = synchronized(lock) {
+                    if (!stillCurrent()) return@withTimeoutOrNull false
+                    val complete = layer?.opacity == 0f ||
+                        (layerPort.isRasterFrameReady(frames[current].sourceId) &&
+                            (framePool.severePressure || layerPort.isRasterFrameReady(frames[next].sourceId)))
+                    if (!complete && !_state.value.isBuffering) {
+                        _state.update { it.copy(phase = PlaybackPhase.Buffering) }
+                    }
+                    complete
+                }
+                if (loaded) break
+                delay(50L)
+            }
+            true
+        }
+        if (ready == null) {
+            synchronized(lock) {
+                if (stillCurrent()) {
+                    _tileErrorMessage.value = "Timed out waiting for map tiles"
+                    pause()
+                }
+            }
+        }
+        ready == true
     }
 
     /** Must be called while holding [lock]. */

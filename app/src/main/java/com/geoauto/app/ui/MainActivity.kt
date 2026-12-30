@@ -923,6 +923,7 @@ private fun GeoSweepPhoneRoot(
             scope = compositionScope,
             layerPort = com.geoauto.app.map.MapLibreTemporalLayerPortAdapter(
                 style = style,
+                mapView = mapView,
                 radarColorMode = radarColorMode,
                 sourceMinZoom = observationLayer?.minZoom?.toFloat() ?: 0f,
                 sourceMaxZoom = observationLayer?.maxZoom?.toFloat(),

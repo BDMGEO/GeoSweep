@@ -187,7 +187,7 @@ class TimeSliceHealthTracker(
                 acc.tiles[tileKey] = MutableTileRecord(state = TileState.IN_FLIGHT)
             } else if (existing.state == TileState.FAILED) {
                 existing.state = TileState.IN_FLIGHT
-                existing.errorCategory = null
+                // Keep the last failure until a retry actually succeeds.
             }
             dirtyEpochs.add(acc.epochMillis)
             schedulePublicationLocked()
@@ -249,56 +249,16 @@ class TimeSliceHealthTracker(
             val acc = accumulators[resolved] ?: return
             val existing = acc.tiles[tileKey] ?: return
             if (existing.state == TileState.IN_FLIGHT) {
-                acc.tiles.remove(tileKey)
+                if (existing.errorCategory == null) acc.tiles.remove(tileKey)
+                else existing.state = TileState.FAILED
                 dirtyEpochs.add(acc.epochMillis)
                 schedulePublicationLocked()
             }
         }
     }
 
-    /**
-     * Clears failed tile entries for a single slice right before triggering a manual retry.
-     */
-    fun onSliceRetryRequested(epochMillis: Long) {
-        synchronized(lock) {
-            val resolved = resolveNearestEpochLocked(epochMillis) ?: return
-            val acc = accumulators[resolved] ?: return
-            acc.preflightUnavailableCategory = null
-            val iterator = acc.tiles.entries.iterator()
-            while (iterator.hasNext()) {
-                val entry = iterator.next()
-                if (entry.value.state == TileState.FAILED) {
-                    iterator.remove()
-                }
-            }
-            dirtyEpochs.add(acc.epochMillis)
-            publishLocked()
-        }
-    }
-
-    /**
-     * Clears failed tile entries for all slices currently in GAP_FAILED or PARTIAL status.
-     * Returns the epoch timestamps that should be re-fetched by the caller.
-     */
-    fun onRetryAllGapsRequested(): List<Long> {
-        synchronized(lock) {
-            val retried = mutableListOf<Long>()
-            val snapshot = _state.value.allSlices
-            for (slice in snapshot) {
-                if (slice.isGapOrPartial) {
-                    val acc = accumulators[slice.epochMillis] ?: continue
-                    acc.preflightUnavailableCategory = null
-                    acc.tiles.entries.removeAll { it.value.state == TileState.FAILED }
-                    dirtyEpochs.add(acc.epochMillis)
-                    retried += slice.epochMillis
-                }
-            }
-            if (retried.isNotEmpty()) {
-                publishLocked()
-            }
-            return retried
-        }
-    }
+    // Only mounted frames retry immediately. Keep every gap until tile events arrive.
+    fun gapEpochs(): List<Long> = state.value.allSlices.filter { it.isGapOrPartial }.map { it.epochMillis }
 
     /**
      * Resets all collected tile telemetry (wire to "Reset Cache Stats" / "Clear Cache").

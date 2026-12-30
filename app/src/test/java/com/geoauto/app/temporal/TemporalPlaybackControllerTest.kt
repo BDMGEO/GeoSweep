@@ -952,6 +952,59 @@ class TemporalPlaybackControllerTest {
     }
 
     @Test
+    fun coldViewportKeepsVisibleFrameUntilNeighborLoadsEvenAtFourTimesSpeed() = runTest {
+        val port = RecordingLayerPort()
+        val controller = TemporalPlaybackController(this, port, mapDispatcher = StandardTestDispatcher(testScheduler))
+        val times = IemRadarTimeline.range(Instant.parse("2026-12-05T12:30:00Z"), IemRadarTimeline.LIVE_WINDOW)
+        val first = times.first()
+        val source = radarLayerId(first).removeSuffix("-layer") + "-source"
+        port.loading.add(source)
+        try {
+            controller.refreshTimeline(IemRadarLayerConfig.create(0.7f), times)
+            controller.setPlaybackSpeed(PlaybackSpeed.FOUR)
+            controller.play()
+            advanceTimeBy(800)
+            assertEquals(PlaybackPhase.Buffering, controller.state.value.phase)
+            assertEquals(times.last(), controller.state.value.currentTimestamp)
+            assertEquals(0.7f, port.opacities[radarLayerId(times.last())])
+            assertEquals(setOf(radarLayerId(times.last()), radarLayerId(first)), port.mounted)
+            port.loading.remove(source)
+            runCurrent()
+            assertEquals(first, controller.state.value.currentTimestamp)
+            assertEquals(PlaybackPhase.Playing, controller.state.value.phase)
+            assertEquals(0.7f, port.opacities[radarLayerId(first)])
+            advanceTimeBy(100)
+            runCurrent()
+            assertEquals(times[1], controller.state.value.currentTimestamp)
+            assertEquals(2, port.peakMounted)
+        } finally {
+            controller.close()
+        }
+    }
+
+    @Test
+    fun stalledViewportCanBePausedAndTimesOutWithoutAdvancing() = runTest {
+        val port = RecordingLayerPort()
+        val controller = TemporalPlaybackController(this, port, mapDispatcher = StandardTestDispatcher(testScheduler))
+        val times = IemRadarTimeline.range(Instant.parse("2026-12-05T12:30:00Z"), IemRadarTimeline.LIVE_WINDOW)
+        controller.refreshTimeline(IemRadarLayerConfig.create(0.7f), times)
+        port.loading.add(port.addedSpecs.single().sourceId)
+        controller.play()
+        runCurrent()
+        controller.pause()
+        advanceTimeBy(31_000)
+        assertNull(controller.tileErrorMessage.value)
+        assertEquals(1, port.mounted.size)
+        controller.play()
+        advanceTimeBy(31_000)
+        assertNotNull(controller.tileErrorMessage.value)
+        assertEquals(PlaybackPhase.Paused, controller.state.value.phase)
+        assertEquals(times.last(), controller.state.value.currentTimestamp)
+        assertEquals(1, port.mounted.size)
+        controller.close()
+    }
+
+    @Test
     fun carPlaybackWrapsWithOneNeighborAndRetriesOnlyTheFailedScan() = runTest {
         val port = RecordingLayerPort()
         val controller = TemporalPlaybackController(
@@ -1078,6 +1131,9 @@ class TemporalPlaybackControllerTest {
     }
 
     private class RecordingLayerPort : MapLibreTemporalLayerPort {
+        val loading = mutableSetOf<String>()
+        override fun isRasterFrameReady(sourceId: String) = sourceId !in loading
+
         val opacities = ConcurrentHashMap<String, Float>()
         val opacityCalls = CopyOnWriteArrayList<Pair<String, Float>>()
         val mounted = ConcurrentHashMap.newKeySet<String>()

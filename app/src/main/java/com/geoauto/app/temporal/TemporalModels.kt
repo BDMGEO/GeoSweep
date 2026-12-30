@@ -75,6 +75,8 @@ data class TemporalRasterFrameSpec(
  */
 interface MapLibreTemporalLayerPort {
     fun addRasterFrame(spec: TemporalRasterFrameSpec)
+    /** Synchronous ports are ready on mount. Native sources complete asynchronously. */
+    fun isRasterFrameReady(sourceId: String): Boolean = true
     fun setRasterOpacity(rasterLayerId: String, opacity: Float)
     fun removeRasterFrame(sourceId: String, rasterLayerId: String)
 }

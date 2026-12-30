@@ -3,6 +3,7 @@ package com.geoauto.app.map
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
 import com.geoauto.app.temporal.SlidingRasterFramePool
 import com.geoauto.app.temporal.TemporalRasterFrameSpec
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
@@ -16,6 +17,7 @@ import org.maplibre.android.style.sources.TileSet
  */
 class MapLibreTemporalLayerPortAdapter(
     private val style: Style,
+    private val mapView: MapView,
     private val radarColorMode: RadarColorMode? = null,
     private val symbolAnchorFilter: (SymbolLayer) -> Boolean = { true },
     private val removeSourceOnLayerFailure: Boolean = false,
@@ -24,6 +26,22 @@ class MapLibreTemporalLayerPortAdapter(
 ) : MapLibreTemporalLayerPort {
     private var anchorResolved = false
     private var cachedAnchorLayerId: String? = null
+
+    // Native cache hits bypass OkHttp. Wait for this view to render the new
+    // sources, ignoring the end of any render already in progress at mount.
+    private val mounted = mutableSetOf<String>()
+    private var renderStarted = false
+    private var rendered = false
+    private val startListener = MapView.OnWillStartRenderingFrameListener { renderStarted = true }
+    private val finishListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ ->
+        if (renderStarted) rendered = fully
+    }
+    private val idleListener = MapView.OnDidBecomeIdleListener {
+        if (renderStarted) rendered = true
+    }
+
+    override fun isRasterFrameReady(sourceId: String): Boolean =
+        rendered && sourceId in mounted
 
     private fun resolveAnchorLayerId(): String? {
         if (anchorResolved) {
@@ -64,6 +82,14 @@ class MapLibreTemporalLayerPortAdapter(
             } else {
                 style.addLayer(layer)
             }
+            if (mounted.isEmpty()) {
+                mapView.addOnWillStartRenderingFrameListener(startListener)
+                mapView.addOnDidFinishRenderingFrameListener(finishListener)
+                mapView.addOnDidBecomeIdleListener(idleListener)
+            }
+            mounted.add(spec.sourceId)
+            renderStarted = false
+            rendered = false
         } catch (error: RuntimeException) {
             if (removeSourceOnLayerFailure) {
                 runCatching { style.removeSource(spec.sourceId) }
@@ -79,6 +105,11 @@ class MapLibreTemporalLayerPortAdapter(
     }
 
     override fun removeRasterFrame(sourceId: String, rasterLayerId: String) {
+        if (mounted.remove(sourceId) && mounted.isEmpty()) {
+            mapView.removeOnWillStartRenderingFrameListener(startListener)
+            mapView.removeOnDidFinishRenderingFrameListener(finishListener)
+            mapView.removeOnDidBecomeIdleListener(idleListener)
+        }
         runCatching { style.removeLayer(rasterLayerId) }
         runCatching { style.removeSource(sourceId) }
     }

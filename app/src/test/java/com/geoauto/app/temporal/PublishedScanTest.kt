@@ -1,12 +1,19 @@
 package com.geoauto.app.temporal
 
 import com.geoauto.app.data.DefaultEndpoints
+import com.geoauto.app.data.OgcEdrClient
+import com.geoauto.app.networking.SixHourImageryCachePolicy
+import com.geoauto.app.networking.TileReuseInterceptor
+import com.geoauto.app.networking.TileTraffic
+import com.geoauto.app.ogc.FairUseBackoffInterceptor
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
+import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -15,6 +22,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class PublishedScanTest {
@@ -30,6 +39,42 @@ class PublishedScanTest {
             .code(if (chain.request().url.toString() == DefaultEndpoints.IEM_RADAR_METADATA) code else 404)
             .message("fixture").body(body.toResponseBody()).build()
     }.build()
+
+    @Test
+    fun metadataReachesSharedPacerWhileAllTileDispatcherSlotsAreBusy() = runBlocking {
+        val busy = CountDownLatch(6)
+        val release = CountDownLatch(1)
+        val backoff = FairUseBackoffInterceptor()
+        val shared = OkHttpClient.Builder()
+            .dispatcher(okhttp3.Dispatcher().apply { maxRequestsPerHost = 6 })
+            .addInterceptor { chain ->
+                if (chain.request().url.toString() != DefaultEndpoints.IEM_RADAR_METADATA) {
+                    busy.countDown()
+                    check(release.await(10, TimeUnit.SECONDS))
+                }
+                chain.proceed(chain.request())
+            }
+            .addInterceptor(TileReuseInterceptor(SixHourImageryCachePolicy(), TileTraffic(), backoff))
+            .addInterceptor(backoff)
+            .addInterceptor(client.interceptors.single())
+            .build()
+        val jobs = List(7) { n ->
+            async(start = CoroutineStart.UNDISPATCHED) {
+                val url = IemRadarWmsUrlBuilder.build(timestamp = now.minusSeconds(600))
+                    .replace("{bbox-epsg-3857}", "$n,0,${n + 1},1")
+                OgcEdrClient.executeCancellable(shared.newCall(Request.Builder().url(url).build())).close()
+            }
+        }
+        try {
+            assertTrue(busy.await(3, TimeUnit.SECONDS))
+            assertEquals(1, shared.dispatcher.queuedCallsCount())
+            assertEquals(Instant.parse(valid), IemRadarScanClient(shared, { now }).latest())
+            assertEquals(1, calls.get())
+        } finally {
+            release.countDown()
+            jobs.awaitAll()
+        }
+    }
 
     @Test
     fun publishedScanCanBeatClockEstimateAndStartupSharesLookup() = runBlocking {

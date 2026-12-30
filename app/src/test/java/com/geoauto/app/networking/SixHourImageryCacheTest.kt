@@ -2,6 +2,7 @@ package com.geoauto.app.networking
 
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.temporal.TimeSliceHealthTracker
+import com.geoauto.app.temporal.SliceErrorCategory
 import com.geoauto.app.temporal.TimeSliceStatus
 import com.geoauto.app.temporal.TimeSliceTelemetryInterceptor
 import com.geoauto.app.temporal.TimeSliceTileUrlMatcher
@@ -355,6 +356,30 @@ class SixHourImageryCacheTest {
         assertTrue(snapshot.summary().contains("Repeat downloads 0"))
         assertFalse(snapshot.summary().contains("private"))
         assertFalse(snapshot.summary().contains("tiles.example.test"))
+    }
+
+    @Test
+    fun widgetAndCacheOnlyMissesCannotOverwriteViewportRateLimit() {
+        val epoch = fixedNow.toEpochMilli()
+        health.configureTimeline("NEXRAD Archive", 5, listOf(epoch), listOf(epoch))
+        val (client, cache) = buildClient()
+        val tile = Request.Builder().url("http://radar.example.test:$port/tiles/5/1/2.png?TIME=$fixedNow").build()
+        cache.use {
+            responseCode = 429
+            client.newCall(tile).execute().use { assertEquals(429, it.code) }
+            val limited = health.state.value.allSlices.single()
+            assertEquals(SliceErrorCategory.RATE_LIMITED_429, limited.errorCategory)
+            val lookup = tile.newBuilder().cacheControl(CacheControl.Builder().onlyIfCached().build()).build()
+            client.newCall(lookup).execute().use { assertEquals(504, it.code) }
+            val widget = tile.newBuilder().url("http://tiles.example.test:$port/tiles/5/1/3.png?TIME=$fixedNow")
+                .header("X-GeoAuto-Layer-Id", "widget-ogc-overlay").build()
+            client.newCall(widget).execute().use { assertEquals(429, it.code) }
+            client.newCall(widget.newBuilder().cacheControl(lookup.cacheControl).build()).execute()
+                .use { assertEquals(504, it.code) }
+            assertEquals(limited, health.state.value.allSlices.single())
+            assertEquals(2, traffic.state.value.cacheOnlyMisses)
+            assertEquals(2, traffic.state.value.rateLimited)
+        }
     }
 
     @Test

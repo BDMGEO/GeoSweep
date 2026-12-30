@@ -498,7 +498,7 @@ internal class CarMapRenderer(
             locationOverlayManager.installLayers(style)
             ogcLayerStyleController.apply(style, state.ogcLayers)
             updateLocationOverlay(style, state)
-            startTemporalPlayback(style)
+            startTemporalPlayback(style, view)
             if (resetCamera) {
                 val validCoords = isValidLatLon(state.latitude, state.longitude)
                 val targetLat = if (validCoords) state.latitude else DEFAULT_LATITUDE
@@ -706,14 +706,14 @@ internal class CarMapRenderer(
         }
     }
 
-    private fun startTemporalPlayback(style: Style) {
+    private fun startTemporalPlayback(style: Style, view: MapView) {
         disposeTemporalPlayback()
         val pendingClose = previousCloseJob
         if (!AppServicesContainer.isInitialized) return
         val preferencesStore = AppServicesContainer.preferencesStore
         val controller = TemporalPlaybackController(
             scope = rendererScope,
-            layerPort = createTemporalLayerPort(style),
+            layerPort = createTemporalLayerPort(style, view),
             isCarMode = true,
         )
         temporalController = controller
@@ -782,9 +782,10 @@ internal class CarMapRenderer(
         timelineStamp?.setPlaybackState(PlaybackState())
     }
 
-    private fun createTemporalLayerPort(style: Style): MapLibreTemporalLayerPort =
+    private fun createTemporalLayerPort(style: Style, view: MapView): MapLibreTemporalLayerPort =
         com.geoauto.app.map.MapLibreTemporalLayerPortAdapter(
             style = style,
+            mapView = view,
             removeSourceOnLayerFailure = true,
         )
 

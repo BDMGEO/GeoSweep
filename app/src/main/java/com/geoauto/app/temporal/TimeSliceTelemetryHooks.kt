@@ -154,6 +154,12 @@ class TimeSliceTelemetryInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
+        // A widget can be showing live XYZ while the map is on an archive scan.
+        // Its requests and local cache probes belong to tile traffic only. In particular,
+        // a synthetic cache-only 504 must never overwrite the original network failure.
+        if (request.header("X-GeoAuto-Layer-Id") == "widget-ogc-overlay" ||
+            request.cacheControl.onlyIfCached
+        ) return chain.proceed(request)
         val matched = urlMatcher.match(request.url)
             ?: return chain.proceed(request)
 

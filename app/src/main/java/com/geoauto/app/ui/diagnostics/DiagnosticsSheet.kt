@@ -311,7 +311,6 @@ fun DiagnosticsSheet(
             if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) {
                 localFeedback = "Retry paused during HTTP 429 fair-use backoff cooldown."
             } else {
-                timeSliceHealthTracker?.onSliceRetryRequested(slice.epochMillis)
                 timeSliceRetryCoordinator?.retrySlice(slice.epochMillis)
                 localFeedback = "Visible gaps retry now. Other scans retry when shown."
             }
@@ -320,7 +319,7 @@ fun DiagnosticsSheet(
             if (SharedOkHttpFactory.fairUseBackoffInterceptor.remainingCooldownSeconds() != null) {
                 localFeedback = "Retry paused during HTTP 429 fair-use backoff cooldown."
             } else {
-                val retried = timeSliceHealthTracker?.onRetryAllGapsRequested().orEmpty()
+                val retried = timeSliceHealthTracker?.gapEpochs().orEmpty()
                 if (retried.isNotEmpty()) {
                     timeSliceRetryCoordinator?.retryAllGaps(retried)
                     localFeedback = "Visible gaps retry now. Other scans retry when shown."
