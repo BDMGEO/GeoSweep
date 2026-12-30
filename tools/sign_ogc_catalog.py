@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""
+r"""
 GeoSweep Offline Ed25519 Keypair Generator & OGC Catalog Signing CLI
 --------------------------------------------------------------------
 Implements ADR-004 (S-11) for signing https://geosweep.app/catalog/v1.json
-so GeoSweep (via a CatalogSignatureVerifier implementation; none is wired yet) verifies
-every remote catalog update before replacing the bundled fallback asset.
+so GeoSweep (via `Ed25519CatalogSignatureVerifier` in
+`app/src/main/java/com/geoauto/app/catalog/CatalogSignatureVerifier.kt`, gated
+to Android 13+ / API 33+) verifies every remote catalog update before
+replacing the bundled fallback asset.
 
 Subcommands:
   1. keygen  Generate an offline Ed25519 keypair and print the 64-char hex
-             public key for the future verifier wiring (not yet integrated).
+             public key for `GEOSWEEP_CATALOG_PUBKEY_HEX` build configuration.
   2. sign    Validate schema v2 + attributions, sign default_ogc_catalog.json,
              write v1.json.sig (Base64), and optionally stage v1.json.
   3. verify  Verify a catalog JSON against its Base64 .sig file and public key.
@@ -17,22 +19,22 @@ Dependencies:
   pip install cryptography
   (Falls back automatically to system `openssl` CLI if `cryptography` is absent.)
 
-Examples:
+Examples (PowerShell, run from repository root; keep private keys OUTSIDE the repo):
   # 1. Generate offline signing keypair (keep private key OUT of Git!)
-  python3 sign_ogc_catalog.py keygen --out-dir ./offline-keys
+  python tools/sign_ogc_catalog.py keygen --out-dir "$env:USERPROFILE\geosweep-offline-keys"
 
-  # 2. Sign default_ogc_catalog.json and stage GitHub Pages catalog/ folder
-  python3 sign_ogc_catalog.py sign \
-      --input app/src/main/assets/default_ogc_catalog.json \
-      --private-key ./offline-keys/catalog_signing_private.pem \
-      --out-sig ./catalog/v1.json.sig \
-      --copy-catalog-to ./catalog/v1.json
+  # 2. Sign default_ogc_catalog.json and stage catalog artifacts
+  python tools/sign_ogc_catalog.py sign `
+      --input app/src/main/assets/default_ogc_catalog.json `
+      --private-key "$env:USERPROFILE\geosweep-offline-keys\catalog_signing_private.pem" `
+      --out-sig ./out/v1.json.sig `
+      --copy-catalog-to ./out/v1.json
 
-  # 3. Verify using either the PEM file or the 64-char hex public key
-  python3 sign_ogc_catalog.py verify \
-      --input ./catalog/v1.json \
-      --sig ./catalog/v1.json.sig \
-      --public-key ./offline-keys/catalog_signing_public.pem
+  # 3. Verify using a PEM file, 64-char hex key, or Base64 public key
+  python tools/sign_ogc_catalog.py verify `
+      --input ./out/v1.json `
+      --sig ./out/v1.json.sig `
+      --public-key "$env:USERPROFILE\geosweep-offline-keys\catalog_signing_public.pem"
 """
 
 import argparse
@@ -214,8 +216,8 @@ def cmd_keygen(args: argparse.Namespace) -> int:
     print(f"  Private key (KEEP OFFLINE / NEVER COMMIT): {priv_path}")
     print(f"  Public key PEM:                            {pub_path}")
     print()
-    print("Public key for the future catalog verifier (not yet wired):")
-    print(f'  private const val CATALOG_ED25519_PUBKEY_HEX = "{hex_pub}"')
+    print("Public key for GEOSWEEP_CATALOG_PUBKEY_HEX (Ed25519CatalogSignatureVerifier, API 33+):")
+    print(f'  GEOSWEEP_CATALOG_PUBKEY_HEX={hex_pub}')
     print()
     print("Alternative Base64 formats:")
     print(f"  X.509 SPKI Base64 (44 bytes): {spki_b64}")

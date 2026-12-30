@@ -4,10 +4,22 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
-ZIP_PATH = Path("site/press-kit.zip")
-OUT_PATH = Path("site/press-kit.json")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ZIP_PATH = REPO_ROOT / "site" / "press-kit.zip"
+OUT_PATH = REPO_ROOT / "site" / "press-kit.json"
+APP_GRADLE_PATH = REPO_ROOT / "app" / "build.gradle.kts"
+
+
+def _read_app_version_name() -> str:
+    if APP_GRADLE_PATH.is_file():
+        text = APP_GRADLE_PATH.read_text(encoding="utf-8")
+        match = re.search(r'versionName\s*=\s*"([^"]+)"', text)
+        if match:
+            return match.group(1)
+    return "0.0.0"
 
 
 def main():
@@ -20,7 +32,7 @@ def main():
     manifest = {
         **existing,
         "product": existing.get("product", "GeoSweep"),
-        "version": existing.get("version", "1.0.1"),
+        "version": existing.get("version", _read_app_version_name()),
         "archive": "press-kit.zip",
         "sizeBytes": size_bytes,
         "sizeHuman": f"{size_bytes / (1024 * 1024):.2f} MB",
@@ -28,7 +40,7 @@ def main():
         "updatedUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     OUT_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Updated {OUT_PATH} ({manifest['sizeHuman']}, sha256={manifest['sha256'][:12]}...).")
+    print(f"Updated {OUT_PATH.relative_to(REPO_ROOT)} ({manifest['sizeHuman']}, sha256={manifest['sha256'][:12]}...).")
 
 
 if __name__ == "__main__":

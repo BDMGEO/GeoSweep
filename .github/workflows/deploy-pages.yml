@@ -7,10 +7,10 @@ on:
       - 'site/**'
       - 'tools/run_checks.py'
       - 'tools/build_llms_corpus.py'
-      - 'tools/build_press_kit.py'
       - 'tools/check_contrast.py'
       - 'tools/validate_repo_policy.py'
       - 'tools/validate_site.py'
+      - 'tools/test_*.py'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 

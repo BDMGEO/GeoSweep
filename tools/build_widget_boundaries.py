@@ -1,8 +1,21 @@
 #!/usr/bin/env python3
 """
-Builds app/src/main/assets/widget_boundaries.bin (GSWB v1 compact vector boundary format)
+Builds app/src/main/assets/widget_boundaries.bin (GSWB v1 compact vector boundary format,
+consumed by app/src/main/java/com/geoauto/app/map/WidgetBoundaryOverlayDrawer.kt)
 from public-domain Natural Earth 1:50m coastlines, lakes, country borders, state/province
 borders, and US Census 20m cartographic county boundaries.
+
+Expected raw input files in --input-dir (not committed to this repository):
+  - coastline.geojson     (Natural Earth 1:50m physical ne_50m_coastline)
+  - lakes.geojson         (Natural Earth 1:50m physical ne_50m_lakes; scalerank <= 3 kept)
+  - admin0_lines.geojson  (Natural Earth 1:50m cultural ne_50m_admin_0_boundary_lines_land)
+  - admin1_lines.geojson  (Natural Earth 1:50m cultural ne_50m_admin_1_states_provinces_lines)
+  - us_counties.json      (US Census cb_*_us_county_20m GeoJSON FeatureCollection)
+
+Example:
+  python tools/build_widget_boundaries.py \
+      --input-dir /path/to/boundary-inputs \
+      --output app/src/main/assets/widget_boundaries.bin
 """
 import argparse
 import json

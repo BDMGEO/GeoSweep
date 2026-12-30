@@ -33,6 +33,7 @@ keystore.properties
 # Public unit-test-only loopback TLS fixture (CN=localhost, SAN=127.0.0.1)
 !app/src/test/resources/loopback-test-fixture.p12
 build-output/
+verification-reports/
 
 # Other
 __pycache__/

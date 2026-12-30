@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -706,6 +707,37 @@ def strip_markdown_code(text: str) -> str:
     return "\n".join(lines)
 
 
+def validate_press_kit_manifest(site_dir: Path, errors: list[str]) -> None:
+    zip_path = site_dir / "press-kit.zip"
+    manifest_path = site_dir / "press-kit.json"
+    if not zip_path.is_file() or not manifest_path.is_file():
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"site/press-kit.json: invalid JSON ({exc})")
+        return
+    if not isinstance(manifest, dict):
+        errors.append("site/press-kit.json: expected a JSON object")
+        return
+    try:
+        with zip_path.open("rb") as archive:
+            actual_size = os.fstat(archive.fileno()).st_size
+            actual_sha = hashlib.file_digest(archive, "sha256").hexdigest()
+    except OSError as exc:
+        errors.append(f"site/press-kit.zip: failed to read for manifest check ({exc})")
+        return
+    if manifest.get("sizeBytes") != actual_size:
+        errors.append(
+            f"site/press-kit.json: sizeBytes mismatch (manifest={manifest.get('sizeBytes')}, actual={actual_size})"
+        )
+    manifest_sha = str(manifest.get("sha256", "")).lower()
+    if manifest_sha != actual_sha:
+        errors.append(
+            f"site/press-kit.json: sha256 mismatch (manifest={manifest_sha!r}, actual={actual_sha!r})"
+        )
+
+
 def validate_press_kit_zip(
     site_dir: Path,
     errors: list[str],
@@ -1008,6 +1040,7 @@ def main() -> int:
     check_required_files(site_dir, errors)
     check_cloudflare_headers(site_dir, errors)
     validate_press_kit_zip(site_dir, errors, incremental_cache=incremental_cache)
+    validate_press_kit_manifest(site_dir, errors)
     html_count = check_html_files(
         site_dir,
         errors,

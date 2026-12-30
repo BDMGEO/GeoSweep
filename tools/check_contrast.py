@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Compute WCAG 2.x contrast ratios for token pairs and same-rule color/background pairs in site CSS."""
 import re, sys
 from pathlib import Path
