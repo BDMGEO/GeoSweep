@@ -6,7 +6,7 @@ This runbook documents infrastructure cost-scaling thresholds for **GeoSweep** (
 
 ## 1. v1.0 Baseline vs. v1.1 Differentiator Roadmap
 
-**Authority boundary:** Only features verified in [`implementation-status.md`](implementation-status.md) belong in v1.0 store listings and marketing copy. The v1.1 differentiators below are roadmap proposals only and must **not** be advertised as active v1.0 features:
+**Authority boundary:** Only features verified in [`implementation-status.md`](../implementation-status.md) belong in v1.0 store listings and marketing copy. The v1.1 differentiators below are roadmap proposals only and must **not** be advertised as active v1.0 features:
 
 | Capability | Target Version | Engineering & Cost Considerations |
 | :--- | :---: | :--- |
@@ -32,7 +32,7 @@ GeoSweep is designed to launch with near-zero recurring backend cost while prese
 
 ## 3. Cost-Control & Fair-Use Guardrails in the Client
 
-1. **Client-Side Rate-Limit Protection**. `FairUseBackoffInterceptor` honors `Retry-After` on HTTP `429`, `502`, and `503`. See [tile request handling](architecture.md#temporal-playback-and-tile-requests) for cooldown and cache behavior.
+1. **Client-Side Rate-Limit Protection**. `FairUseBackoffInterceptor` honors `Retry-After` on HTTP `429`, `502`, and `503`. See [tile request handling](../architecture.md#temporal-playback-and-tile-requests) for cooldown and cache behavior.
 2. **Bounded Offline & Disk Caches:** `OfflineCacheLimits` caps offline downloads at **8 regions**, **256 MiB**, and **20,000 estimated tiles**, while OkHttp uses a bounded **250 MiB** tile disk cache (`SharedOkHttpFactory`).
 3. **Ephemeral vs. Persistent Policy:** Dynamic radar and EDR feeds remain `REALTIME_NETWORK_ONLY` so users never cache and re-poll obsolete storm frames across offline regions.
 4. **Widget Refresh Discipline:** `WidgetSnapshotWorker` uses periodic updates with `NetworkType.CONNECTED` constraints so offline devices do not wake up or queue futile tile requests.

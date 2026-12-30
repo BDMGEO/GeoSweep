@@ -23,16 +23,45 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 ## Design tokens, CSP, and path conventions
 
 - **Branding token source:** Web colors in `site/styles.css` match [`Color.kt`](../../app/src/main/java/com/geoauto/app/ui/theme/Color.kt): `SweepNavy950` (`#090F1A`), `SweepSlate900` (`#0F172A`), `SweepSlate800` (`#1E293B`), `SweepBorder` (`#334155`), `SweepCyan400` (`#38BDF8`), `Cyan300` (`#7DD3FC`), `SweepBlue600` (`#0284C7`), `SweepTextPrimary` (`#F8FAFC`), `SweepTextSecondary` (`#94A3B8`), `StatusLiveGreen` (`#10B981`), `StatusStaleAmber` (`#F59E0B`), and `StatusErrorRed` (`#EF4444`).
-- **Strict CSP & zero-cookie policy:** All HTML pages and `site/_headers` enforce strict CSP with zero inline executable `<script>` blocks, `https://edr.geosweep.app` in `connect-src`, and exactly one cookie-free Cloudflare Web Analytics beacon per content page.
+- **Strict CSP & zero-cookie policy:** All HTML pages and `site/_headers` enforce strict CSP with zero inline executable `<script>` blocks and exactly one cookie-free Cloudflare Web Analytics beacon per content page. `https://edr.geosweep.app` is omitted from `site/` `connect-src` until the Worker is live and probed.
 - **Relative paths (`./` and `../`):** Pages at `site/` root use `./` references, and nested pages (`site/docs/`, `site/open/`) use `../` references (`404.html` uses root-relative `/` paths so broken nested routes style cleanly).
 - **App Links (`assetlinks.json`):** `site/.nojekyll` ensures `.well-known/assetlinks.json` is served with HTTP 200 and populated SHA-256 fingerprints for `app.geosweep`.
 
+## Run the website locally
+
+The static website in [`site/`](../../site/) has no build step and can be served directly over HTTP on Windows.
+
+### Option 1: Launch from VS Code
+
+1. Open the **Run and Debug** view (`Ctrl+Shift+D`).
+2. Select **Site: Launch local web server (Edge)** or **Site: Launch local web server (Chrome)**.
+3. Press **F5** (or click **Start Debugging**).
+
+This runs the **Site: Start local web server** background task from [`.vscode/tasks.json`](../../.vscode/tasks.json) (`python -u -m http.server 8000` in `site/`) and opens `http://localhost:8000` in your browser.
+
+To run only the server without launching a browser, open the Command Palette (`Ctrl+Shift+P`), run **Tasks: Run Task**, and choose **Site: Start local web server**.
+
+To stop the background server task, open **Terminal** -> **Terminate Task...** (`Ctrl+Shift+P` -> **Tasks: Terminate Task**) and select **Site: Start local web server**.
+
+### Option 2: Run from PowerShell
+
+From a PowerShell terminal in the repository root:
+
+```powershell
+cd .\site
+python -m http.server 8000
+```
+
+Then open **http://localhost:8000** in your browser. Press `Ctrl+C` in the terminal to stop the server.
+
+> **Note:** Serving over `http://localhost:8000` is recommended over opening `site/index.html` via `file://` so relative paths, `site.webmanifest`, and local assets resolve properly.
+
 ## Validation and deployment
 
-- **LLM corpus & validator:** [`tools/build_llms_corpus.py`](../../tools/build_llms_corpus.py) generates clean GFM-table `site/docs/*.md` mirrors and `site/llms-full.txt`. [`tools/validate_site.py`](../../tools/validate_site.py) verifies all 48 required site artifacts, CSP/beacon hygiene, zero inline executable `<script>` blocks, `https://geosweep.app/`-only `sitemap.xml` URLs, expanded banned-term checks, duplicate config hygiene under `library/`, and relative Markdown links across root docs and `docs/**/*.md`.
-- **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) validates via `python3 tools/validate_site.py` and deploys `site/` to `https://geosweep.app/`.
+- **LLM corpus & validator:** [`tools/build_llms_corpus.py`](../../tools/build_llms_corpus.py) generates clean GFM-table `site/docs/*.md` mirrors and `site/llms-full.txt`. [`tools/validate_site.py`](../../tools/validate_site.py) verifies all 85 required site artifacts, CSP/beacon hygiene, zero inline executable `<script>` blocks, `https://geosweep.app/`-only `sitemap.xml` URLs, expanded banned-term checks, duplicate config hygiene under `library/`, and relative Markdown links across root docs and `docs/**/*.md`.
+- **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) validates via `python3 tools/run_checks.py` and deploys `site/` to `https://geosweep.app/`.
 
 ## Verification state
 
-- Implemented and locally validated: `site/` pages, `legal.html` disambiguation, `@graph` JSON-LD, `tools/build_llms_corpus.py`, and `tools/validate_site.py` (`required_files=48`, `html_files=30`, `sitemap_urls=27`, `errors=0`).
+- Implemented and locally validated: `site/` pages, `legal.html` disambiguation, `@graph` JSON-LD, `tools/build_llms_corpus.py`, and `tools/validate_site.py` (`required_files=85`, `html_files=30`, `sitemap_urls=27`, `errors=0`).
 - Live external verification (`https://geosweep.app/` TLS responses and Digital Asset Links API) remains gated on live DNS/hosting propagation.

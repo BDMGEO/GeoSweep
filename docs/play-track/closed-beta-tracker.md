@@ -2,9 +2,9 @@
 
 > **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this tracker as reference for any future `play` flavor beta.
 
-Tracker for the Google Play **Closed testing** track (`app.geosweep`, `1.0.0`, `targetSdk = 36`, `minSdk = 26`). Personal Google Play developer accounts created after November 13, 2023 require **at least 12 opted-in testers continuously for 14 consecutive days** before applying for Production Access.
+Tracker for the Google Play **Closed testing** track (`app.geosweep`, drafted at `1.0.0` baseline; current code in `app/build.gradle.kts` is `1.0.1`, `targetSdk = 36`, `minSdk = 26`). Personal Google Play developer accounts created after November 13, 2023 require **at least 12 opted-in testers continuously for 14 consecutive days** before applying for Production Access.
 
-**Status:** `[PENDING_BETA_EXECUTION]` — Do not start Day 0 until all P0 release gates in [`launch-and-release-readiness.md`](launch-and-release-readiness.md) and [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) (`bundlePlayRelease` R8 `.aab`, 16 KB alignment, `127.0.0.1` offline download, reliable default EDR, and Android Auto DHU verification) pass.
+**Status:** `[PENDING_BETA_EXECUTION]` — Do not start Day 0 until all P0 release gates in [`launch-and-release-readiness.md`](launch-and-release-readiness.md) and [`QA_TEST_MATRIX.csv`](../QA_TEST_MATRIX.csv) (`bundlePlayRelease` R8 `.aab`, 16 KB alignment, `127.0.0.1` offline download, reliable default EDR, and Android Auto DHU verification) pass.
 
 ---
 
@@ -16,7 +16,7 @@ Tracker for the Google Play **Closed testing** track (`app.geosweep`, `1.0.0`, `
 | **Target SDK / Min SDK** | `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26` |
 | **Play Track Name** | `Closed Beta v1` |
 | **Closed Test Opt-In URL** | `[PENDING_BETA_EXECUTION]` |
-| **Tester Feedback Form / Log** | `support@geosweep.app` / [`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md) / `[PENDING_BETA_EXECUTION]` |
+| **Tester Feedback Form / Log** | `support@geosweep.app` / [`tester-feedback-log.md`](tester-feedback-log.md) / `[PENDING_BETA_EXECUTION]` |
 | **Privacy Policy URL** | `https://geosweep.app/privacy.html` |
 | **Recruitment Target (with attrition buffer)** | **16–20 testers** (target cohort: 6–8 Android Auto drivers, 6 weather/GIS users, 6 general Android 10–16 phone/widget users) |
 | **Day 0 Opt-In Gate** | `>= 15` opted-in installs confirmed in Play Console before Day 1 starts |
@@ -35,7 +35,7 @@ Tracker for the Google Play **Closed testing** track (`app.geosweep`, `1.0.0`, `
 | **Days 7–8** | `>= 13` | `[PENDING_BETA_EXECUTION]` | `1.0.1-beta2` | **Mission 4:** Ship mid-test fix build (`v1.0.1-beta2`) + Android Auto Cohort A passive coexistence (`QA-17`–`QA-19`) | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` |
 | **Days 9–10** | `>= 12` | `[PENDING_BETA_EXECUTION]` | `1.0.1-beta2` | **Mission 5:** Real-vehicle Android Auto Day/Night, Coolwalk `stableArea`, & reconnect soak (`QA-20`–`QA-21`) | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` |
 | **Days 11–12** | `>= 12` | `[PENDING_BETA_EXECUTION]` | `1.0.2-rc1` | **Mission 6:** Ship Release Candidate (`v1.0.2-rc1`), run regression sweep, & collect exit survey | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` |
-| **Days 13–14** | `>= 12` | `[PENDING_BETA_EXECUTION]` | `1.0.2-rc1` | **Mission 7:** Final 14-day opt-in continuity audit & compile [`PLAY_PRODUCTION_ACCESS_SUBMISSION.md`](PLAY_PRODUCTION_ACCESS_SUBMISSION.md) | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` |
+| **Days 13–14** | `>= 12` | `[PENDING_BETA_EXECUTION]` | `1.0.2-rc1` | **Mission 7:** Final 14-day opt-in continuity audit & compile [`play-production-access-submission.md`](play-production-access-submission.md) | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` | `[PENDING_BETA_EXECUTION]` |
 
 ---
 

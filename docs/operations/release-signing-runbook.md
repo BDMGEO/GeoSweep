@@ -39,7 +39,7 @@ keytool -list -v -keystore geosweep-upload.jks -alias geosweep-upload
 
 ## 3. GitHub `production-release` Environment Secrets
 
-The [`.github/workflows/release.yml`](../.github/workflows/release.yml) workflow is bound to the protected `production-release` GitHub environment (configure required reviewers and deployment branch/tag protection on `production-release`).
+The [`.github/workflows/release.yml`](../../.github/workflows/release.yml) workflow is bound to the protected `production-release` GitHub environment (configure required reviewers and deployment branch/tag protection on `production-release`).
 
 Configure the following secrets in **Settings → Environments → `production-release`**:
 
@@ -57,7 +57,7 @@ For local release verification only, create a temporary `keystore.properties` at
 
 ## 4. APK Signature Schemes (`enableV2Signing` / `enableV3Signing`)
 
-[`app/build.gradle.kts`](../app/build.gradle.kts) configures the `release` `signingConfig` with:
+[`app/build.gradle.kts`](../../app/build.gradle.kts) configures the `release` `signingConfig` with:
 
 ```kotlin
 enableV2Signing = true
@@ -66,7 +66,7 @@ enableV3Signing = true
 
 - **v2 (APK Signature Scheme v2)** protects the entire APK archive and is required for Android 7.0+ (GeoSweep `minSdk = 26`).
 - **v3 (APK Signature Scheme v3)** supports key rotation metadata and modern Android verification (`targetSdk = 36`).
-- **16 KB ELF Alignment Gate:** Both CI and Release workflows run [`tools/verify_16kb_elf_alignment.py`](../tools/verify_16kb_elf_alignment.py) against flavored release outputs (e.g., `app/build/outputs/bundle/playRelease/app-play-release.aab` / `app/build/outputs/apk/sideload/release/app-sideload-release.apk`) to confirm all 64-bit `PT_LOAD` segments meet `p_align >= 0x4000` (16384 bytes).
+- **16 KB ELF Alignment Gate:** Both CI and Release workflows run [`tools/verify_16kb_elf_alignment.py`](../../tools/verify_16kb_elf_alignment.py) against flavored release outputs (e.g., `app/build/outputs/bundle/playRelease/app-play-release.aab` / `app/build/outputs/apk/sideload/release/app-sideload-release.apk`) to confirm all 64-bit `PT_LOAD` segments meet `p_align >= 0x4000` (16384 bytes).
 
 ## 5. Play Upload Key Reset Procedure
 

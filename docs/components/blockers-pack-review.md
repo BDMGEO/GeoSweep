@@ -1,5 +1,7 @@
 # Blockers pack and suite review
 
+> **Historical review context.** Records per-file verdicts from evaluating the retired "Git Integration & Architecture Suite" against checked-in source. See [implementation-status.md](../implementation-status.md) for current verification state.
+
 Review of the retired "Git Integration & Architecture Suite" technical packs against the checked-in `com.geoauto.app` source. Archived non-buildable `.txt` reference code lives in [library/03-android-engineering/proposals/reference-code](../../library/03-android-engineering/proposals/reference-code/README.md).
 
 Legend: **Wired** = integrated in `com.geoauto.app`; **Present** = app already covers it; **Rejected**; **Proposal** = historical or deferred diff.

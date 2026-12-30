@@ -7,7 +7,8 @@ Miniforge/Conda keeps the JDK and Android SDK isolated from system-wide installs
 Android Studio is not required.
 
 On the configured workstation, `geoauto-android` contains OpenJDK 17 and the
-Android command-line tools, Platform 35/36, Build-Tools 35.0.0/36.0.0, and Platform-Tools.
+Android command-line tools, Platform 35/36, Build-Tools 35.0.0/36.0.0, and Platform-Tools
+(verify `compileSdk = 37.2` SDK package availability in `%CONDA_PREFIX%\Android\Sdk\platforms\` on a new machine).
 SDK package availability and accepted licenses may differ on a new machine.
 
 The Conda environment definition is in
@@ -89,7 +90,8 @@ The first build downloads Gradle and Maven dependencies. Flavor debug APKs are w
 
 - For a phone, enable **Developer options** and **USB debugging**, connect it,
   and approve the debugging prompt.
-- Start an API 35 AVD if using an emulator, or let **Android: Start all** start `GeoAuto_API_35` for you.
+- Start an API 35 AVD if using an emulator, or let **Android: Start all** start `GeoAuto_API_35` for you (see [START-EMULATOR.md](../START-EMULATOR.md)).
+- To preview the static website locally, see [Run the website locally](components/github-pages-website.md#run-the-website-locally).
 - Confirm the device with `adb devices`, then run **Android: Start all**
   from the VS Code task picker. Or install manually:
 
@@ -136,4 +138,4 @@ The GitHub Actions release workflow
 - `GEOSWEEP_KEY_ALIAS` — signing key alias
 - `GEOSWEEP_KEY_PASSWORD` — key password
 
-See [release signing runbook](RELEASE_SIGNING_RUNBOOK.md) for upload-key escrow, v2/v3 signing, and Play App Signing reset steps. Never commit `*.jks`, `*.keystore`, `*.pem`, `offline-keys/`, or `keystore.properties`.
+See [release signing runbook](operations/release-signing-runbook.md) for upload-key escrow, v2/v3 signing, and Play App Signing reset steps. Never commit `*.jks`, `*.keystore`, `*.pem`, `offline-keys/`, or `keystore.properties`.

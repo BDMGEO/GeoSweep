@@ -57,7 +57,7 @@ adb forward tcp:5277 tcp:5277
 
 *(On Windows with the project's Miniforge toolchain, `$env:ANDROID_SDK_ROOT` is typically `$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk`.)*
 
-See [Remaining manual steps](manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21) for the full DHU verification checklist.
+See [Remaining manual steps](../manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21) for the full DHU verification checklist.
 
 ## Troubleshooting
 
@@ -65,7 +65,7 @@ See [Remaining manual steps](manual-steps.md#3-live-android-auto-dhu-and-real-ve
 | --- | --- | --- |
 | GeoSweep is missing even with **Unknown sources** enabled | Android Auto silently reset or ignored the developer toggle after an update or reconnect | Unplug the phone, toggle **Unknown sources** off and back on, **Force stop** Android Auto, and reconnect |
 | GeoSweep is missing on an older phone or head unit | Host reports Car API level below `7` | Update Android Auto on the phone; GeoSweep requires `minCarApiLevel = 7` for `WEATHER` and `MapWithContentTemplate` |
-| GeoSweep connects on a debug build but is rejected on a release build | Release builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` in [CarHostValidators.kt](../app/src/main/java/com/geoauto/app/car/CarHostValidators.kt) | Verify the host package signature is trusted by the release allowlist, or use a debug build only for unverified local DHU hosts |
+| GeoSweep connects on a debug build but is rejected on a release build | Release builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` in [CarHostValidators.kt](../../app/src/main/java/com/geoauto/app/car/CarHostValidators.kt) | Verify the host package signature is trusted by the release allowlist, or use a debug build only for unverified local DHU hosts |
 | GeoSweep disappears after phone reboot or inactivity | OEM battery optimization put the app into Deep Sleep | Set **Battery** to **Unrestricted**, open GeoSweep once, and reconnect |
 | `adb logcat` shows package or host errors | Manifest, installer, or host validation failure | Run the diagnostic command below immediately after connecting |
 
@@ -81,6 +81,6 @@ Look for lines mentioning `app.geosweep`, `GeoCarAppService`, `PACKAGE_FAILED`, 
 
 ## Related Documentation
 
-- [Android developer verification and sideloading guide](android_developer_verification_sideloading_guide.md)
-- [Remaining manual steps (DHU protocol)](manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21)
-- [Implementation status](implementation-status.md)
+- [Android developer verification and sideloading guide](android-developer-verification-sideloading.md)
+- [Remaining manual steps (DHU protocol)](../manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21)
+- [Implementation status](../implementation-status.md)

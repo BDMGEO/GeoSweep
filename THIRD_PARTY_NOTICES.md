@@ -53,7 +53,7 @@ Specific attributions apply depending on the basemap style, catalog preset, or u
 - **Basemap Tiles:** `© OpenFreeMap` · `© VersaTiles` · `© OpenStreetMap contributors` (Open Database License, ODbL), or your configured MapLibre style provider.
 - **Meteorological & Earth Observation Feeds:**
   - NOAA / National Weather Service (NWS)
-- Environment and Climate Change Canada (ECCC MSC GeoMet OGC API)
+  - Environment and Climate Change Canada (ECCC MSC GeoMet OGC API)
   - Open-Meteo Global Surface Model (via GeoSweep OGC API - EDR Bridge for global fallback)
   - Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13 feeds)
   - User-hosted `pygeoapi` instances or agency OGC services configured in the app.

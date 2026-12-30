@@ -135,6 +135,40 @@ class ToolingPropertyTests(unittest.TestCase):
         files = validate_site.REQUIRED_SITE_FILES
         self.assertEqual(len(files), len(set(files)), "Duplicate entries in REQUIRED_SITE_FILES")
 
+    def test_markdown_anchor_validation_and_root_agent_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            for name in ("README.md", "PRIVACY.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
+                (root / name).write_text("# Title\n", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "guide.md").write_text(
+                "# Guide\n\n"
+                "```sh\n# not a heading\n```\n\n"
+                "## Alpha & Beta (`v1`)\n\n"
+                "## Repeat\n\n"
+                "## Repeat\n",
+                encoding="utf-8",
+            )
+            (root / "CONTRIBUTING.md").write_text(
+                "[ok](docs/guide.md#alpha--beta-v1)\n"
+                "[dup](docs/guide.md#repeat-1)\n"
+                "[bad](docs/guide.md#missing)\n",
+                encoding="utf-8",
+            )
+            (root / ".agents" / "skills" / "demo").mkdir(parents=True)
+            (root / ".agents" / "skills" / "demo" / "SKILL.md").write_text(
+                "# Demo\n\n[self](#missing-local)\n[code](#not-a-heading)\n",
+                encoding="utf-8",
+            )
+            errors: list[str] = []
+            md_count, link_count = validate_site.check_markdown_links(root, errors)
+            self.assertEqual(md_count, 7)
+            self.assertEqual(link_count, 5)
+            self.assertEqual(len(errors), 3, errors)
+            self.assertTrue(any("CONTRIBUTING.md" in e and "#missing" in e for e in errors), errors)
+            self.assertTrue(any("SKILL.md" in e and "#missing-local" in e for e in errors), errors)
+            self.assertTrue(any("SKILL.md" in e and "#not-a-heading" in e for e in errors), errors)
+
     def test_is_target_so_matches_only_64bit_abis(self):
         from verify_16kb_elf_alignment import is_target_so
 

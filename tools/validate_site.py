@@ -158,6 +158,9 @@ CLOUDFLARE_SCRIPT_ORIGIN = "https://static.cloudflareinsights.com"
 CLOUDFLARE_CONNECT_ORIGIN = "https://cloudflareinsights.com"
 
 MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\r\n]+)\)")
+MARKDOWN_HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
+MARKDOWN_INLINE_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+HEADING_STRIP_RE = re.compile(r"[^\w\s-]", re.UNICODE)
 
 
 class SiteHtmlParser(HTMLParser):
@@ -765,6 +768,37 @@ def validate_press_kit_zip(
             incremental_cache.pop("press_kit_zip", None)
 
 
+def extract_markdown_anchors(text: str) -> set[str]:
+    """Extract GitHub-style heading anchor slugs from Markdown text."""
+    anchors: set[str] = set()
+    seen: dict[str, int] = {}
+    in_fence = False
+    fence_marker = ""
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if not in_fence:
+            if stripped.startswith("```") or stripped.startswith("~~~"):
+                in_fence = True
+                fence_marker = stripped[:3]
+                continue
+        else:
+            if stripped.startswith(fence_marker):
+                in_fence = False
+                fence_marker = ""
+            continue
+
+        match = MARKDOWN_HEADING_RE.match(stripped)
+        if not match:
+            continue
+        heading = MARKDOWN_INLINE_LINK_RE.sub(r"\1", match.group(1))
+        heading = heading.replace("`", "")
+        slug = HEADING_STRIP_RE.sub("", heading.lower()).replace(" ", "-")
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        anchors.add(slug if count == 0 else f"{slug}-{count}")
+    return anchors
+
+
 def check_markdown_links(
     repo_root: Path,
     errors: list[str],
@@ -779,15 +813,35 @@ def check_markdown_links(
         else:
             errors.append(f"Missing {root_doc} at repository root")
 
+    for optional_root_doc in ("CONTRIBUTING.md", "START-EMULATOR.md", "AGENTS.md"):
+        doc_path = repo_root / optional_root_doc
+        if doc_path.is_file():
+            md_files.append(doc_path)
+
     docs_dir = repo_root / "docs"
     if docs_dir.is_dir():
         md_files.extend(sorted(docs_dir.rglob("*.md")))
+
+    agents_dir = repo_root / ".agents"
+    if agents_dir.is_dir():
+        md_files.extend(sorted(agents_dir.rglob("*.md")))
 
     if repo_resolved is None:
         repo_resolved = repo_root.resolve()
     if dir_entries_cache is None:
         dir_entries_cache = {}
-    resolve_cache: dict[tuple[Path, str], tuple[bool, bool]] = {}
+    resolve_cache: dict[tuple[Path, str], tuple[bool, bool, Path]] = {}
+    anchors_cache: dict[Path, set[str]] = {}
+
+    def _get_anchors(target_md: Path) -> set[str]:
+        if target_md not in anchors_cache:
+            try:
+                anchors_cache[target_md] = extract_markdown_anchors(
+                    target_md.read_text(encoding="utf-8")
+                )
+            except OSError:
+                anchors_cache[target_md] = set()
+        return anchors_cache[target_md]
 
     link_count = 0
     for md_path in md_files:
@@ -810,15 +864,21 @@ def check_markdown_links(
                 target = raw_target.split()[0]
 
             lower_target = target.lower()
-            if target.startswith("#") or any(
-                lower_target.startswith(scheme) for scheme in IGNORED_LINK_SCHEMES
-            ):
+            if any(lower_target.startswith(scheme) for scheme in IGNORED_LINK_SCHEMES):
+                continue
+
+            parts = urllib.parse.urlsplit(target)
+            path_part = urllib.parse.unquote(parts.path)
+            fragment = urllib.parse.unquote(parts.fragment).lower()
+
+            if not path_part:
+                if fragment:
+                    link_count += 1
+                    if fragment not in _get_anchors(md_path.resolve()):
+                        errors.append(f"{rel_md}: broken Markdown anchor ({target})")
                 continue
 
             link_count += 1
-            path_part = urllib.parse.unquote(urllib.parse.urlsplit(target).path)
-            if not path_part:
-                continue
             cache_key = (md_parent, path_part)
             cached = resolve_cache.get(cache_key)
             if cached is None:
@@ -829,13 +889,17 @@ def check_markdown_links(
                 cached = (
                     skip_build,
                     skip_build or _entry_is_file(resolved, dir_entries_cache) is not None,
+                    resolved,
                 )
                 resolve_cache[cache_key] = cached
-            skip_build, exists = cached
+            skip_build, exists, resolved = cached
             if skip_build:
                 continue
             if not exists:
                 errors.append(f"{rel_md}: broken Markdown link ({target})")
+            elif fragment and resolved.suffix.lower() == ".md" and resolved.is_file():
+                if fragment not in _get_anchors(resolved):
+                    errors.append(f"{rel_md}: broken Markdown anchor ({target})")
 
     return len(md_files), link_count
 

@@ -4,7 +4,7 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 
 ## 1. Release upload keystore, Play App Signing & GitHub CI/CD secrets (`U-26`)
 
-1. Generate the dedicated Play upload keystore (`geosweep-upload.jks`) offline following [RELEASE_SIGNING_RUNBOOK.md](RELEASE_SIGNING_RUNBOOK.md) and store an encrypted backup in two independent vaults.
+1. Generate the dedicated Play upload keystore (`geosweep-upload.jks`) offline following [release-signing-runbook.md](operations/release-signing-runbook.md) and store an encrypted backup in two independent vaults.
 2. Confirm [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) passes on GitHub after pushing.
 3. In GitHub repository settings, create the `production-release` environment used by [`.github/workflows/release.yml`](../.github/workflows/release.yml) and configure:
    - `GEOSWEEP_RELEASE_KEYSTORE_BASE64`
@@ -20,7 +20,7 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 3. Supply the 64-character hex public key at build time via `GEOSWEEP_CATALOG_PUBKEY_HEX`. Without it, builds safely fall back to [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json).
 4. Verify Keystore-backed Bearer/API-key credential headers against a live authenticated OGC/EDR server (or self-hosted NWS-to-EDR bridge such as `edr.geosweep.app`).
 
-## 3. Live Android Auto DHU & real-vehicle protocol (`U-21`)
+## 3. Live Android Auto DHU and real-vehicle protocol (`U-21`)
 
 `GeoAuto_API_35` ships only `/product/priv-app/AndroidAutoStubPrebuilt` (`1.2.542030-stub`), which cannot host a DHU connection. On a physical Android 11–16 phone with full `com.google.android.projection.gearhead` (or Play-enabled emulator):
 
@@ -49,8 +49,8 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 
 1. **Legal/business decisions (`U-29`)**: Choose Organization (LLC + EIN + D-U-N-S) vs Personal Play account (root [`LICENSE`](../LICENSE) is finalized under PolyForm Noncommercial 1.0.0, and `geosweep.app` + `support@geosweep.app` are provisioned), finalize monetization/Trader status, and reserve trademark/social handles.
 2. **Demo & ASO captures (`U-24`)**: Capture 4–6 raw phone/widget screenshots (`1080×1920`, 24-bit PNG), 2 generic DHU screenshots (`1280×720`), and a 30–60 s YouTube promo/review video after hardware/DHU checks pass.
-3. **Play Console declarations (`U-28`)**: Submit [PLAY_CONSOLE_DECLARATIONS_PACK.md](PLAY_CONSOLE_DECLARATIONS_PACK.md) (`Data Safety`, `ACCESS_FINE_LOCATION`, `FOREGROUND_SERVICE_LOCATION`, IARC, Non-Gov, No-Ads, Trader status) and Android developer identity verification.
-4. **Closed Beta & Production Access (`U-30`)**: Run the 14-day / 12-tester rollout in [CLOSED_BETA_TRACKER.md](CLOSED_BETA_TRACKER.md), log issues in [TESTER_FEEDBACK_LOG.md](TESTER_FEEDBACK_LOG.md), and submit [PLAY_PRODUCTION_ACCESS_SUBMISSION.md](PLAY_PRODUCTION_ACCESS_SUBMISSION.md).
+3. **Play Console declarations (`U-28`)**: Submit [play-console-declarations-pack.md](play-track/play-console-declarations-pack.md) (`Data Safety`, `ACCESS_FINE_LOCATION`, `FOREGROUND_SERVICE_LOCATION`, IARC, Non-Gov, No-Ads, Trader status) and Android developer identity verification.
+4. **Closed Beta & Production Access (`U-30`)**: Run the 14-day / 12-tester rollout in [closed-beta-tracker.md](play-track/closed-beta-tracker.md), log issues in [tester-feedback-log.md](play-track/tester-feedback-log.md), and submit [play-production-access-submission.md](play-track/play-production-access-submission.md).
 
 ## 7. Google Drive mirror cleanup (`U-31`)
 

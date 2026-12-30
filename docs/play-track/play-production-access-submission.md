@@ -2,9 +2,9 @@
 
 > **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this pack as reference for any future `play` flavor submission.
 
-Preparation pack for the Google Play Console **Apply for production** questionnaire after completing the 14-day / 12-tester closed test for **GeoSweep** (`app.geosweep`, `1.0.0`, `targetSdk = 36`).
+Preparation pack for the Google Play Console **Apply for production** questionnaire after completing the 14-day / 12-tester closed test for **GeoSweep** (`app.geosweep`, drafted at `1.0.0` baseline; current code in `app/build.gradle.kts` is `1.0.1`, `targetSdk = 36`).
 
-**Status:** `[PENDING_BETA_EXECUTION]` — Pre-populated with verified codebase architecture facts; complete all `[PENDING_BETA_EXECUTION]` fields using recorded data from [`CLOSED_BETA_TRACKER.md`](CLOSED_BETA_TRACKER.md) and [`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md) before submitting in Play Console.
+**Status:** `[PENDING_BETA_EXECUTION]` — Pre-populated with verified codebase architecture facts; complete all `[PENDING_BETA_EXECUTION]` fields using recorded data from [`closed-beta-tracker.md`](closed-beta-tracker.md) and [`tester-feedback-log.md`](tester-feedback-log.md) before submitting in Play Console.
 
 ---
 
@@ -12,9 +12,9 @@ Preparation pack for the Google Play Console **Apply for production** questionna
 
 - [ ] At least **12 testers** remained continuously opted-in for **14 consecutive days** in Play Console (`Closed Beta v1`).
 - [ ] At least one feedback-driven update (`v1.0.1-beta2` / `v1.0.2-rc1`) was published and exercised during the closed test.
-- [ ] All `P0` and `P1` defects in [`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md) are marked `Fixed`.
+- [ ] All `P0` and `P1` defects in [`tester-feedback-log.md`](tester-feedback-log.md) are marked `Fixed`.
 - [ ] Google Play Vitals reports crash-free sessions `>= 99.5%` and ANR rate `< 0.47%`.
-- [ ] All declarations in [`PLAY_CONSOLE_DECLARATIONS_PACK.md`](PLAY_CONSOLE_DECLARATIONS_PACK.md) and all 28 rows in [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) are complete.
+- [ ] All declarations in [`play-console-declarations-pack.md`](play-console-declarations-pack.md) and all 30 rows in [`QA_TEST_MATRIX.csv`](../QA_TEST_MATRIX.csv) are complete.
 
 ---
 
@@ -34,7 +34,7 @@ Preparation pack for the Google Play Console **Apply for production** questionna
 > - Projected **Android Auto** passive coexistence alongside Google Maps / Waze, Coolwalk split-screen layout, Day/Night switching, and Park-only playback gating (`[PENDING_BETA_EXECUTION]` testers).
 
 ### Q4. Summarize the feedback you received from testers (and how you collected it)
-> Feedback was collected via `support@geosweep.app` and our structured tester survey, and logged in our defect tracker ([`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md)). Key feedback themes included:
+> Feedback was collected via `support@geosweep.app` and our structured tester survey, and logged in our defect tracker ([`tester-feedback-log.md`](tester-feedback-log.md)). Key feedback themes included:
 > - `[PENDING_BETA_EXECUTION — summarize concrete phone/radar/EDR feedback received]`
 > - `[PENDING_BETA_EXECUTION — summarize concrete widget resizing/offline feedback received]`
 > - `[PENDING_BETA_EXECUTION — summarize concrete Android Auto DHU/vehicle feedback received]`
@@ -58,8 +58,8 @@ Preparation pack for the Google Play Console **Apply for production** questionna
 
 ### Q8. What changes did you make to your app based on what you learned during your closed test?
 > Based on closed-beta feedback, we shipped iterative updates (`v1.0.1-beta2` and `v1.0.2-rc1`) addressing:
-> - `[PENDING_BETA_EXECUTION — list specific build v1.0.1-beta2 fixes with Log IDs from TESTER_FEEDBACK_LOG.md]`
+> - `[PENDING_BETA_EXECUTION — list specific build v1.0.1-beta2 fixes with Log IDs from tester-feedback-log.md]`
 > - `[PENDING_BETA_EXECUTION — list specific build v1.0.2-rc1 fixes and final Play Vitals crash-free % / ANR %]`
 
 ### Q9. How did you decide that your app is ready for production?
-> All 28 test cases in our QA matrix ([`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv))—covering API 36 permissions and denied-GPS fallback, 6-hour radar playback, `127.0.0.1` offline region downloads, Android Keystore AES-GCM credentials, Glance widget resizing, R8-minified signed `.aab` execution, and Android Auto passive coexistence with Park-only animation gating—passed (`[PENDING_BETA_EXECUTION]`). Google Play Vitals shows `[PENDING_BETA_EXECUTION]`% crash-free sessions (`>= 99.5%` target) and `[PENDING_BETA_EXECUTION]`% ANR rate (`< 0.47%` target) across `[PENDING_BETA_EXECUTION]` continuously opted-in testers over 14 days, with zero open P0 or P1 defects.
+> All 30 test cases in our QA matrix ([`QA_TEST_MATRIX.csv`](../QA_TEST_MATRIX.csv))—covering API 36 permissions and denied-GPS fallback, 6-hour radar playback, `127.0.0.1` offline region downloads, Android Keystore AES-GCM credentials, Glance widget resizing, R8-minified signed `.aab` execution, and Android Auto passive coexistence with Park-only animation gating—passed (`[PENDING_BETA_EXECUTION]`). Google Play Vitals shows `[PENDING_BETA_EXECUTION]`% crash-free sessions (`>= 99.5%` target) and `[PENDING_BETA_EXECUTION]`% ANR rate (`< 0.47%` target) across `[PENDING_BETA_EXECUTION]` continuously opted-in testers over 14 days, with zero open P0 or P1 defects.

@@ -131,8 +131,11 @@ See [docs/implementation-status.md](docs/implementation-status.md) for the autho
 - **Build & Conda SDK setup:** [docs/development.md](docs/development.md)
 - **Authoritative verification status:** [docs/implementation-status.md](docs/implementation-status.md)
 - **Emulator quickstart:** [START-EMULATOR.md](START-EMULATOR.md)
-- **Launch & release readiness:** [docs/launch-and-release-readiness.md](docs/launch-and-release-readiness.md)
+- **Android Auto sideload & DHU guide:** [docs/guides/android-auto-developer-mode.md](docs/guides/android-auto-developer-mode.md)
+- **Self-hosting OGC endpoints:** [docs/guides/self-hosting-ogc.md](docs/guides/self-hosting-ogc.md)
+- **Local website preview:** [docs/components/github-pages-website.md](docs/components/github-pages-website.md#run-the-website-locally)
 - **Post-handoff manual steps:** [docs/manual-steps.md](docs/manual-steps.md)
+- **Optional/deferred Play track readiness:** [docs/play-track/launch-and-release-readiness.md](docs/play-track/launch-and-release-readiness.md)
 - **Privacy, security, accessibility, & notices:** [PRIVACY.md](PRIVACY.md) &bull; [SECURITY.md](SECURITY.md) &bull; [.github/ACCESSIBILITY.md](.github/ACCESSIBILITY.md) &bull; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## Driving Safety and Live Data Latency

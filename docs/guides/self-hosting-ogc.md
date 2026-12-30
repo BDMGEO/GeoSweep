@@ -45,7 +45,7 @@ Accept: application/prs.coverage+json, application/json
 
 ## 3. HTTPS TLS, Tailscale VPN, LAN Access, & Auth Headers
 
-- **HTTPS Required Externally:** [`network_security_config.xml`](../app/src/main/res/xml/network_security_config.xml) enforces `cleartextTrafficPermitted="false"` globally for all external hosts. Terminate TLS with a valid system-trusted certificate (such as Let's Encrypt or Reverse Proxy TLS). Self-signed/user-installed CAs are not trusted in production builds.
+- **HTTPS Required Externally:** [`network_security_config.xml`](../../app/src/main/res/xml/network_security_config.xml) enforces `cleartextTrafficPermitted="false"` globally for all external hosts. Terminate TLS with a valid system-trusted certificate (such as Let's Encrypt or Reverse Proxy TLS). Self-signed/user-installed CAs are not trusted in production builds.
 - **Tailscale & Private Mesh VPNs:** GeoSweep detects active VPN transport in `NetworkMonitor` and works over encrypted Tailscale HTTPS endpoints (`https://your-node.tailnet.ts.net/...`).
 - **Android 16 (`targetSdk = 36`) LAN Restrictions:** On Android 16+, connections to private LAN IPs (`192.168.x.x`, `10.x.x.x`, `.local`) are subject to Android Local Network Protections. Prefer HTTPS hostnames over Tailscale or public TLS rather than raw LAN IP addresses when possible.
 - **Authentication Headers:** In **OGC Layers**, you can attach an optional **API Key** (e.g., `X-API-Key`) or **Bearer Token** (`Authorization: Bearer ...`).
@@ -59,7 +59,7 @@ Accept: application/prs.coverage+json, application/json
 
 If you distribute curated presets to a team or community:
 
-1. Author a UTF-8 JSON file **without a UTF-8 BOM** matching [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json) (`schemaVersion: 2`). Note that BOM-encoded JSON fails `library/03-android-engineering/tools/sign_ogc_catalog.py` (see [`docs/components/catalog-and-ci.md`](components/catalog-and-ci.md)).
+1. Author a UTF-8 JSON file **without a UTF-8 BOM** matching [`app/src/main/assets/default_ogc_catalog.json`](../../app/src/main/assets/default_ogc_catalog.json) (`schemaVersion: 2`). Note that BOM-encoded JSON fails `library/03-android-engineering/tools/sign_ogc_catalog.py` (see [`docs/components/catalog-and-ci.md`](../components/catalog-and-ci.md)).
 2. Keep `OGC_API_TILES` layers strictly in `{z}/{y}/{x}` (`ZYX`) order and mark `{z}/{x}/{y}` temporal layers as `XYZ_TEMPORAL`.
 3. Sign the catalog JSON with your Ed25519 private key (`sign_ogc_catalog.py`), host both the `.json` and detached Base64 `.sig` over HTTPS with `ETag` support (under `512 KiB`), and supply the 64-char hex public key via `GEOSWEEP_CATALOG_PUBKEY_HEX` at build time (API 33+ verifies signatures via platform `Ed25519`).
 
@@ -108,4 +108,4 @@ ogc.example.org {
 }
 ```
 
-When sharing self-hosted endpoints and layer presets across devices (without exporting secrets), validate your JSON against [`site/schemas/portable-config.v1.schema.json`](../site/schemas/portable-config.v1.schema.json).
+When sharing self-hosted endpoints and layer presets across devices (without exporting secrets), validate your JSON against [`site/schemas/portable-config.v1.schema.json`](../../site/schemas/portable-config.v1.schema.json).

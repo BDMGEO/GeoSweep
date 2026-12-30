@@ -2,24 +2,24 @@
 
 > **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this guide as reference for any future `play` flavor submission.
 
-This guide consolidates GeoSweep's Google Play compliance, ASO store metadata, QA evidence gates, and release readiness runbooks, reconciled against [`app/build.gradle.kts`](../app/build.gradle.kts), [`AndroidManifest.xml`](../app/src/main/AndroidManifest.xml), and [`implementation-status.md`](implementation-status.md).
+This guide consolidates GeoSweep's Google Play compliance, ASO store metadata, QA evidence gates, and release readiness runbooks, reconciled against [`app/build.gradle.kts`](../../app/build.gradle.kts), [`AndroidManifest.xml`](../../app/src/main/AndroidManifest.xml), and [`implementation-status.md`](../implementation-status.md).
 
-**Authority boundary:** [`app/build.gradle.kts`](../app/build.gradle.kts) and [`implementation-status.md`](implementation-status.md) remain authoritative for current build configuration and verified runtime behavior. Playbooks in [`library/`](../library/) and the templates below must not be treated as proof that unverified runtime or external Play Console paths have passed.
+**Authority boundary:** [`app/build.gradle.kts`](../../app/build.gradle.kts) and [`implementation-status.md`](../implementation-status.md) remain authoritative for current build configuration and verified runtime behavior. Playbooks in [`library/`](../../library/) and the templates below must not be treated as proof that unverified runtime or external Play Console paths have passed.
 
 ---
 
 ## 1. Identity, target SDK, and release baseline
 
-[`app/build.gradle.kts`](../app/build.gradle.kts) already configures the production package identity and API 36 targets; remaining release-hardening and external gates are tracked below:
+[`app/build.gradle.kts`](../../app/build.gradle.kts) already configures the production package identity and API 36 targets; remaining release-hardening and external gates are tracked below:
 
 | Item | Current codebase state | Play Store / launch target | Status & required action |
 | :--- | :--- | :--- | :--- |
-| Android `applicationId` / `namespace` | `applicationId = "app.geosweep"` (`namespace = "com.geoauto.app"`, `.debug` suffix on debug builds) | `app.geosweep` (aligned with [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json)) | **Code aligned.** Keep `app.geosweep` locked before first Play Console upload. |
+| Android `applicationId` / `namespace` | `applicationId = "app.geosweep"` (`namespace = "com.geoauto.app"`, `.debug` suffix on debug builds) | `app.geosweep` (aligned with [`site/.well-known/assetlinks.json`](../../site/.well-known/assetlinks.json)) | **Code aligned.** Keep `app.geosweep` locked before first Play Console upload. |
 | App version | `versionCode = 10001`, `versionName = "1.0.1"` | `1.0.1` current release baseline | **Code aligned.** Increment `versionCode` for future (`1.0.2+`) iterations. |
 | `compileSdk` / `targetSdk` | `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26` (Android 8.0+ / API 26+) | `compileSdk = 36`, `targetSdk = 36` (mandatory since August 31, 2026) | **Code aligned.** Runtime API 36 device/emulator verification (`RESTRICT_LOCAL_NETWORK`, edge-to-edge, FGS): **Pending external execution**. |
 | MapLibre & Car App dependencies | `org.maplibre.gl:android-sdk:13.8.1`, `androidx.car.app:app:1.7.0`, `app-projected:1.7.0` | 16 KB ELF `LOAD` / `GNU_RELRO` page alignment (`0x4000`) & Car App 1.7.0+ | **Dependencies updated.** Inspect `.aab` `.so` alignment with `llvm-readelf` and verify on 16 KB AVD/device: **Pending external execution**. |
-| R8 / release shrinking | `isMinifyEnabled = true` and `isShrinkResources = true` in `release` build type with [`app/proguard-rules.pro`](../app/proguard-rules.pro) | `isMinifyEnabled = true` with [`app/proguard-rules.pro`](../app/proguard-rules.pro) | **Code aligned.** Validate signed `play` `.aab` (`:app:bundlePlayRelease`, `QA-25`) on target hardware: **Pending external execution**. |
-| Product license & distribution model | Root [`LICENSE`](../LICENSE) committed under **PolyForm Noncommercial License 1.0.0** (source-available; commercial licensing via `support@geosweep.app`; brand assets All Rights Reserved) | Explicit repo/product license, finalized copyright holder, and store pricing alignment | **License committed.** Describe GeoSweep as **open-standards, source-available** (never "open source") and finalize Play Store pricing/distribution model. |
+| R8 / release shrinking | `isMinifyEnabled = true` and `isShrinkResources = true` in `release` build type with [`app/proguard-rules.pro`](../../app/proguard-rules.pro) | `isMinifyEnabled = true` with [`app/proguard-rules.pro`](../../app/proguard-rules.pro) | **Code aligned.** Validate signed `play` `.aab` (`:app:bundlePlayRelease`, `QA-25`) on target hardware: **Pending external execution**. |
+| Product license & distribution model | Root [`LICENSE`](../../LICENSE) committed under **PolyForm Noncommercial License 1.0.0** (source-available; commercial licensing via `support@geosweep.app`; brand assets All Rights Reserved) | Explicit repo/product license, finalized copyright holder, and store pricing alignment | **License committed.** Describe GeoSweep as **open-standards, source-available** (never "open source") and finalize Play Store pricing/distribution model. |
 | Play Console Trader status | Not declared | Required declaration (Nov 2026+): *Non-trader* vs. *Trader* | **Pending external execution.** Complete **Developer Account → About you / Trader status** in Play Console. |
 | Vehicle platform scope | Projected Android Auto (`GeoCarAppService`) | Projected Android Auto in v1.0; AAOS deferred | **Scoped.** Do not claim Android Automotive OS (AAOS) support. |
 
@@ -85,12 +85,12 @@ Independent App & Safety Notice: GeoSweep is an independent app and is not affil
 - **Recommended Store Tags (5 max):** `Weather`, `Radar`, `Maps`, `Navigation`, `Tools`
 - **Website:** `https://geosweep.app/`
 - **Support Email:** `support@geosweep.app`
-- **Canonical Privacy Policy URL:** `https://geosweep.app/privacy.html` (aligned across [`site/privacy.html`](../site/privacy.html), [`site/sitemap.xml`](../site/sitemap.xml), and Play Console)
+- **Canonical Privacy Policy URL:** `https://geosweep.app/privacy.html` (aligned across [`site/privacy.html`](../../site/privacy.html), [`site/sitemap.xml`](../../site/sitemap.xml), and Play Console)
 - **Terms & Safety URL:** `https://geosweep.app/terms.html`
 
 ### Screenshot Alt-Text Templates (`<= 140 chars` each — Capture Pending External Execution)
 
-Upload **24-bit PNG or JPEG** captures with **no alpha channel and no device frames** (`1080 × 1920` portrait phone/widget; `1920 × 1080` or `1280 × 720` generic DHU without OEM car logos). Do not use concept diagrams from [`library/03-android-engineering/visual-assets/`](../library/03-android-engineering/visual-assets/) as screenshots.
+Upload **24-bit PNG or JPEG** captures with **no alpha channel and no device frames** (`1080 × 1920` portrait phone/widget; `1920 × 1080` or `1280 × 720` generic DHU without OEM car logos). Do not use concept diagrams from [`library/03-android-engineering/visual-assets/`](../../library/03-android-engineering/visual-assets/) as screenshots.
 
 | Slot | Surface | Status | Play Console Alt Text (`<= 140 chars`) | Char Count |
 | :---: | :--- | :--- | :--- | :---: |
@@ -117,22 +117,22 @@ Run sequentially for 7–14 days per experiment after organic install traffic st
 
 Use the dedicated operational and compliance packs under `docs/`:
 
-- **Play Console Declarations:** [`PLAY_CONSOLE_DECLARATIONS_PACK.md`](PLAY_CONSOLE_DECLARATIONS_PACK.md) — complete Data Safety answers, `ACCESS_FINE_LOCATION` (Jan 27, 2027) justification, `FOREGROUND_SERVICE_LOCATION` review script, Android Auto form-factor opt-in checklist, and IARC / Non-Gov / No-Ads / Trader declarations (`Pending external execution`).
-- **QA Verification Matrix:** [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) — all 30 rows (`QA-01`–`QA-28`, incl. `QA-06b`, `QA-19a`/`QA-19b`), reconciled on Phone/Widget-only Pixel XL (`QA-05`), `>= 10 min` server-clock stale lag (`QA-07`), Android Keystore AES-GCM + backup exclusions (`QA-16`), and Park-only Android Auto animation gated at `> 0.5 m/s` (`QA-19`).
+- **Play Console Declarations:** [`play-console-declarations-pack.md`](play-console-declarations-pack.md) — complete Data Safety answers, `ACCESS_FINE_LOCATION` (Jan 27, 2027) justification, `FOREGROUND_SERVICE_LOCATION` review script, Android Auto form-factor opt-in checklist, and IARC / Non-Gov / No-Ads / Trader declarations (`Pending external execution`).
+- **QA Verification Matrix:** [`QA_TEST_MATRIX.csv`](../QA_TEST_MATRIX.csv) — all 30 rows (`QA-01`–`QA-28`, incl. `QA-06b`, `QA-19a`/`QA-19b`), reconciled on Phone/Widget-only Pixel XL (`QA-05`), `>= 10 min` server-clock stale lag (`QA-07`), Android Keystore AES-GCM + backup exclusions (`QA-16`), and Park-only Android Auto animation gated at `> 0.5 m/s` (`QA-19`).
 - **Closed Beta & Production Access Packs (`Pending external execution`):**
-  - [`CLOSED_BETA_TRACKER.md`](CLOSED_BETA_TRACKER.md) — 14-day / 12-tester (16–20 recruited buffer) closed-test tracker and Day 1–14 mission schedule.
-  - [`TESTER_FEEDBACK_LOG.md`](TESTER_FEEDBACK_LOG.md) — structured defect and tester feedback log (`v1.0.0-beta1` → `v1.0.1` → `v1.0.2-rc1`).
-  - [`PLAY_PRODUCTION_ACCESS_SUBMISSION.md`](PLAY_PRODUCTION_ACCESS_SUBMISSION.md) — Play Console Production Access questionnaire draft.
+  - [`closed-beta-tracker.md`](closed-beta-tracker.md) — 14-day / 12-tester (16–20 recruited buffer) closed-test tracker and Day 1–14 mission schedule.
+  - [`tester-feedback-log.md`](tester-feedback-log.md) — structured defect and tester feedback log (`v1.0.0-beta1` → `v1.0.1` → `v1.0.2-rc1`).
+  - [`play-production-access-submission.md`](play-production-access-submission.md) — Play Console Production Access questionnaire draft.
 - **Operator & Maintenance Runbooks:**
-  - [`SELF_HOSTING_OGC.md`](SELF_HOSTING_OGC.md) — `WebMercatorQuad` `{z}/{y}/{x}`, `CRS84` `POINT(lon lat)`, `f=json`, HTTPS/Tailscale, and Keystore auth headers.
-  - [`MAINTENANCE_RUNBOOK.md`](MAINTENANCE_RUNBOOK.md) — quarterly endpoint, SDK/16 KB ABI, Play Vitals (`>= 99.5%` crash-free, `< 0.47%` ANR), and legal/web validation cadence.
-  - [`cost-and-scaling-runbook.md`](cost-and-scaling-runbook.md) — v1.1 roadmap boundaries and Tier 0 / Tier 1 / Tier 2 hosting cost thresholds.
+  - [`self-hosting-ogc.md`](../guides/self-hosting-ogc.md) — `WebMercatorQuad` `{z}/{y}/{x}`, `CRS84` `POINT(lon lat)`, `f=json`, HTTPS/Tailscale, and Keystore auth headers.
+  - [`maintenance-runbook.md`](../operations/maintenance-runbook.md) — quarterly endpoint, SDK/16 KB ABI, Play Vitals (`>= 99.5%` crash-free, `< 0.47%` ANR), and legal/web validation cadence.
+  - [`cost-and-scaling-runbook.md`](../operations/cost-and-scaling-runbook.md) — v1.1 roadmap boundaries and Tier 0 / Tier 1 / Tier 2 hosting cost thresholds.
 
 ---
 
 ## 4. Blocking release gates (`Pending external execution`)
 
-Do **not** capture store screenshots, publish promo videos, or submit to Production until the blocking runtime and compliance gates in [`implementation-status.md`](implementation-status.md) and [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) pass:
+Do **not** capture store screenshots, publish promo videos, or submit to Production until the blocking runtime and compliance gates in [`implementation-status.md`](../implementation-status.md) and [`QA_TEST_MATRIX.csv`](../QA_TEST_MATRIX.csv) pass:
 
 | Gate | QA IDs | Current status & required verification |
 | :--- | :--- | :--- |

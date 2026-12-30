@@ -66,7 +66,7 @@ jobs:
           fi
 
           # Paths that cannot affect Android compilation, tests, lint, or packaging.
-          non_android_re='^(site/|docs/|README\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|workers/edr-bridge/)'
+          non_android_re='^(site/|docs/|\.agents/|README\.md$|CONTRIBUTING\.md$|START-EMULATOR\.md$|AGENTS\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|workers/edr-bridge/)'
           android_hits="$(printf '%s\n' "$changed_files" | grep -vE "$non_android_re" || true)"
 
           if [[ -n "$android_hits" ]]; then

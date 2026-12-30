@@ -22,19 +22,19 @@ Because accepting unsolicited external source-code Pull Requests without inbound
 
 ## Local Build Setup & Required Checks
 
-See [docs/development.md](docs/development.md) for the Java 17 / Android SDK Platform 36 toolchain setup. Before opening any approved code PR, verify:
+See [docs/development.md](docs/development.md) for the Java 17 / Android SDK (`compileSdk = 37.2`, `targetSdk = 36`) toolchain setup. Before opening any approved code PR, verify:
 
 ```bash
 ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease
 python3 tools/verify_16kb_elf_alignment.py <path-to-apk-or-aab>
-python3 tools/validate_site.py
+python3 tools/run_checks.py
 ```
 
 Key repository rules:
 - Preserve `OGC API - Tiles` `{z}/{y}/{x}` template ordering and `OGC API - EDR` `CRS84` `POINT(lon lat)` coordinate ordering.
 - Keep `app/src/main/assets/default_ogc_catalog.json` encoded as UTF-8 **without** a BOM.
 - Never commit credentials, Bearer tokens, API keys, keystores (`*.jks`, `*.keystore`, `keystore.properties`), or signing keys (`*.pem`, `offline-keys/`).
-- Keep `site/` and `docs/` documentation accurate and aligned with [docs/implementation-status.md](docs/implementation-status.md).
+- Keep `site/` and `docs/` documentation accurate and aligned with [docs/implementation-status.md](docs/implementation-status.md), following [docs/AGENTS.md](docs/AGENTS.md) and the index at [docs/README.md](docs/README.md).
 
 ## Forking and Brand Assets
 

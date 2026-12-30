@@ -17,7 +17,8 @@ Specialist prose modules remain in `.agents/` **only** for judgment calls that c
 - Product scope, sideload track, open UX decisions: [`.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md`](.agents/03_PRODUCT_SCOPE_AND_SIDELOAD_TRUTH.md)
 - API 36 / Android Auto engineering judgment: [`.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md`](.agents/04_ANDROID_ENGINEERING_SECURITY_API36.md)
 - Web security & GEO judgment: [`.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md`](.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md)
-- Anti-fabrication & 3-tier QA protocol: [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md)
+- QA & anti-fabrication: [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md)
+- Documentation maintenance workflow (skill): [`.agents/skills/geosweep-docs-maintenance/SKILL.md`](.agents/skills/geosweep-docs-maintenance/SKILL.md) (use when auditing, moving, or updating root/`docs/` Markdown; see [docs/AGENTS.md](docs/AGENTS.md))
 
 ## Irreducible Non-Negotiables
 

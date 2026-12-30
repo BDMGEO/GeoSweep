@@ -2,16 +2,16 @@
 
 > **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this pack as reference for any future `play` flavor submission.
 
-This pack provides ready-to-paste Play Console declaration responses for **GeoSweep** (`app.geosweep`, `1.0.0`, `versionCode = 10000`, `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26`). All live Play Console form submissions, uploads, and reviews are **Pending external execution**.
+This pack provides ready-to-paste Play Console declaration responses for **GeoSweep** (`app.geosweep`, drafted at the `1.0.0` / `versionCode = 10000` baseline; current code in `app/build.gradle.kts` is `1.0.1` / `versionCode = 10001`, `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26`). All live Play Console form submissions, uploads, and reviews are **Pending external execution**.
 
 ---
 
 ## 1. App Identity & Target SDK Baseline
 
-- **Package ID (`applicationId`):** `app.geosweep` (from [`app/build.gradle.kts`](../app/build.gradle.kts))
+- **Package ID (`applicationId`):** `app.geosweep` (from [`app/build.gradle.kts`](../../app/build.gradle.kts))
 - **Target SDK / Min SDK:** `targetSdk = 36` (Android 16) / `minSdk = 26` (Android 8.0+)
 - **Artifact Format:** Signed Android App Bundle (`.aab`) via `./gradlew :app:bundlePlayRelease`
-- **Play App Signing:** Enroll `app.geosweep` in Play App Signing on initial console creation, then update [`site/.well-known/assetlinks.json`](../site/.well-known/assetlinks.json) with the Play App Signing SHA-256 fingerprint (**Pending external execution**).
+- **Play App Signing:** Enroll `app.geosweep` in Play App Signing on initial console creation, then update [`site/.well-known/assetlinks.json`](../../site/.well-known/assetlinks.json) with the Play App Signing SHA-256 fingerprint (**Pending external execution**).
 - **Canonical URLs:**
   - **Developer Website:** `https://geosweep.app/`
   - **Privacy Policy URL:** `https://geosweep.app/privacy.html`
@@ -22,14 +22,14 @@ This pack provides ready-to-paste Play Console declaration responses for **GeoSw
 
 ## 2. Data Safety Form Responses
 
-Aligned with [`site/privacy.html`](../site/privacy.html) and current repository code:
+Aligned with [`site/privacy.html`](../../site/privacy.html) and current repository code:
 
 ### Overview & Collection Posture
 
 | Play Console Prompt | Selected Answer | Verification Basis |
 | :--- | :--- | :--- |
 | Does your app collect or share any of the required user data types? | **Yes** | User-triggered **OGC API - EDR** `Identify` queries (or explicit user opt-in) and direct tile/OGC requests transmit coordinates to configured geospatial endpoints. |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** | [`network_security_config.xml`](../app/src/main/res/xml/network_security_config.xml) sets global `cleartextTrafficPermitted="false"`; only local loopback (`127.0.0.1` in production) is permitted locally. |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | [`network_security_config.xml`](../../app/src/main/res/xml/network_security_config.xml) sets global `cleartextTrafficPermitted="false"`; only local loopback (`127.0.0.1` in production) is permitted locally. |
 | Do you provide a way for users to request that their data is deleted? | **No account / local deletion** | GeoSweep operates zero user accounts and stores zero location data on GeoSweep-operated servers. Users can tap **Settings & About → Delete All Tracks**, delete offline regions in **Offline Basemaps**, or clear app storage / uninstall. |
 
 ### Data Type Breakdown
@@ -42,14 +42,14 @@ Aligned with [`site/privacy.html`](../site/privacy.html) and current repository 
 | **App activity / Web browsing / App info & performance / Device or other IDs** | **No** | **No** | N/A | N/A | Zero advertising SDKs, zero analytics SDKs, zero Crashlytics/Sentry trackers |
 
 **Local-only storage note (disclosed in Privacy Policy):**
-- Optional `.geojsonl` drive-track logging is **off by default**, writes only to app-private `files/drive_tracks/`, has an in-app **Settings & About → Delete All Tracks** action, and is excluded from cloud backups and device transfers via [`backup_rules.xml`](../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../app/src/main/res/xml/data_extraction_rules.xml).
+- Optional `.geojsonl` drive-track logging is **off by default**, writes only to app-private `files/drive_tracks/`, has an in-app **Settings & About → Delete All Tracks** action, and is excluded from cloud backups and device transfers via [`backup_rules.xml`](../../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../../app/src/main/res/xml/data_extraction_rules.xml).
 - Optional OGC API keys and Bearer tokens are encrypted locally via **Android Keystore (AES-GCM)** (`ogc_credentials.xml` excluded from backups) and sent only to the matching HTTPS origin configured by the user.
 
 ---
 
 ## 3. `ACCESS_FINE_LOCATION` Declaration (Effective January 27, 2027)
 
-Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` in [`AndroidManifest.xml`](../app/src/main/AndroidManifest.xml) and intentionally does **not** declare `ACCESS_BACKGROUND_LOCATION`.
+Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` in [`AndroidManifest.xml`](../../app/src/main/AndroidManifest.xml) and intentionally does **not** declare `ACCESS_BACKGROUND_LOCATION`.
 
 ### Ready-to-Paste Play Console Justification
 
@@ -65,7 +65,7 @@ Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`
 
 ## 4. `FOREGROUND_SERVICE_LOCATION` Declaration & Review Video Script
 
-- **Declared Permission & Service ([`AndroidManifest.xml`](../app/src/main/AndroidManifest.xml)):**
+- **Declared Permission & Service ([`AndroidManifest.xml`](../../app/src/main/AndroidManifest.xml)):**
   - `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`
   - `LocationForegroundService` with `android:foregroundServiceType="location"` (`android:exported="false"`)
 - **Review Screen-Recording Script (25–40 seconds, Pending external execution):**
@@ -78,7 +78,7 @@ Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`
 ## 5. Android Auto Form Factor Opt-In Checklist
 
 1. In Play Console: **Setup → Advanced settings → Form factors → Add form factor → Android Auto**.
-2. Verify [`AndroidManifest.xml`](../app/src/main/AndroidManifest.xml) includes:
+2. Verify [`AndroidManifest.xml`](../../app/src/main/AndroidManifest.xml) includes:
    - `<meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />`
    - `<service android:name=".car.GeoCarAppService" android:exported="true">` with `androidx.car.app.CarAppService` and `androidx.car.app.category.WEATHER` (`minCarApiLevel = 7`, `MAP_TEMPLATES`, `ACCESS_SURFACE`, `CAR_SPEED`).
 3. **Compliance Verification Gates (`Pending external execution`):**
@@ -96,12 +96,12 @@ Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`
 
 | Play Console Section | Target Selection / Action | Notes & Alignment |
 | :--- | :--- | :--- |
-| **Privacy Policy** | `https://geosweep.app/privacy.html` | Matches [`site/privacy.html`](../site/privacy.html) canonical URL and in-app About link. |
+| **Privacy Policy** | `https://geosweep.app/privacy.html` | Matches [`site/privacy.html`](../../site/privacy.html) canonical URL and in-app About link. |
 | **App Access** | All functionality is accessible without login / special credentials | Custom private OGC servers support optional user-supplied credentials, not required for core review. |
-| **Ads** | **No, my app does not contain ads** | Zero ad SDKs in [`app/build.gradle.kts`](../app/build.gradle.kts). |
+| **Ads** | **No, my app does not contain ads** | Zero ad SDKs in [`app/build.gradle.kts`](../../app/build.gradle.kts). |
 | **IARC Content Rating** | Utility / Weather; no user-generated social feeds, no violence, no gambling, no adult content | Complete questionnaire in Play Console to generate IARC certificate. |
-| **Target Audience & Content** | `18+` (or `13+`, excluding under-13; not designed for children) | Matches general-audience / driver safety scope and [`site/privacy.html`](../site/privacy.html). |
-| **Government Apps** | **No** (not a government app or official agency client) | Paired with explicit non-affiliation disclaimer in [`site/terms.html`](../site/terms.html) and Store Listing: not affiliated with NOAA, NWS, NASA, OpenStreetMap, or any government agency. |
+| **Target Audience & Content** | `18+` (or `13+`, excluding under-13; not designed for children) | Matches general-audience / driver safety scope and [`site/privacy.html`](../../site/privacy.html). |
+| **Government Apps** | **No** (not a government app or official agency client) | Paired with explicit non-affiliation disclaimer in [`site/terms.html`](../../site/terms.html) and Store Listing: not affiliated with NOAA, NWS, NASA, OpenStreetMap, or any government agency. |
 | **News / Financial / Health** | **No** for all three | Utility meteorological/geospatial visualization instrument only. |
 | **Trader Status (Nov 2026+)** | *Non-trader* (if free/non-commercial) or *Trader* (if monetized/commercial) | **Pending human decision** under **Developer Account → About you / Trader status**. |
 
