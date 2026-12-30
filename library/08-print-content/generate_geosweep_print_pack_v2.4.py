@@ -219,16 +219,16 @@ def radar_hud_v2_svg(width: int = 235, height: int = 216, uid: str = "hud2", uni
     <circle cx="140" cy="120" r="60" fill="none" stroke="#38BDF8" stroke-width="1.35" stroke-opacity="0.78" stroke-dasharray="7 4"/>
     <circle cx="140" cy="120" r="30" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-opacity="0.96"/>
     <rect x="142" y="87" width="24" height="10" rx="3" fill="#090F1A" fill-opacity="0.82"/>
-    <text x="144" y="94.8" fill="#E0F2FE" font-family="DejaVu Sans Mono, monospace" font-size="7.2" font-weight="bold">{r1}</text>
+    <text x="144" y="94.8" fill="#E0F2FE" font-family="JetBrains Mono, Consolas, monospace" font-size="7.2" font-weight="bold">{r1}</text>
     <rect x="142" y="57" width="32" height="10" rx="3" fill="#090F1A" fill-opacity="0.82"/>
-    <text x="144" y="64.8" fill="#E0F2FE" font-family="DejaVu Sans Mono, monospace" font-size="7.2" font-weight="bold">{r2}</text>
+    <text x="144" y="64.8" fill="#E0F2FE" font-family="JetBrains Mono, Consolas, monospace" font-size="7.2" font-weight="bold">{r2}</text>
     <rect x="142" y="28" width="26" height="10" rx="3" fill="#090F1A" fill-opacity="0.82"/>
-    <text x="144" y="35.8" fill="#E0F2FE" font-family="DejaVu Sans Mono, monospace" font-size="7.2" font-weight="bold">{r3}</text>
+    <text x="144" y="35.8" fill="#E0F2FE" font-family="JetBrains Mono, Consolas, monospace" font-size="7.2" font-weight="bold">{r3}</text>
     <polygon points="140,101 148,115 140,111.5 132,115" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
     <circle cx="140" cy="120" r="6" fill="#0284C7" stroke="#FFFFFF" stroke-width="2.2"/>
     <rect x="81" y="10" width="118" height="21" rx="10.5" fill="#0F172A" fill-opacity="0.92" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1"/>
     <circle cx="94" cy="20.5" r="3.6" fill="#10B981"/>
-    <text x="103" y="23.5" fill="#F8FAFC" font-family="DejaVu Sans Mono, monospace" font-size="8.2" font-weight="bold">LIVE 19:55 UTC</text>
+    <text x="103" y="23.5" fill="#F8FAFC" font-family="JetBrains Mono, Consolas, monospace" font-size="8.2" font-weight="bold">LIVE 19:55 UTC</text>
     <rect x="10" y="72" width="24" height="48" rx="7" fill="#0F172A" fill-opacity="0.92" stroke="#334155" stroke-width="1"/>
     <text x="22" y="90" text-anchor="middle" fill="#F8FAFC" font-family="sans-serif" font-size="13" font-weight="bold">+</text>
     <line x1="14" y1="96" x2="30" y2="96" stroke="#334155" stroke-width="1"/>
@@ -251,12 +251,12 @@ def radar_hud_v2_svg(width: int = 235, height: int = 216, uid: str = "hud2", uni
     <rect x="48" y="220" width="176" height="4.5" rx="2.25" fill="#334155"/>
     <rect x="48" y="220" width="146" height="4.5" rx="2.25" fill="#38BDF8"/>
     <circle cx="194" cy="222.25" r="5.5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.6"/>
-    <text x="48" y="238" fill="#94A3B8" font-family="DejaVu Sans Mono, monospace" font-size="6.8">-6h</text>
-    <text x="104" y="238" fill="#94A3B8" font-family="DejaVu Sans Mono, monospace" font-size="6.8">-3h</text>
-    <text x="158" y="238" fill="#94A3B8" font-family="DejaVu Sans Mono, monospace" font-size="6.8">-1h</text>
-    <text x="206" y="238" fill="#F8FAFC" font-family="DejaVu Sans Mono, monospace" font-size="6.8" font-weight="bold">Now</text>
+    <text x="48" y="238" fill="#94A3B8" font-family="JetBrains Mono, Consolas, monospace" font-size="6.8">-6h</text>
+    <text x="104" y="238" fill="#94A3B8" font-family="JetBrains Mono, Consolas, monospace" font-size="6.8">-3h</text>
+    <text x="158" y="238" fill="#94A3B8" font-family="JetBrains Mono, Consolas, monospace" font-size="6.8">-1h</text>
+    <text x="206" y="238" fill="#F8FAFC" font-family="JetBrains Mono, Consolas, monospace" font-size="6.8" font-weight="bold">Now</text>
     <rect x="234" y="211" width="26" height="13" rx="4" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="0.8"/>
-    <text x="247" y="220" text-anchor="middle" fill="#38BDF8" font-family="DejaVu Sans Mono, monospace" font-size="7" font-weight="bold">1x</text>
+    <text x="247" y="220" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="7" font-weight="bold">1x</text>
     <circle cx="247" cy="235" r="4.2" fill="none" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="2 1.2"/>
     <circle cx="247" cy="235" r="1.5" fill="#94A3B8"/>
   </g>
@@ -268,13 +268,13 @@ BASE_CSS = """
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     margin: 0; padding: 0;
-    font-family: 'Google Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+    font-family: 'Inter', 'Roboto', 'Google Sans', 'Segoe UI', Arial, sans-serif;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-variant-numeric: tabular-nums;
   }
   .mono {
-    font-family: 'Liberation Mono', 'DejaVu Sans Mono', monospace;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
     font-variant-numeric: tabular-nums;
   }
   .page-break { break-after: page; page-break-after: always; }
@@ -348,7 +348,8 @@ def build_postcard_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
   .mail-top {{ display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.12in; }}
   .ret-addr {{ font-size: 6.4pt; line-height: 1.35; color: #475569; }}
   .stamp-box {{ width: 0.68in; height: 0.76in; border: 0.75pt dashed #94A3B8; border-radius: 3pt; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 5.6pt; line-height: 1.35; color: #64748B; text-transform: uppercase; letter-spacing: 0.06em; }}
-  .qr-card {{ width: 100%; border-collapse: collapse; background: #0F172A; color: #F8FAFC; border-radius: 6pt; margin-bottom: 0.14in; border: 0.75pt solid #334155; }}
+  .qr-card-wrap {{ background: #0F172A; border-radius: 6pt; overflow: hidden; margin-bottom: 0.14in; border: 0.75pt solid #334155; }}
+  .qr-card {{ width: 100%; border-collapse: collapse; color: #F8FAFC; }}
   .qr-card td {{ vertical-align: middle; padding: 0.08in; }}
   .qr-card td.qr-td {{ width: 1.00in; text-align: center; padding: 0.08in 0.05in 0.08in 0.08in; }}
   .qr-plate {{ width: 0.84in; height: 0.84in; margin: 0 auto; background: #FFFFFF; padding: 0.04in; border-radius: 4pt; }}
@@ -393,14 +394,14 @@ def build_postcard_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
         <div class="ret-addr">{ret_html}</div>
         <div class="stamp-box"><div>Place</div><div>Stamp</div><div>Here</div></div>
       </div>
-      <table class="qr-card"><tr>
+      <div class="qr-card-wrap"><table class="qr-card"><tr>
         <td class="qr-td"><div class="qr-plate">{qr_svg}</div></td>
         <td class="qr-copy">
           <h4>{esc(p["cta_title"])}</h4>
           <p>{esc(p["cta_subtitle"])}</p>
           <div class="qr-url mono">{esc(b["website_display"])}/beta.html</div>
         </td>
-      </tr></table>
+      </tr></table></div>
       <div class="addr-line"></div>
       <div class="addr-line"></div>
       <div class="addr-line"></div>
@@ -565,7 +566,7 @@ def build_slick_sheet_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
     <div class="cta-banner">
       <div>
         <h3>Evaluate GeoSweep Today</h3>
-        <p>Explore full operator documentation, live OGC starter feed directories, self-hosting recipes for <span class="mono">pygeoapi</span> over Tailscale, and Android Closed Beta installation options.</p>
+        <p>Explore full operator documentation, live OGC starter feed directories, self-hosting recipes for <span class="mono">pygeoapi</span> over Tailscale, and signed GitHub Releases APK downloads.</p>
         <div class="cta-meta mono">Web: {esc(b["website_display"])} &nbsp;&bull;&nbsp; Email: {esc(b["support_email"])} &nbsp;&bull;&nbsp; Code: {esc(b["github_url"].replace("https://", ""))}</div>
       </div>
       <div class="qr-wrap">{qr_svg}</div>
@@ -736,7 +737,7 @@ def build_brand_guide_v2_html(cfg: dict[str, Any]) -> str:
   .eb-notes p {{ font-size: 7.3pt; line-height: 1.38; opacity: 0.88; }}
   .swatch-grid {{ display: flex; flex-wrap: wrap; gap: 6pt; }}
   .swatch {{ width: 32.1%; border: 0.7pt solid #CBD5E1; border-radius: 6pt; overflow: hidden; }}
-  .sw-chip {{ height: 21pt; display: flex; align-items: center; padding: 0 7pt; font-size: 7.2pt; font-weight: 700; font-family: 'Liberation Mono', monospace; }}
+  .sw-chip {{ height: 21pt; display: flex; align-items: center; padding: 0 7pt; font-size: 7.2pt; font-weight: 700; font-family: 'JetBrains Mono', Consolas, monospace; }}
   .sw-meta {{ padding: 4.5pt 6.5pt; }}
   .sw-name {{ font-size: 7.5pt; font-weight: 700; color: #0F172A; }}
   .sw-cmyk {{ font-size: 6.3pt; color: #0369A1; margin: 1pt 0; }}
@@ -852,13 +853,13 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
   </defs>
   <rect width="1050" height="600" fill="#090F1A"/><rect width="1050" height="600" fill="url(#nf_glow)"/><rect width="24" height="600" fill="url(#nf_rail)"/>
   {emb_inner}
-  <text x="214" y="106" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="52" font-weight="700">{esc(b["name"])}</text>
-  <text x="216" y="142" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="24" font-weight="700">{esc(b["app_id"])} • {esc(b["version"])}</text>
-  <text x="76" y="295" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="44" font-weight="700">{esc(c["name"])}</text>
-  <text x="76" y="340" fill="#94A3B8" font-family="Google Sans, Liberation Sans, sans-serif" font-size="29">{esc(c["title"])}</text>
+  <text x="214" y="106" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="52" font-weight="700">{esc(b["name"])}</text>
+  <text x="216" y="142" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="24" font-weight="700">{esc(b["app_id"])} • {esc(b["version"])}</text>
+  <text x="76" y="295" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="44" font-weight="700">{esc(c["name"])}</text>
+  <text x="76" y="340" fill="#94A3B8" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="29">{esc(c["title"])}</text>
   <line x1="76" y1="436" x2="974" y2="436" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="2"/>
-  <text x="76" y="486" fill="#CBD5E1" font-family="Liberation Mono, monospace" font-size="26"><tspan fill="#38BDF8" font-weight="700">E </tspan>{esc(c["email"])}</text>
-  <text x="76" y="534" fill="#CBD5E1" font-family="Liberation Mono, monospace" font-size="26"><tspan fill="#38BDF8" font-weight="700">W </tspan>{esc(c["website"])}  •  {esc(c["location"])}</text>
+  <text x="76" y="486" fill="#CBD5E1" font-family="JetBrains Mono, Consolas, monospace" font-size="26"><tspan fill="#38BDF8" font-weight="700">E </tspan>{esc(c["email"])}</text>
+  <text x="76" y="534" fill="#CBD5E1" font-family="JetBrains Mono, Consolas, monospace" font-size="26"><tspan fill="#38BDF8" font-weight="700">W </tspan>{esc(c["website"])}  •  {esc(c["location"])}</text>
 </svg>""",
     )
 
@@ -870,17 +871,17 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
   <defs><linearGradient id="nb_bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0284C7"/><stop offset="55%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#10B981"/></linearGradient></defs>
   <rect width="1050" height="600" fill="#0F172A"/><rect width="1050" height="16" fill="url(#nb_bar)"/>
   {emb_b}
-  <text x="184" y="128" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="48" font-weight="700">{esc(b["name"])}</text>
-  <text x="66" y="226" fill="#CBD5E1" font-family="Google Sans, Liberation Sans, sans-serif" font-size="30">{esc(b["short_tagline"])}</text>
+  <text x="184" y="128" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="48" font-weight="700">{esc(b["name"])}</text>
+  <text x="66" y="226" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="30">{esc(b["short_tagline"])}</text>
   <rect x="66" y="274" width="136" height="44" rx="22" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
-  <text x="134" y="304" text-anchor="middle" fill="#38BDF8" font-family="Google Sans, sans-serif" font-size="22" font-weight="700">Phone</text>
+  <text x="134" y="304" text-anchor="middle" fill="#38BDF8" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Phone</text>
   <rect x="218" y="274" width="146" height="44" rx="22" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
-  <text x="291" y="304" text-anchor="middle" fill="#38BDF8" font-family="Google Sans, sans-serif" font-size="22" font-weight="700">Widget</text>
+  <text x="291" y="304" text-anchor="middle" fill="#38BDF8" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Widget</text>
   <rect x="380" y="274" width="218" height="44" rx="22" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
-  <text x="489" y="304" text-anchor="middle" fill="#38BDF8" font-family="Google Sans, sans-serif" font-size="22" font-weight="700">Android Auto</text>
-  <text x="66" y="528" fill="#10B981" font-family="Liberation Mono, monospace" font-size="30" font-weight="700">{esc(c["website"])}</text>
+  <text x="489" y="304" text-anchor="middle" fill="#38BDF8" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Android Auto</text>
+  <text x="66" y="528" fill="#10B981" font-family="JetBrains Mono, Consolas, monospace" font-size="30" font-weight="700">{esc(c["website"])}</text>
   <rect x="694" y="92" width="284" height="284" rx="18" fill="#FFFFFF"/>{qr_g}
-  <text x="836" y="424" text-anchor="middle" fill="#94A3B8" font-family="Liberation Mono, monospace" font-size="22">{esc(c["qr_label"])}</text>
+  <text x="836" y="424" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, Consolas, monospace" font-size="22">{esc(c["qr_label"])}</text>
 </svg>""",
     )
 
@@ -891,13 +892,13 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
   <defs><linearGradient id="df_rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0369A1"/><stop offset="58%" stop-color="#0284C7"/><stop offset="100%" stop-color="#10B981"/></linearGradient></defs>
   <rect width="1050" height="600" fill="#FFFFFF"/><rect width="24" height="600" fill="url(#df_rail)"/>
   {emb_d}
-  <text x="214" y="106" fill="#0F172A" font-family="Google Sans, Liberation Sans, sans-serif" font-size="52" font-weight="700">{esc(b["name"])}</text>
-  <text x="216" y="142" fill="#0369A1" font-family="Liberation Mono, monospace" font-size="24" font-weight="700">{esc(b["app_id"])} • {esc(b["version"])}</text>
-  <text x="76" y="295" fill="#0F172A" font-family="Google Sans, Liberation Sans, sans-serif" font-size="44" font-weight="700">{esc(c["name"])}</text>
-  <text x="76" y="340" fill="#475569" font-family="Google Sans, Liberation Sans, sans-serif" font-size="29">{esc(c["title"])}</text>
+  <text x="214" y="106" fill="#0F172A" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="52" font-weight="700">{esc(b["name"])}</text>
+  <text x="216" y="142" fill="#0369A1" font-family="JetBrains Mono, Consolas, monospace" font-size="24" font-weight="700">{esc(b["app_id"])} • {esc(b["version"])}</text>
+  <text x="76" y="295" fill="#0F172A" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="44" font-weight="700">{esc(c["name"])}</text>
+  <text x="76" y="340" fill="#475569" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="29">{esc(c["title"])}</text>
   <line x1="76" y1="436" x2="974" y2="436" stroke="#CBD5E1" stroke-width="2"/>
-  <text x="76" y="486" fill="#334155" font-family="Liberation Mono, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">E </tspan>{esc(c["email"])}</text>
-  <text x="76" y="534" fill="#334155" font-family="Liberation Mono, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">W </tspan>{esc(c["website"])}  •  {esc(c["location"])}</text>
+  <text x="76" y="486" fill="#334155" font-family="JetBrains Mono, Consolas, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">E </tspan>{esc(c["email"])}</text>
+  <text x="76" y="534" fill="#334155" font-family="JetBrains Mono, Consolas, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">W </tspan>{esc(c["website"])}  •  {esc(c["location"])}</text>
 </svg>""",
     )
 
@@ -912,25 +913,25 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
   </defs>
   <rect width="1200" height="800" fill="#090F1A"/><rect width="1200" height="800" fill="url(#pc_glow)"/><rect width="1200" height="14" fill="url(#pc_bar)"/>
   {emb_p}
-  <text x="168" y="114" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="44" font-weight="700">{esc(b["name"])}</text>
-  <text x="392" y="110" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="20" font-weight="700">{esc(b["version"])}</text>
-  <text x="64" y="204" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="17" font-weight="700" letter-spacing="2">{esc(p["eyebrow"])}</text>
-  <text x="64" y="274" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="48" font-weight="700">Live weather radar and</text>
-  <text x="64" y="330" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="48" font-weight="700">storm distance rings.</text>
-  <text x="64" y="394" fill="#CBD5E1" font-family="Google Sans, Liberation Sans, sans-serif" font-size="22">Track approaching storms with 6-hour playback,</text>
-  <text x="64" y="426" fill="#CBD5E1" font-family="Google Sans, Liberation Sans, sans-serif" font-size="22">true 1 mi, 2.5 mi, and 5 mi geodesic rings, and</text>
-  <text x="64" y="458" fill="#CBD5E1" font-family="Google Sans, Liberation Sans, sans-serif" font-size="22">zero ad trackers—built on open OGC standards.</text>
+  <text x="168" y="114" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="44" font-weight="700">{esc(b["name"])}</text>
+  <text x="392" y="110" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="20" font-weight="700">{esc(b["version"])}</text>
+  <text x="64" y="204" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="17" font-weight="700" letter-spacing="2">{esc(p["eyebrow"])}</text>
+  <text x="64" y="274" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="48" font-weight="700">Live weather radar and</text>
+  <text x="64" y="330" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="48" font-weight="700">storm distance rings.</text>
+  <text x="64" y="394" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="22">Track approaching storms with 6-hour playback,</text>
+  <text x="64" y="426" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="22">true 1 mi, 2.5 mi, and 5 mi geodesic rings, and</text>
+  <text x="64" y="458" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="22">zero ad trackers—built on open OGC standards.</text>
   <rect x="64" y="510" width="168" height="44" rx="22" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.8"/>
-  <text x="148" y="539" text-anchor="middle" fill="#E0F2FE" font-family="Google Sans, sans-serif" font-size="18" font-weight="700">Zero Ad SDKs</text>
+  <text x="148" y="539" text-anchor="middle" fill="#E0F2FE" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">Zero Ad SDKs</text>
   <rect x="246" y="510" width="194" height="44" rx="22" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.8"/>
-  <text x="343" y="539" text-anchor="middle" fill="#E0F2FE" font-family="Google Sans, sans-serif" font-size="18" font-weight="700">6-Hour Playback</text>
+  <text x="343" y="539" text-anchor="middle" fill="#E0F2FE" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">6-Hour Playback</text>
   <rect x="64" y="568" width="234" height="44" rx="22" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.8"/>
-  <text x="181" y="597" text-anchor="middle" fill="#E0F2FE" font-family="Google Sans, sans-serif" font-size="18" font-weight="700">OGC Open Standards</text>
+  <text x="181" y="597" text-anchor="middle" fill="#E0F2FE" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">OGC Open Standards</text>
   {hud_p}
   <line x1="64" y1="714" x2="1136" y2="714" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="1.5"/>
   <circle cx="74" cy="752" r="7" fill="#10B981"/>
-  <text x="92" y="759" fill="#94A3B8" font-family="Google Sans, sans-serif" font-size="20">Zero Ad SDKs • Open OGC Standards • Local-First GPS</text>
-  <text x="1136" y="759" text-anchor="end" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="24" font-weight="700">{esc(b["website_display"])}</text>
+  <text x="92" y="759" fill="#94A3B8" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="20">Zero Ad SDKs • Open OGC Standards • Local-First GPS</text>
+  <text x="1136" y="759" text-anchor="end" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="24" font-weight="700">{esc(b["website_display"])}</text>
 </svg>""",
     )
 
@@ -941,28 +942,28 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
   <defs><linearGradient id="pb_bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0369A1"/><stop offset="60%" stop-color="#0284C7"/><stop offset="100%" stop-color="#10B981"/></linearGradient></defs>
   <rect width="1200" height="800" fill="#FFFFFF"/><rect width="1200" height="12" fill="url(#pb_bar)"/>
   <line x1="650" y1="56" x2="650" y2="744" stroke="#CBD5E1" stroke-width="2"/>
-  <text x="56" y="88" fill="#0369A1" font-family="Google Sans, sans-serif" font-size="16" font-weight="700" letter-spacing="2">GEOSWEEP • OPEN GEOSPATIAL RADAR</text>
-  <text x="56" y="132" fill="#0F172A" font-family="Google Sans, sans-serif" font-size="28" font-weight="700">Built for Storm Trackers, Commuters,</text>
-  <text x="56" y="166" fill="#0F172A" font-family="Google Sans, sans-serif" font-size="28" font-weight="700">and GIS Operators</text>
-  <text x="56" y="232" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Phone HUD, Glance Widgets (4×2 &amp; 2×2), &amp; Android Auto</text>
-  <text x="56" y="286" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Stream NOAA NEXRAD, GOES-East IR, &amp; custom OGC</text>
-  <text x="56" y="340" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Persistent offline basemaps &amp; Colorblind-Safe (CUD)</text>
-  <text x="56" y="394" fill="#334155" font-family="Google Sans, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Zero ad SDKs, Keystore AES-GCM, &amp; local .geojsonl</text>
+  <text x="56" y="88" fill="#0369A1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="2">GEOSWEEP • OPEN GEOSPATIAL RADAR</text>
+  <text x="56" y="132" fill="#0F172A" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="28" font-weight="700">Built for Storm Trackers, Commuters,</text>
+  <text x="56" y="166" fill="#0F172A" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="28" font-weight="700">and GIS Operators</text>
+  <text x="56" y="232" fill="#334155" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Phone HUD, Glance Widgets (Responsive), &amp; Android Auto</text>
+  <text x="56" y="286" fill="#334155" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Stream NOAA NEXRAD, GOES-East IR, &amp; custom OGC</text>
+  <text x="56" y="340" fill="#334155" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Persistent offline basemaps &amp; Colorblind-Safe (CUD)</text>
+  <text x="56" y="394" fill="#334155" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="19"><tspan fill="#0284C7" font-weight="700">▸ </tspan>Zero ad SDKs, Keystore AES-GCM, &amp; local .geojsonl</text>
   <line x1="56" y1="670" x2="612" y2="670" stroke="#E2E8F0" stroke-width="1.5"/>
-  <text x="56" y="704" fill="#64748B" font-family="Google Sans, sans-serif" font-size="14">Situational awareness only; not for official NOAA/NWS warnings.</text>
-  <text x="56" y="726" fill="#64748B" font-family="Google Sans, sans-serif" font-size="14">{esc(b["attribution"])}</text>
-  <text x="692" y="92" fill="#475569" font-family="Google Sans, sans-serif" font-size="17">{esc(p["return_address"][0])}</text>
-  <text x="692" y="118" fill="#475569" font-family="Liberation Mono, monospace" font-size="16">{esc(p["return_address"][1])}</text>
-  <text x="692" y="144" fill="#475569" font-family="Liberation Mono, monospace" font-size="16">{esc(p["return_address"][2])}</text>
+  <text x="56" y="704" fill="#64748B" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="14">Situational awareness only; not for official NOAA/NWS warnings.</text>
+  <text x="56" y="726" fill="#64748B" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="14">{esc(b["attribution"])}</text>
+  <text x="692" y="92" fill="#475569" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="17">{esc(p["return_address"][0])}</text>
+  <text x="692" y="118" fill="#475569" font-family="JetBrains Mono, Consolas, monospace" font-size="16">{esc(p["return_address"][1])}</text>
+  <text x="692" y="144" fill="#475569" font-family="JetBrains Mono, Consolas, monospace" font-size="16">{esc(p["return_address"][2])}</text>
   <rect x="996" y="64" width="144" height="160" rx="8" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="1068" y="140" text-anchor="middle" fill="#64748B" font-family="Google Sans, sans-serif" font-size="14">PLACE</text>
-  <text x="1068" y="160" text-anchor="middle" fill="#64748B" font-family="Google Sans, sans-serif" font-size="14">STAMP HERE</text>
+  <text x="1068" y="140" text-anchor="middle" fill="#64748B" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="14">PLACE</text>
+  <text x="1068" y="160" text-anchor="middle" fill="#64748B" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="14">STAMP HERE</text>
   <rect x="692" y="264" width="448" height="184" rx="14" fill="#0F172A"/>
   <rect x="706" y="276" width="158" height="158" rx="8" fill="#FFFFFF"/>{qr_pb}
-  <text x="884" y="318" fill="#FFFFFF" font-family="Google Sans, sans-serif" font-size="20" font-weight="700">{esc(p["cta_title"])}</text>
-  <text x="884" y="348" fill="#CBD5E1" font-family="Google Sans, sans-serif" font-size="15">Scan for docs, OGC feeds,</text>
-  <text x="884" y="370" fill="#CBD5E1" font-family="Google Sans, sans-serif" font-size="15">&amp; Android beta options.</text>
-  <text x="884" y="410" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="16" font-weight="700">geosweep.app/beta.html</text>
+  <text x="884" y="318" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="20" font-weight="700">{esc(p["cta_title"])}</text>
+  <text x="884" y="348" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="15">Scan for docs, OGC feeds,</text>
+  <text x="884" y="370" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="15">&amp; Android beta options.</text>
+  <text x="884" y="410" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="16" font-weight="700">geosweep.app/beta.html</text>
   <line x1="692" y1="554" x2="1140" y2="554" stroke="#CBD5E1" stroke-width="2"/>
   <line x1="692" y1="628" x2="1140" y2="628" stroke="#CBD5E1" stroke-width="2"/>
   <line x1="692" y1="702" x2="1140" y2="702" stroke="#CBD5E1" stroke-width="2"/>
@@ -1380,7 +1381,7 @@ def build_standalone_print_media_page(cfg: dict[str, Any], manifest: dict[str, A
       </nav>
       <div class="nav-controls">
         <button id="theme-toggle" type="button" class="icon-btn" aria-label="Toggle Daylight and Night HUD theme">Day / Night</button>
-        <a class="btn btn-primary btn-sm" href="./beta.html">Join Beta</a>
+        <a class="btn btn-primary btn-sm" href="./beta.html">Install APK</a>
         <button id="mobile-menu-toggle" type="button" class="icon-btn mobile-menu-btn" aria-expanded="false" aria-controls="primary-nav">Menu</button>
       </div>
     </div>
@@ -1443,7 +1444,7 @@ def build_standalone_print_media_page(cfg: dict[str, Any], manifest: dict[str, A
                 <span class="fmt-list tnum">PDF &bull; SVG &bull; 300 DPI PNG</span>
               </div>
               <h3 style="margin-top:10px;">Storm Radar Postcard</h3>
-              <p style="margin-top:6px;">Full-bleed Night HUD radar front showcasing 1 mi, 2.5 mi, and 5 mi geodesic rings, paired with a USPS First-Class mailable Daylight back and scannable Closed Beta QR code.</p>
+              <p style="margin-top:6px;">Full-bleed Night HUD radar front showcasing 1 mi, 2.5 mi, and 5 mi geodesic rings, paired with a USPS First-Class mailable Daylight back and scannable GitHub Releases QR code.</p>
             </div>
             <div class="stock-note"><strong>Recommended Stock:</strong> 16 pt C1S (matte/silk laminated front, uncoated writable back for postage).</div>
             <div class="deliv-actions">
@@ -1633,7 +1634,7 @@ python3 generate_geosweep_print_pack_v2.4.py --no-crop-marks --formats pdf,svg,p
             <li><a href="./features.html">Features</a></li>
             <li><a href="./catalog.html">Public Feeds</a></li>
             <li><a href="./compare.html">Compare</a></li>
-            <li><a href="./beta.html">Closed Beta</a></li>
+            <li><a href="./beta.html">Install APK</a></li>
             <li><a href="./changelog.html">Changelog</a></li>
           </ul>
         </div>
@@ -2213,7 +2214,7 @@ def build_graphic_slick_sheet_html(cfg: dict[str, Any], crop_marks: bool, base_d
     </div>
     <div class="gcta"><img class="gcta-img" src="{art_auto}" alt="" /><div class="gcta-scrim"></div>
       <div class="gcta-inner">
-        <div class="gcta-copy"><h3>Evaluate GeoSweep Today</h3><p>Explore operator documentation, live OGC starter feed directories, self-hosting recipes for <span class="mono">pygeoapi</span> over Tailscale, and Android Closed Beta installation options.</p><div class="gcta-meta mono">Web: {esc(b["website_display"])} &nbsp;&bull;&nbsp; Email: {esc(b["support_email"])} &nbsp;&bull;&nbsp; Code: {esc(b["github_url"].replace("https://", ""))}</div></div>
+        <div class="gcta-copy"><h3>Evaluate GeoSweep Today</h3><p>Explore operator documentation, live OGC starter feed directories, self-hosting recipes for <span class="mono">pygeoapi</span> over Tailscale, and signed GitHub Releases APK downloads.</p><div class="gcta-meta mono">Web: {esc(b["website_display"])} &nbsp;&bull;&nbsp; Email: {esc(b["support_email"])} &nbsp;&bull;&nbsp; Code: {esc(b["github_url"].replace("https://", ""))}</div></div>
         <div class="gqr">{qr_svg}</div>
       </div>
     </div>
@@ -2352,7 +2353,7 @@ def build_conference_poster_html(cfg: dict[str, Any], crop_marks: bool, base_dir
     </tr></table>
     <div class="p-cta"><img class="p-cta-img" src="{art_auto}" alt="" /><div class="p-cta-scrim"></div>
       <table class="p-cta-tbl"><tr>
-        <td class="p-cta-left"><div class="p-cta-kicker mono">Live Demo &bull; Closed Beta &bull; Source-Available</div><h2>{esc(cp["cta_title"])}</h2><p>{esc(cp["cta_subtitle"])}</p><div class="p-cta-meta mono">Web: {esc(b["website_display"])} &nbsp;&bull;&nbsp; Email: {esc(b["support_email"])} &nbsp;&bull;&nbsp; Code: {esc(b["github_url"].replace("https://", ""))}</div></td>
+        <td class="p-cta-left"><div class="p-cta-kicker mono">GitHub Releases &bull; v1.0.1 &bull; Source-Available</div><h2>{esc(cp["cta_title"])}</h2><p>{esc(cp["cta_subtitle"])}</p><div class="p-cta-meta mono">Web: {esc(b["website_display"])} &nbsp;&bull;&nbsp; Email: {esc(b["support_email"])} &nbsp;&bull;&nbsp; Code: {esc(b["github_url"].replace("https://", ""))}</div></td>
         <td class="p-cta-right"><div class="p-qr-plate">{qr_xl}</div><div class="p-qr-cap mono">{esc(cp["qr_caption"])}</div></td>
       </tr></table>
     </div>
@@ -2460,7 +2461,7 @@ def build_conference_poster_daylight_html(cfg: dict[str, Any], crop_marks: bool,
     </td></tr></table>
     <div class="d-cta"><table class="d-cta-tbl"><tr>
       <td class="d-cta-left">
-        <div class="mono" style="font-size:13pt;font-weight:700;color:#10B981;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8pt;">Daylight Field Edition &bull; Closed Beta &bull; Zero Ad SDKs</div>
+        <div class="mono" style="font-size:13pt;font-weight:700;color:#10B981;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8pt;">Daylight Field Edition &bull; GitHub Releases &bull; Zero Ad SDKs</div>
         <h2 style="font-size:31pt;font-weight:700;color:#FFFFFF;margin-bottom:10pt;">{esc(cp["cta_title"])}</h2>
         <p style="font-size:16pt;line-height:1.42;color:#E2E8F0;margin-bottom:14pt;">{esc(cp["cta_subtitle"])}</p>
         <div class="mono" style="font-size:15pt;font-weight:700;color:#7DD3FC;">Web: {esc(b["website_display"])} &nbsp;&bull;&nbsp; Email: {esc(b["support_email"])} &nbsp;&bull;&nbsp; Code: {esc(b["github_url"].replace("https://", ""))}</div>
@@ -2548,7 +2549,7 @@ def build_tabletop_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: 
     </td>
     <td class="b-right-td">
       <div class="b-qr-card">
-        <div class="b-qr-kicker mono">Android Closed Beta</div>
+        <div class="b-qr-kicker mono">GitHub Releases &bull; v1.0.1</div>
         <div class="b-qr-title">{esc(tb["cta_title"])}</div>
         <div class="b-qr-sub">{esc(tb["cta_subtitle"])}</div>
         <div class="b-qr-plate">{qr_tb}</div>
@@ -2632,7 +2633,7 @@ def build_pullup_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Pa
     {surfaces_rows}
     <div class="pu-cta"><table class="pu-cta-tbl"><tr>
       <td style="width:68%;padding-right:0.6in;">
-        <div class="mono" style="font-size:26pt;font-weight:700;color:#10B981;letter-spacing:0.12em;margin-bottom:16pt;">ANDROID CLOSED BETA &bull; ZERO AD SDKS</div>
+        <div class="mono" style="font-size:26pt;font-weight:700;color:#10B981;letter-spacing:0.12em;margin-bottom:16pt;">GITHUB RELEASES &bull; ZERO AD SDKS</div>
         <div style="font-size:58pt;font-weight:700;color:#FFFFFF;line-height:1.08;margin-bottom:22pt;">{esc(pu["cta_title"])}</div>
         <div style="font-size:29pt;line-height:1.4;color:#E2E8F0;margin-bottom:26pt;">{esc(pu["cta_subtitle"])}</div>
         <div class="mono" style="font-size:32pt;font-weight:700;color:#38BDF8;">{esc(b["website_display"])}/beta.html</div>
@@ -2662,7 +2663,8 @@ def build_qr_standee_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path,
   {BASE_CSS} {_proof_overlay_css(proof_guides, 0.25)}
   .st {{ width: {w_in:.2f}in; height: {h_in:.2f}in; position: relative; overflow: visible; text-align: center; padding: 0.42in 0.40in; }}
   .st-night {{ background: #090F1A; color: #F8FAFC; }}
-  .st-night-bg {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {h_in + 2*bleed:.3f}in; background: radial-gradient(circle at 50% 24%, rgba(56,189,248,0.22) 0%, #090F1A 65%); }}
+  .st-night {{ background: #090F1A; color: #F8FAFC; }}
+  .st-night-bg {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {h_in + 2*bleed:.3f}in; background-color: #090F1A; background-image: radial-gradient(circle at 50% 24%, rgba(56,189,248,0.22) 0%, #090F1A 65%); }}
   .st-day {{ background: #FFFFFF; color: #0F172A; }}
   .st-bar {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {0.10 + bleed:.3f}in; background: linear-gradient(90deg, #0284C7 0%, #38BDF8 50%, #10B981 100%); }}
   .st-inner {{ position: relative; }}
@@ -2789,7 +2791,7 @@ def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir:
         for sf in s["surfaces"]
     )
     specs_mini = "".join(
-        f'<tr><td style="font-weight:700;color:#0F172A;width:34%;">{esc(k)}</td><td style="color:#334155;">{esc(v)}</td></tr>'
+        f'<div class="tf-spec-row"><div class="tf-spec-k">{esc(k)}</div><div class="tf-spec-v">{esc(v)}</div></div>'
         for k, v in s["specs_table"][:6]
     )
 
@@ -2798,8 +2800,8 @@ def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir:
   {BASE_CSS} {_proof_overlay_css(proof_guides, 0.25)}
   .tf-page {{ width: 11.0in; height: 8.48in; position: relative; overflow: hidden; background: #FFFFFF; color: #0F172A; }}
   .tf-grid {{ width: 11.0in; height: 8.48in; border-collapse: collapse; table-layout: fixed; }}
-  .tf-grid td {{ vertical-align: top; width: 33.333%; height: 8.48in; position: relative; overflow: hidden; }}
-  .tf-panel {{ padding: 0.34in 0.30in; height: 8.48in; overflow: hidden; }}
+  .tf-grid td {{ vertical-align: top; width: 33.333%; height: 8.48in; position: relative; }}
+  .tf-panel {{ padding: 0.34in 0.30in; height: 8.48in; }}
   .tf-divider {{ border-right: 0.6pt dashed #CBD5E1; }}
   .tf-cover {{ background: #090F1A; color: #F8FAFC; padding: 0.38in 0.32in; height: 8.48in; position: relative; overflow: hidden; }}
   .tf-cover-img {{ position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.28; }}
@@ -2812,8 +2814,10 @@ def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir:
   .tf-badge {{ display: inline-block; font-size: 6.8pt; font-weight: 700; color: #0369A1; background: #E0F2FE; padding: 2pt 7pt; border-radius: 99px; margin-bottom: 4pt; }}
   .tf-card h4 {{ font-size: 10pt; font-weight: 700; color: #0F172A; margin-bottom: 3pt; }}
   .tf-card p {{ font-size: 8.0pt; line-height: 1.40; color: #334155; }}
-  .tf-spec {{ width: 100%; border-collapse: collapse; font-size: 7.6pt; margin-bottom: 10pt; }}
-  .tf-spec td {{ padding: 4.5pt 5pt; border-bottom: 0.5pt solid #E2E8F0; vertical-align: top; }}
+  .tf-spec {{ margin-bottom: 12pt; border-top: 0.6pt solid #CBD5E1; }}
+  .tf-spec-row {{ display: flex; gap: 6pt; padding: 5pt 2pt; border-bottom: 0.5pt solid #E2E8F0; font-size: 7.5pt; line-height: 1.36; }}
+  .tf-spec-k {{ width: 36%; flex-shrink: 0; font-weight: 700; color: #0F172A; }}
+  .tf-spec-v {{ flex: 1; color: #334155; }}
   .tf-qr-box {{ background: #090F1A; color: #FFFFFF; border-radius: 10pt; padding: 14pt; text-align: center; margin: 14pt 0; border: 1.5pt solid #38BDF8; }}
   .tf-qr-plate {{ width: 1.55in; height: 1.55in; margin: 8pt auto; background: #FFFFFF; padding: 0.10in; border-radius: 8pt; }}
 </style></head><body>
@@ -2837,16 +2841,16 @@ def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir:
       </div>
       <div class="tf-card" style="border-left-color:#10B981;">
         <h4>Fair-Use &amp; Safe-Mode Resilience</h4>
-        <p>Per-host HTTP 429/503 Retry-After backoff (1–300 s), Ed25519 signed starter catalogs, and automatic 3-strike Safe-Mode Recovery.</p>
+        <p>Per-host HTTP 429/502/503 Retry-After backoff (10 s default; 60 s after 3 IO failures), Ed25519 signed starter catalogs, and automatic 3-strike Safe-Mode Recovery.</p>
       </div>
     </div></td>
 
     <td class="tf-divider"><div class="tf-panel" style="background:#F8FAFC;">
       <div class="tf-kicker mono">INSTALL &amp; OPERATOR RESOURCES</div>
-      <div class="tf-h2">Join the Android Closed Beta</div>
-      <p class="tf-p">Choose Google Play Closed Testing (<span class="mono">play</span> flavor, park-gated car animation) or GitHub Releases (<span class="mono">sideload</span> flavor, continuous radar).</p>
+      <div class="tf-h2">Download GeoSweep v1.0.1</div>
+      <p class="tf-p">Distributed as signed Android APKs via GitHub Releases (<span class="mono">sideload</span> flavor, continuous radar loop) with SHA-256 verification. Source code also includes the <span class="mono">play</span> flavor (park-gated car animation).</p>
       <div class="tf-qr-box">
-        <div class="mono" style="font-size:8pt;color:#10B981;font-weight:700;letter-spacing:0.1em;">SCAN FOR BETA &amp; DOCS</div>
+        <div class="mono" style="font-size:8pt;color:#10B981;font-weight:700;letter-spacing:0.1em;">SCAN FOR APK &amp; DOCS</div>
         <div class="tf-qr-plate">{qr}</div>
         <div class="mono" style="font-size:9pt;color:#38BDF8;font-weight:700;">{esc(b["website_display"])}/beta.html</div>
       </div>
@@ -2880,7 +2884,7 @@ def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir:
     <td class="tf-divider"><div class="tf-panel">
       <div class="tf-kicker mono">TECHNICAL SPECIFICATIONS</div>
       <div class="tf-h2">Open Standards &amp; Offline Quotas</div>
-      <table class="tf-spec">{specs_mini}</table>
+      <div class="tf-spec">{specs_mini}</div>
       <div class="tf-card" style="border-left-color:#10B981;">
         <h4>Colorblind-Safe (Okabe-Ito CUD)</h4>
         <p>Built-in Color Universal Design radar ramp paired with distinct solid, dashed, and dotted geodesic range rings for high-contrast field legibility.</p>
@@ -2944,14 +2948,14 @@ def build_v24_extra_svgs(cfg: dict[str, Any], svg_dir: Path, units: str = "imper
   <rect width="1000" height="1400" fill="#090F1A"/>
   <rect width="1000" height="22" fill="url(#qs_bar)"/>
   {emb_q}
-  <text x="500" y="295" text-anchor="middle" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="68" font-weight="700">{esc(b["name"])}</text>
-  <text x="500" y="360" text-anchor="middle" fill="#10B981" font-family="Liberation Mono, monospace" font-size="26" font-weight="700" letter-spacing="4">{esc(qs["kicker"])}</text>
-  <text x="500" y="445" text-anchor="middle" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="58" font-weight="700">{esc(qs["headline"])}</text>
-  <text x="500" y="510" text-anchor="middle" fill="#CBD5E1" font-family="Google Sans, Liberation Sans, sans-serif" font-size="26">Live 6-hour radar, geodesic rings &amp; Android Auto</text>
+  <text x="500" y="295" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="68" font-weight="700">{esc(b["name"])}</text>
+  <text x="500" y="360" text-anchor="middle" fill="#10B981" font-family="JetBrains Mono, Consolas, monospace" font-size="26" font-weight="700" letter-spacing="4">{esc(qs["kicker"])}</text>
+  <text x="500" y="445" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="58" font-weight="700">{esc(qs["headline"])}</text>
+  <text x="500" y="510" text-anchor="middle" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="26">Live 6-hour radar, geodesic rings &amp; Android Auto</text>
   <rect x="245" y="590" width="510" height="510" rx="28" fill="#FFFFFF" stroke="#38BDF8" stroke-width="6"/>
   {qr_q}
-  <text x="500" y="1185" text-anchor="middle" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="36" font-weight="700">{esc(b["website_display"])}/beta.html</text>
-  <text x="500" y="1260" text-anchor="middle" fill="#94A3B8" font-family="Google Sans, Liberation Sans, sans-serif" font-size="24">Zero Ad SDKs • Open OGC Standards • Android 8.0+</text>
+  <text x="500" y="1185" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="36" font-weight="700">{esc(b["website_display"])}/beta.html</text>
+  <text x="500" y="1260" text-anchor="middle" fill="#94A3B8" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="24">Zero Ad SDKs • Open OGC Standards • Android 8.0+</text>
 </svg>""",
     )
 
@@ -2967,10 +2971,10 @@ def build_v24_extra_svgs(cfg: dict[str, Any], svg_dir: Path, units: str = "imper
   <rect width="1500" height="24" fill="url(#tr_bar)"/>
   <rect y="1176" width="1500" height="24" fill="url(#tr_bar)"/>
   {emb_r}
-  <text x="750" y="610" text-anchor="middle" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="146" font-weight="700">{esc(b["name"])}</text>
-  <text x="750" y="715" text-anchor="middle" fill="#CBD5E1" font-family="Google Sans, Liberation Sans, sans-serif" font-size="46">{esc(tr["tagline"])}</text>
-  <text x="750" y="845" text-anchor="middle" fill="#E0F2FE" font-family="Google Sans, Liberation Sans, sans-serif" font-size="32" font-weight="700">Android Phone  •  Glance Widget  •  Android Auto  •  Zero Ad SDKs</text>
-  <text x="750" y="1020" text-anchor="middle" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="64" font-weight="700">{esc(b["website_display"])}</text>
+  <text x="750" y="610" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="146" font-weight="700">{esc(b["name"])}</text>
+  <text x="750" y="715" text-anchor="middle" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="46">{esc(tr["tagline"])}</text>
+  <text x="750" y="845" text-anchor="middle" fill="#E0F2FE" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="32" font-weight="700">Android Phone  •  Glance Widget  •  Android Auto  •  Zero Ad SDKs</text>
+  <text x="750" y="1020" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="64" font-weight="700">{esc(b["website_display"])}</text>
 </svg>""",
     )
     return extra
@@ -3106,12 +3110,12 @@ def build_v24_site_page(
 
     # 3. Inject Trade-Show Booth, Swag & Visual Editions showcase right before Calibrated Brand Palette
     booth_cards = [
-        ("18&Prime; &times; 24&Prime; Portrait", "Night HUD Conference Poster", "Full-bleed avionics trade-show poster with vector Night HUD instrument, KPI strip, OGC endpoints, and 2.76&Prime; Closed Beta QR plate.", "png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png", "GeoSweep_Conference_Poster_18x24_v2.4.pdf", None),
+        ("18&Prime; &times; 24&Prime; Portrait", "Night HUD Conference Poster", "Full-bleed avionics trade-show poster with vector Night HUD instrument, KPI strip, OGC endpoints, and 2.76&Prime; GitHub Releases QR plate.", "png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png", "GeoSweep_Conference_Poster_18x24_v2.4.pdf", None),
         ("18&Prime; &times; 24&Prime; Daylight", "Daylight &amp; CUD Conference Poster", "High-contrast white-background poster featuring GeoSweep&apos;s Daylight palette and Okabe-Ito Colorblind-Safe reflectivity ramp for bright halls and low-ink plotting.", "png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png", "GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf", None),
         ("32&Prime; &times; 18&Prime; (16:9)", "16:9 Tabletop Booth Banner", "Widescreen 3-column booth banner with vector Night HUD, clean-crop mode strip, and distance-scannable 4.56&Prime; QR card. Scales to 48&Prime;&times;27&Prime;.", "png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png", "GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf", None),
         ("33.5&Prime; &times; 80&Prime; Floor", "Retractable Pull-Up Standee", "Full-height floor standee with eye-level radar instrument, 3 surface blocks, giant chest-height QR plate, and a 6&Prime; roller-safe bottom leader.", "png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png", "GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf", None),
         ("11&Prime; &times; 8.5&Prime; (6-Panel)", "Tri-Fold Operator Brochure", "Double-sided letter-fold leave-behind covering Phone HUD, Glance Widgets, Android Auto coexistence, self-hosting pygeoapi over Tailscale, and offline quotas.", "png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png", "GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf", None),
-        ("5&Prime; &times; 7&Prime; Counter Card", "Tabletop QR Standee (Night &amp; Day)", "Two-sided counter tent / acrylic frame insert focused on instant Closed Beta QR scanning.", "png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png", "GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf", "svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg"),
+        ("5&Prime; &times; 7&Prime; Counter Card", "Tabletop QR Standee (Night &amp; Day)", "Two-sided counter tent / acrylic frame insert focused on instant GitHub Releases APK download QR scanning.", "png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png", "GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf", "svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg"),
         ("3&Prime; &times; 3&Prime; + 6-Up Sheet", "Die-Cut Supercell v2 Vinyl Sticker", "Weatherproof matte vinyl sticker with magenta CutContour vector die-line plus a 6-up US Letter kiss-cut sheet.", "png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png", "GeoSweep_Sticker_DieCut_3x3_v2.4.pdf", "svg/GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg"),
         ("30&Prime; &times; 24&Prime; Drape", "Booth Table Runner Front Panel", "Centered Supercell v2 emblem, wordmark, proof pills, and geosweep.app URL for 6 ft or 8 ft conference table drapes.", "png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png", "GeoSweep_Table_Runner_30x24_v2.4.pdf", "svg/GeoSweep_Table_Runner_Front_v2.4.svg"),
     ]
@@ -3208,7 +3212,7 @@ def build_v24_site_page(
 # ---------------------------------------------------------------------------
 import zipfile
 
-DEFAULT_CONFIG_V24: dict[str, Any] = {'schema_version': '2.4.0', 'brand': {'name': 'GeoSweep', 'tagline': 'Live weather radar and storm distance rings—on your phone, home screen, and car dash.', 'short_tagline': 'Instrument-grade live radar & open OGC maps.', 'version': 'v1.0.0', 'app_id': 'app.geosweep', 'license': 'PolyForm Noncommercial 1.0.0', 'website': 'https://geosweep.app', 'website_display': 'geosweep.app', 'beta_url': 'https://geosweep.app/beta.html', 'press_kit_url': 'https://geosweep.app/press-kit.html', 'print_media_url': 'https://geosweep.app/print-media.html', 'github_url': 'https://github.com/BDMGEO/GeoSweep', 'support_email': 'support@geosweep.app', 'security_email': 'security@geosweep.app', 'attribution': 'Map data © OpenStreetMap contributors • NEXRAD & GOES-East via IEM'}, 'contact_card': {'name': 'Bradley D. Macpherson', 'title': 'Creator & Geospatial Engineer', 'organization': 'GeoSweep', 'email': 'support@geosweep.app', 'website': 'geosweep.app', 'github': 'github.com/BDMGEO/GeoSweep', 'location': 'Delaware, USA', 'qr_url': 'https://geosweep.app/beta.html', 'qr_label': 'Scan for Beta & Docs'}, 'postcard': {'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live weather radar and storm distance rings.', 'subheadline': 'Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings, and zero ad trackers—built on MapLibre Native and open OGC standards.', 'proof_pills': ['Zero Ad SDKs', '6-Hour Playback', 'OGC Open Standards'], 'back_heading': 'Built for Storm Trackers, Commuters, and GIS Operators', 'back_bullets': ['Three Unified Surfaces: Native Android Night/Daylight HUD, resizable Jetpack Glance widgets (4×2 and 2×2), and passive Android Auto coexistence alongside Google Maps or Waze.', 'Open Geospatial Standards: Stream NOAA/IEM NEXRAD, GOES-East IR, or self-hosted OGC API - Tiles and OGC API - EDR servers over HTTPS or Tailscale MagicDNS.', 'Field & Offline Resilient: Persistent offline vector basemaps (up to 8 regions / 256 MiB / 20,000 tiles), Colorblind-Safe (CUD) palette, and 3-strike Safe-Mode Recovery.', 'Local-First Privacy: Zero ad or analytics SDKs, on-device GPS, Android Keystore AES-GCM credentials, and opt-in local RFC 8142 .geojsonl tracks.'], 'cta_title': 'Join the Android Closed Beta', 'cta_subtitle': 'Scan for docs, public OGC feeds, and Play or GitHub install options.', 'qr_url': 'https://geosweep.app/beta.html', 'return_address': ['Bradley D. Macpherson • GeoSweep', 'geosweep.app', 'support@geosweep.app']}, 'slick_sheet': {'eyebrow': 'NATIVE ANDROID • JETPACK GLANCE WIDGET • ANDROID AUTO', 'headline': 'Instrument-Grade Live Radar & Open OGC Mapping', 'lead': 'GeoSweep replaces ad-heavy consumer weather silos with a calm, local-first geospatial HUD built on MapLibre Native 11.8.0, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 distance rings—without sacrificing turn-by-turn navigation or privacy.', 'metrics': [{'value': '3', 'label': 'Unified Surfaces'}, {'value': '6 hr', 'label': 'IEM N0Q Playback'}, {'value': '0', 'label': 'Ad / Tracker SDKs'}, {'value': '1 / 2.5 / 5 mi', 'label': 'WGS84 Range Rings'}], 'surfaces': [{'name': 'Android Mobile HUD', 'badge': 'MapLibre Native 11.8.0', 'desc': 'Full-bleed Night HUD and Daylight modes, 6-hour temporal scrubber with >= 10 min STALE alerts, tap-to-identify OGC API - EDR telemetry, and Colorblind-Safe (Okabe-Ito CUD) reflectivity palettes.'}, {'name': 'Android Auto Coexistence', 'badge': 'Car App Library 1.7.0', 'desc': 'Passive WEATHER category (MapWithContentTemplate) runs side-by-side in Coolwalk without cancelling turn-by-turn routes in Google Maps or Waze. Park-gated animation (>= 0.5 m/s) on Play builds.'}, {'name': 'Jetpack Glance Widgets', 'badge': '4×2 & 2×2 Resizable', 'desc': 'Glanceable home-screen radar snapshots with explicit LIVE / STALE timestamps, quick zoom/recenter controls on 4×2, and graceful cached offline fallback.'}], 'specs_table': [['Tile Protocol', 'OGC API - Tiles (WebMercatorQuad {z}/{y}/{x}) and IEM WMS-T 5-min UTC radar'], ['Telemetry Protocol', 'OGC API - EDR Point Identify (CRS84 POINT(lon lat), f=json / CoverageJSON)'], ['Starter Basemaps', 'OpenFreeMap vector primary with automatic VersaTiles failover'], ['Offline Basemaps', 'Up to 8 saved regions, 256 MiB / 20,000 tiles cap, isolated from ephemeral radar cache'], ['Security & Privacy', 'Zero ad/analytics SDKs, Android Keystore AES-GCM auth, Ed25519 signed starter catalogs'], ['Field Resilience', 'HTTP 429/503 Fair-Use Backoff, redacted diagnostic logs, 3-strike Safe-Mode Recovery'], ['Distribution Tracks', 'Google Play (play flavor, park-gated radar) and GitHub Releases (sideload, continuous radar)'], ['Platform & License', 'Android 8.0+ (API 26+) • Source-available under PolyForm Noncommercial 1.0.0']], 'audiences': [{'title': 'Meteorologists & Storm Trackers', 'body': 'Scientific NEXRAD reflectivity and GOES-East IR imagery, exact UTC timestamps with STALE alerts, and antimeridian-safe WGS84 range rings.'}, {'title': 'GIS Engineers & Self-Hosters', 'body': 'Connect directly to self-hosted pygeoapi or GeoServer over HTTPS or Tailscale MagicDNS with Keystore-encrypted Bearer tokens and portable JSON/QR configuration.'}, {'title': 'Android Auto Commuters', 'body': 'Keep live radar visible on the vehicle dash while Google Maps or Waze guides your route, backed by persistent offline vector basemaps for rural dead zones.'}], 'qr_url': 'https://geosweep.app'}, 'website_integration': {'base_download_path': './assets/print-media/', 'canonical_url': 'https://geosweep.app/print-media.html', 'cloudflare_beacon_token': 'b8aab094006b4e148442457b24854258', 'section_eyebrow': 'PRINT & PRESS COLLATERAL', 'section_title': 'Print-Ready Brand & Marketing Media Pack', 'section_lead': 'Press-calibrated postcards, two-page product slick sheets, Night HUD and Daylight contact cards, and brand identity guides for conferences, GIS meetups, press coverage, and community handouts—available as 300 DPI print-ready PDFs, scalable vector SVGs, and high-resolution PNGs.'}, 'print_options': {'include_crop_marks': True, 'bleed_in': 0.125, 'png_dpi': 300, 'large_format_png_dpi': 150, 'pullup_png_dpi': 72, 'units': 'imperial'}, 'graphic_themes': [{'id': '01_avionics_radar', 'slug': '01_Avionics_Radar', 'title': 'Avionics Radar Sweep', 'subtitle': 'Night HUD • 6-Band NEXRAD Supercell', 'mode': 'dark', 'accent': '#38BDF8', 'artwork': 'artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg', 'back_kicker': 'GeoSweep • Avionics Night HUD', 'back_heading': 'Live Weather Radar & True Geodesic Storm Rings', 'card_pills': ['6-Hour Playback', '1 / 2.5 / 5 mi Rings', 'Zero Ad SDKs'], 'clean_crop': [0.41, 0.03, 0.99, 0.87]}, {'id': '02_swiss_topographic', 'slug': '02_Swiss_Topographic', 'title': 'Swiss Technical Topographic', 'subtitle': 'OGC API - Tiles & OGC API - EDR', 'mode': 'dark', 'accent': '#10B981', 'artwork': 'artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg', 'back_kicker': 'GeoSweep • Open Geospatial Standards', 'back_heading': 'Built for GIS Engineers, Storm Trackers, and Self-Hosters', 'card_pills': ['OGC API - Tiles', 'OGC API - EDR', 'Self-Host Ready'], 'clean_crop': [0.0, 0.0, 1.0, 0.68]}, {'id': '03_daylight_cud', 'slug': '03_Daylight_CUD', 'title': 'Daylight Cartographic CUD', 'subtitle': 'Colorblind-Safe (Okabe-Ito) • High-Contrast Print', 'mode': 'light', 'accent': '#0369A1', 'artwork': 'artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg', 'back_kicker': 'GeoSweep • Accessible Field Cartography', 'back_heading': 'Colorblind-Safe Palettes & Persistent Offline Basemaps', 'card_pills': ['Colorblind CUD', 'Offline Basemaps', 'Zero Trackers'], 'clean_crop': [0.0, 0.0, 1.0, 0.74]}, {'id': '04_automotive_horizon', 'slug': '04_Automotive_Horizon', 'title': 'Automotive Horizon HUD', 'subtitle': 'Phone • Glance Widget • Android Auto', 'mode': 'dark', 'accent': '#38BDF8', 'artwork': 'artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg', 'back_kicker': 'GeoSweep • Three Unified Surfaces', 'back_heading': 'Passive Android Auto Coexistence Alongside Navigation', 'card_pills': ['Phone HUD', 'Glance Widget', 'Android Auto'], 'clean_crop': [0.0, 0.24, 1.0, 1.0]}], 'conference_poster': {'width_in': 18.0, 'height_in': 24.0, 'bleed_in': 0.125, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Geodesic Storm Rings.', 'lead': 'Calm, instrument-grade situational awareness built on MapLibre Native 11.8.0, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 range rings—with zero ad trackers.', 'cta_title': 'Scan to Join the Android Closed Beta', 'cta_subtitle': 'Explore operator docs, live OGC starter feeds, self-hosting recipes for pygeoapi over Tailscale, and Play or GitHub install options.', 'qr_url': 'https://geosweep.app/beta.html', 'qr_caption': 'geosweep.app/beta.html'}, 'tabletop_banner': {'width_in': 32.0, 'height_in': 18.0, 'bleed_in': 0.125, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Open OGC Mapping.', 'subheadline': '6-hour NEXRAD playback, true 1 mi, 2.5 mi, and 5 mi WGS84 storm rings, persistent offline vector basemaps, and passive Android Auto coexistence—zero ad SDKs.', 'proof_pills': ['Zero Ad SDKs', '6-Hour Playback', '1 / 2.5 / 5 mi Rings', 'Colorblind-Safe CUD'], 'cta_title': 'Join the Closed Beta', 'cta_subtitle': 'Scan for docs, public OGC feeds, and Play or GitHub installs.', 'qr_url': 'https://geosweep.app/beta.html'}, 'pullup_banner': {'width_in': 33.5, 'height_in': 80.0, 'bleed_in': 0.125, 'bottom_safe_in': 6.0, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Open OGC Mapping.', 'lead': 'Instrument-grade situational awareness built on MapLibre Native 11.8.0, OGC API - Tiles, and OGC API - EDR—with zero ad trackers.', 'cta_title': 'Scan to Join the Closed Beta', 'cta_subtitle': 'Docs, live OGC starter feeds, pygeoapi self-hosting recipes, and Android install options.', 'qr_url': 'https://geosweep.app/beta.html'}, 'qr_standee': {'width_in': 5.0, 'height_in': 7.0, 'bleed_in': 0.125, 'kicker': 'ANDROID CLOSED BETA', 'headline': 'Scan to Install GeoSweep', 'subcopy': 'Live 6-hour NEXRAD radar, true 1 / 2.5 / 5 mi storm rings, offline vector maps, and passive Android Auto coexistence.', 'qr_url': 'https://geosweep.app/beta.html', 'pills': ['Zero Ad SDKs', 'OGC Open Standards', 'Android 8.0+']}, 'table_runner': {'width_in': 30.0, 'height_in': 24.0, 'bleed_in': 0.125, 'tagline': 'Live Weather Radar & Open OGC Mapping', 'pills': ['Android Phone', 'Glance Widget', 'Android Auto', 'Zero Ad SDKs']}, 'trifold_brochure': {'width_in': 11.0, 'height_in': 8.5, 'bleed_in': 0.125, 'cover_eyebrow': 'OPEN GEOSPATIAL RADAR', 'cover_headline': 'Live Weather Radar & Storm Distance Rings.', 'cover_sub': 'Instrument-grade situational awareness across your Android phone, home-screen widget, and car dash—with zero ad SDKs.', 'qr_url': 'https://geosweep.app/beta.html'}, 'sticker': {'size_in': 3.0, 'bleed_in': 0.125, 'label': 'GeoSweep Supercell v2 Die-Cut Vinyl Sticker'}}
+DEFAULT_CONFIG_V24: dict[str, Any] = {'schema_version': '2.4.0', 'brand': {'name': 'GeoSweep', 'tagline': 'Live weather radar and storm distance rings—on your phone, home screen, and car dash.', 'short_tagline': 'Instrument-grade live radar & open OGC maps.', 'version': 'v1.0.1', 'app_id': 'app.geosweep', 'license': 'PolyForm Noncommercial 1.0.0', 'website': 'https://geosweep.app', 'website_display': 'geosweep.app', 'beta_url': 'https://geosweep.app/beta.html', 'press_kit_url': 'https://geosweep.app/press-kit.html', 'print_media_url': 'https://geosweep.app/print-media.html', 'github_url': 'https://github.com/BDMGEO/GeoSweep', 'support_email': 'support@geosweep.app', 'security_email': 'security@geosweep.app', 'attribution': 'Map data © OpenStreetMap contributors • NEXRAD & GOES-East via IEM'}, 'contact_card': {'name': 'Bradley D. Macpherson', 'title': 'Creator & Geospatial Engineer', 'organization': 'GeoSweep', 'email': 'support@geosweep.app', 'website': 'geosweep.app', 'github': 'github.com/BDMGEO/GeoSweep', 'location': 'Delaware, USA', 'qr_url': 'https://geosweep.app/beta.html', 'qr_label': 'Scan for APK & Docs'}, 'postcard': {'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live weather radar and storm distance rings.', 'subheadline': 'Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings, and zero ad trackers—built on MapLibre Native and open OGC standards.', 'proof_pills': ['Zero Ad SDKs', '6-Hour Playback', 'OGC Open Standards'], 'back_heading': 'Built for Storm Trackers, Commuters, and GIS Operators', 'back_bullets': ['Three Unified Surfaces: Native Android Night/Daylight HUD, responsive Jetpack Glance widgets (110×110 to 250×220 dp), and passive Android Auto coexistence alongside Google Maps or Waze.', 'Open Geospatial Standards: Stream NOAA/IEM NEXRAD, GOES-East IR, or self-hosted OGC API - Tiles and OGC API - EDR servers over HTTPS or Tailscale MagicDNS.', 'Field & Offline Resilient: Persistent offline vector basemaps (up to 8 regions / 256 MiB / 20,000 tiles), Colorblind-Safe (CUD) palette, and 3-strike Safe-Mode Recovery.', 'Local-First Privacy: Zero ad or analytics SDKs, on-device GPS, Android Keystore AES-GCM credentials, and opt-in local RFC 8142 .geojsonl tracks.'], 'cta_title': 'Download GeoSweep v1.0.1', 'cta_subtitle': 'Scan for GitHub Releases APK downloads, SHA-256 verification, and operator docs.', 'qr_url': 'https://geosweep.app/beta.html', 'return_address': ['Bradley D. Macpherson • GeoSweep', 'geosweep.app', 'support@geosweep.app']}, 'slick_sheet': {'eyebrow': 'NATIVE ANDROID • JETPACK GLANCE WIDGET • ANDROID AUTO', 'headline': 'Instrument-Grade Live Radar & Open OGC Mapping', 'lead': 'GeoSweep replaces ad-heavy consumer weather silos with a calm, local-first geospatial HUD built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 distance rings—without sacrificing turn-by-turn navigation or privacy.', 'metrics': [{'value': '3', 'label': 'Unified Surfaces'}, {'value': '6 hr', 'label': 'IEM N0Q Playback'}, {'value': '0', 'label': 'Ad / Tracker SDKs'}, {'value': '1 / 2.5 / 5 mi', 'label': 'WGS84 Range Rings'}], 'surfaces': [{'name': 'Android Mobile HUD', 'badge': 'MapLibre Native 13.8.1', 'desc': 'Full-bleed Night HUD and Daylight modes, 6-hour temporal scrubber with >= 10 min STALE alerts, explicit-only OGC API - EDR point identify, and Colorblind-Safe (Okabe-Ito CUD) reflectivity palettes.'}, {'name': 'Android Auto Coexistence', 'badge': 'Car App Library 1.7.0', 'desc': 'Passive WEATHER category (MapWithContentTemplate) runs side-by-side in Coolwalk without cancelling turn-by-turn routes in Google Maps or Waze. Dual flavors: sideload (continuous loop) and play source flavor (park-gated >= 0.5 m/s).'}, {'name': 'Jetpack Glance Widgets', 'badge': 'SizeMode.Responsive', 'desc': 'Full-bleed home-screen radar snapshots (110×110 to 250×220 dp) with interactive LIVE / PAUSED / STALE status pill, preview-map config, and offline fallback.'}], 'specs_table': [['Tile Protocol', 'OGC API - Tiles (WebMercatorQuad {z}/{y}/{x}) and IEM WMS-T 5-min UTC radar'], ['Telemetry Protocol', 'OGC API - EDR Point Identify (CRS84 POINT(lon lat), f=json / CoverageJSON)'], ['Starter Basemaps', 'OpenFreeMap vector primary with automatic VersaTiles failover'], ['Offline Basemaps', 'Up to 8 saved regions, 256 MiB / 20,000 tiles cap, isolated from ephemeral radar cache'], ['Security & Privacy', 'Zero ad/analytics SDKs, Android Keystore AES-GCM auth, Ed25519 signed starter catalogs'], ['Field Resilience', 'HTTP 429/502/503 Fair-Use Backoff, redacted diagnostic logs, 3-strike Safe-Mode Recovery'], ['Distribution Tracks', 'GitHub Releases signed APK (sideload flavor, continuous radar); play source flavor (park-gated)'], ['Platform & License', 'Android 8.0+ (API 26–36) • Open-standards, source-available (PolyForm Noncommercial 1.0.0)']], 'audiences': [{'title': 'Meteorologists & Storm Trackers', 'body': 'Scientific NEXRAD reflectivity and GOES-East IR imagery, exact UTC timestamps with STALE alerts, and antimeridian-safe WGS84 range rings.'}, {'title': 'GIS Engineers & Self-Hosters', 'body': 'Connect directly to self-hosted pygeoapi or GeoServer over HTTPS or Tailscale MagicDNS with Keystore-encrypted Bearer tokens and portable JSON/QR configuration.'}, {'title': 'Android Auto Commuters', 'body': 'Keep live radar visible on the vehicle dash while Google Maps or Waze guides your route, backed by persistent offline vector basemaps for rural dead zones.'}], 'qr_url': 'https://geosweep.app'}, 'website_integration': {'base_download_path': './assets/print-media/', 'canonical_url': 'https://geosweep.app/print-media.html', 'cloudflare_beacon_token': 'b8aab094006b4e148442457b24854258', 'section_eyebrow': 'PRINT & PRESS COLLATERAL', 'section_title': 'Print-Ready Brand & Marketing Media Pack', 'section_lead': 'Press-calibrated postcards, two-page product slick sheets, Night HUD and Daylight contact cards, and brand identity guides for conferences, GIS meetups, press coverage, and community handouts—available as 300 DPI print-ready PDFs, scalable vector SVGs, and high-resolution PNGs.'}, 'print_options': {'include_crop_marks': True, 'bleed_in': 0.125, 'png_dpi': 300, 'large_format_png_dpi': 150, 'pullup_png_dpi': 72, 'units': 'imperial'}, 'graphic_themes': [{'id': '01_avionics_radar', 'slug': '01_Avionics_Radar', 'title': 'Avionics Radar Sweep', 'subtitle': 'Night HUD • 6-Band NEXRAD Supercell', 'mode': 'dark', 'accent': '#38BDF8', 'artwork': 'artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg', 'back_kicker': 'GeoSweep • Avionics Night HUD', 'back_heading': 'Live Weather Radar & True Geodesic Storm Rings', 'card_pills': ['6-Hour Playback', '1 / 2.5 / 5 mi Rings', 'Zero Ad SDKs'], 'clean_crop': [0.41, 0.03, 0.99, 0.87]}, {'id': '02_swiss_topographic', 'slug': '02_Swiss_Topographic', 'title': 'Swiss Technical Topographic', 'subtitle': 'OGC API - Tiles & OGC API - EDR', 'mode': 'dark', 'accent': '#10B981', 'artwork': 'artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg', 'back_kicker': 'GeoSweep • Open Geospatial Standards', 'back_heading': 'Built for GIS Engineers, Storm Trackers, and Self-Hosters', 'card_pills': ['OGC API - Tiles', 'OGC API - EDR', 'Self-Host Ready'], 'clean_crop': [0.0, 0.0, 1.0, 0.68]}, {'id': '03_daylight_cud', 'slug': '03_Daylight_CUD', 'title': 'Daylight Cartographic CUD', 'subtitle': 'Colorblind-Safe (Okabe-Ito) • High-Contrast Print', 'mode': 'light', 'accent': '#0369A1', 'artwork': 'artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg', 'back_kicker': 'GeoSweep • Accessible Field Cartography', 'back_heading': 'Colorblind-Safe Palettes & Persistent Offline Basemaps', 'card_pills': ['Colorblind CUD', 'Offline Basemaps', 'Zero Trackers'], 'clean_crop': [0.0, 0.0, 1.0, 0.74]}, {'id': '04_automotive_horizon', 'slug': '04_Automotive_Horizon', 'title': 'Automotive Horizon HUD', 'subtitle': 'Phone • Glance Widget • Android Auto', 'mode': 'dark', 'accent': '#38BDF8', 'artwork': 'artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg', 'back_kicker': 'GeoSweep • Three Unified Surfaces', 'back_heading': 'Passive Android Auto Coexistence Alongside Navigation', 'card_pills': ['Phone HUD', 'Glance Widget', 'Android Auto'], 'clean_crop': [0.0, 0.24, 1.0, 1.0]}], 'conference_poster': {'width_in': 18.0, 'height_in': 24.0, 'bleed_in': 0.125, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Geodesic Storm Rings.', 'lead': 'Calm, instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 range rings—with zero ad trackers.', 'cta_title': 'Scan to Download GeoSweep v1.0.1', 'cta_subtitle': 'Explore operator docs, live OGC starter feeds, self-hosting recipes for pygeoapi over Tailscale, and signed GitHub Releases APK downloads.', 'qr_url': 'https://geosweep.app/beta.html', 'qr_caption': 'geosweep.app/beta.html'}, 'tabletop_banner': {'width_in': 32.0, 'height_in': 18.0, 'bleed_in': 0.125, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Open OGC Mapping.', 'subheadline': '6-hour NEXRAD playback, true 1 mi, 2.5 mi, and 5 mi WGS84 storm rings, persistent offline vector basemaps, and passive Android Auto coexistence—zero ad SDKs.', 'proof_pills': ['Zero Ad SDKs', '6-Hour Playback', '1 / 2.5 / 5 mi Rings', 'Colorblind-Safe CUD'], 'cta_title': 'Download GeoSweep v1.0.1', 'cta_subtitle': 'Scan for docs, public OGC feeds, and signed GitHub Releases APK downloads.', 'qr_url': 'https://geosweep.app/beta.html'}, 'pullup_banner': {'width_in': 33.5, 'height_in': 80.0, 'bleed_in': 0.125, 'bottom_safe_in': 6.0, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Open OGC Mapping.', 'lead': 'Instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR—with zero ad trackers.', 'cta_title': 'Scan to Download GeoSweep v1.0.1', 'cta_subtitle': 'Docs, live OGC starter feeds, pygeoapi self-hosting recipes, and signed GitHub Releases APK downloads.', 'qr_url': 'https://geosweep.app/beta.html'}, 'qr_standee': {'width_in': 5.0, 'height_in': 7.0, 'bleed_in': 0.125, 'kicker': 'GITHUB RELEASES • v1.0.1', 'headline': 'Scan to Install GeoSweep', 'subcopy': 'Live 6-hour NEXRAD radar, true 1 / 2.5 / 5 mi storm rings, offline vector maps, and passive Android Auto coexistence.', 'qr_url': 'https://geosweep.app/beta.html', 'pills': ['Zero Ad SDKs', 'OGC Open Standards', 'Android 8.0+']}, 'table_runner': {'width_in': 30.0, 'height_in': 24.0, 'bleed_in': 0.125, 'tagline': 'Live Weather Radar & Open OGC Mapping', 'pills': ['Android Phone', 'Glance Widget', 'Android Auto', 'Zero Ad SDKs']}, 'trifold_brochure': {'width_in': 11.0, 'height_in': 8.5, 'bleed_in': 0.125, 'cover_eyebrow': 'OPEN GEOSPATIAL RADAR', 'cover_headline': 'Live Weather Radar & Storm Distance Rings.', 'cover_sub': 'Instrument-grade situational awareness across your Android phone, home-screen widget, and car dash—with zero ad SDKs.', 'qr_url': 'https://geosweep.app/beta.html'}, 'sticker': {'size_in': 3.0, 'bleed_in': 0.125, 'label': 'GeoSweep Supercell v2 Die-Cut Vinyl Sticker'}}
 
 
 def build_pack_guide_md(
@@ -3373,7 +3377,7 @@ python3 generate_geosweep_print_pack_v2.4.py --init-config --config print_pack_v
 Edit `print_pack_v2.4_config.json` without touching Python code:
 * **App Version & Links:** `brand.version` (`{b["version"]}`), `brand.website`, `brand.beta_url`, `brand.support_email`.
 * **Contact Card Identity:** `contact_card.name`, `contact_card.title`, `contact_card.email`, `contact_card.location`, `contact_card.qr_url`.
-* **Distribution Track Copy:** Update `postcard.cta_subtitle`, `conference_poster.cta_subtitle`, and `tabletop_banner.cta_subtitle` if switching from dual-track (Play + GitHub) to GitHub Releases sideload-only before ordering a bulk print run.
+* **Distribution Track Copy:** Update `postcard.cta_subtitle`, `conference_poster.cta_subtitle`, and `tabletop_banner.cta_subtitle` if switching from GitHub Releases sideload-only to another release track before ordering a bulk print run.
 * **Artwork Text-Free Crops:** Each theme in `graphic_themes[]` has a `clean_crop` array `[x0, y0, x1, y1]` (normalized `0.0–1.0`) so embedded card/poster backgrounds never show baked-in artwork text.
 
 ---

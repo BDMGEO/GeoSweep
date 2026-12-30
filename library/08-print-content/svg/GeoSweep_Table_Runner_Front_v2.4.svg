@@ -35,8 +35,8 @@
   <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
 </svg>
-  <text x="750" y="610" text-anchor="middle" fill="#FFFFFF" font-family="Google Sans, Liberation Sans, sans-serif" font-size="146" font-weight="700">GeoSweep</text>
-  <text x="750" y="715" text-anchor="middle" fill="#CBD5E1" font-family="Google Sans, Liberation Sans, sans-serif" font-size="46">Live Weather Radar &amp; Open OGC Mapping</text>
-  <text x="750" y="845" text-anchor="middle" fill="#E0F2FE" font-family="Google Sans, Liberation Sans, sans-serif" font-size="32" font-weight="700">Android Phone  •  Glance Widget  •  Android Auto  •  Zero Ad SDKs</text>
-  <text x="750" y="1020" text-anchor="middle" fill="#38BDF8" font-family="Liberation Mono, monospace" font-size="64" font-weight="700">geosweep.app</text>
+  <text x="750" y="610" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="146" font-weight="700">GeoSweep</text>
+  <text x="750" y="715" text-anchor="middle" fill="#CBD5E1" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="46">Live Weather Radar &amp; Open OGC Mapping</text>
+  <text x="750" y="845" text-anchor="middle" fill="#E0F2FE" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="32" font-weight="700">Android Phone  •  Glance Widget  •  Android Auto  •  Zero Ad SDKs</text>
+  <text x="750" y="1020" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="64" font-weight="700">geosweep.app</text>
 </svg>

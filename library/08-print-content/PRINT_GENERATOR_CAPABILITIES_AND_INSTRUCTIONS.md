@@ -93,9 +93,9 @@ python3 generate_geosweep_print_pack_v2.4.py --init-config --config print_pack_v
 ## 4. Customizing Copy, Contact Details & QR Codes
 
 Edit `print_pack_v2.4_config.json` without touching Python code:
-* **App Version & Links:** `brand.version` (`v1.0.0`), `brand.website`, `brand.beta_url`, `brand.support_email`.
+* **App Version & Links:** `brand.version` (`v1.0.1`), `brand.website`, `brand.beta_url`, `brand.support_email`.
 * **Contact Card Identity:** `contact_card.name`, `contact_card.title`, `contact_card.email`, `contact_card.location`, `contact_card.qr_url`.
-* **Distribution Track Copy:** Update `postcard.cta_subtitle`, `conference_poster.cta_subtitle`, and `tabletop_banner.cta_subtitle` if switching from dual-track (Play + GitHub) to GitHub Releases sideload-only before ordering a bulk print run.
+* **Distribution Track Copy:** Update `postcard.cta_subtitle`, `conference_poster.cta_subtitle`, and `tabletop_banner.cta_subtitle` if switching from GitHub Releases sideload-only to another release track before ordering a bulk print run.
 * **Artwork Text-Free Crops:** Each theme in `graphic_themes[]` has a `clean_crop` array `[x0, y0, x1, y1]` (normalized `0.0–1.0`) so embedded card/poster backgrounds never show baked-in artwork text.
 
 ---

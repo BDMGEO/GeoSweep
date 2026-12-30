@@ -162,7 +162,7 @@
             <h2><span class="tnum notranslate" translate="no">CRS84 POINT(lon lat)</span> &amp; <span class="tnum notranslate" translate="no">f=json</span> Request Format</h2>
             <p>
               Point Identify runs only on explicit user action—when you tap the map in Identify mode, tap <em>My GPS</em>,
-              press <em>Identify</em> on Android Auto, or trigger Identify from the Glance widget. Automatic background
+              or press <em>Identify</em> on Android Auto. Automatic background
               or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
             </p>
             <p>
@@ -262,8 +262,8 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
               <article class="card">
                 <h3>Bounded Multi-Surface Readouts</h3>
                 <p>
-                  Multi-parameter responses cap cleanly at 2 lines on the phone HUD (with an inline Expand/Collapse toggle),
-                  1 line on the Glance widget, and bounded single-line <code class="tnum notranslate" translate="no">CarToast</code> readouts via <code class="tnum notranslate" translate="no">GeoWeatherCarScreen</code> and <code class="tnum notranslate" translate="no">GeoCarMapRendererBridge.triggerPointIdentify(...)</code> on Android Auto so map controls always stay reachable.
+                  Multi-parameter responses cap cleanly at 2 lines on the phone HUD (with an inline Expand/Collapse toggle)
+                  and bounded single-line <code class="tnum notranslate" translate="no">CarToast</code> readouts via <code class="tnum notranslate" translate="no">GeoWeatherCarScreen</code> and <code class="tnum notranslate" translate="no">GeoCarMapRendererBridge.triggerPointIdentify(...)</code> on Android Auto so map controls always stay reachable.
                 </p>
               </article>
             </div>

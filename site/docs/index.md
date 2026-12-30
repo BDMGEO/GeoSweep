@@ -32,7 +32,7 @@ Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0),
 
 ### [Widget, Range Rings & HUD](./widget-and-hud.html)
 
-Jetpack Glance `4×2` and `2×2` widgets, per-widget state isolation, `1 mi, 2.5 mi, and 5 mi` geodesic rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery.
+Jetpack Glance `SizeMode.Responsive` widgets, preview-map config, `1 mi, 2.5 mi, and 5 mi` geodesic rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery.
 
 ### [Self-Hosting pygeoapi & Tailscale](./self-hosting.html)
 

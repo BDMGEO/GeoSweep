@@ -9,7 +9,7 @@ request negotiation, `CoverageJSON` parsing, unit conversion, and bounded HUD su
 ## CRS84 POINT(lon lat) & f=json Request Format
 
 Point Identify runs only on explicit user action—when you tap the map in Identify mode, tap My GPS,
-press Identify on Android Auto, or trigger Identify from the Glance widget. Automatic background
+or press Identify on Android Auto. Automatic background
 or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
 
 With the default endpoint active, GeoSweep routes US coordinates directly through live NOAA/NWS
@@ -83,8 +83,8 @@ Speed: converts between `m/s`, `km/h`, and `mph` with strict dimensional validat
 
 ### Bounded Multi-Surface Readouts
 
-Multi-parameter responses cap cleanly at 2 lines on the phone HUD (with an inline Expand/Collapse toggle),
-1 line on the Glance widget, and bounded single-line `CarToast` readouts via `GeoWeatherCarScreen` and `GeoCarMapRendererBridge.triggerPointIdentify(...)` on Android Auto so map controls always stay reachable.
+Multi-parameter responses cap cleanly at 2 lines on the phone HUD (with an inline Expand/Collapse toggle)
+and bounded single-line `CarToast` readouts via `GeoWeatherCarScreen` and `GeoCarMapRendererBridge.triggerPointIdentify(...)` on Android Auto so map controls always stay reachable.
 
 ## Current Scope & Roadmap Boundaries
 

@@ -5,18 +5,19 @@ Widgets, Geodesy & Accessibility
 How GeoSweep's resizable Jetpack Glance widgets, WGS84 concentric range rings, Colorblind-Safe (CUD)
 radar palette, and 3-strike Safe Mode recovery work together for glanceable situational awareness.
 
-## Responsive Jetpack Glance Widgets (4×2 & 2×2)
+## Responsive Jetpack Glance Widgets (`SizeMode.Responsive`)
 
 Built on Jetpack Glance `1.1.1` and WorkManager `2.12.0`,
-GeoSweep's home-screen widget adapts automatically to launcher cell dimensions:
+GeoSweep's home-screen widget renders a full-bleed radar canvas across four responsive size buckets
+(`110×110`, `180×110`, `250×110`, and `250×220 dp`) with the bottom control bar removed across all sizes:
 
-### 4×2 Wide Layout (≥ 230 dp)
+### Interactive Top-Header Status Pill
 
-Displays the live offscreen-composited map with radar overlay, concentric range rings, `LIVE` / `STALE` timestamp badge, and full-size (≥ 48 dp) Zoom Out, Zoom In, Recenter, and Refresh controls.
+The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / `PAUSED` / `LOADING...` / `Offline` pill. Tapping `LIVE` pauses periodic background sync; tapping `PAUSED` or `Offline` triggers a single latest-frame fetch while remaining paused. Tapping the map body launches `MainActivity` at the widget's viewport.
 
-### 2×2 Compact & Offline Fallback
+### Reconfigurable Preview & Offline Fallback
 
-Strips inline buttons to prevent clipping on tight launcher grids—tapping the map body deep-links directly into `MainActivity` at the matching viewport. When offline, `NetworkType.CONNECTED` constraints preserve battery and render the last cached frame with an amber `Offline – Cached` badge.
+`GeoWidgetConfigActivity` lets you pan and zoom an offline preview map, switch between GPS follow and pinned WGS84 coordinates, and toggle Range Rings, Blue Location Dot, and Live Background Updates independently. Periodic sync honors `NetworkType.UNMETERED`, battery-not-low, and Power Saver guards; interactive refreshes use `NetworkType.CONNECTED`.
 
 - Snapshot coverage. Each refresh requests only overlay tiles that overlap the widget. Beyond the source zoom limit, the widget fetches each parent tile once and crops it for the visible area.
 

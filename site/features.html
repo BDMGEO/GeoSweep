@@ -127,15 +127,15 @@
           </article>
 
           <article class="card">
-            <h3>Resizable Jetpack Glance Widget</h3>
+            <h3>Responsive Jetpack Glance Widget</h3>
             <p>
               Built on Jetpack Glance 1.1.1, WorkManager 2.12.0, and DataStore 1.1.1 with per-widget <code class="tnum notranslate" translate="no">appWidgetId</code> state isolation.
-              Adapts across <code class="tnum notranslate" translate="no">4&times;2</code> and <code class="tnum notranslate" translate="no">2&times;2</code> layouts, composites bounded tiles offscreen,
-              overlays heading and range rings, and provides pan, zoom, GPS, identify, and refresh actions that deep-link into the matching map viewport.
+              Adapts across <code class="tnum notranslate" translate="no">SizeMode.Responsive</code> buckets (<code class="tnum">110&times;110</code>, <code class="tnum">180&times;110</code>, <code class="tnum">250&times;110</code>, and <code class="tnum">250&times;220 dp</code>), composites bounded tiles offscreen,
+              overlays range rings and blue dot, provides an interactive top-right <code class="tnum notranslate" translate="no">LIVE / PAUSED / STALE</code> status pill, and deep-links into the matching map viewport on tap.
             </p>
             <div class="tag-row">
               <span class="tag">Glance 1.1.1</span>
-              <span class="tag">4&times;2 &amp; 2&times;2</span>
+              <span class="tag">SizeMode.Responsive</span>
               <span class="tag">Offline Fallback</span>
             </div>
           </article>
@@ -320,12 +320,12 @@
               <tr>
                 <td><strong>Offline Basemaps &amp; Static Caching</strong></td>
                 <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
-                <td>Viewport-framed MapLibre offline regions (<code class="tnum notranslate" translate="no">Z4&ndash;Z12</code>) over numeric loopback (<code class="tnum notranslate" translate="no">127.0.0.1</code>) with Wi-Fi / unmetered guards and strict isolation from ephemeral radar caches.</td>
+                <td>Viewport-framed MapLibre offline regions (default <code class="tnum notranslate" translate="no">Z6&ndash;Z14</code>; <code class="tnum">Z0&ndash;Z18</code> supported) over numeric loopback (<code class="tnum notranslate" translate="no">127.0.0.1</code>) with Wi-Fi / unmetered guards and strict isolation from ephemeral radar caches.</td>
               </tr>
               <tr>
-                <td><strong>Glance Home-Screen Widget</strong><br /><span class="tnum">4&times;2 &amp; 2&times;2 Responsive</span></td>
+                <td><strong>Glance Home-Screen Widget</strong><br /><span class="tnum">SizeMode.Responsive</span></td>
                 <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
-                <td>Offscreen tile compositing with per-widget <code class="tnum notranslate" translate="no">appWidgetId</code> state isolation, <code class="tnum notranslate" translate="no">NetworkType.CONNECTED</code> offline fallback, and deep-link handoff into the matching map viewport.</td>
+                <td>Full-bleed radar snapshot (<code class="tnum">110&times;110</code>&ndash;<code class="tnum">250&times;220 dp</code>) with per-widget <code class="tnum notranslate" translate="no">appWidgetId</code> state isolation, interactive <code class="tnum notranslate" translate="no">LIVE / PAUSED / STALE</code> status pill, preview-map setup activity, offline fallback, and tap-to-open map launch.</td>
               </tr>
               <tr>
                 <td><strong>Android Auto Coexistence</strong><br /><span class="tnum notranslate" translate="no">WEATHER / MapWithContentTemplate</span></td>

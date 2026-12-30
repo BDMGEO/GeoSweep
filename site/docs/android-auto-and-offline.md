@@ -50,7 +50,7 @@ Offline caching behavior for static basemaps versus live weather telemetry
 
 | Policy | Layer Types | Behavior in GeoSweep |
 | --- | --- | --- |
-| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap` and `VersaTiles`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (`Z4–Z12`). |
+| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap` and `VersaTiles`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (default `Z6–Z14`; `Z0–Z18` supported). |
 | `REALTIME_NETWORK_ONLY` | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Radar and active imagery stay separate from saved basemap regions. A previously viewed tile can remain available after restart. Check the scan time before interpreting an image. |
 
 ### Storage Limits & Metered-Network Guardrails

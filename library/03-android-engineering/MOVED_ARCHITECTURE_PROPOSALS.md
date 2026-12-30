@@ -1,6 +1,6 @@
 # Moved architecture proposals and diagrams
 
-Moved from the Git Integration & Architecture Suite. All are **proposals/concepts**, not current app behavior. They assume package `app.geosweep`, API 36 and a multi-module build; the app is `com.geoauto.app`, API 35, single `:app` module. Check [../../docs/architecture.md](../../docs/architecture.md) and [APP_AND_BRAND_INTEGRATION_REVIEW.md](APP_AND_BRAND_INTEGRATION_REVIEW.md) first.
+Moved from the Git Integration & Architecture Suite. All are **historical proposals/concepts (v1.1+)**, not current v1.0 app behavior. They assume future modular layouts (`:feature-*`, `:core-*`), `PMTiles`, `GeoRecipe`, `EDR /corridor`, and `NavigationTemplate`. The current app uses package `app.geosweep` (namespace `com.geoauto.app`), `compileSdk = 37.2` / `targetSdk = 36`, a two-module Gradle build (`:core` + `:app`), and `MapWithContentTemplate` under `androidx.car.app.category.WEATHER`. Check [../../docs/architecture.md](../../docs/architecture.md) and [../../docs/implementation-status.md](../../docs/implementation-status.md) first.
 
 | Folder | Contents |
 | --- | --- |

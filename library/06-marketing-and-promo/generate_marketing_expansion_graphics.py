@@ -250,10 +250,21 @@ def encode_qr_v3_h(text: str) -> list[list[int]]:
 # Core GeoSweep Supercell v2 Drawing Primitives
 # ---------------------------------------------------------------------------
 def load_font(size: int, bold: bool = False):
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    ]
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/inter/Inter-Bold.ttf",
+            "/usr/share/fonts/truetype/roboto/Roboto-Bold.ttf",
+            r"C:\Windows\Fonts\segoeuib.ttf",
+            r"C:\Windows\Fonts\arialbd.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/inter/Inter-Regular.ttf",
+            "/usr/share/fonts/truetype/roboto/Roboto-Regular.ttf",
+            r"C:\Windows\Fonts\segoeui.ttf",
+            r"C:\Windows\Fonts\arial.ttf",
+        ]
+    )
     for path in candidates:
         if os.path.exists(path):
             return ImageFont.truetype(path, size)
@@ -505,8 +516,8 @@ def build_lockup_svg(layout: str, theme: str) -> str:
         '    <clipPath id="lClip"><circle cx="256" cy="256" r="189.44"/></clipPath>',
         '  </defs>',
         icon_xml,
-        f'  <text x="{tx}" y="{ty}" text-anchor="{anchor}" fill="{text_color}" font-family="DejaVu Sans, Inter, Roboto, sans-serif" font-size="{fs_main}" font-weight="700" letter-spacing="-2">GeoSweep</text>',
-        f'  <text x="{sub_x}" y="{sub_y}" text-anchor="{anchor}" fill="{sub_color}" font-family="DejaVu Sans, Inter, Roboto, sans-serif" font-size="{fs_sub}" font-weight="600" letter-spacing="1.2">REAL-TIME EARTH OBSERVATION</text>',
+        f'  <text x="{tx}" y="{ty}" text-anchor="{anchor}" fill="{text_color}" font-family="Inter, Roboto, \'Google Sans\', \'Segoe UI\', Arial, sans-serif" font-size="{fs_main}" font-weight="700" letter-spacing="-2">GeoSweep</text>',
+        f'  <text x="{sub_x}" y="{sub_y}" text-anchor="{anchor}" fill="{sub_color}" font-family="Inter, Roboto, \'Google Sans\', \'Segoe UI\', Arial, sans-serif" font-size="{fs_sub}" font-weight="600" letter-spacing="1.2">REAL-TIME EARTH OBSERVATION</text>',
         '</svg>',
     ]) + "\n"
     ET.fromstring(svg)
@@ -842,7 +853,7 @@ def render_clearspace_guide(out_path: str):
     img = composite_layer(img, _cs)
 
     swatches = [
-        ("SweepNavy950", "#090F1A", "C92 M80 Y56 K78", (9, 15, 26)),
+        ("SweepNavy950", "#090F1A", "C85 M70 Y50 K75", (9, 15, 26)),
         ("SweepSlate900", "#0F172A", "C88 M74 Y46 K65", (15, 23, 42)),
         ("SweepCyan400", "#38BDF8", "C68 M10 Y0 K0", (56, 189, 248)),
         ("SweepBlue600", "#0284C7", "C88 M35 Y0 K0", (2, 132, 199)),
@@ -908,14 +919,14 @@ def main():
         "Synchronized radar, cloud layers, and 1 / 2.5 / 5 mi range rings everywhere you travel.",
         [
             ("Android Phone", "Full MapLibre Native + Jetpack Compose HUD with flicker-free 6-hour playback, STALE lag alerts, and offline basemaps.", "API 26–36 • Material 3"),
-            ("Android Auto", "Passive NavigationTemplate viewer that coexists alongside Google Maps and Waze without cancelling active routes.", "Coolwalk • Auto Day/Night"),
-            ("Glance Widget", "Resizable interactive home-screen map with offscreen tile compositing, pan/zoom controls, and 1-tap EDR identify.", "SizeMode.Exact • Live Map"),
+            ("Android Auto", "Passive WEATHER viewer (MapWithContentTemplate) that coexists alongside Google Maps and Waze without cancelling active routes.", "Coolwalk • Auto Day/Night"),
+            ("Glance Widget", "Full-bleed home-screen radar snapshot with interactive LIVE / PAUSED status pill, preview-map setup, and offline fallback.", "SizeMode.Responsive • Static"),
         ],
     )
     render_ph_gallery_cards(
         os.path.join(args.out, "producthunt-gallery-03-ogc-standards-1270x760.png"),
         "Built on Open OGC Standards. Zero Ad Trackers.",
-        "Point GeoSweep at public NOAA/NASA feeds or your own self-hosted pygeoapi server.",
+        "Point GeoSweep at public NOAA/IEM feeds or your own self-hosted pygeoapi server.",
         [
             ("OGC API - Tiles", "Native WebMercatorQuad {z}/{y}/{x} streaming with dynamic /collections discovery, adjustable opacity, and z-ordering.", "Raster & Vector Tiles"),
             ("OGC API - EDR", "Tap anywhere or press Identify on the dash to query CRS84 POINT(lon lat) CoverageJSON observations with units.", "Temperature • Wind • Rain"),

@@ -35,10 +35,21 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def load_font(size: int, bold: bool = False):
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    ]
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/inter/Inter-Bold.ttf",
+            "/usr/share/fonts/truetype/roboto/Roboto-Bold.ttf",
+            r"C:\Windows\Fonts\segoeuib.ttf",
+            r"C:\Windows\Fonts\arialbd.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/inter/Inter-Regular.ttf",
+            "/usr/share/fonts/truetype/roboto/Roboto-Regular.ttf",
+            r"C:\Windows\Fonts\segoeui.ttf",
+            r"C:\Windows\Fonts\arial.ttf",
+        ]
+    )
     for path in candidates:
         if os.path.exists(path):
             return ImageFont.truetype(path, size)
@@ -440,7 +451,7 @@ def main():
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    # 1. Static 512x512 Play Store Icon (2x supersampled)
+    # 1. Static 512x512 App Icon (2x supersampled)
     S = 1024
     r_s = S * 0.37
     bg_s = make_radial_bg(S, S)
@@ -509,7 +520,7 @@ def main():
     p_mask = os.path.join(args.out, "geosweep-supercell-v2-mask-preview.png")
     proof.save(p_mask, format="PNG")
 
-    # 5. Google Play Feature Graphic (1024x500, 24-bit RGB PNG NO ALPHA, 2x supersampled)
+    # 5. Feature Graphic (1024x500, 24-bit RGB PNG NO ALPHA, 2x supersampled)
     FW, FH = 2048, 1000
     banner = make_radial_bg(FW, FH, cx_ratio=0.26, cy_ratio=0.50, c_inner=(22, 45, 78), c_outer=(9, 15, 26))
 

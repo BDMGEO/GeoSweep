@@ -4,7 +4,7 @@
     "name": "GeoSweep",
     "tagline": "Live weather radar and storm distance rings\u2014on your phone, home screen, and car dash.",
     "short_tagline": "Instrument-grade live radar & open OGC maps.",
-    "version": "v1.0.0",
+    "version": "v1.0.1",
     "app_id": "app.geosweep",
     "license": "PolyForm Noncommercial 1.0.0",
     "website": "https://geosweep.app",
@@ -26,7 +26,7 @@
     "github": "github.com/BDMGEO/GeoSweep",
     "location": "Delaware, USA",
     "qr_url": "https://geosweep.app/beta.html",
-    "qr_label": "Scan for Beta & Docs"
+    "qr_label": "Scan for APK & Docs"
   },
   "postcard": {
     "eyebrow": "ANDROID PHONE \u2022 GLANCE WIDGET \u2022 ANDROID AUTO",
@@ -39,13 +39,13 @@
     ],
     "back_heading": "Built for Storm Trackers, Commuters, and GIS Operators",
     "back_bullets": [
-      "Three Unified Surfaces: Native Android Night/Daylight HUD, resizable Jetpack Glance widgets (4\u00d72 and 2\u00d72), and passive Android Auto coexistence alongside Google Maps or Waze.",
+      "Three Unified Surfaces: Native Android Night/Daylight HUD, responsive Jetpack Glance widgets (110\u00d7110 to 250\u00d7220 dp), and passive Android Auto coexistence alongside Google Maps or Waze.",
       "Open Geospatial Standards: Stream NOAA/IEM NEXRAD, GOES-East IR, or self-hosted OGC API - Tiles and OGC API - EDR servers over HTTPS or Tailscale MagicDNS.",
       "Field & Offline Resilient: Persistent offline vector basemaps (up to 8 regions / 256 MiB / 20,000 tiles), Colorblind-Safe (CUD) palette, and 3-strike Safe-Mode Recovery.",
       "Local-First Privacy: Zero ad or analytics SDKs, on-device GPS, Android Keystore AES-GCM credentials, and opt-in local RFC 8142 .geojsonl tracks."
     ],
-    "cta_title": "Join the Android Closed Beta",
-    "cta_subtitle": "Scan for docs, public OGC feeds, and Play or GitHub install options.",
+    "cta_title": "Download GeoSweep v1.0.1",
+    "cta_subtitle": "Scan for GitHub Releases APK downloads, SHA-256 verification, and operator docs.",
     "qr_url": "https://geosweep.app/beta.html",
     "return_address": [
       "Bradley D. Macpherson \u2022 GeoSweep",
@@ -56,7 +56,7 @@
   "slick_sheet": {
     "eyebrow": "NATIVE ANDROID \u2022 JETPACK GLANCE WIDGET \u2022 ANDROID AUTO",
     "headline": "Instrument-Grade Live Radar & Open OGC Mapping",
-    "lead": "GeoSweep replaces ad-heavy consumer weather silos with a calm, local-first geospatial HUD built on MapLibre Native 11.8.0, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 distance rings\u2014without sacrificing turn-by-turn navigation or privacy.",
+    "lead": "GeoSweep replaces ad-heavy consumer weather silos with a calm, local-first geospatial HUD built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 distance rings\u2014without sacrificing turn-by-turn navigation or privacy.",
     "metrics": [
       {
         "value": "3",
@@ -78,18 +78,18 @@
     "surfaces": [
       {
         "name": "Android Mobile HUD",
-        "badge": "MapLibre Native 11.8.0",
-        "desc": "Full-bleed Night HUD and Daylight modes, 6-hour temporal scrubber with >= 10 min STALE alerts, tap-to-identify OGC API - EDR telemetry, and Colorblind-Safe (Okabe-Ito CUD) reflectivity palettes."
+        "badge": "MapLibre Native 13.8.1",
+        "desc": "Full-bleed Night HUD and Daylight modes, 6-hour temporal scrubber with >= 10 min STALE alerts, explicit-only OGC API - EDR point identify, and Colorblind-Safe (Okabe-Ito CUD) reflectivity palettes."
       },
       {
         "name": "Android Auto Coexistence",
         "badge": "Car App Library 1.7.0",
-        "desc": "Passive WEATHER category (MapWithContentTemplate) runs side-by-side in Coolwalk without cancelling turn-by-turn routes in Google Maps or Waze. Park-gated animation (>= 0.5 m/s) on Play builds."
+        "desc": "Passive WEATHER category (MapWithContentTemplate) runs side-by-side in Coolwalk without cancelling turn-by-turn routes in Google Maps or Waze. Dual flavors: sideload (continuous loop) and play source flavor (park-gated >= 0.5 m/s)."
       },
       {
         "name": "Jetpack Glance Widgets",
-        "badge": "4\u00d72 & 2\u00d72 Resizable",
-        "desc": "Glanceable home-screen radar snapshots with explicit LIVE / STALE timestamps, quick zoom/recenter controls on 4\u00d72, and graceful cached offline fallback."
+        "badge": "SizeMode.Responsive",
+        "desc": "Full-bleed home-screen radar snapshots (110\u00d7110 to 250\u00d7220 dp) with interactive LIVE / PAUSED / STALE status pill, preview-map config, and offline fallback."
       }
     ],
     "specs_table": [
@@ -115,15 +115,15 @@
       ],
       [
         "Field Resilience",
-        "HTTP 429/503 Fair-Use Backoff, redacted diagnostic logs, 3-strike Safe-Mode Recovery"
+        "HTTP 429/502/503 Fair-Use Backoff, redacted diagnostic logs, 3-strike Safe-Mode Recovery"
       ],
       [
         "Distribution Tracks",
-        "Google Play (play flavor, park-gated radar) and GitHub Releases (sideload, continuous radar)"
+        "GitHub Releases signed APK (sideload flavor, continuous radar); play source flavor (park-gated)"
       ],
       [
         "Platform & License",
-        "Android 8.0+ (API 26+) \u2022 Source-available under PolyForm Noncommercial 1.0.0"
+        "Android 8.0+ (API 26\u201336) \u2022 Open-standards, source-available (PolyForm Noncommercial 1.0.0)"
       ]
     ],
     "audiences": [
@@ -254,9 +254,9 @@
     "bleed_in": 0.125,
     "eyebrow": "ANDROID PHONE \u2022 GLANCE WIDGET \u2022 ANDROID AUTO",
     "headline": "Live Weather Radar & Geodesic Storm Rings.",
-    "lead": "Calm, instrument-grade situational awareness built on MapLibre Native 11.8.0, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 range rings\u2014with zero ad trackers.",
-    "cta_title": "Scan to Join the Android Closed Beta",
-    "cta_subtitle": "Explore operator docs, live OGC starter feeds, self-hosting recipes for pygeoapi over Tailscale, and Play or GitHub install options.",
+    "lead": "Calm, instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 range rings\u2014with zero ad trackers.",
+    "cta_title": "Scan to Download GeoSweep v1.0.1",
+    "cta_subtitle": "Explore operator docs, live OGC starter feeds, self-hosting recipes for pygeoapi over Tailscale, and signed GitHub Releases APK downloads.",
     "qr_url": "https://geosweep.app/beta.html",
     "qr_caption": "geosweep.app/beta.html"
   },
@@ -273,8 +273,8 @@
       "1 / 2.5 / 5 mi Rings",
       "Colorblind-Safe CUD"
     ],
-    "cta_title": "Join the Closed Beta",
-    "cta_subtitle": "Scan for docs, public OGC feeds, and Play or GitHub installs.",
+    "cta_title": "Download GeoSweep v1.0.1",
+    "cta_subtitle": "Scan for docs, public OGC feeds, and signed GitHub Releases APK downloads.",
     "qr_url": "https://geosweep.app/beta.html"
   },
   "pullup_banner": {
@@ -284,16 +284,16 @@
     "bottom_safe_in": 6.0,
     "eyebrow": "ANDROID PHONE \u2022 GLANCE WIDGET \u2022 ANDROID AUTO",
     "headline": "Live Weather Radar & Open OGC Mapping.",
-    "lead": "Instrument-grade situational awareness built on MapLibre Native 11.8.0, OGC API - Tiles, and OGC API - EDR\u2014with zero ad trackers.",
-    "cta_title": "Scan to Join the Closed Beta",
-    "cta_subtitle": "Docs, live OGC starter feeds, pygeoapi self-hosting recipes, and Android install options.",
+    "lead": "Instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR\u2014with zero ad trackers.",
+    "cta_title": "Scan to Download GeoSweep v1.0.1",
+    "cta_subtitle": "Docs, live OGC starter feeds, pygeoapi self-hosting recipes, and signed GitHub Releases APK downloads.",
     "qr_url": "https://geosweep.app/beta.html"
   },
   "qr_standee": {
     "width_in": 5.0,
     "height_in": 7.0,
     "bleed_in": 0.125,
-    "kicker": "ANDROID CLOSED BETA",
+    "kicker": "GITHUB RELEASES \u2022 v1.0.1",
     "headline": "Scan to Install GeoSweep",
     "subcopy": "Live 6-hour NEXRAD radar, true 1 / 2.5 / 5 mi storm rings, offline vector maps, and passive Android Auto coexistence.",
     "qr_url": "https://geosweep.app/beta.html",

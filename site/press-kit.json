@@ -6,8 +6,8 @@
   "releaseArtifact": "geosweep-v1.0.1-sideload-release.apk",
   "releaseStatus": "Published (GitHub Releases v1.0.1)",
   "archive": "press-kit.zip",
-  "sizeBytes": 4390435,
-  "sizeHuman": "4.19 MiB",
-  "sha256": "dd3996fa2b0923979471b9f11ed53a578342731a64687a488d9f719697632c50",
-  "updatedUtc": "2026-12-23T00:00:00Z"
+  "sizeBytes": 4355130,
+  "sizeHuman": "4.15 MB",
+  "sha256": "488bb481f0eeb9655c902490020aeb7427498a4759607b7f6e735b289e12de85",
+  "updatedUtc": "2026-12-30T01:31:14Z"
 }

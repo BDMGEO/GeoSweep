@@ -31,11 +31,11 @@
   <polygon points="256,162 292,222 256,208 220,222" fill="#0284C7" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
   <circle cx="256" cy="256" r="28" fill="#0284C7" stroke="#FFFFFF" stroke-width="12"/>
 </svg>
-  <text x="214" y="106" fill="#0F172A" font-family="Google Sans, Liberation Sans, sans-serif" font-size="52" font-weight="700">GeoSweep</text>
-  <text x="216" y="142" fill="#0369A1" font-family="Liberation Mono, monospace" font-size="24" font-weight="700">app.geosweep • v1.0.0</text>
-  <text x="76" y="295" fill="#0F172A" font-family="Google Sans, Liberation Sans, sans-serif" font-size="44" font-weight="700">Bradley D. Macpherson</text>
-  <text x="76" y="340" fill="#475569" font-family="Google Sans, Liberation Sans, sans-serif" font-size="29">Creator &amp; Geospatial Engineer</text>
+  <text x="214" y="106" fill="#0F172A" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="52" font-weight="700">GeoSweep</text>
+  <text x="216" y="142" fill="#0369A1" font-family="JetBrains Mono, Consolas, monospace" font-size="24" font-weight="700">app.geosweep • v1.0.1</text>
+  <text x="76" y="295" fill="#0F172A" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="44" font-weight="700">Bradley D. Macpherson</text>
+  <text x="76" y="340" fill="#475569" font-family="Inter, Roboto, Google Sans, Segoe UI, Arial, sans-serif" font-size="29">Creator &amp; Geospatial Engineer</text>
   <line x1="76" y1="436" x2="974" y2="436" stroke="#CBD5E1" stroke-width="2"/>
-  <text x="76" y="486" fill="#334155" font-family="Liberation Mono, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">E </tspan>support@geosweep.app</text>
-  <text x="76" y="534" fill="#334155" font-family="Liberation Mono, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">W </tspan>geosweep.app  •  Delaware, USA</text>
+  <text x="76" y="486" fill="#334155" font-family="JetBrains Mono, Consolas, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">E </tspan>support@geosweep.app</text>
+  <text x="76" y="534" fill="#334155" font-family="JetBrains Mono, Consolas, monospace" font-size="26"><tspan fill="#0369A1" font-weight="700">W </tspan>geosweep.app  •  Delaware, USA</text>
 </svg>

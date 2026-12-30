@@ -8,12 +8,12 @@ Visual reference sheet: `graphics/geosweep-brand-clearspace-guide.png`
 
 | Token / Swatch | Role | HEX | RGB | CMYK (Print Approx.) |
 | :--- | :--- | :---: | :---: | :---: |
-| **`SweepNavy950`** | Deep Canvas / Icon BG | `#090F1A` | `9, 15, 26` | `C92 M80 Y56 K78` |
+| **`SweepNavy950`** | Deep Canvas / Icon BG | `#090F1A` | `9, 15, 26` | `C85 M70 Y50 K75` (280% TAC) |
 | **`SweepSlate900`** | HUD Surface | `#0F172A` | `15, 23, 42` | `C88 M74 Y46 K65` |
-| **`SweepSlate800`** | Elevated Sheet | `#1E293B` | `30, 41, 59` | `C82 M64 Y42 K44` |
+| **`SweepSlate800`** | Elevated Sheet | `#1E293B` | `30, 41, 59` | `C82 M65 Y40 K50` |
 | **`SweepCyan400`** | Radar Sweep & Range Rings | `#38BDF8` | `56, 189, 248` | `C68 M10 Y0 K0` |
 | **`SweepBlue600`** | GPS Dot & Heading Arrow | `#0284C7` | `2, 132, 199` | `C88 M35 Y0 K0` |
-| **`StatusLiveGreen`** | LIVE Badge | `#10B981` | `16, 185, 129` | `C78 M0 Y62 K0` |
+| **`StatusLiveGreen`** | LIVE Badge | `#10B981` | `16, 185, 129` | `C76 M0 Y58 K0` |
 | **`StatusStaleAmber`** | STALE Warning | `#F59E0B` | `245, 158, 11` | `C0 M42 Y96 K0` |
 | **Supercell Band 1** | Light Green Outer Rain | `#4ADE80` | `74, 222, 128` | `C66 M0 Y68 K0` |
 | **Supercell Band 2** | Rich Radar Green | `#16A34A` | `22, 163, 74` | `C82 M10 Y90 K2` |

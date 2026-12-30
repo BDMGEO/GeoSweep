@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Glance Widget, Range Rings &amp; HUD — GeoSweep Docs</title>
-  <meta name="description" content="Guide to GeoSweep Glance widgets (4x2 and 2x2), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe radar, and Safe Mode." />
+  <meta name="description" content="Guide to GeoSweep Glance widgets (SizeMode.Responsive), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe radar, and Safe Mode." />
   <link rel="canonical" href="https://geosweep.app/docs/widget-and-hud.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/widget-and-hud.html" />
   <link rel="alternate" type="text/markdown" href="./widget-and-hud.md" />
@@ -17,7 +17,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Glance Widget, Geodesic Rings &amp; HUD Accessibility — GeoSweep Docs" />
-  <meta property="og:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
+  <meta property="og:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (110x110 to 250x220 dp), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
   <meta property="og:url" content="https://geosweep.app/docs/widget-and-hud.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,7 +25,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Glance Widget, Geodesic Rings &amp; HUD Accessibility — GeoSweep Docs" />
-  <meta name="twitter:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (4x2 and 2x2), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
+  <meta name="twitter:description" content="Complete guide to GeoSweep's responsive Jetpack Glance widgets (110x110 to 250x220 dp), WGS84 1 mi, 2.5 mi, and 5 mi range rings, heading fusion, Colorblind-Safe (CUD) radar palette, and Safe Mode recovery." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
@@ -60,7 +60,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Glance Widgets, Range Rings & HUD Accessibility",
-    "description": "Guide to Jetpack Glance 4x2 and 2x2 widgets, WGS84 geodesic range rings, heading fusion, Colorblind-Safe CUD radar palette, and Safe Mode recovery.",
+    "description": "Guide to Jetpack Glance SizeMode.Responsive widgets, WGS84 geodesic range rings, heading fusion, Colorblind-Safe CUD radar palette, and Safe Mode recovery.",
     "url": "https://geosweep.app/docs/widget-and-hud.html",
     "author": {
       "@type": "Organization",
@@ -158,19 +158,20 @@
           </p>
 
           <section id="glance-widgets">
-            <h2>Responsive Jetpack Glance Widgets (<span class="tnum">4&times;2</span> &amp; <span class="tnum">2&times;2</span>)</h2>
+            <h2>Responsive Jetpack Glance Widgets (<code class="tnum notranslate" translate="no">SizeMode.Responsive</code>)</h2>
             <p>
               Built on Jetpack Glance <code class="tnum">1.1.1</code> and WorkManager <code class="tnum">2.12.0</code>,
-              <span translate="no" class="notranslate">GeoSweep</span>'s home-screen widget adapts automatically to launcher cell dimensions:
+              <span translate="no" class="notranslate">GeoSweep</span>'s home-screen widget renders a full-bleed radar canvas across four responsive size buckets
+              (<code class="tnum">110&times;110</code>, <code class="tnum">180&times;110</code>, <code class="tnum">250&times;110</code>, and <code class="tnum">250&times;220 dp</code>) with the bottom control bar removed across all sizes:
             </p>
             <div class="grid-2">
               <article class="card">
-                <h3><span class="tnum">4&times;2</span> Wide Layout (&ge; 230 dp)</h3>
-                <p>Displays the live offscreen-composited map with radar overlay, concentric range rings, <code class="tnum notranslate" translate="no">LIVE</code> / <code class="tnum notranslate" translate="no">STALE</code> timestamp badge, and full-size (&ge; 48 dp) Zoom Out, Zoom In, Recenter, and Refresh controls.</p>
+                <h3>Interactive Top-Header Status Pill</h3>
+                <p>The top ribbon displays the <span translate="no" class="notranslate">GeoSweep</span> icon and an interactive <code class="tnum notranslate" translate="no">LIVE</code> / <code class="tnum notranslate" translate="no">STALE</code> / <code class="tnum notranslate" translate="no">PAUSED</code> / <code class="tnum notranslate" translate="no">LOADING...</code> / <code class="tnum notranslate" translate="no">Offline</code> pill. Tapping <code class="tnum notranslate" translate="no">LIVE</code> pauses periodic background sync; tapping <code class="tnum notranslate" translate="no">PAUSED</code> or <code class="tnum notranslate" translate="no">Offline</code> triggers a single latest-frame fetch while remaining paused. Tapping the map body launches <code class="tnum notranslate" translate="no">MainActivity</code> at the widget's viewport.</p>
               </article>
               <article class="card">
-                <h3><span class="tnum">2&times;2</span> Compact &amp; Offline Fallback</h3>
-                <p>Strips inline buttons to prevent clipping on tight launcher grids—tapping the map body deep-links directly into <code class="tnum notranslate" translate="no">MainActivity</code> at the matching viewport. When offline, <code class="tnum notranslate" translate="no">NetworkType.CONNECTED</code> constraints preserve battery and render the last cached frame with an amber <code class="tnum">Offline &ndash; Cached</code> badge.</p>
+                <h3>Reconfigurable Preview &amp; Offline Fallback</h3>
+                <p><code class="tnum notranslate" translate="no">GeoWidgetConfigActivity</code> lets you pan and zoom an offline preview map, switch between GPS follow and pinned WGS84 coordinates, and toggle Range Rings, Blue Location Dot, and Live Background Updates independently. Periodic sync honors <code class="tnum notranslate" translate="no">NetworkType.UNMETERED</code>, battery-not-low, and Power Saver guards; interactive refreshes use <code class="tnum notranslate" translate="no">NetworkType.CONNECTED</code>.</p>
               </article>
             </div>
             <ul>

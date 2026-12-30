@@ -218,7 +218,7 @@
   var surfaceData = {
     phone: { chip: "Phone \u2022 Portrait & Landscape", meta: "MapLibre Native 13.8.1", rings: "Rings: 1 / 2.5 / 5 mi", coords: "39.0707\u00B0 N, 75.5602\u00B0 W", transport: "5G \u2022 Cached" },
     auto: { chip: "Android Auto \u2022 Coolwalk", meta: "Car App Library 1.7.0 \u2022 Day/Night", rings: "Rings: 1 / 2.5 / 5 mi", coords: "Coexists w/ Maps & Waze", transport: "Play / Sideload Gating" },
-    widget: { chip: "Glance Widget \u2022 4\u00D72 & 2\u00D72", meta: "Per-Widget Tile Composite", rings: "1-Tap EDR Identify", coords: "GPS Follow: Active", transport: "Low Power" }
+    widget: { chip: "Glance Widget \u2022 Responsive", meta: "110\u00D7110 to 250\u00D7220 dp", rings: "Status Pill: Live / Paused", coords: "GPS Follow / Pinned", transport: "Low Power" }
   };
   var surfaceTabs = document.querySelectorAll(".surface-tab");
   var hudCard = document.querySelector(".hud-card");

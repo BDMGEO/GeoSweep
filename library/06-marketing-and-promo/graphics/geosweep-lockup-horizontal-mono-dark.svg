@@ -12,6 +12,6 @@
     <polygon points="256,165 288,216 256,204 224,216" fill="#0F172A"/>
     <circle cx="256" cy="256" r="30" fill="#0F172A"/>
   </g>
-  <text x="262" y="146" text-anchor="start" fill="#0F172A" font-family="DejaVu Sans, Inter, Roboto, sans-serif" font-size="116" font-weight="700" letter-spacing="-2">GeoSweep</text>
-  <text x="266" y="188" text-anchor="start" fill="#0F172A" font-family="DejaVu Sans, Inter, Roboto, sans-serif" font-size="26" font-weight="600" letter-spacing="1.2">REAL-TIME EARTH OBSERVATION</text>
+  <text x="262" y="146" text-anchor="start" fill="#0F172A" font-family="Inter, Roboto, 'Google Sans', 'Segoe UI', Arial, sans-serif" font-size="116" font-weight="700" letter-spacing="-2">GeoSweep</text>
+  <text x="266" y="188" text-anchor="start" fill="#0F172A" font-family="Inter, Roboto, 'Google Sans', 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="600" letter-spacing="1.2">REAL-TIME EARTH OBSERVATION</text>
 </svg>
