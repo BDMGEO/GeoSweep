@@ -1,6 +1,7 @@
 package com.geoauto.app.ui
 
 import com.geoauto.app.BuildConfig
+import com.geoauto.app.data.DEFAULT_OGC_BASE_URL
 import com.geoauto.app.tiles.TileTemplate
 import com.geoauto.app.data.network.OgcCollection
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -18,6 +19,11 @@ internal fun validateEndpoint(value: String, isDebugBuild: Boolean = BuildConfig
     if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
     if (url.query != null || url.fragment != null) return null
     return url.toString().trimEnd('/')
+}
+
+internal fun hasConfiguredOgcService(baseUrl: String): Boolean {
+    val endpoint = validateEndpoint(baseUrl) ?: return false
+    return !endpoint.equals(DEFAULT_OGC_BASE_URL, ignoreCase = true)
 }
 
 internal fun credentialOriginForEndpoint(value: String): String? {

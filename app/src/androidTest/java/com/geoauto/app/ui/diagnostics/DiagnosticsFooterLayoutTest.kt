@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -24,6 +25,25 @@ class DiagnosticsFooterLayoutTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun unconfiguredFooterOffersSetupInsteadOfRunCheck() {
+        var tapped = false
+        composeRule.setContent {
+            GeoSweepTheme(ThemeMode.NIGHT_HUD) {
+                DiagnosticsFooterActions(
+                    serviceConfigured = false,
+                    isChecking = false,
+                    isExporting = false,
+                    onShareRedactedLog = {},
+                    onRunEndpointCheck = { tapped = true },
+                )
+            }
+        }
+        composeRule.onNodeWithText("Run Check").assertDoesNotExist()
+        composeRule.onNodeWithText("Set Up Service").performClick()
+        composeRule.runOnIdle { assertTrue(tapped) }
+    }
 
     @Test
     fun footerButtonsStaySingleLineAt360dp_defaultScale() {

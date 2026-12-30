@@ -109,6 +109,7 @@ fun DiagnosticsSheet(
     activeBasemapLabel: String,
     backoffCooldownSeconds: Long? = null,
     isCheckingEndpoints: Boolean = false,
+    serviceConfigured: Boolean,
     endpointCheckMessage: String? = null,
     timeSliceHealthTracker: TimeSliceHealthTracker? = if (AppServicesContainer.isInitialized) {
         AppServicesContainer.timeSliceHealthTracker
@@ -221,6 +222,7 @@ fun DiagnosticsSheet(
         writes,
         persistentBytes,
         isCheckingEndpoints,
+        serviceConfigured,
         localFeedback,
         endpointCheckMessage,
     ) {
@@ -242,6 +244,7 @@ fun DiagnosticsSheet(
             nowEpochMs = clockEpochMsState.longValue,
         ).copy(
             tileTraffic = traffic,
+            serviceConfigured = serviceConfigured,
             cacheWrites = writes,
             layerCacheStats = sortedLayerCacheStats,
             renderPerfStats = renderPerfStats,
@@ -909,6 +912,7 @@ private fun DiagnosticsSheetContentInternal(
 
         // Bottom action row
         DiagnosticsFooterActions(
+            serviceConfigured = state.serviceConfigured,
             isChecking = state.isCheckingEndpoints,
             isExporting = false,
             onShareRedactedLog = onShareRedactedLog,

@@ -259,6 +259,7 @@ fun DiagnosticsFooterActions(
     onShareRedactedLog: () -> Unit,
     onRunEndpointCheck: () -> Unit,
     modifier: Modifier = Modifier,
+    serviceConfigured: Boolean = true,
 ) {
     val colors = GeoSweepThemeTokens.colors
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -297,9 +298,10 @@ fun DiagnosticsFooterActions(
                 enabled = !isChecking,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentPrimary,
-                    contentColor = Color.White,
+                    containerColor = if (serviceConfigured) colors.accentPrimary else Color.Transparent,
+                    contentColor = if (serviceConfigured) Color.White else colors.textSecondary,
                 ),
+                border = if (serviceConfigured) null else BorderStroke(1.dp, colors.borderSubtle),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 modifier = Modifier
                     .weight(1f)
@@ -307,7 +309,11 @@ fun DiagnosticsFooterActions(
                     .testTag("diagnostics_footer_check_btn"),
             ) {
                 Text(
-                    text = if (isChecking) "Checking…" else "Run Check",
+                    text = when {
+                        isChecking -> "Checking…"
+                        serviceConfigured -> "Run Check"
+                        else -> "Set Up Service"
+                    },
                     fontSize = labelSize,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,

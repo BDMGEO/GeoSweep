@@ -569,7 +569,7 @@ private fun GeoSweepPhoneRoot(
     val temporalOverlayOpacity by preferencesStore.temporalOverlayOpacity.collectAsState()
     var appliedTemporalOverlayIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var isCheckingEndpoints by remember { mutableStateOf(false) }
-    var endpointCheckMessage by remember { mutableStateOf<String?>(null) }
+    var endpointCheckMessage by remember(state.ogcBaseUrl) { mutableStateOf<String?>(null) }
     var currentZoom by remember { mutableStateOf(initialCameraPosition.zoom) }
     var cameraProjectionTick by remember { mutableLongStateOf(0L) }
     var rateLimitRetrySeconds by remember { mutableStateOf<Int?>(null) }
@@ -2010,7 +2010,9 @@ private fun GeoSweepPhoneRoot(
                         }
                     }
                 }
+                val serviceConfigured = remember(state.ogcBaseUrl) { hasConfiguredOgcService(state.ogcBaseUrl) }
                 DiagnosticsSheet(
+                    serviceConfigured = serviceConfigured,
                     networkMonitor = AppServicesContainer.networkMonitor,
                     cacheStats = AppServicesContainer.cacheStats,
                     offlineCacheManager = AppServicesContainer.offlineCacheManager,
@@ -2027,6 +2029,11 @@ private fun GeoSweepPhoneRoot(
                     isDarkTheme = useDarkTheme,
                     onRunEndpointCheck = {
                         if (isCheckingEndpoints) return@DiagnosticsSheet
+                        if (!serviceConfigured) {
+                            showNetworkDiagnostics = false
+                            onOpenCustomOgc()
+                            return@DiagnosticsSheet
+                        }
                         val checkedUrl = state.ogcBaseUrl
                         val requestGen = ++endpointCheckGeneration
                         endpointCheckJob?.cancel()

@@ -59,6 +59,7 @@ data class DiagnosticsUiState(
     val renderPerfStats: List<PerfSectionStats> = emptyList(),
     val timeSliceHealth: TimeSliceHealthUiState = TimeSliceHealthUiState(),
     val isCheckingEndpoints: Boolean = false,
+    val serviceConfigured: Boolean = false,
     val feedbackMessage: String? = null,
 ) {
     val transportLabel: String
