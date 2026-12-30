@@ -74,7 +74,6 @@ They are **not** active task lists or proof of current runtime behavior.
 | [`core/`](../core/) | Pure Kotlin/JVM domain, OGC, temporal, and networking logic (`:core` Gradle module) |
 | [`app/`](../app/) | Android app, Compose UI, Jetpack Glance widget, Android Auto service, assets, and flavors (`:app` Gradle module) |
 | [`tools/`](../tools/README.md) | CI validators, press-kit/LLM corpus builders, Windows emulator/DHU launchers, release scripts, and Python tests |
-| [`workers/edr-bridge/`](../workers/edr-bridge/) | Cloudflare Worker (`edr.geosweep.app`) `CoverageJSON` bridge source and mocked tests (not live-probed here) |
 | [`site/`](../site/) | Publishable static website deployed to `https://geosweep.app/` (see [github-pages-website.md](components/github-pages-website.md)) |
 | [`library/`](../library/) | Brand suites, print assets, and historical proposals |
 

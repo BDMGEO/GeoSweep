@@ -133,10 +133,11 @@ class StatePolicyValidationPropertyTest {
                 Triple(
                     rng.nextLat(),
                     rng.nextLon(),
-                    when (rng.nextInt(4)) {
+                    when (rng.nextInt(5)) {
                         0 -> null
                         1 -> EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL + "/"
-                        2 -> EdrEndpointResolverAndFallback.DEFAULT_GEOSWEEP_EDR_COLLECTION_URL + "///"
+                        2 -> EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL + "///"
+                        3 -> "https://edr.geosweep.app/collections/surface-weather"
                         else -> "https://demo.pygeoapi.io/master/collections/icoads-sst"
                     }
                 )

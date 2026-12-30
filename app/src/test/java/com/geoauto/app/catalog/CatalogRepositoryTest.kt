@@ -291,9 +291,11 @@ class CatalogRepositoryTest {
         assertEquals(2, doc.edrEndpoints.size)
         assertTrue(doc.edrEndpoints.all { it.format == "json" })
         assertEquals(
-            "https://edr.geosweep.app/collections/surface-weather",
+            "https://api.weather.gov",
             doc.edrEndpoints.first().baseCollectionUrl
         )
+        assertTrue(doc.edrEndpoints.any { it.baseCollectionUrl == "https://api.open-meteo.com/v1/forecast" })
+        assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("edr.geosweep.app") })
         assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("demo.pygeoapi.io") })
         assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("api.weather.gc.ca") })
 

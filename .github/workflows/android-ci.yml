@@ -66,19 +66,19 @@ jobs:
           fi
 
           # Paths that cannot affect Android compilation, tests, lint, or packaging.
-          non_android_re='^(site/|docs/|library/|\.agents/|\.github/ISSUE_TEMPLATE/|\.github/(PULL_REQUEST_TEMPLATE|CODE_OF_CONDUCT|SUPPORT|ACCESSIBILITY)\.md$|tools/README\.md$|tools/checks/(validate_site|validate_repo_policy|check_contrast|check_live_headers)\.py$|tools/builders/(build_llms_corpus|build_press_kit|build_press_kit_manifest)\.py$|tools/tests/test_repo_policy\.py$|README\.md$|CONTRIBUTING\.md$|START-EMULATOR\.md$|AGENTS\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|CITATION\.cff$|LICENSE$|NOTICE$|workers/edr-bridge/)'
+          non_android_re='^(site/|docs/|library/|\.agents/|\.github/ISSUE_TEMPLATE/|\.github/(PULL_REQUEST_TEMPLATE|CODE_OF_CONDUCT|SUPPORT|ACCESSIBILITY)\.md$|tools/README\.md$|tools/checks/(validate_site|validate_repo_policy|check_contrast|check_live_headers)\.py$|tools/builders/(build_llms_corpus|build_press_kit|build_press_kit_manifest)\.py$|tools/tests/test_repo_policy\.py$|README\.md$|CONTRIBUTING\.md$|START-EMULATOR\.md$|AGENTS\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|CITATION\.cff$|LICENSE$|NOTICE$)'
           android_hits="$(printf '%s\n' "$changed_files" | grep -vE "$non_android_re" || true)"
 
           if [[ -n "$android_hits" ]]; then
             first_hit="$(printf '%s\n' "$android_hits" | head -n 1)"
             hit_count="$(printf '%s\n' "$android_hits" | wc -l | tr -d ' ')"
-            set_android true "${hit_count} non-docs/site/worker file(s) changed, e.g. ${first_hit}"
+            set_android true "${hit_count} non-docs/site file(s) changed, e.g. ${first_hit}"
           else
-            set_android false "only site/, docs/, library/, community/legal Markdown, or workers/edr-bridge/ changed"
+            set_android false "only site/, docs/, library/, or community/legal Markdown changed"
           fi
 
   validate-docs-and-worker:
-    name: Validate site, docs, repo policy, and EDR worker
+    name: Validate site, docs, and repo policy
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -91,11 +91,6 @@ jobs:
         run: |
           python3 tools/builders/build_llms_corpus.py
           git diff --exit-code site/docs site/llms-full.txt
-
-      - name: Check EDR bridge worker JS syntax and mocked tests
-        run: |
-          node --check workers/edr-bridge/edr-bridge-worker.js
-          node workers/edr-bridge/edr-bridge-worker.test.mjs
 
   unit-tests:
     name: Unit tests (JDK 17, SDK 36)

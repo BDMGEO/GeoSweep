@@ -166,13 +166,13 @@
               or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
             </p>
             <p>
-              With the default endpoint active, <span translate="no" class="notranslate">GeoSweep</span> routes US coordinates directly through live NOAA/NWS
+              With the default endpoint active, <span translate="no" class="notranslate">GeoSweep</span> routes US coordinates (tightened CONUS polygon plus Alaska, Hawaii, Puerto Rico/USVI, Guam/CNMI, and American Samoa) directly through live NOAA/NWS
               (<code class="tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}</code>) for station observations and
-              hourly forecasts. The hosted global <span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR 1.0 <code class="tnum notranslate" translate="no">CoverageJSON</code> bridge
-              (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is configured for non-US queries and US fallback, with availability dependent on deployment and upstream providers;
-              for non-US, marine, or global points today, configure a regional meteorological agency or self-hosted
+              hourly forecasts. Coordinates outside the approximate US coverage boundary, and US requests where NOAA/NWS returns HTTP 404, 5xx, or empty results, go directly to
+              Open-Meteo (<code class="tnum notranslate" translate="no">https://api.open-meteo.com/v1/forecast</code>, rounded to <span class="tnum">0.01&deg;</span> grid precision,
+              <code class="tnum notranslate" translate="no">Cache-Control: no-store</code>, <span class="tnum">512 KiB</span> cap). You can also configure a regional meteorological agency or self-hosted
               <code class="tnum notranslate" translate="no">pygeoapi</code> <strong>OGC API - EDR</strong> server in <strong>Custom OGC Server</strong> so
-              <code class="tnum notranslate" translate="no">OgcEdrClient</code> queries it directly.
+              <code class="tnum notranslate" translate="no">OgcEdrClient</code> queries it directly over HTTPS.
             </p>
             <p>
               <code class="tnum notranslate" translate="no">OgcCoordinateFormatter.formatCrs84Point(lon, lat)</code> validates finite bounds

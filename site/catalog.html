@@ -150,17 +150,16 @@
 
           <article class="card" data-feed-category="edr">
             <div class="changelog-header">
-              <h3>NOAA / NWS Point Telemetry &amp; Global EDR Bridge</h3>
-              <span class="status-pill badge-implemented">Planned Bridge (Offline)</span>
+              <h3>NOAA / NWS &amp; Direct Open-Meteo Point Telemetry</h3>
+              <span class="status-pill badge-verified">Starter Default</span>
             </div>
-            <p>US Point Identify queries live NOAA/NWS (<code class="tnum notranslate" translate="no">api.weather.gov</code>) directly today. The hosted global <span translate="no" class="notranslate">GeoSweep</span> OGC API - EDR 1.0 CoverageJSON bridge (<code class="tnum notranslate" translate="no">edr.geosweep.app</code>) is configured as the default non-US endpoint and US fallback. Deployment and upstream availability determine whether it responds; users can configure regional or self-hosted <code class="tnum notranslate" translate="no">OGC API - EDR</code> endpoints today.</p>
+            <p>US Point Identify queries live NOAA/NWS (<code class="tnum notranslate" translate="no">api.weather.gov</code>) directly first (approximate Census-derived US land boundary). Non-US points—and US requests where NWS returns HTTP 404, 5xx, or empty observations—fall back directly to Open-Meteo (<code class="tnum notranslate" translate="no">api.open-meteo.com</code>, rounded to <span class="tnum">0.01&deg;</span> grid precision, <code class="tnum notranslate" translate="no">no-store</code>). Users can also configure any regional or self-hosted <strong>OGC API - EDR</strong> server.</p>
             <pre class="code-panel tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}
-# Planned global bridge (offline pending Worker deployment):
-# https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&amp;f=json</pre>
+https://api.open-meteo.com/v1/forecast?latitude={lat}&amp;longitude={lon}&amp;current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&amp;wind_speed_unit=ms&amp;timezone=UTC</pre>
             <div class="tag-row">
               <span class="tag" translate="no">CoverageJSON</span>
-              <span class="tag">NOAA / NWS Live</span>
-              <span class="tag">Global Bridge Planned</span>
+              <span class="tag">NOAA / NWS (US)</span>
+              <span class="tag">Open-Meteo (Global)</span>
             </div>
           </article>
 

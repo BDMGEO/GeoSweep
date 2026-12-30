@@ -63,6 +63,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
 import com.geoauto.app.catalog.CatalogLayer
+import com.geoauto.app.catalog.CatalogEdrEndpoint
 import com.geoauto.app.catalog.CatalogLayerMapper
 import com.geoauto.app.catalog.CatalogLoadResult
 import com.geoauto.app.catalog.CatalogRepository
@@ -111,6 +112,8 @@ fun OgcLayerManagerSheet(
     activeCatalogOverlayOpacity: Float = 0.55f,
     onChangeCatalogOverlayOpacity: (Float) -> Unit = {},
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)? = null,
+    activeEdrBaseUrl: String? = null,
+    onSelectEdrPreset: ((CatalogEdrEndpoint) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
     onOpenOfflineBasemaps: (() -> Unit)? = null,
@@ -150,6 +153,8 @@ fun OgcLayerManagerSheet(
             activeCatalogOverlayOpacity = activeCatalogOverlayOpacity,
             onChangeCatalogOverlayOpacity = onChangeCatalogOverlayOpacity,
             onActivateTemporalPreset = onActivateTemporalPreset,
+            activeEdrBaseUrl = activeEdrBaseUrl,
+            onSelectEdrPreset = onSelectEdrPreset,
             onOpenCustomOgcServer = {
                 onDismiss()
                 onOpenCustomOgcServer()
@@ -191,6 +196,8 @@ fun OgcLayerManagerContent(
     activeCatalogOverlayOpacity: Float = 0.55f,
     onChangeCatalogOverlayOpacity: (Float) -> Unit = {},
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)? = null,
+    activeEdrBaseUrl: String? = null,
+    onSelectEdrPreset: ((CatalogEdrEndpoint) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -427,6 +434,8 @@ fun OgcLayerManagerContent(
                     activeTemporalPresetIds = activeTemporalPresetIds,
                     onAddPreset = onAddLayer,
                     onActivateTemporalPreset = onActivateTemporalPreset,
+                    activeEdrBaseUrl = activeEdrBaseUrl,
+                    onSelectEdrPreset = onSelectEdrPreset,
                 )
             }
         }
@@ -651,6 +660,8 @@ private fun CatalogPresetsCard(
     activeTemporalPresetIds: Set<String>,
     onAddPreset: (MapLayerConfig) -> Unit,
     onActivateTemporalPreset: ((CatalogLayer) -> Unit)?,
+    activeEdrBaseUrl: String?,
+    onSelectEdrPreset: ((CatalogEdrEndpoint) -> Unit)?,
 ) {
     val colors = GeoSweepThemeTokens.colors
     Surface(
@@ -801,6 +812,29 @@ private fun CatalogPresetsCard(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+            if (onSelectEdrPreset != null) {
+                Text("Point telemetry source (this session)", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                catalogResult?.catalog?.edrEndpoints.orEmpty().filter {
+                    it.baseCollectionUrl.equals(com.geoauto.app.data.DefaultEndpoints.NOAA_NWS_BASE_URL, true) ||
+                        it.baseCollectionUrl.equals(com.geoauto.app.data.DefaultEndpoints.OPEN_METEO_FORECAST_URL, true)
+                }.forEach { endpoint ->
+                    val active = endpoint.baseCollectionUrl.trimEnd('/')
+                        .equals(activeEdrBaseUrl?.trimEnd('/'), ignoreCase = true)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(endpoint.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                            Text(endpoint.attribution, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                        }
+                        FilledTonalButton(onClick = { onSelectEdrPreset(endpoint) }, enabled = !active) {
+                            Text(if (active) "Active" else "Select")
                         }
                     }
                 }

@@ -22,14 +22,12 @@ internal data class PointTelemetryResponse(
 /**
  * Resolves live atmospheric point telemetry from NOAA / National Weather Service (`api.weather.gov`)
  * into a standard [CoverageJson] + [EdrResult] model for [com.geoauto.app.ui.identify.OgcPointIdentifySheet],
- * falling back to the GeoSweep OGC API - EDR CoverageJSON bridge (`surface-weather`) for marine or
- * international coordinates outside NWS grid coverage.
+ * falling back to [OpenMeteoTelemetryClient] for HTTP 404, 5xx, or empty results.
  */
 internal class NwsPointTelemetryClient(
     private val httpClient: OkHttpClient,
     private val pointsBaseUrl: String = EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
-    private val fallbackEdrBaseUrl: String = DEFAULT_EDR_BASE_URL,
-    private val fallbackCollectionId: String = DEFAULT_EDR_COLLECTION_ID,
+    private val fallbackOpenMeteoBaseUrl: String = DefaultEndpoints.OPEN_METEO_BASE_URL,
     private val nowProvider: () -> java.time.Instant = {
         SharedOkHttpFactory.serverClockInterceptor.estimatedServerNow()
     }
@@ -53,12 +51,10 @@ internal class NwsPointTelemetryClient(
                     EdrResult.RateLimited(pointsFetch.retryAfterSeconds, pointsFetch.message),
                     NWS_ATTRIBUTION
                 )
+                JsonFetch.Empty -> return@withContext queryOpenMeteoFallback(lon = lon, lat = lat)
                 is JsonFetch.HttpError -> {
-                    if (pointsFetch.code == 404) {
-                        return@withContext queryEdrBridgeFallback(lon = lon, lat = lat)
-                    }
-                    if (pointsFetch.code >= 500) {
-                        return@withContext queryEdrBridgeFallback(lon = lon, lat = lat)
+                    if (pointsFetch.code == 404 || pointsFetch.code >= 500) {
+                        return@withContext queryOpenMeteoFallback(lon = lon, lat = lat)
                     }
                     return@withContext PointTelemetryResponse(
                         EdrResult.UpstreamError(
@@ -84,7 +80,7 @@ internal class NwsPointTelemetryClient(
                         return@withContext forecastResult
                     }
 
-                    return@withContext queryEdrBridgeFallback(lon = lon, lat = lat)
+                    return@withContext queryOpenMeteoFallback(lon = lon, lat = lat)
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -205,44 +201,28 @@ internal class NwsPointTelemetryClient(
         )
     }
 
-    private suspend fun queryEdrBridgeFallback(lon: Double, lat: Double): PointTelemetryResponse {
-        val safeBaseUrl = if (EdrEndpointResolverAndFallback.isLegacyBrokenDefault(fallbackEdrBaseUrl)) {
-            DEFAULT_EDR_BASE_URL
-        } else {
-            fallbackEdrBaseUrl
-        }
-        val safeCollectionId = if (EdrEndpointResolverAndFallback.isLegacyBrokenDefault(fallbackCollectionId) ||
-            fallbackCollectionId.equals("icoads-sst", ignoreCase = true)
-        ) {
-            DEFAULT_EDR_COLLECTION_ID
-        } else {
-            fallbackCollectionId
-        }
-        val edrClient = OgcEdrClient(
+    private suspend fun queryOpenMeteoFallback(lon: Double, lat: Double): PointTelemetryResponse {
+        val response = OpenMeteoTelemetryClient(
             httpClient = httpClient,
-            baseUrl = safeBaseUrl
-        )
-        val rawResult = edrClient.queryPositionResult(
-            collectionId = safeCollectionId,
-            lon = lon,
-            lat = lat
-        )
-        val safeResult = when (rawResult) {
-            is EdrResult.UpstreamError -> {
-                val mapped = EdrEndpointResolverAndFallback.mapHttpFailure(rawResult.httpCode)
-                when (mapped) {
+            baseUrl = fallbackOpenMeteoBaseUrl,
+        ).queryPoint(lon = lon, lat = lat)
+        val safeResult = when (val rawResult = response.result) {
+            is EdrResult.UpstreamError -> if (rawResult.httpCode > 0) {
+                when (val mapped = EdrEndpointResolverAndFallback.mapHttpFailure(rawResult.httpCode)) {
                     is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.OutOfCoverage ->
                         EdrResult.UpstreamError(rawResult.httpCode, mapped.message, retryable = false)
                     is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.UpstreamError ->
                         EdrResult.UpstreamError(rawResult.httpCode, mapped.userMessage, retryable = rawResult.retryable)
                     is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.Success -> rawResult
                 }
+            } else {
+                rawResult
             }
             else -> rawResult
         }
         return PointTelemetryResponse(
             result = safeResult,
-            attribution = GEO_EDR_BRIDGE_ATTRIBUTION
+            attribution = response.attribution,
         )
     }
 
@@ -328,6 +308,7 @@ internal class NwsPointTelemetryClient(
         data class Ok(val json: JSONObject, val raw: String) : JsonFetch
         data class RateLimited(val retryAfterSeconds: Long, val message: String) : JsonFetch
         data class HttpError(val code: Int, val message: String) : JsonFetch
+        data object Empty : JsonFetch
     }
 
     private suspend fun executeJsonGet(url: String): JsonFetch {
@@ -337,7 +318,7 @@ internal class NwsPointTelemetryClient(
             .header("X-GeoAuto-Layer-Id", "edr-identify")
             .build()
         OgcEdrClient.executeCancellable(httpClient.newCall(request)).use { response ->
-            if (response.code == 429 || response.code == 503) {
+            if (response.code == 429) {
                 val retry = response.header("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(1L, 300L) ?: 10L
                 return JsonFetch.RateLimited(retry, "HTTP ${response.code}: ${response.message}")
             }
@@ -358,7 +339,7 @@ internal class NwsPointTelemetryClient(
             val body = OgcEdrClient.readBoundedUtf8(responseBody, OgcEdrClient.MAX_EDR_BYTES)
                 ?: return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
             if (body.isBlank()) {
-                return JsonFetch.HttpError(response.code, "Invalid telemetry payload size")
+                return JsonFetch.Empty
             }
             return JsonFetch.Ok(JSONObject(body), body)
         }
@@ -449,12 +430,6 @@ internal class NwsPointTelemetryClient(
         const val MAX_OBSERVATION_AGE_SECONDS = 2L * 60L * 60L
         const val MAX_FUTURE_SKEW_SECONDS = 5L * 60L
         const val NWS_ATTRIBUTION = "NOAA / NWS Live Observation"
-        const val GEO_EDR_BRIDGE_ATTRIBUTION = "GeoSweep OGC API - EDR"
-        private val DEFAULT_EDR_BASE_URL =
-            EdrEndpointResolverAndFallback.DEFAULT_GEOSWEEP_EDR_COLLECTION_URL.substringBefore("/collections/")
-        private val DEFAULT_EDR_COLLECTION_ID =
-            EdrEndpointResolverAndFallback.DEFAULT_GEOSWEEP_EDR_COLLECTION_URL
-                .substringAfter("/collections/")
-                .trimEnd('/')
+        const val OPEN_METEO_ATTRIBUTION = OpenMeteoTelemetryClient.ATTRIBUTION
     }
 }

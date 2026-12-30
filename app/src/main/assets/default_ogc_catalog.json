@@ -115,22 +115,22 @@
   ],
   "edrEndpoints": [
     {
-      "id": "geosweep-edr-surface-weather",
-      "title": "GeoSweep Global Surface Weather (OGC API - EDR)",
-      "baseCollectionUrl": "https://edr.geosweep.app/collections/surface-weather",
-      "crs": "CRS84",
-      "format": "json",
-      "enabledByDefault": true,
-      "attribution": "NOAA / NWS (US) \u2022 Open-Meteo (Global) via GeoSweep EDR Bridge"
-    },
-    {
       "id": "noaa-nws-point-direct",
       "title": "NOAA / NWS Surface Observations & Hourly Forecast (US)",
       "baseCollectionUrl": "https://api.weather.gov",
       "crs": "CRS84",
       "format": "json",
-      "enabledByDefault": false,
+      "enabledByDefault": true,
       "attribution": "NOAA / National Weather Service (NWS)"
+    },
+    {
+      "id": "open-meteo-global-direct",
+      "title": "Open-Meteo Global Surface Weather (Direct Fallback)",
+      "baseCollectionUrl": "https://api.open-meteo.com/v1/forecast",
+      "crs": "CRS84",
+      "format": "json",
+      "enabledByDefault": false,
+      "attribution": "Open-Meteo Global Surface Model"
     }
   ]
 }

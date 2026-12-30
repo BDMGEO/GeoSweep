@@ -18,7 +18,7 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 1. Generate an offline Ed25519 keypair outside the repository using [`sign_ogc_catalog.py`](../tools/release/sign_ogc_catalog.py) (never commit `*.pem`, `offline-keys/`).
 2. Sign your BOM-free schema-v2 catalog JSON and publish `catalog.json` + `catalog.json.sig` to your HTTPS host.
 3. Supply the 64-character hex public key at build time via `GEOSWEEP_CATALOG_PUBKEY_HEX`. Without it, builds safely fall back to [`app/src/main/assets/default_ogc_catalog.json`](../app/src/main/assets/default_ogc_catalog.json).
-4. Verify Keystore-backed Bearer/API-key credential headers against a live authenticated OGC/EDR server (or self-hosted NWS-to-EDR bridge such as `edr.geosweep.app`).
+4. Verify Keystore-backed Bearer/API-key credential headers against a live authenticated OGC/EDR server (for example, a self-hosted `pygeoapi` instance).
 
 ## 3. Live Android Auto DHU and real-vehicle protocol (`U-21`)
 

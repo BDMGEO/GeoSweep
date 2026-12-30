@@ -23,7 +23,7 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 ## Design tokens, CSP, and path conventions
 
 - **Branding token source:** Web colors in `site/styles.css` match [`Color.kt`](../../app/src/main/java/com/geoauto/app/ui/theme/Color.kt): `SweepNavy950` (`#090F1A`), `SweepSlate900` (`#0F172A`), `SweepSlate800` (`#1E293B`), `SweepBorder` (`#334155`), `SweepCyan400` (`#38BDF8`), `Cyan300` (`#7DD3FC`), `SweepBlue600` (`#0284C7`), `SweepTextPrimary` (`#F8FAFC`), `SweepTextSecondary` (`#94A3B8`), `StatusLiveGreen` (`#10B981`), `StatusStaleAmber` (`#F59E0B`), and `StatusErrorRed` (`#EF4444`).
-- **Strict CSP & zero-cookie policy:** All HTML pages and `site/_headers` enforce strict CSP with zero inline executable `<script>` blocks and exactly one cookie-free Cloudflare Web Analytics beacon per content page. `https://edr.geosweep.app` is omitted from `site/` `connect-src` until the Worker is live and probed.
+- **Strict CSP & zero-cookie policy:** All HTML pages and `site/_headers` enforce strict CSP with zero inline executable `<script>` blocks and exactly one cookie-free Cloudflare Web Analytics beacon per content page. The retired EDR bridge is not in `site/` `connect-src`.
 - **Relative paths (`./` and `../`):** Pages at `site/` root use `./` references, and nested pages (`site/docs/`, `site/open/`) use `../` references (`404.html` uses root-relative `/` paths so broken nested routes style cleanly).
 - **App Links (`assetlinks.json`):** `site/.nojekyll` ensures `.well-known/assetlinks.json` is served with HTTP 200 and populated SHA-256 fingerprints for `app.geosweep`.
 

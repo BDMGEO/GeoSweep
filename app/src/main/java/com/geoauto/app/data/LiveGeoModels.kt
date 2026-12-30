@@ -100,9 +100,9 @@ internal class GnssProfileTracker(
     }
 }
 
-internal const val DEFAULT_OGC_BASE_URL = DefaultEndpoints.EDR_BASE_URL
-internal const val DEFAULT_EDR_BASE_URL = DefaultEndpoints.EDR_BASE_URL
-internal const val DEFAULT_EDR_COLLECTION_ID = DefaultEndpoints.EDR_COLLECTION_ID
+internal const val DEFAULT_OGC_BASE_URL = DefaultEndpoints.NOAA_NWS_BASE_URL
+internal const val DEFAULT_EDR_BASE_URL = DefaultEndpoints.NOAA_NWS_BASE_URL
+internal const val DEFAULT_EDR_COLLECTION_ID = "points"
 internal const val DEFAULT_OGC_TILE_TEMPLATE_URL = ""
 internal const val DEFAULT_LATITUDE = DefaultEndpoints.DEFAULT_LATITUDE
 internal const val DEFAULT_LONGITUDE = DefaultEndpoints.DEFAULT_LONGITUDE

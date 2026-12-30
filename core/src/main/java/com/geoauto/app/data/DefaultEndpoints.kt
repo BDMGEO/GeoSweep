@@ -5,12 +5,11 @@ package com.geoauto.app.data
  * and default fallback map center coordinates.
  */
 object DefaultEndpoints {
-    const val EDR_HOST = "edr.geosweep.app"
-    const val EDR_BASE_URL = "https://$EDR_HOST"
-    const val EDR_COLLECTION_ID = "surface-weather"
-    const val EDR_COLLECTION_URL = "$EDR_BASE_URL/collections/$EDR_COLLECTION_ID"
     const val NOAA_NWS_HOST = "api.weather.gov"
     const val NOAA_NWS_BASE_URL = "https://$NOAA_NWS_HOST"
+    const val OPEN_METEO_HOST = "api.open-meteo.com"
+    const val OPEN_METEO_BASE_URL = "https://$OPEN_METEO_HOST"
+    const val OPEN_METEO_FORECAST_URL = "$OPEN_METEO_BASE_URL/v1/forecast"
     const val IEM_RADAR_HOST = "mesonet.agron.iastate.edu"
     const val IEM_RADAR_WMS_ENDPOINT = "https://$IEM_RADAR_HOST/cgi-bin/wms/nexrad/n0q-t.cgi"
     const val IEM_RADAR_XYZ_TEMPLATE = "https://$IEM_RADAR_HOST/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"

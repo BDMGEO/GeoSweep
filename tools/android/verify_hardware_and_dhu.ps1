@@ -53,9 +53,8 @@ if ($SkipEndpointProbes) {
     Log-Line "- Skipped via ``-SkipEndpointProbes``."
 } else {
     $endpoints = @(
-        @{ Name = "GeoSweep EDR Bridge (US)"; Url = "https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(-75.5602%2039.0707)&f=json" },
-        @{ Name = "GeoSweep EDR Bridge (EU/Berlin)"; Url = "https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(13.4050%2052.5200)&f=json" },
-        @{ Name = "GeoSweep EDR Bridge (Canada/Toronto)"; Url = "https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(-79.3832%2043.6532)&f=json" },
+        @{ Name = "Open-Meteo Forecast (EU/Berlin)"; Url = "https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC" },
+        @{ Name = "Open-Meteo Forecast (Canada/Toronto)"; Url = "https://api.open-meteo.com/v1/forecast?latitude=43.65&longitude=-79.38&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC" },
         @{ Name = "NOAA NWS Points (US)"; Url = "https://api.weather.gov/points/39.0707,-75.5602" },
         @{ Name = "IEM NEXRAD N0Q Tile"; Url = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png" },
         @{ Name = "IEM GOES-East Ch13 Tile"; Url = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/4/4/6.png" },

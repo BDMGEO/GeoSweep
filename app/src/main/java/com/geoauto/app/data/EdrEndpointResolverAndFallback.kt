@@ -1,36 +1,32 @@
 package com.geoauto.app.data
 
 import java.util.Locale
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Fix for TR-001 & TR-002:
  * Eliminates the inland HTTP 500 trap caused by falling back to demo.pygeoapi.io icoads-sst
- * when api.weather.gov returns HTTP 404 outside US coverage, and blocks known non-EDR endpoints
- * (such as api.weather.gc.ca OGC Coverages GRIB2 collections) from silently breaking first-run Identify.
+ * when api.weather.gov returns HTTP 404 outside US coverage, removes the undeployed
+ * edr.geosweep.app bridge dependency in favor of direct Open-Meteo global fallback, and blocks
+ * known non-EDR endpoints (such as api.weather.gc.ca OGC Coverages GRIB2 collections) from
+ * silently breaking first-run Identify.
  *
  * Integration point:
- *   Wire inside LiveGeoRepository.identifyAt(lon, lat) and NwsPointTelemetryClient.
+ *   Wire inside LiveGeoRepository.identifyAt(lon, lat), PointIdentifyService, and NwsPointTelemetryClient.
  */
 object EdrEndpointResolverAndFallback {
 
-    const val DEFAULT_GEOSWEEP_EDR_COLLECTION_URL =
-        DefaultEndpoints.EDR_COLLECTION_URL
-
     const val NOAA_NWS_BASE_URL = DefaultEndpoints.NOAA_NWS_BASE_URL
-
-    /** Legacy endpoints known to fail /position queries in default catalog builds. */
-    private val LEGACY_BROKEN_DEFAULT_SUBSTRINGS = listOf(
-        "demo.pygeoapi.io/master/collections/icoads-sst",
-        "api.weather.gc.ca/collections/weather:rdpa:10km:24f",
-    )
+    const val OPEN_METEO_BASE_URL = DefaultEndpoints.OPEN_METEO_BASE_URL
+    const val OPEN_METEO_FORECAST_URL = DefaultEndpoints.OPEN_METEO_FORECAST_URL
 
     enum class IdentifyStrategy {
         /** User explicitly configured a custom OGC API - EDR collection URL. */
         CUSTOM_OGC_EDR,
-        /** US / Territories coordinate: query NOAA/NWS first, fallback to GeoSweep EDR Bridge. */
-        NWS_PRIMARY_THEN_EDR_BRIDGE,
-        /** Non-US coordinate: query GeoSweep Global EDR Bridge directly (never icoads-sst). */
-        GLOBAL_EDR_BRIDGE_DIRECT,
+        /** US / Territories coordinate: query NOAA/NWS first, fallback to Open-Meteo directly. */
+        NWS_PRIMARY_THEN_OPEN_METEO,
+        /** Non-US coordinate: query Open-Meteo directly (never icoads-sst). */
+        OPEN_METEO_DIRECT,
     }
 
     data class ResolvedIdentifyPlan(
@@ -61,20 +57,32 @@ object EdrEndpointResolverAndFallback {
 
     fun isLegacyBrokenDefault(url: String?): Boolean {
         if (url.isNullOrBlank()) return true
-        val lower = url.trim().lowercase(Locale.US)
-        return LEGACY_BROKEN_DEFAULT_SUBSTRINGS.any { lower.contains(it) }
+        val parsed = url.trim().toHttpUrlOrNull() ?: return false
+        if (!parsed.isHttps || parsed.username.isNotEmpty() || parsed.password.isNotEmpty() ||
+            parsed.port != 443 || parsed.query != null || parsed.fragment != null) return false
+        val path = parsed.encodedPath.trimEnd('/')
+        return when (parsed.host) {
+            "edr.geosweep.app" -> path.isEmpty() || path == "/collections/surface-weather"
+            "demo.pygeoapi.io" -> path == "/master/collections/icoads-sst"
+            "api.weather.gc.ca" -> path.equals("/collections/weather:rdpa:10km:24f", ignoreCase = true) ||
+                path.equals("/collections/weather%3Ardpa%3A10km%3A24f", ignoreCase = true)
+            else -> false
+        }
     }
 
-    fun isWithinUsNwsBounds(lat: Double, lon: Double): Boolean {
-        if (!lat.isFinite() || !lon.isFinite()) return false
-        val inConus = lat in 24.3..49.4 && lon in -125.0..-66.8
-        val inAlaskaWest = lat in 51.2..71.5 && lon in -180.0..-129.9
-        val inAlaskaEast = lat in 51.2..55.5 && lon in 172.0..180.0
-        val inHawaii = lat in 18.8..22.3 && lon in -160.3..-154.7
-        val inPrUsvi = lat in 17.6..18.6 && lon in -67.3..-64.5
-        val inGuamCnmi = lat in 13.1..20.6 && lon in 144.5..146.2
-        val inAmericanSamoa = lat in -14.6..-11.0 && lon in -171.2..-168.0
-        return inConus || inAlaskaWest || inAlaskaEast || inHawaii || inPrUsvi || inGuamCnmi || inAmericanSamoa
+    fun isWithinUsNwsBounds(lat: Double, lon: Double): Boolean = UsIdentifyBoundary.contains(lat, lon)
+
+    fun formatGridCoord(value: Double): String {
+        val formatted = String.format(Locale.US, "%.2f", value)
+        return if (formatted == "-0.00") "0.00" else formatted
+    }
+
+    fun buildOpenMeteoForecastUrl(lon: Double, lat: Double): String {
+        require(lon in -180.0..180.0) { "Longitude out of CRS84 range: $lon" }
+        require(lat in -90.0..90.0) { "Latitude out of CRS84 range: $lat" }
+        val gridLat = formatGridCoord(lat)
+        val gridLon = formatGridCoord(lon)
+        return "$OPEN_METEO_FORECAST_URL?latitude=$gridLat&longitude=$gridLon&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC"
     }
 
     fun formatCrs84PointWkt(lon: Double, lat: Double): String {
@@ -103,7 +111,8 @@ object EdrEndpointResolverAndFallback {
         val hasCustomUserEndpoint = !trimmedConfigured.isNullOrBlank() &&
             !isLegacyBrokenDefault(trimmedConfigured) &&
             !trimmedConfigured.equals(NOAA_NWS_BASE_URL.trimEnd('/'), ignoreCase = true) &&
-            !trimmedConfigured.equals(DEFAULT_GEOSWEEP_EDR_COLLECTION_URL.trimEnd('/'), ignoreCase = true)
+            !trimmedConfigured.equals(OPEN_METEO_BASE_URL.trimEnd('/'), ignoreCase = true) &&
+            !trimmedConfigured.equals(OPEN_METEO_FORECAST_URL.trimEnd('/'), ignoreCase = true)
 
         if (hasCustomUserEndpoint) {
             return ResolvedIdentifyPlan(
@@ -114,18 +123,22 @@ object EdrEndpointResolverAndFallback {
             )
         }
 
-        val bridgeUrl = buildPositionQueryUrl(DEFAULT_GEOSWEEP_EDR_COLLECTION_URL, lon, lat)
+        val openMeteoUrl = buildOpenMeteoForecastUrl(lon, lat)
+        if (trimmedConfigured.equals(OPEN_METEO_BASE_URL, ignoreCase = true) ||
+            trimmedConfigured.equals(OPEN_METEO_FORECAST_URL, ignoreCase = true)) {
+            return ResolvedIdentifyPlan(IdentifyStrategy.OPEN_METEO_DIRECT, openMeteoUrl, null, wkt)
+        }
         return if (isWithinUsNwsBounds(lat, lon)) {
             ResolvedIdentifyPlan(
-                strategy = IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE,
+                strategy = IdentifyStrategy.NWS_PRIMARY_THEN_OPEN_METEO,
                 primaryUrl = String.format(Locale.US, "%s/points/%.4f,%.4f", NOAA_NWS_BASE_URL, lat, lon),
-                fallbackUrl = bridgeUrl,
+                fallbackUrl = openMeteoUrl,
                 normalizedCoordsWkt = wkt,
             )
         } else {
             ResolvedIdentifyPlan(
-                strategy = IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT,
-                primaryUrl = bridgeUrl,
+                strategy = IdentifyStrategy.OPEN_METEO_DIRECT,
+                primaryUrl = openMeteoUrl,
                 fallbackUrl = null,
                 normalizedCoordsWkt = wkt,
             )

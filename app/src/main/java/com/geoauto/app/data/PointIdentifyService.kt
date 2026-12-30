@@ -1,9 +1,9 @@
 package com.geoauto.app.data
 
 import com.geoauto.app.geo.GeoPoint
-import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
 import kotlinx.coroutines.CancellationException
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.net.URI
 
@@ -29,15 +29,21 @@ class PointIdentifyService(
         edrCollectionId: String,
         point: GeoPoint,
     ): ResolvedPlan {
-        val configuredCollectionUrl = if (
-            edrBaseUrl.trimEnd('/').equals(
+        val normalizedBase = edrBaseUrl.trim().trimEnd('/')
+        val configuredCollectionUrl = when {
+            normalizedBase.isNotEmpty() && EdrEndpointResolverAndFallback.isLegacyBrokenDefault(normalizedBase) -> normalizedBase
+            normalizedBase.equals(
                 EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
                 ignoreCase = true,
-            )
-        ) {
-            EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL
-        } else {
-            "${edrBaseUrl.trimEnd('/')}/collections/${edrCollectionId.trim()}"
+            ) -> EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL
+            normalizedBase.equals(
+                EdrEndpointResolverAndFallback.OPEN_METEO_BASE_URL,
+                ignoreCase = true,
+            ) || normalizedBase.equals(
+                EdrEndpointResolverAndFallback.OPEN_METEO_FORECAST_URL,
+                ignoreCase = true,
+            ) -> EdrEndpointResolverAndFallback.OPEN_METEO_FORECAST_URL
+            else -> "$normalizedBase/collections/${edrCollectionId.trim()}"
         }
         val plan = EdrEndpointResolverAndFallback.resolvePlan(
             configuredCollectionUrl = configuredCollectionUrl,
@@ -47,9 +53,9 @@ class PointIdentifyService(
         val initialAttribution = when (plan.strategy) {
             EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR ->
                 runCatching { URI(edrBaseUrl).host }.getOrNull() ?: edrBaseUrl
-            EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE -> null
-            EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT ->
-                NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION
+            EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_OPEN_METEO -> null
+            EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT ->
+                OpenMeteoTelemetryClient.ATTRIBUTION
         }
         return ResolvedPlan(point, edrBaseUrl, edrCollectionId, plan, initialAttribution)
     }
@@ -59,36 +65,39 @@ class PointIdentifyService(
         val lon = resolved.point.longitude
         val (result, attribution) = try {
             when (resolved.plan.strategy) {
-                EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_EDR_BRIDGE -> {
+                EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_OPEN_METEO -> {
                     val response = NwsPointTelemetryClient(httpClient = httpClient)
                         .queryPoint(lon = lon, lat = lat)
                     response.result to response.attribution
                 }
-                EdrEndpointResolverAndFallback.IdentifyStrategy.GLOBAL_EDR_BRIDGE_DIRECT -> {
-                    val client = OgcEdrClient(
-                        httpClient = httpClient,
-                        baseUrl = DEFAULT_EDR_BASE_URL,
-                        credentialProvider = NoOgcCredentialProvider,
-                    )
-                    val edrResult = client.queryPositionResult(
-                        collectionId = DEFAULT_EDR_COLLECTION_ID,
-                        lon = lon,
-                        lat = lat,
-                    )
-                    edrResult to NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION
+                EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT -> {
+                    val response = OpenMeteoTelemetryClient(httpClient = httpClient)
+                        .queryPoint(lon = lon, lat = lat)
+                    response.result to response.attribution
                 }
                 EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR -> {
-                    val client = OgcEdrClient(
-                        httpClient = httpClient,
-                        baseUrl = resolved.edrBaseUrl,
-                        credentialProvider = credentialProvider,
-                    )
-                    val edrResult = client.queryPositionResult(
-                        collectionId = resolved.edrCollectionId,
-                        lon = lon,
-                        lat = lat,
-                    )
-                    edrResult to resolved.initialAttribution
+                    val parsedBase = resolved.edrBaseUrl.toHttpUrlOrNull()
+                    if (parsedBase == null || !parsedBase.isHttps ||
+                        parsedBase.username.isNotEmpty() || parsedBase.password.isNotEmpty() ||
+                        parsedBase.query != null || parsedBase.fragment != null) {
+                        EdrResult.UpstreamError(
+                            httpCode = 0,
+                            message = "Custom OGC API - EDR endpoints must use HTTPS.",
+                            retryable = false,
+                        ) to resolved.initialAttribution
+                    } else {
+                        val client = OgcEdrClient(
+                            httpClient = httpClient,
+                            baseUrl = resolved.edrBaseUrl,
+                            credentialProvider = credentialProvider,
+                        )
+                        val edrResult = client.queryPositionResult(
+                            collectionId = resolved.edrCollectionId,
+                            lon = lon,
+                            lat = lat,
+                        )
+                        edrResult to resolved.initialAttribution
+                    }
                 }
             }
         } catch (cancelled: CancellationException) {

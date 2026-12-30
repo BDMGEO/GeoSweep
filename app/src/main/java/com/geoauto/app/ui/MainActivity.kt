@@ -1882,6 +1882,10 @@ private fun GeoSweepPhoneRoot(
                     viewportLat = savedCameraLat ?: state.latitude,
                     viewportLon = savedCameraLon ?: state.longitude,
                     catalogRepository = AppServicesContainer.catalogRepository,
+                    activeEdrBaseUrl = state.edrBaseUrl,
+                    onSelectEdrPreset = { endpoint ->
+                        LiveGeoRepository.configureEdrEndpoint(endpoint.baseCollectionUrl, endpoint.id)
+                    },
                     onToggleNexrad = { enabled ->
                         nexradEnabled = enabled
                         preferencesStore.setNexradEnabled(enabled)

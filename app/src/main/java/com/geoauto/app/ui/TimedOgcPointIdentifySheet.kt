@@ -50,9 +50,10 @@ internal fun TimedOgcPointIdentifySheet(
                 ?.takeIf {
                     it.isNotBlank() &&
                         !it.equals("api.weather.gc.ca", ignoreCase = true) &&
-                        !it.equals(DefaultEndpoints.EDR_HOST, ignoreCase = true)
+                        !it.equals(DefaultEndpoints.NOAA_NWS_HOST, ignoreCase = true) &&
+                        !it.equals(DefaultEndpoints.OPEN_METEO_HOST, ignoreCase = true)
                 }
-            ?: "NOAA / NWS & GeoSweep OGC API - EDR"
+            ?: "NOAA / NWS & Open-Meteo"
     }
     val identifyUiState = remember(
         targetLat,

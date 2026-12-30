@@ -131,4 +131,3 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\publish_github
 
 - **Brand/print asset generators:** Located alongside their asset suites under `library/01-brand-and-icons/`, `library/04-website-and-github-pages/`, `library/06-marketing-and-promo/`, and `library/08-print-content/`.
 - **Catalog signing redirect & key hygiene:** [`library/03-android-engineering/tools/README.md`](../library/03-android-engineering/tools/README.md).
-- **Cloudflare EDR Bridge Worker tests:** `workers/edr-bridge/edr-bridge-worker.test.mjs` (run in `android-ci.yml`).

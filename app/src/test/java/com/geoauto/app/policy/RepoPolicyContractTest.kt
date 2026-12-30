@@ -288,6 +288,7 @@ class RepoPolicyContractTest {
         assertFalse("default_ogc_catalog.json must be UTF-8 without BOM", hasBom)
         val text = String(bytes, Charsets.UTF_8)
         assertFalse("default_ogc_catalog.json must not request f=covjson", text.contains("f=covjson"))
+        assertFalse("default_ogc_catalog.json must not reference undeployed edr.geosweep.app", text.contains("edr.geosweep.app"))
         assertTrue("default_ogc_catalog.json must start with '{'", text.trimStart().startsWith("{"))
     }
 

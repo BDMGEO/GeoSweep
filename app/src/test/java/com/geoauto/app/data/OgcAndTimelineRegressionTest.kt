@@ -247,13 +247,22 @@ class OgcAndTimelineRegressionTest {
     }
 
     @Test
-    fun nwsClientFallsBackToGeoSweepEdrBridgeOutsideUsWithoutUncaught500() = runBlocking {
-        val bridgeCoverageJson = """
+    fun nwsClientFallsBackToOpenMeteoDirectlyOn404And5xx() = runBlocking {
+        val openMeteoJson = """
             {
-              "type": "Coverage",
-              "domain": { "type": "Domain", "axes": { "t": { "values": ["2026-12-13T18:00:00Z"] } } },
-              "parameters": { "air_temperature": { "unit": { "symbol": "C" } } },
-              "ranges": { "air_temperature": { "axisNames": ["t"], "shape": [1], "values": [8.4] } }
+              "current_units": {
+                "temperature_2m": "°C",
+                "relative_humidity_2m": "%",
+                "surface_pressure": "hPa",
+                "wind_speed_10m": "m/s"
+              },
+              "current": {
+                "time": "2026-12-13T18:00",
+                "temperature_2m": 8.4,
+                "relative_humidity_2m": 72,
+                "surface_pressure": 1015.2,
+                "wind_speed_10m": 4.2
+              }
             }
         """.trimIndent()
         val seenUrls = mutableListOf<String>()
@@ -268,12 +277,12 @@ class OgcAndTimelineRegressionTest {
                     .message("Not Found")
                     .body("{}".toResponseBody("application/json".toMediaType()))
                     .build()
-                url.startsWith("https://edr.geosweep.app/collections/surface-weather/position") -> Response.Builder()
+                url.startsWith("https://api.open-meteo.com/v1/forecast") -> Response.Builder()
                     .request(chain.request())
                     .protocol(Protocol.HTTP_1_1)
                     .code(200)
                     .message("OK")
-                    .body(bridgeCoverageJson.toResponseBody("application/prs.coverage+json".toMediaType()))
+                    .body(openMeteoJson.toResponseBody("application/json".toMediaType()))
                     .build()
                 else -> error("Unexpected fallback URL: $url")
             }
@@ -287,8 +296,9 @@ class OgcAndTimelineRegressionTest {
         assertTrue(london.result is EdrResult.Success)
         assertTrue(berlin.result is EdrResult.Success)
         assertTrue(offshore.result is EdrResult.Success)
-        assertEquals(NwsPointTelemetryClient.GEO_EDR_BRIDGE_ATTRIBUTION, london.attribution)
-        assertTrue(seenUrls.none { it.contains("icoads-sst") || it.contains("demo.pygeoapi.io") })
+        assertEquals(OpenMeteoTelemetryClient.ATTRIBUTION, london.attribution)
+        assertEquals("2026-12-13T18:00:00Z", (london.result as EdrResult.Success).timestampIso)
+        assertTrue(seenUrls.none { it.contains("icoads-sst") || it.contains("demo.pygeoapi.io") || it.contains("edr.geosweep.app") })
     }
 
     @Test

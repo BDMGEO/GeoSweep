@@ -154,13 +154,13 @@ Point Identify runs only on explicit user action—when you tap the map in Ident
 or press Identify on Android Auto. Automatic background
 or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
 
-With the default endpoint active, GeoSweep routes US coordinates directly through live NOAA/NWS
+With the default endpoint active, GeoSweep routes US coordinates (tightened CONUS polygon plus Alaska, Hawaii, Puerto Rico/USVI, Guam/CNMI, and American Samoa) directly through live NOAA/NWS
 (`https://api.weather.gov/points/{lat},{lon}`) for station observations and
-hourly forecasts. The hosted global GeoSweep OGC API - EDR 1.0 `CoverageJSON` bridge
-(`edr.geosweep.app`) is configured for non-US queries and US fallback, with availability dependent on deployment and upstream providers;
-for non-US, marine, or global points today, configure a regional meteorological agency or self-hosted
+hourly forecasts. Coordinates outside the approximate US coverage boundary, and US requests where NOAA/NWS returns HTTP 404, 5xx, or empty results, go directly to
+Open-Meteo (`https://api.open-meteo.com/v1/forecast`, rounded to 0.01° grid precision,
+`Cache-Control: no-store`, 512 KiB cap). You can also configure a regional meteorological agency or self-hosted
 `pygeoapi` OGC API - EDR server in Custom OGC Server so
-`OgcEdrClient` queries it directly.
+`OgcEdrClient` queries it directly over HTTPS.
 
 `OgcCoordinateFormatter.formatCrs84Point(lon, lat)` validates finite bounds
 (`lon` in `-180.0..180.0` and `lat` in
@@ -1112,21 +1112,20 @@ XYZ_TEMPORAL
 REALTIME_NETWORK_ONLY
 NOAA GOES-East • IEM
 
-### NOAA / NWS Point Telemetry & Global EDR Bridge
+### NOAA / NWS & Direct Open-Meteo Point Telemetry
 
-Planned Bridge (Offline)
+Starter Default
 
-US Point Identify queries live NOAA/NWS (`api.weather.gov`) directly today. The hosted global GeoSweep OGC API - EDR 1.0 CoverageJSON bridge (`edr.geosweep.app`) is configured as the default non-US endpoint and US fallback. Deployment and upstream availability determine whether it responds; users can configure regional or self-hosted `OGC API - EDR` endpoints today.
+US Point Identify queries live NOAA/NWS (`api.weather.gov`) directly first (approximate Census-derived US land boundary). Non-US points—and US requests where NWS returns HTTP 404, 5xx, or empty observations—fall back directly to Open-Meteo (`api.open-meteo.com`, rounded to 0.01° grid precision, `no-store`). Users can also configure any regional or self-hosted OGC API - EDR server.
 
 ```text
 https://api.weather.gov/points/{lat},{lon}
-# Planned global bridge (offline pending Worker deployment):
-# https://edr.geosweep.app/collections/surface-weather/position?coords=POINT(lon%20lat)&f=json
+https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC
 ```
 
 CoverageJSON
-NOAA / NWS Live
-Global Bridge Planned
+NOAA / NWS (US)
+Open-Meteo (Global)
 
 ### Regional EU & Global OGC Presets (Custom Server)
 
@@ -1319,7 +1318,7 @@ Local-First Summary: GeoSweep operates no user accounts and collects no telemetr
 
 ## 1. Information the App Accesses
 
-- Precise & Approximate Location (GPS): Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, and 5 mi), and—only on an explicit user Identify tap or explicit opt-in—query your configured OGC API - EDR endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration may send the selected point to `edr.geosweep.app` for non-US requests or as a fallback for NOAA/NWS. The bridge implementation forwards the point to upstream weather providers and disables caching of point responses. Availability depends on deployment and upstream service availability; hosting and provider request logs are subject to their respective retention policies.
+- Precise & Approximate Location (GPS): Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, and 5 mi), and—only on an explicit user Identify tap or explicit opt-in—query your configured OGC API - EDR endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration sends the selected point directly to NOAA/NWS (`api.weather.gov`) for US coordinates and directly to Open-Meteo (`api.open-meteo.com`, rounded to 0.01° grid precision) for coordinates outside an approximate US coverage boundary, or when NOAA/NWS returns HTTP 404, 5xx, or empty results. An HTTP 429 or offline error from the initial NOAA/NWS request does not trigger fallback. Border points may be classified incorrectly. The catalog can select Open-Meteo directly for the current session. Point responses are marked `no-store` and bypass the local disk cache. Provider request logs are subject to their respective retention policies.
 
 - Device Sensors (Rotation Vector / Compass): Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.
 
@@ -1337,7 +1336,7 @@ Summary of GeoSweep mobile app data handling and encryption
 
 | Data Type | Collected (Sent Off-Device) | Shared (Brokers / Ads) | Encrypted in Transit | Optional | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| Precise Location | Yes — ephemeral; sent off-device only on explicit user Identify tap or opt-in (automatic background driving EDR polling is disabled by default; optional local `.geojsonl` drive tracks are off by default) | No (sent to selected OGC and tile providers, including the configured default EDR bridge when requested; zero ad or analytics brokers) | Yes (HTTPS TLS; `cleartextTrafficPermitted="false"` for external hosts) | Yes (non-blocking denied-GPS fallback) | App functionality: map centering, heading fusion, 1 mi, 2.5 mi, and 5 mi range rings, and user-triggered OGC API - EDR queries |
+| Precise Location | Yes — ephemeral; sent off-device only on explicit user Identify tap or opt-in (automatic background driving EDR polling is disabled by default; optional local `.geojsonl` drive tracks are off by default) | No (sent directly to NOAA/NWS, Open-Meteo rounded to 0.01°, or selected OGC/tile providers when requested; zero ad or analytics brokers) | Yes (HTTPS TLS; `cleartextTrafficPermitted="false"` for external hosts) | Yes (non-blocking denied-GPS fallback) | App functionality: map centering, heading fusion, 1 mi, 2.5 mi, and 5 mi range rings, and user-triggered OGC API - EDR queries |
 | Personal Info / Contacts / Photos | No | No | N/A | N/A | Not accessed |
 | Analytics / Advertising IDs | No | No | N/A | N/A | Zero ad, analytics, or tracking SDKs included |
 
@@ -1347,7 +1346,7 @@ GeoSweep does not operate cloud user accounts or store location history on GeoSw
 
 ## 4. Third-Party & User-Configured Servers
 
-When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, VersaTiles, OpenStreetMap contributors, NOAA/NWS, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy.
+When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, VersaTiles, OpenStreetMap contributors, NOAA/NWS, Open-Meteo, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy.
 
 ## 5. Website Privacy & Zero-Cookie Analytics (geosweep.app)
 
@@ -1491,4 +1490,6 @@ Specific attributions apply depending on the basemap style, preset, or user-conf
 
 - Basemap Tiles: `© OpenFreeMap` • `© VersaTiles` • `© OpenStreetMap contributors` (ODbL), or your configured MapLibre style provider.
 
-- Meteorological & Earth Observation Feeds: NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), Open-Meteo Global Surface Model (via the configured GeoSweep OGC API - EDR Bridge, subject to deployment and provider availability), and user-hosted `pygeoapi` or agency OGC services.
+- Identify routing boundary: Derived from the [U.S. Census Bureau 2024 cartographic state boundaries](https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html), simplified for on-device use. It is not an NWS service-area map.
+
+- Meteorological & Earth Observation Feeds: NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), Open-Meteo Global Surface Model (direct global and NOAA/NWS fallback), and user-hosted `pygeoapi` or agency OGC services.

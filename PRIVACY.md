@@ -13,7 +13,7 @@ GeoSweep ("the App") is built for real-time Earth observation, weather radar, an
 
 ## 1. Information the App Accesses
 
-- **Precise & Approximate Location (GPS):** Used strictly on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), and—when you trigger **Identify**—query your configured **OGC API - EDR** endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Your coordinates are never sold. Explicit Identify requests may send the selected point to `edr.geosweep.app` for non-US requests or as a NOAA/NWS fallback. The bridge implementation forwards the point to weather providers and disables caching of point responses. Hosting and provider request logs are subject to their respective retention policies.
+- **Precise & Approximate Location (GPS):** Used strictly on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (`1 mi, 2.5 mi, and 5 mi`), and—when you trigger **Identify**—query your configured **OGC API - EDR** endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Your coordinates are never sold. By default, explicit Identify requests use an approximate US coverage boundary to select NOAA/NWS (`api.weather.gov`); points outside it go directly to Open-Meteo (`api.open-meteo.com`, rounded to `0.01°`). NOAA/NWS HTTP 404, 5xx, or empty results also trigger Open-Meteo; An HTTP 429 or offline error from the initial NOAA/NWS request does not. Border points may be classified incorrectly. The catalog can select Open-Meteo directly for the current session. Point responses are marked `no-store` and bypass the local disk cache. Provider request logs are subject to their respective retention policies.
 - **Device Sensors (Rotation Vector / Compass):** Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.
 - **Configuration & Optional Private Credentials:** Saved **OGC API - Tiles** and **OGC API - EDR** endpoints, layer presets, unit preferences, and offline regions stay locally on your device. Applied endpoint and layer configurations, along with optional private OGC credentials (API keys or Bearer tokens), are encrypted locally using **Android Keystore (AES-GCM)**. Credentials are transmitted only to the matching HTTPS origin you configured.
 - **Sanitized Portable Config Export:** When you export configuration via **Export Config JSON** in the About sheet or via Android's Storage Access Framework, the generated `PortableConfig` JSON strips stored credentials, authorization headers, and URL query parameters or fragments. Exported data is written only to your clipboard or the destination you explicitly choose.
@@ -26,7 +26,7 @@ GeoSweep ("the App") is built for real-time Earth observation, weather radar, an
 
 | Data Type | Processed by GeoSweep? | Sent to Third Parties? | Purpose |
 | --- | --- | --- | --- |
-| **Precise Location** | Processed on-device (ephemeral); optional `.geojsonl` drive track logging is off by default | Sent to selected OGC/tile providers and the configured default EDR bridge on explicit Identify | Map centering, heading fusion, `1 mi, 2.5 mi, and 5 mi` range rings, and OGC API - EDR queries |
+| **Precise Location** | Processed on-device (ephemeral); optional `.geojsonl` drive track logging is off by default | Sent directly to NOAA/NWS (`api.weather.gov`), Open-Meteo (`api.open-meteo.com`, rounded to `0.01°`), or your configured OGC/tile provider on explicit Identify | Map centering, heading fusion, `1 mi, 2.5 mi, and 5 mi` range rings, and point telemetry / OGC API - EDR queries |
 | **Personal Info / Contacts / Photos** | No | No | Not accessed |
 | **Analytics / Advertising IDs** | No | No | Zero ad, analytics, or tracking SDKs included |
 
@@ -40,7 +40,7 @@ GeoSweep does not operate cloud user accounts or store location history on GeoSw
 
 ## 4. Third-Party & User-Configured Servers
 
-When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, VersaTiles, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, Open-Meteo via the EDR bridge, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy.
+When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, VersaTiles, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, Open-Meteo, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy.
 
 ---
 

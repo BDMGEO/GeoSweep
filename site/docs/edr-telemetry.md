@@ -12,13 +12,13 @@ Point Identify runs only on explicit user action—when you tap the map in Ident
 or press Identify on Android Auto. Automatic background
 or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
 
-With the default endpoint active, GeoSweep routes US coordinates directly through live NOAA/NWS
+With the default endpoint active, GeoSweep routes US coordinates (tightened CONUS polygon plus Alaska, Hawaii, Puerto Rico/USVI, Guam/CNMI, and American Samoa) directly through live NOAA/NWS
 (`https://api.weather.gov/points/{lat},{lon}`) for station observations and
-hourly forecasts. The hosted global GeoSweep OGC API - EDR 1.0 `CoverageJSON` bridge
-(`edr.geosweep.app`) is configured for non-US queries and US fallback, with availability dependent on deployment and upstream providers;
-for non-US, marine, or global points today, configure a regional meteorological agency or self-hosted
+hourly forecasts. Coordinates outside the approximate US coverage boundary, and US requests where NOAA/NWS returns HTTP 404, 5xx, or empty results, go directly to
+Open-Meteo (`https://api.open-meteo.com/v1/forecast`, rounded to 0.01° grid precision,
+`Cache-Control: no-store`, 512 KiB cap). You can also configure a regional meteorological agency or self-hosted
 `pygeoapi` OGC API - EDR server in Custom OGC Server so
-`OgcEdrClient` queries it directly.
+`OgcEdrClient` queries it directly over HTTPS.
 
 `OgcCoordinateFormatter.formatCrs84Point(lon, lat)` validates finite bounds
 (`lon` in `-180.0..180.0` and `lat` in
