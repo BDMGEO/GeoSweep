@@ -163,7 +163,7 @@ def validate_repo(repo_root: Path) -> tuple[list[str], dict[str, int]]:
 
 
 def main() -> int:
-    repo_root = Path(__file__).resolve().parent.parent
+    repo_root = Path(__file__).resolve().parent.parent.parent
     errors, stats = validate_repo(repo_root)
     print(
         "Repo policy summary: "

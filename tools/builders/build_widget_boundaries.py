@@ -13,7 +13,7 @@ Expected raw input files in --input-dir (not committed to this repository):
   - us_counties.json      (US Census cb_*_us_county_20m GeoJSON FeatureCollection)
 
 Example:
-  python tools/build_widget_boundaries.py \
+  python tools/builders/build_widget_boundaries.py \
       --input-dir /path/to/boundary-inputs \
       --output app/src/main/assets/widget_boundaries.bin
 """

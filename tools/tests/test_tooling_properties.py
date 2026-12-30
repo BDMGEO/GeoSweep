@@ -2,9 +2,14 @@ from io import BytesIO
 from pathlib import Path
 import random
 import struct
+import sys
 import tempfile
 import unittest
 import zipfile
+
+CHECKS_DIR = Path(__file__).resolve().parent.parent / "checks"
+if str(CHECKS_DIR) not in sys.path:
+    sys.path.insert(0, str(CHECKS_DIR))
 
 import validate_site
 from verify_16kb_elf_alignment import (

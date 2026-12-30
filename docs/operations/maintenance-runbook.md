@@ -16,7 +16,7 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
    - Verify the default **NOAA/NWS Point Telemetry** path (`https://api.weather.gov/points/{lat},{lon}` + `https://edr.geosweep.app/collections/surface-weather` global / 404 CoverageJSON fallback) and any configured custom **OGC API - EDR** endpoint returning HTTP `200` `CoverageJSON` for `CRS84 POINT(lon lat)` with `f=json` (do **not** rely blindly on public `demo.pygeoapi.io` collections without live verification).
 3. **Catalog Re-Signing & Compatibility Gate:**
    - Ensure [`app/src/main/assets/default_ogc_catalog.json`](../../app/src/main/assets/default_ogc_catalog.json) remains UTF-8 **without a BOM**.
-   - Re-sign remote catalog JSON + `.sig` via `tools/sign_ogc_catalog.py` whenever presets change, verify `ETag` headers and `< 512 KiB` size, and update `minSupportedAppVersion` if older app versions encounter breaking upstream changes.
+   - Re-sign remote catalog JSON + `.sig` via `tools/release/sign_ogc_catalog.py` whenever presets change, verify `ETag` headers and `< 512 KiB` size, and update `minSupportedAppVersion` if older app versions encounter breaking upstream changes.
 
 ---
 
@@ -46,7 +46,7 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
 
 ## 4. Website, App Links, & Legal Hygiene
 
-- **Static Site Validation:** Run `python tools/validate_site.py` on every edit to [`site/`](../../site/) or [`docs/`](../README.md) (`errors=0` required).
+- **Static Site Validation:** Run `python tools/checks/validate_site.py` on every edit to [`site/`](../../site/) or [`docs/`](../README.md) (`errors=0` required).
 - **Live Endpoint Checks (Post-Deployment):**
   - Confirm `https://geosweep.app/`, `https://geosweep.app/privacy.html`, `https://geosweep.app/terms.html`, `https://geosweep.app/open/`, and `https://geosweep.app/.well-known/assetlinks.json` return `HTTP/2 200` over valid TLS.
   - Re-verify `assetlinks.json` SHA-256 fingerprints whenever rotating an upload key or enrolling a new signing certificate.
@@ -67,5 +67,5 @@ If an upstream meteorological feed breaks or the Cloudflare EDR Worker (`edr.geo
    Verify live CoverageJSON responses immediately for both CONUS and non-US coordinates (`POINT(-75.5602 39.0707)` and `POINT(2.3522 48.8566)` with `f=json`).
 2. **Remote Signed Catalog Kill-Switch / Preset Disable:**
    - Update the remote catalog JSON (for example, set `enabledByDefault: false` on a broken preset or bump `minSupportedAppVersion` if older builds must reject a broken schema), ensuring UTF-8 **without** a BOM.
-   - Re-sign the catalog and detached `.sig` with `tools/sign_ogc_catalog.py` and upload both artifacts over HTTPS (`< 512 KiB`, valid `ETag`).
+   - Re-sign the catalog and detached `.sig` with `tools/release/sign_ogc_catalog.py` and upload both artifacts over HTTPS (`< 512 KiB`, valid `ETag`).
    - API 33+ clients automatically verify the Ed25519 signature on next refresh; invalid or tampered catalogs fail closed to the bundled `app/src/main/assets/default_ogc_catalog.json`.

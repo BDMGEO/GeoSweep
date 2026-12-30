@@ -1,11 +1,11 @@
 # GeoSweep Website Modernization — Live 52-Item Execution Checklist
 
-> **Historical snapshot.** Current automated site counts are enforced by `python tools/validate_site.py` (see `docs/implementation-status.md`).
+> **Historical snapshot.** Current automated site counts are enforced by `python tools/checks/validate_site.py` (see `docs/implementation-status.md`).
 >
 > **Legend:** `[ ]` Not Started | `[~]` In Progress | `[x]` Completed & Verified | `[!]` Blocked on External Asset
 
 ## Phase 1 — P0 Critical Launch, AI, Security & Parity Blockers (7 Items)
-- [x] **GSW-001** — Deploy `site/llms.txt`, `tools/build_llms_corpus.py`, and generated `site/llms-full.txt` *(Deployed `site/llms.txt` & `tools/build_llms_corpus.py`; generated `site/llms-full.txt` and 7 `/docs/*.md` mirrors)*
+- [x] **GSW-001** — Deploy `site/llms.txt`, `tools/builders/build_llms_corpus.py`, and generated `site/llms-full.txt` *(Deployed `site/llms.txt` & `tools/builders/build_llms_corpus.py`; generated `site/llms-full.txt` and 7 `/docs/*.md` mirrors)*
 - [!] **GSW-002** — Populate Play App Signing + upload SHA-256 fingerprints in `site/.well-known/assetlinks.json` *(Blocked on external Play Console enrollment: repo owner must verify/replace `sha256_cert_fingerprints` with Play App Signing + upload certificate SHA-256 from Play Console -> Setup -> App signing)*
 - [x] **GSW-003** — Unify all canonical/OG/Twitter URLs to `https://geosweep.app/` and verify `privacy/index.html` & `terms/index.html` stubs *(Verified 0 non-`geosweep.app` canonical/OG/Twitter URLs across all 24 HTML files and verified both redirect stubs)*
 - [x] **GSW-004** — Reconcile cross-page specs (`MapLibre 11.8.0`, `Car App 1.7.0`, `targetSdk 36`, `STALE >= 10 min` in `app.js` & `radar-playback.html`, zero `RoutingInfo` claims) *(Updated `site/app.js` and `site/docs/radar-playback.html` to `>= 10 min`)*
@@ -61,5 +61,5 @@
 - [x] **GSW-036** — Add "Edit this page on GitHub" and "Report a docs issue" footer bar to every `docs/*.html` article *(Added `.doc-edit-bar` to all 10 `site/docs/*.html` pages)*
 - [x] **GSW-037** — Add GitHub Discussions / community feedback links to `beta.html`, `support.html`, and `about.html` *(Added GitHub Discussions links to all 3 pages)*
 - [x] **GSW-048** — Document quarterly SPF/DKIM/DMARC verification check for `support@geosweep.app` & `security@geosweep.app` in `security.html` *(Added Section 6 email authentication runbook to `site/security.html`)*
-- [x] **GSW-050** — Deploy `tools/build_press_kit_manifest.py` + `site/press-kit.json` so `press-kit.html` displays accurate ZIP size and SHA-256 *(Deployed, executed, and updated `site/press-kit.html` with `4.19 MB`, exact SHA-256, and `./press-kit.json` link)*
+- [x] **GSW-050** — Deploy `tools/builders/build_press_kit_manifest.py` + `site/press-kit.json` so `press-kit.html` displays accurate ZIP size and SHA-256 *(Deployed, executed, and updated `site/press-kit.html` with `4.19 MB`, exact SHA-256, and `./press-kit.json` link)*
 - [x] **GSW-052** — Verify all primary download/beta CTAs route cleanly through `beta.html` for cookie-free Cloudflare funnel tracking *(Verified primary CTAs on `index.html` and `open/index.html` route through `beta.html`)*

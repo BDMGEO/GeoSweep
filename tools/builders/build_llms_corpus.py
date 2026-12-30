@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SITE_DIR = REPO_ROOT / "site"
 DOCS_DIR = SITE_DIR / "docs"
 CORE_TRUST_PAGES = (

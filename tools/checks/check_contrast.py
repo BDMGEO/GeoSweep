@@ -3,7 +3,7 @@
 import re, sys
 from pathlib import Path
 
-SITE = Path(__file__).resolve().parent.parent / "site"
+SITE = Path(__file__).resolve().parent.parent.parent / "site"
 
 def lum(h):
     h = h.lstrip("#")

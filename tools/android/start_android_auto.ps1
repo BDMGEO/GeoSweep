@@ -4,7 +4,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $envRoot = "$env:USERPROFILE\miniforge3\envs\geoauto-android"
 $sdk = "$envRoot\Android\Sdk"
 $env:JAVA_HOME = "$envRoot\Library\lib\jvm"

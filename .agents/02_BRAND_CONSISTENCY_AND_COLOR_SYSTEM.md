@@ -2,7 +2,7 @@
 
 > **Enforced by code (do not duplicate token tables here):**
 > - Android colors, `tnum`, `48.dp` touch target, and WCAG AA `>= 4.5:1` contrast (including `GeoSweepLightColorScheme.error`): `app/src/main/java/com/geoauto/app/ui/theme/Color.kt` + `GeoSweepThemeTest.kt`
-> - Web CSS WCAG AA contrast: `python tools/check_contrast.py`
+> - Web CSS WCAG AA contrast: `python tools/checks/check_contrast.py`
 
 ## Supercell v2 Mark Governance
 - Use only the unified **6-band Supercell v2** mark (`rx = 22%`, radial `#162A4A -> #090F1A`, `#38BDF8` sweep wedge + `#7DD3FC` leading ray, 3 concentric rings with outer dashed, center `#0284C7` puck/chevron). On `geosweep.app`, reuse `<symbol id="geosweep-mark-v2">` from `site/assets/icons.svg`.

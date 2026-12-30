@@ -78,9 +78,9 @@ To run the dual-flavor unit-test, Play release lint, and debug APK checks:
 
 ```powershell
 .\gradlew.bat :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:assemblePlayDebug :app:assembleSideloadDebug --console=plain
-python tools/verify_16kb_elf_alignment.py app/build/outputs/apk/play/debug/app-play-debug.apk
+python tools/checks/verify_16kb_elf_alignment.py app/build/outputs/apk/play/debug/app-play-debug.apk
 .\gradlew.bat :app:connectedPlayDebugAndroidTest --console=plain
-python tools/validate_site.py
+python tools/checks/validate_site.py
 ```
 
 The first build downloads Gradle and Maven dependencies. Flavor debug APKs are written under

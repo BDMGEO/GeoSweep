@@ -49,15 +49,15 @@ Keep GeoSweep's root Markdown files and `docs/` hierarchy accurate, non-duplicat
 6. **Run applicable validation gates.**
    - Always run for docs or agent-doc changes:
      ```powershell
-     python tools/validate_repo_policy.py
-     python tools/validate_site.py
+     python tools/checks/validate_repo_policy.py
+     python tools/checks/validate_site.py
      ```
    - When touching `site/`, `tools/`, or `.github/workflows/deploy-pages.yml`, also run:
      ```powershell
-     python tools/check_contrast.py
+     python tools/checks/check_contrast.py
      python -m unittest discover -s tools -p "test_*.py"
      ```
-     (Or run `python tools/run_checks.py` for all four in one command. Run `python tools/build_llms_corpus.py` if you edited `site/docs/*.html` or `site/*.html` corpus inputs.)
+     (Or run `python tools/run_checks.py` for all four in one command. Run `python tools/builders/build_llms_corpus.py` if you edited `site/docs/*.html` or `site/*.html` corpus inputs.)
    - Stop and ask the owner after **two failed verification attempts**.
 
 7. **Review the diff and report honestly.**

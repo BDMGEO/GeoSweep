@@ -1,6 +1,6 @@
 # GeoSweep — Editorial Voice & Judgment Guardrail
 
-> **Enforced by code (do not duplicate in prose):** Banned/stale terms, `OGC API - Tiles` / `OGC API - EDR` spaced hyphens, and doc link checks run via `python tools/validate_repo_policy.py` and `python tools/validate_site.py`.
+> **Enforced by code (do not duplicate in prose):** Banned/stale terms, `OGC API - Tiles` / `OGC API - EDR` spaced hyphens, and doc link checks run via `python tools/checks/validate_repo_policy.py` and `python tools/checks/validate_site.py`.
 
 ## Voice & Framing Judgment
 - **Persona:** Calm, instrument-grade geospatial HUD (avionics/meteorology engineer, never hype marketer). Prefer concrete capabilities and numbers over adjectives.

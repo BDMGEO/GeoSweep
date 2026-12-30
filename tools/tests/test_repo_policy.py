@@ -3,9 +3,14 @@
 
 from __future__ import annotations
 
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+CHECKS_DIR = Path(__file__).resolve().parent.parent / "checks"
+if str(CHECKS_DIR) not in sys.path:
+    sys.path.insert(0, str(CHECKS_DIR))
 
 from validate_repo_policy import (
     UTF8_BOM,

@@ -26,7 +26,7 @@ See [docs/development.md](docs/development.md) for the Java 17 / Android SDK (`c
 
 ```bash
 ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease
-python3 tools/verify_16kb_elf_alignment.py <path-to-apk-or-aab>
+python3 tools/checks/verify_16kb_elf_alignment.py <path-to-apk-or-aab>
 python3 tools/run_checks.py
 ```
 

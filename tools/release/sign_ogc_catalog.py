@@ -21,17 +21,17 @@ Dependencies:
 
 Examples (PowerShell, run from repository root; keep private keys OUTSIDE the repo):
   # 1. Generate offline signing keypair (keep private key OUT of Git!)
-  python tools/sign_ogc_catalog.py keygen --out-dir "$env:USERPROFILE\geosweep-offline-keys"
+  python tools/release/sign_ogc_catalog.py keygen --out-dir "$env:USERPROFILE\geosweep-offline-keys"
 
   # 2. Sign default_ogc_catalog.json and stage catalog artifacts
-  python tools/sign_ogc_catalog.py sign `
+  python tools/release/sign_ogc_catalog.py sign `
       --input app/src/main/assets/default_ogc_catalog.json `
       --private-key "$env:USERPROFILE\geosweep-offline-keys\catalog_signing_private.pem" `
       --out-sig ./out/v1.json.sig `
       --copy-catalog-to ./out/v1.json
 
   # 3. Verify using a PEM file, 64-char hex key, or Base64 public key
-  python tools/sign_ogc_catalog.py verify `
+  python tools/release/sign_ogc_catalog.py verify `
       --input ./out/v1.json `
       --sig ./out/v1.json.sig `
       --public-key "$env:USERPROFILE\geosweep-offline-keys\catalog_signing_public.pem"

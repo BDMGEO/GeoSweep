@@ -6,11 +6,11 @@ on:
     paths:
       - 'site/**'
       - 'tools/run_checks.py'
-      - 'tools/build_llms_corpus.py'
-      - 'tools/check_contrast.py'
-      - 'tools/validate_repo_policy.py'
-      - 'tools/validate_site.py'
-      - 'tools/test_*.py'
+      - 'tools/builders/build_llms_corpus.py'
+      - 'tools/checks/check_contrast.py'
+      - 'tools/checks/validate_repo_policy.py'
+      - 'tools/checks/validate_site.py'
+      - 'tools/tests/test_*.py'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -32,7 +32,7 @@ jobs:
         run: python3 tools/run_checks.py
       - name: Check generated docs mirrors and llms-full.txt are up to date
         run: |
-          python3 tools/build_llms_corpus.py
+          python3 tools/builders/build_llms_corpus.py
           git diff --exit-code site/docs site/llms-full.txt
 
   deploy:

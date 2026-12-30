@@ -16,5 +16,5 @@
 - **Widgets:** Isolate config and snapshot bitmaps per `appWidgetId`; require `NetworkType.CONNECTED` with clean offline fallback.
 
 ## Verification & Escape Hatch
-- Primary commands live in `AGENTS.md`. For release artifacts also run `tools/verify_16kb_elf_alignment.py` + `apksigner verify --verbose --print-certs <apk>`.
+- Primary commands live in `AGENTS.md`. For release artifacts also run `tools/checks/verify_16kb_elf_alignment.py` + `apksigner verify --verbose --print-certs <apk>`.
 - Stop and ask the owner if a change alters a locked signing/permission/schema contract or fails verification twice.

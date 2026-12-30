@@ -1,6 +1,6 @@
 # Documentation agent instructions
 
-Applies to every page under `docs/`. Machine-checkable rules (banned/stale terms, `OGC API - Tiles` / `OGC API - EDR` spaced hyphens, `QA_TEST_MATRIX.csv` parity, broken links) are enforced by `tools/validate_repo_policy.py` and `tools/validate_site.py`.
+Applies to every page under `docs/`. Machine-checkable rules (banned/stale terms, `OGC API - Tiles` / `OGC API - EDR` spaced hyphens, `QA_TEST_MATRIX.csv` parity, broken links) are enforced by `tools/checks/validate_repo_policy.py` and `tools/checks/validate_site.py`.
 
 ## Source of Truth & Layout
 

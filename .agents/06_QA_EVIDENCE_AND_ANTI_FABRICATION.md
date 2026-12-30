@@ -1,6 +1,6 @@
 # GeoSweep — QA Evidence & Anti-Fabrication Gatekeeper
 
-> **Enforced by `tools/validate_repo_policy.py`:** `docs/QA_TEST_MATRIX.csv` parity (`>= 10 min` STALE, `Android Keystore AES-GCM`, `API 30+` Auto min, `ENFORCE_CAR_PARK_GATE` flavors, zero `EncryptedSharedPreferences` or `> 25 min`).
+> **Enforced by `tools/checks/validate_repo_policy.py`:** `docs/QA_TEST_MATRIX.csv` parity (`>= 10 min` STALE, `Android Keystore AES-GCM`, `API 30+` Auto min, `ENFORCE_CAR_PARK_GATE` flavors, zero `EncryptedSharedPreferences` or `> 25 min`).
 
 ## Strict Anti-Fabrication & Media Rejection
 - **Zero Synthetic Evidence:** Never invent or stub SHA-256 fingerprints, `apksigner`/`readelf`/`zipalign`/Gradle outputs, DHU/widget/vehicle screenshots, thermal soak numbers, or live latency claims.
@@ -8,7 +8,7 @@
 - **Reject Public Visuals Containing:** `-debug` / `.debug` build strings, high error counters (`IOException`), `emulator-5554` / `AndroidAutoStubPrebuilt`, OEM car bezels/logos, or quarantined v1.1 conceptual diagrams.
 
 ## Three-Tier Verification Protocol
-1. **Tier 1 (Agent-Executable):** Gradle unit tests + `lintVitalSideloadRelease` + `tools/verify_16kb_elf_alignment.py` + `apksigner verify` + `tools/validate_site.py` + `tools/validate_repo_policy.py` + `tools/check_contrast.py`.
+1. **Tier 1 (Agent-Executable):** Gradle unit tests + `lintVitalSideloadRelease` + `tools/checks/verify_16kb_elf_alignment.py` + `apksigner verify` + `tools/checks/validate_site.py` + `tools/checks/validate_repo_policy.py` + `tools/checks/check_contrast.py`.
 2. **Tier 2 (API 36 Emulator):** Cold launch on 16 KB AVD, `RESTRICT_LOCAL_NETWORK`, resize/rotation + process death, Predictive Back, `127.0.0.1` offline download (`0 -> 100%`) + Airplane Mode cutover, HTTP `429` cooldown, and 3-strike Safe Mode.
 3. **Tier 3 (Physical Hardware & DHU — Never Stub Emulator):** Live 6h N0Q soak, live non-demo EDR Identify, GNSS/compass fusion, tunnel/network handoff, multi-widget isolation + TalkBack/`2.0x` scale, Android Auto *Unknown sources*, `sensor speed 0/15`, Coolwalk coexistence without cancelling Google Maps/Waze, and thermal stability.
 

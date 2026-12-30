@@ -9,11 +9,11 @@ From **Terminal -> Run Task...** in VS Code (defined in [`.vscode/tasks.json`](.
 
 All three Android tasks run a full clean Gradle build (`:app:clean` with `--no-build-cache`) so the emulator receives the latest changes:
 
-- **Android: Start all** ([`tools/start_android_emulator.ps1`](tools/start_android_emulator.ps1)) —
+- **Android: Start all** ([`tools/android/start_android_emulator.ps1`](tools/android/start_android_emulator.ps1)) —
   runs `:app:clean :app:assembleSideloadDebug --no-build-cache`, starts
   `GeoAuto_API_35` if no device is connected (or reuses an active device),
   installs `app-sideload-debug.apk`, and launches GeoSweep.
-- **Android Auto: Start all** ([`tools/start_android_auto.ps1`](tools/start_android_auto.ps1)) —
+- **Android Auto: Start all** ([`tools/android/start_android_auto.ps1`](tools/android/start_android_auto.ps1)) —
   sets up `GeoAuto_Play_API_35` (Google Play API 35 image) if missing, runs
   `:app:clean :app:assembleSideloadDebug --no-build-cache`, starts the emulator
   (or reuses a connected device), installs `app-sideload-debug.apk`, forwards

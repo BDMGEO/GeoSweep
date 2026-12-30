@@ -1,6 +1,6 @@
 # GeoSweep — Web Security, CSP & Zero-Cookie Judgment Guardrail
 
-> **Enforced by `tools/validate_site.py`, `tools/check_contrast.py`, and `tools/validate_repo_policy.py`:** Required files, zero inline executable `<script>`, CSP/`_headers` checks, exact-1 Cloudflare beacon (`b8aab094006b4e148442457b24854258`), `https://geosweep.app/` canonicals, sitemap/links, banned/stale terms, and CSS WCAG AA contrast. Run `python tools/build_llms_corpus.py` after docs edits.
+> **Enforced by `tools/checks/validate_site.py`, `tools/checks/check_contrast.py`, and `tools/checks/validate_repo_policy.py`:** Required files, zero inline executable `<script>`, CSP/`_headers` checks, exact-1 Cloudflare beacon (`b8aab094006b4e148442457b24854258`), `https://geosweep.app/` canonicals, sitemap/links, banned/stale terms, and CSS WCAG AA contrast. Run `python tools/builders/build_llms_corpus.py` after docs edits.
 
 ## Scope Boundary
 Modify files **only** under `site/`, `tools/`, and `.github/workflows/deploy-pages.yml` / `.github/workflows/android-ci.yml` when working on web tasks.

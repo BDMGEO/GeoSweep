@@ -23,7 +23,7 @@
 ---
 
 ## 3. Canonical `<head>` HTML, Open Graph, & `JSON-LD`
-Live production `<head>` metadata (favicons, PWA manifest, Open Graph `1200×630` tags with `og:image:alt`, X Card `summary_large_image`, strict CSP `<meta>`, and `@graph` JSON-LD) is maintained directly in [`site/`](../../site/) (`site/index.html`, `site/features.html`, `site/docs/*.html`, etc.) and checked by `python tools/validate_site.py`. The earlier standalone `seo-head-snippet.html` prototype has been removed as superseded.
+Live production `<head>` metadata (favicons, PWA manifest, Open Graph `1200×630` tags with `og:image:alt`, X Card `summary_large_image`, strict CSP `<meta>`, and `@graph` JSON-LD) is maintained directly in [`site/`](../../site/) (`site/index.html`, `site/features.html`, `site/docs/*.html`, etc.) and checked by `python tools/checks/validate_site.py`. The earlier standalone `seo-head-snippet.html` prototype has been removed as superseded.
 
 ---
 

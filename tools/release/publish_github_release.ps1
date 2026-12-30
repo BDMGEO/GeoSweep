@@ -47,7 +47,7 @@ $playDst = Join-Path $playOutDir "geosweep-$Tag-play-release.apk"
 $playBundleDst = Join-Path $playOutDir "geosweep-$Tag-play-release.aab"
 $assetlinksPath = Join-Path $repoRoot "site\.well-known\assetlinks.json"
 $gradlew = Join-Path $repoRoot "gradlew.bat"
-$verifierScript = Join-Path $repoRoot "tools\verify_16kb_elf_alignment.py"
+$verifierScript = Join-Path $repoRoot "tools\checks\verify_16kb_elf_alignment.py"
 
 $notesSummary = if ($NotesFile) { "notes: $NotesFile" } else { "auto-generated notes" }
 if ($DryRun) {

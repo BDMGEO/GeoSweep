@@ -23,7 +23,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk" }
 $adb = Join-Path $sdk "platform-tools\adb.exe"
 $dhu = Join-Path $sdk "extras\google\auto\desktop-head-unit.exe"
@@ -80,7 +80,7 @@ if ($Run16KbCheck) {
     if (-not (Test-Path $apk)) {
         $apk = Join-Path $repoRoot "app\build\outputs\apk\$Flavor\debug\app-$Flavor-debug.apk"
     }
-    $verifierScript = Join-Path $repoRoot "tools\verify_16kb_elf_alignment.py"
+    $verifierScript = Join-Path $repoRoot "tools\checks\verify_16kb_elf_alignment.py"
     $elfOut = & python $verifierScript $apk 2>&1
     $elfOut | ForEach-Object { Log-Line $_ }
     if ($LASTEXITCODE -ne 0) { throw "16 KB ELF check failed for $apk" }

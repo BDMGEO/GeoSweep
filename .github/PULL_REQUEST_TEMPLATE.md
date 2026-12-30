@@ -18,7 +18,7 @@ Report only checks actually run after the final edit, noting exact commands, tar
 
 ### 1. Build, Unit Tests, & 16 KB ELF Alignment
 - [ ] `./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease`
-- [ ] `python3 tools/verify_16kb_elf_alignment.py <apk-or-aab>` (required if touching native libraries, Gradle, or packaging)
+- [ ] `python3 tools/checks/verify_16kb_elf_alignment.py <apk-or-aab>` (required if touching native libraries, Gradle, or packaging)
 - **Observed Result:** (e.g., suites/tests passed, failures/skips)
 
 ### 2. Emulator / Device Runtime
@@ -27,7 +27,7 @@ Report only checks actually run after the final edit, noting exact commands, tar
 - **Observed Result & Unverified Boundaries:**
 
 ### 3. Static Site & Markdown Validator
-- [ ] `python3 tools/validate_site.py`
+- [ ] `python3 tools/checks/validate_site.py`
 - **Observed Result:**
 
 ## Security, Hygiene, & Licensing Checklist

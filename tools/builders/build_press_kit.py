@@ -7,7 +7,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 LIBRARY = ROOT / "library"
 SITE = ROOT / "site"
 SITE_ASSETS = SITE / "assets"

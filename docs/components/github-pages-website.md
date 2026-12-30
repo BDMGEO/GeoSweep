@@ -1,6 +1,6 @@
 # GitHub Pages website (`site/`)
 
-**Status: Static site structure, strict CSP, `/llms.txt` corpus, validator ([`tools/validate_site.py`](../../tools/validate_site.py)), and deployment workflow ([`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml)) active for `https://geosweep.app/` and locally validated.**
+**Status: Static site structure, strict CSP, `/llms.txt` corpus, validator ([`tools/checks/validate_site.py`](../../tools/checks/validate_site.py)), and deployment workflow ([`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml)) active for `https://geosweep.app/` and locally validated.**
 
 ## Directory layout and why `site/` is separate from `docs/`
 
@@ -14,7 +14,7 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 | `site/llms.txt`, `llms-full.txt`, `schemas/portable-config.v1.schema.json`, `changelog.xml`, `press-kit.json` | Machine-readable GEO/LLM corpus, PortableConfig v1 JSON Schema, Atom release feed, and press-kit manifest |
 | `site/styles.css`, `app.js`, `hero-map.js`, `status.js`, `print-media.js`, `redirect.js` | Single-source stylesheet (Night HUD + Daylight tokens) and externalized CSP-compliant JS modules |
 | `site/assets/` | Approved `GeoSweep` SVG lockups, Supercell v2 static/animated marks, QR badge, clear-space guide, and social graphics |
-| `site/press-kit.zip` | Downloadable press kit bundle built deterministically by [`tools/build_press_kit.py`](../../tools/build_press_kit.py) |
+| `site/press-kit.zip` | Downloadable press kit bundle built deterministically by [`tools/builders/build_press_kit.py`](../../tools/builders/build_press_kit.py) |
 | `site/favicon.ico`, `favicon-32x32.png`, `apple-touch-icon-180x180.png`, `icon-192x192.png`, `icon-512x512.png`, `og-image-1200x630.png` | Browser, PWA, and Open Graph icon/social assets |
 | `site/site.webmanifest`, `robots.txt`, `sitemap.xml`, `CNAME`, `_headers` | PWA manifest, crawl directives, sitemap (`https://geosweep.app/`), custom domain `geosweep.app`, and security/cache headers |
 | `site/.nojekyll` | Disables Jekyll processing so dot-directories such as `.well-known/` are served |
@@ -58,10 +58,10 @@ Then open **http://localhost:8000** in your browser. Press `Ctrl+C` in the termi
 
 ## Validation and deployment
 
-- **LLM corpus & validator:** [`tools/build_llms_corpus.py`](../../tools/build_llms_corpus.py) generates clean GFM-table `site/docs/*.md` mirrors and `site/llms-full.txt`. [`tools/validate_site.py`](../../tools/validate_site.py) verifies all 85 required site artifacts, CSP/beacon hygiene, zero inline executable `<script>` blocks, `https://geosweep.app/`-only `sitemap.xml` URLs, expanded banned-term checks, duplicate config hygiene under `library/`, and relative Markdown links across root docs and `docs/**/*.md`.
+- **LLM corpus & validator:** [`tools/builders/build_llms_corpus.py`](../../tools/builders/build_llms_corpus.py) generates clean GFM-table `site/docs/*.md` mirrors and `site/llms-full.txt`. [`tools/checks/validate_site.py`](../../tools/checks/validate_site.py) verifies all 85 required site artifacts, CSP/beacon hygiene, zero inline executable `<script>` blocks, `https://geosweep.app/`-only `sitemap.xml` URLs, expanded banned-term checks, duplicate config hygiene under `library/`, and relative Markdown links across root docs and `docs/**/*.md`.
 - **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) validates via `python3 tools/run_checks.py` and deploys `site/` to `https://geosweep.app/`.
 
 ## Verification state
 
-- Implemented and locally validated: `site/` pages, `legal.html` disambiguation, `@graph` JSON-LD, `tools/build_llms_corpus.py`, and `tools/validate_site.py` (`required_files=85`, `html_files=30`, `sitemap_urls=27`, `errors=0`).
+- Implemented and locally validated: `site/` pages, `legal.html` disambiguation, `@graph` JSON-LD, `tools/builders/build_llms_corpus.py`, and `tools/checks/validate_site.py` (`required_files=85`, `html_files=30`, `sitemap_urls=27`, `errors=0`).
 - Live external verification (`https://geosweep.app/` TLS responses and Digital Asset Links API) remains gated on live DNS/hosting propagation.

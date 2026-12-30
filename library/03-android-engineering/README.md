@@ -12,7 +12,7 @@ This folder contains Android implementation references, resources, design tokens
 | [`visual-assets/`](visual-assets/) | Selected audit package diagrams with source and evidence caveats. |
 | [`QA_TEST_MATRIX.csv`](QA_TEST_MATRIX.csv) | Historical proposed QA coverage; canonical matrix lives at [`docs/QA_TEST_MATRIX.csv`](../../docs/QA_TEST_MATRIX.csv) and current results belong in [`docs/implementation-status.md`](../../docs/implementation-status.md). |
 | [`android-ci.yml`](android-ci.yml) | Historical CI proposal; active workflow lives at [`.github/workflows/android-ci.yml`](../../.github/workflows/android-ci.yml). Canonical [`proguard-rules.pro`](../../app/proguard-rules.pro) and [`default_ogc_catalog.json`](../../app/src/main/assets/default_ogc_catalog.json) live in `app/` (duplicates removed from `library/`). |
-| [`tools/`](tools/README.md) | Redirect note: `sign_ogc_catalog.py` moved to [`tools/sign_ogc_catalog.py`](../../tools/sign_ogc_catalog.py). |
+| [`tools/`](tools/README.md) | Redirect note: `sign_ogc_catalog.py` moved to [`tools/release/sign_ogc_catalog.py`](../../tools/release/sign_ogc_catalog.py). |
 
 For current app behavior and verification, use the root [`docs/README.md`](../../docs/README.md) index.
 

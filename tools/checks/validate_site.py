@@ -407,7 +407,7 @@ def check_required_files(site_dir: Path, errors: list[str]) -> None:
         if REL_ASSET_404_RE.search(f_txt):
             errors.append("404.html must use root-relative / paths instead of ./ (404_REL_ASSET)")
     if (site_dir / "CNAME").exists() and (site_dir / "_headers").exists():
-        print("WARN: site/_headers is ignored by GitHub Pages; verify live headers with python tools/check_live_headers.py (AUD-01).")
+        print("WARN: site/_headers is ignored by GitHub Pages; verify live headers with python tools/checks/check_live_headers.py (AUD-01).")
     for rel in REQUIRED_SITE_FILES:
         path = site_dir / rel
         if not path.is_file():
@@ -1013,7 +1013,7 @@ def _save_incremental_cache(cache_path: Path, data: dict) -> None:
 
 
 def main() -> int:
-    repo_root = Path(__file__).resolve().parent.parent
+    repo_root = Path(__file__).resolve().parent.parent.parent
     site_dir = repo_root / "site"
     errors: list[str] = []
 

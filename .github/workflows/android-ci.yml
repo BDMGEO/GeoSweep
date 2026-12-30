@@ -66,7 +66,7 @@ jobs:
           fi
 
           # Paths that cannot affect Android compilation, tests, lint, or packaging.
-          non_android_re='^(site/|docs/|library/|\.agents/|\.github/ISSUE_TEMPLATE/|\.github/(PULL_REQUEST_TEMPLATE|CODE_OF_CONDUCT|SUPPORT|ACCESSIBILITY)\.md$|tools/README\.md$|tools/(validate_site|validate_repo_policy|check_contrast|check_live_headers|build_llms_corpus|build_press_kit|build_press_kit_manifest|test_repo_policy)\.py$|README\.md$|CONTRIBUTING\.md$|START-EMULATOR\.md$|AGENTS\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|CITATION\.cff$|LICENSE$|NOTICE$|workers/edr-bridge/)'
+          non_android_re='^(site/|docs/|library/|\.agents/|\.github/ISSUE_TEMPLATE/|\.github/(PULL_REQUEST_TEMPLATE|CODE_OF_CONDUCT|SUPPORT|ACCESSIBILITY)\.md$|tools/README\.md$|tools/checks/(validate_site|validate_repo_policy|check_contrast|check_live_headers)\.py$|tools/builders/(build_llms_corpus|build_press_kit|build_press_kit_manifest)\.py$|tools/tests/test_repo_policy\.py$|README\.md$|CONTRIBUTING\.md$|START-EMULATOR\.md$|AGENTS\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|CITATION\.cff$|LICENSE$|NOTICE$|workers/edr-bridge/)'
           android_hits="$(printf '%s\n' "$changed_files" | grep -vE "$non_android_re" || true)"
 
           if [[ -n "$android_hits" ]]; then
@@ -89,7 +89,7 @@ jobs:
 
       - name: Check generated docs mirrors and llms-full.txt are up to date
         run: |
-          python3 tools/build_llms_corpus.py
+          python3 tools/builders/build_llms_corpus.py
           git diff --exit-code site/docs site/llms-full.txt
 
       - name: Check EDR bridge worker JS syntax and mocked tests
@@ -183,7 +183,7 @@ jobs:
           :app:assembleSideloadDebug
 
       - name: Verify 16 KB ELF page alignment
-        run: python3 tools/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
+        run: python3 tools/checks/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
 
       - name: Upload debug APKs
         uses: actions/upload-artifact@v7

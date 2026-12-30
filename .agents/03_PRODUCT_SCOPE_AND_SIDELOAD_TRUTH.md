@@ -1,6 +1,6 @@
 # GeoSweep — Product Scope, Sideload Track & Open Decisions
 
-> **Enforced by code:** `compileSdk = 37.2` / `targetSdk = 36`, `minSdk = 26`, `applicationId = "app.geosweep"`, MapLibre `13.8.1`, Car App `1.7.0`, `ENFORCE_CAR_PARK_GATE` flavors, `minCarApiLevel = "7"`, and `WEATHER` category are checked by `RepoPolicyContractTest.kt`. Public doc terms and `QA_TEST_MATRIX.csv` parity are checked by `tools/validate_repo_policy.py`.
+> **Enforced by code:** `compileSdk = 37.2` / `targetSdk = 36`, `minSdk = 26`, `applicationId = "app.geosweep"`, MapLibre `13.8.1`, Car App `1.7.0`, `ENFORCE_CAR_PARK_GATE` flavors, `minCarApiLevel = "7"`, and `WEATHER` category are checked by `RepoPolicyContractTest.kt`. Public doc terms and `QA_TEST_MATRIX.csv` parity are checked by `tools/checks/validate_repo_policy.py`.
 
 ## Active Launch Track: GitHub Releases (Sideload-Only)
 - Default v1.0 launch track is direct APK sideloading (`:app:assembleSideloadRelease`, `ENFORCE_CAR_PARK_GATE = false`) with SHA-256/`apksigner` verification and optional Obtainium tracking. Do not show live Play Store or Closed Beta CTAs unless the owner re-enables Play.

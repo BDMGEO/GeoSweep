@@ -34,7 +34,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "${workspaceFolder}\\tools\\start_android_emulator.ps1"
+        "${workspaceFolder}\\tools\\android\\start_android_emulator.ps1"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
@@ -77,7 +77,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "${workspaceFolder}\\tools\\start_android_auto.ps1"
+        "${workspaceFolder}\\tools\\android\\start_android_auto.ps1"
       ],
       "options": {
         "cwd": "${workspaceFolder}"

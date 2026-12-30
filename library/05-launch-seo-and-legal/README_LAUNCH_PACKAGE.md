@@ -32,7 +32,7 @@ Before using feature descriptions or protocol claims in the materials below, rec
 2. **Web & Domain Setup (`geosweep.app`):**
    - The live static site is maintained in [`site/`](../../site/) and deployed via [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) (HTTPS/HSTS mandatory on `.app` TLDs).
    - Live `<head>` tags, favicons, `site.webmanifest`, `og-image-1200x630.png`, `privacy.html`, `terms.html`, and `.well-known/assetlinks.json` (single local release keystore SHA-256 fingerprint for the sideload-only track) are hosted directly from `site/`.
-   - Validate changes with `python tools/validate_site.py`, `python tools/check_contrast.py`, and `python tools/validate_repo_policy.py`.
+   - Validate changes with `python tools/checks/validate_site.py`, `python tools/checks/check_contrast.py`, and `python tools/checks/validate_repo_policy.py`.
 3. **Google Play Console Submission:**
    - Complete Trader Status declaration and opt in to the **Android Auto** form factor.
    - Paste store metadata from **`03_GOOGLE_PLAY_ASO_AND_STORE_PACK.md`** and the `ACCESS_FINE_LOCATION` justification from **`06_GOOGLE_PLAY_COMPLIANCE_AND_CLOSED_TESTING.md`**.
