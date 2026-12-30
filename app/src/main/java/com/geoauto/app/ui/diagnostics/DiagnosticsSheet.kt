@@ -1,5 +1,8 @@
 package com.geoauto.app.ui.diagnostics
 
+import androidx.annotation.StringRes
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipDescription
@@ -784,80 +787,7 @@ private fun DiagnosticsSheetContentInternal(
         }
 
         // Card 3: Cache & Storage
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceElevated,
-            border = BorderStroke(1.dp, colors.borderSubtle),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_cache_storage),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                    )
-                    OutlinedButton(
-                        onClick = onClearEphemeralCache,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, colors.borderSubtle),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Text(stringResource(R.string.ui_clear_cache), maxLines = 1)
-                    }
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ui_ephemeral_radar_cache),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                        )
-                        Text(
-                            text = "${state.ephemeralCacheMb} / ${SharedOkHttpFactory.HTTP_CACHE_MAX_BYTES / 1048576} MiB",
-                            style = GeoSweepMonoStyles.coordinateBadge,
-                            color = colors.textPrimary,
-                        )
-                    }
-                    HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                    Text(
-                        text = state.tileTraffic.summary() + "\n" + state.cacheWrites,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = colors.textSecondary,
-                    )
-                    HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ui_persistent_basemaps),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                        )
-                        Text(
-                            text = "${state.persistentBasemapsMb} MB",
-                            style = GeoSweepMonoStyles.coordinateBadge,
-                            color = colors.textPrimary,
-                        )
-                    }
-                }
-            }
-        }
+        CacheStorageCard(state, onClearEphemeralCache)
 
         // Card 4: Per-Layer Tile Cache & Hit Rate
         PerLayerTileCacheCard(
@@ -1018,6 +948,136 @@ private fun LiveRecentFailureBanner(
         variant = variant,
         isDarkTheme = isDarkTheme,
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CacheStorageCard(state: DiagnosticsUiState, onClear: () -> Unit) {
+    val colors = GeoSweepThemeTokens.colors
+    val capacityMiB = SharedOkHttpFactory.HTTP_CACHE_MAX_BYTES / 1048576
+    val traffic = state.tileTraffic
+    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.ui_cache_storage),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                OutlinedButton(
+                    onClick = onClear,
+                    border = BorderStroke(1.dp, colors.borderSubtle),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                ) {
+                    Text(stringResource(R.string.ui_clear_cache), color = colors.textPrimary)
+                }
+            }
+            CacheValue(R.string.ui_ephemeral_radar_cache, "${state.ephemeralCacheMb} / $capacityMiB MiB")
+            LinearProgressIndicator(
+                progress = { (state.ephemeralCacheMb / capacityMiB.toFloat()).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                color = colors.accentPrimary,
+                trackColor = colors.borderSubtle,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+            CacheValue(R.string.ui_persistent_basemaps, "${state.persistentBasemapsMb} MB")
+            HorizontalDivider(color = colors.borderSubtle)
+            Text(
+                stringResource(R.string.ui_cache_session),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textPrimary,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(colors.bgCanvas).padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CacheMetric(R.string.ui_cache_requests, traffic.requests)
+                CacheMetric(R.string.ui_cache_downloads, traffic.downloads)
+                CacheMetric(R.string.ui_cache_errors, traffic.errors)
+            }
+            TextButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(if (expanded) R.string.ui_cache_hide else R.string.ui_cache_show),
+                    color = colors.accentPrimary,
+                )
+            }
+            if (expanded) {
+                CacheValue(R.string.ui_cache_repeat_requests, traffic.repeatRequests.toString())
+                CacheValue(R.string.ui_cache_hits, traffic.hits.toString())
+                CacheValue(R.string.ui_cache_waited, traffic.waitedHits.toString())
+                CacheValue(R.string.ui_cache_cooldown, traffic.cooldownHits.toString())
+                CacheValue(R.string.ui_cache_misses, traffic.cacheOnlyMisses.toString())
+                CacheValue(R.string.ui_cache_repeats, traffic.repeats.toString())
+                CacheValue(R.string.ui_cache_revalidated, traffic.revalidated.toString())
+                CacheValue(R.string.ui_cache_limited, traffic.rateLimited.toString())
+                CacheValue(R.string.ui_cache_blocked, traffic.blocked.toString())
+                CacheValue(R.string.ui_cache_canceled, traffic.canceled.toString())
+                Text(
+                    stringResource(R.string.ui_cache_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+                if (state.cacheWrites.isNotBlank()) {
+                    Text(state.cacheWrites, style = GeoSweepMonoStyles.coordinateBadge, color = colors.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CacheValue(@StringRes label: Int, value: String) {
+    val colors = GeoSweepThemeTokens.colors
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(label),
+            modifier = Modifier.padding(end = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+        )
+        Text(value, style = GeoSweepMonoStyles.coordinateBadge, color = colors.textPrimary)
+    }
+}
+
+@Composable
+private fun CacheMetric(@StringRes label: Int, count: Int) {
+    val colors = GeoSweepThemeTokens.colors
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            count.toString(),
+            style = GeoSweepMonoStyles.coordinateBadge.copy(fontSize = 20.sp, lineHeight = 26.sp),
+            color = colors.textPrimary,
+        )
+        Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+    }
 }
 
 @Composable
