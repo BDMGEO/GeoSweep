@@ -1,3 +1,5 @@
+import { boundedJson } from "./bounded-json.js";
+
 export const layers = [
   {
     id: "iem-nexrad-n0q",
@@ -45,4 +47,20 @@ export function validateLayer(layer) {
     if (!["line", "fill", "circle"].includes(layer.geometry)) throw new TypeError("Vector geometry must be line, fill, or circle");
   }
   return true;
+}
+
+// The directory is reference-only. Never follow links supplied by collection metadata.
+export async function discoverCollections(signal) {
+  const response = await fetch("https://api.weather.gc.ca/collections?f=json", {
+    signal, credentials: "omit", redirect: "error", cache: "no-store"
+  });
+  if (response.status !== 200) throw new Error("GeoMet index unavailable");
+  const { collections } = await boundedJson(response);
+  if (!Array.isArray(collections)) throw new Error("Invalid GeoMet index");
+  return collections.filter(item => typeof item?.id === "string" &&
+    /^[A-Za-z0-9_:-][A-Za-z0-9_.:-]{0,255}$/.test(item.id)).map(({ id, title }) => ({
+    id,
+    title: typeof title === "string" && title.trim() ? title.trim().slice(0, 240) : id,
+    href: "https://api.weather.gc.ca/collections/" + encodeURIComponent(id) + "?f=json"
+  }));
 }

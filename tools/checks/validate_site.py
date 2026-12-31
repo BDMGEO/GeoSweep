@@ -53,6 +53,7 @@ REQUIRED_SITE_FILES = (
     "app/index.html",
     "app/main.js",
     "app/catalog.js",
+    "app/bounded-json.js",
     "app/identify.js",
     "app/nws.js",
     "app/boundary.js",

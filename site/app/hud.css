@@ -255,3 +255,7 @@ button:disabled { cursor: wait; opacity: .65; }
   .map-tools { display: flex; }
 }
 @media print { .map-tools, .sheet { display: none; } }
+
+#collection-search { background: var(--hud-panel-soft); color: var(--hud-ink); border: 1px solid var(--hud-line); border-radius: 8px; padding-inline: 10px; cursor: text; }
+#collection-list { list-style: none; margin: 0; padding: 0; max-height: 30dvh; overflow: auto; }
+#collection-list a { display: flex; align-items: center; min-height: 48px; padding: 6px; border-top: 1px solid var(--hud-line); color: var(--hud-accent); overflow-wrap: anywhere; }

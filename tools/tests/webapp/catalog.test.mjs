@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { layers, validateLayer } from "../../../site/app/catalog.js";
+import { layers, validateLayer, discoverCollections } from "../../../site/app/catalog.js";
 
 const catalog = JSON.parse(readFileSync("app/src/main/assets/default_ogc_catalog.json", "utf8"));
 
@@ -47,4 +47,20 @@ test("vector custom layers require sourceLayer and supported geometry", () => {
   }
   const { sourceLayer, ...missingSourceLayer } = vector;
   assert.throws(() => validateLayer(missingSourceLayer), TypeError);
+});
+
+test("GeoMet discovery only builds fixed-origin links from collection IDs", async t => {
+  const request = t.mock.method(globalThis, "fetch", async () => Response.json({ collections: [
+    { id: "weather:rdpa", title: "Precipitation", links: [{ href: "https://example.org" }] },
+    { id: "../outside" }, { id: "a?key=1" }, null
+  ] }));
+  const entries = await discoverCollections();
+  assert.deepEqual(entries, [{
+    id: "weather:rdpa", title: "Precipitation",
+    href: "https://api.weather.gc.ca/collections/weather%3Ardpa?f=json"
+  }]);
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.equal(url, "https://api.weather.gc.ca/collections?f=json");
+  assert.equal(options.credentials, "omit");
+  assert.equal(options.redirect, "error");
 });

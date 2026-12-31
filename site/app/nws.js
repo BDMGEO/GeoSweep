@@ -1,5 +1,6 @@
+import { boundedJson } from "./bounded-json.js";
+
 const API_ORIGIN = "https://api.weather.gov";
-const MAX_BYTES = 512 * 1024;
 const DEFAULT_429_COOLDOWN_MS = 30_000;
 let cooldownUntil = 0;
 
@@ -50,27 +51,7 @@ async function requestJson(url, signal) {
   }
   if (response.status === 429) { applyCooldown(response); throw safeError("Weather service is cooling down (429)"); }
   if (!response.ok) throw safeError(`Weather service request failed (${response.status})`);
-  const length = Number(response.headers.get("content-length"));
-  if (Number.isFinite(length) && length > MAX_BYTES) throw safeError("Weather service response is too large");
-  if (!response.body?.getReader) throw safeError("Weather service response is unavailable");
-  const reader = response.body.getReader();
-  const chunks = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_BYTES) { await reader.cancel(); throw safeError("Weather service response is too large"); }
-      chunks.push(value);
-    }
-  } finally { reader.releaseLock(); }
-  try {
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch { throw safeError("Weather service returned invalid data"); }
+  return boundedJson(response);
 }
 function text(value) { return typeof value === "string" && value.trim() ? value.trim() : null; }
 function celsius(period) {

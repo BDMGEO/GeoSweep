@@ -92,6 +92,17 @@
         <ol class="legend"><li>5</li><li>20</li><li>35</li><li>45</li><li>55</li><li>65</li></ol>
         <p id="palette-note" hidden>Color assist approximates intermediate radar colors using the nearest legend color.</p>
       </section>
+      <details id="geomet" class="transfer">
+        <summary>Canadian Weather Collections</summary>
+        <p>Browse ECCC GeoMet metadata. These links open the source records in a new tab. They do not change the map.</p>
+        <button id="discover" type="button">Load GeoMet Index</button>
+        <div id="filter-collections" hidden>
+          <label for="collection-search">Search by title or ID</label>
+          <input type="search" id="collection-search" maxlength="100">
+        </div>
+        <p id="collection-status" role="status"></p>
+        <ul id="collection-list"></ul>
+      </details>
       <details class="transfer">
         <summary>Portable Settings</summary>
         <p>Transfer both built-in presets and distance units between web previews. These PortableConfig v1 files contain no endpoints. Android requires an endpoint to apply presets.</p>
