@@ -9,11 +9,10 @@
 <p align="center">
   <a href="https://github.com/BDMGEO/GeoSweep/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/BDMGEO/GeoSweep?include_prereleases&amp;label=release&amp;color=0284C7" /></a>
   <a href="./LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-0F172A" /></a>
-  <img alt="Platform: Android 8.0+ (API 26–36)" src="https://img.shields.io/badge/Android-8.0%2B%20%7C%20API%2026--36-10B981" />
-  <img alt="Android Auto: Car App 1.7.0 (WEATHER)" src="https://img.shields.io/badge/Android%20Auto-Car%20App%201.7.0-38BDF8" />
-  <img alt="Standards: OGC API - Tiles &amp; EDR" src="https://img.shields.io/badge/OGC%20API-Tiles%20%26%20EDR-0369A1" />
-  <a href="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml"><img alt="Android CI" src="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml/badge.svg" /></a>
+  <a href="https://github.com/BDMGEO/GeoSweep"><img alt="Top Language" src="https://img.shields.io/github/languages/top/BDMGEO/GeoSweep?color=7F52FF" /></a>
+  <a href="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml"><img alt="Android CI" src="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml/badge.svg?branch=main&amp;event=push" /></a>
   <a href="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml"><img alt="Unit test line coverage" src="https://raw.githubusercontent.com/BDMGEO/GeoSweep/badges/coverage.svg" /></a>
+  <a href="https://github.com/BDMGEO/GeoSweep/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/BDMGEO/GeoSweep/actions/workflows/codeql.yml/badge.svg?branch=main&amp;event=push" /></a>
 </p>
 
 <p align="center">
@@ -65,6 +64,11 @@
 
 GeoSweep (`app.geosweep`) is distributed directly via signed [GitHub Releases](https://github.com/BDMGEO/GeoSweep/releases) (not listed on Google Play or the Apple App Store; no iOS or Apple CarPlay build).
 
+<p>
+  <a href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/BDMGEO/GeoSweep"><img alt="Get it on Obtainium" src="https://img.shields.io/badge/Obtainium-track%20releases-0284C7?logo=obtainium&amp;logoColor=white" /></a>
+  <a href="https://github.com/BDMGEO/GeoSweep/releases"><img alt="GitHub Release Downloads" src="https://img.shields.io/github/downloads/BDMGEO/GeoSweep/total?label=release%20downloads&amp;color=0369A1" /></a>
+</p>
+
 - **Official distributed APK (`sideload` flavor):** Built with `BuildConfig.ENFORCE_CAR_PARK_GATE = false`, keeping 6-hour radar playback unlocked on Android Auto with driver safety warnings.
 - **Source-only `play` flavor:** Built with `BuildConfig.ENFORCE_CAR_PARK_GATE = true`, pausing Android Auto playback and snapping to the latest static frame at speeds `>= 0.5 m/s`. The `play` flavor is not published on Google Play or GitHub Releases.
 - **Automatic updates:** Users who want update notifications from GitHub Releases can track `https://github.com/BDMGEO/GeoSweep` using Obtainium.
@@ -93,6 +97,12 @@ Confirm that the SHA-256 certificate digest printed by `apksigner` matches the f
 ## Capabilities and Architecture
 
 GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and **Android 11+ (API 30+)** for Android Auto (`minSdk = 26`, `targetSdk = 36`, `compileSdk = 37.2`) as a two-module Gradle project (`:core` pure Kotlin/JVM + `:app` Android):
+
+<p>
+  <a href="#capabilities-and-architecture"><img alt="Platform: Android 8.0+ (API 26–36) | Auto API 30+" src="https://img.shields.io/badge/Android-8.0%2B%20%7C%20Auto%2011%2B-10B981" /></a>
+  <a href="docs/guides/android-auto-developer-mode.md"><img alt="Android Auto: Car App 1.7.0 (WEATHER)" src="https://img.shields.io/badge/Android%20Auto-Car%20App%201.7.0-38BDF8" /></a>
+  <a href="docs/implementation-status.md"><img alt="Standards: OGC API - Tiles &amp; EDR" src="https://img.shields.io/badge/OGC%20API-Tiles%20%26%20EDR-0369A1" /></a>
+</p>
 
 - **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native `13.8.1` map with live location puck, heading fusion, antimeridian-split WGS84 geodesic range rings (`1 mi, 2.5 mi, and 5 mi` or metric `2 km, 5 km, and 10 km`), `OGC API - Tiles` (`WebMercatorQuad {z}/{y}/{x}`) layers, explicit-only `OGC API - EDR` (`CRS84 POINT(lon lat)`, `f=json` returning `CoverageJSON`) point queries, and 6-hour temporal playback (IEM N0Q 5-minute UTC cadence and `STALE >= 10 min` warning anchored to server HTTP `Date` headers). Default Point Identify uses an approximate Census-derived US land boundary; points near the border or offshore may use either provider. It uses `api.weather.gov` directly with `api.open-meteo.com` fallback on HTTP 404/5xx or empty results, and non-US points query `api.open-meteo.com` directly (`0.01°` grid rounding, `Cache-Control: no-store`).
 - **Home-screen widgets (`GeoMapAppWidget`):** Jetpack Glance `1.1.1` responsive widgets (`4x2` and `2x2`) backed by WorkManager snapshots, isolated per-`appWidgetId` viewport state, basemap attribution, and heading/range-ring overlays.
@@ -127,6 +137,12 @@ See [docs/implementation-status.md](docs/implementation-status.md) for the autho
 ---
 
 ## Building and Maintainer Docs
+
+<p>
+  <a href="./CITATION.cff"><img alt="Citation: CITATION.cff" src="https://img.shields.io/badge/cite-CITATION.cff-0F172A" /></a>
+  <a href="https://github.com/BDMGEO/GeoSweep/discussions"><img alt="GitHub Discussions" src="https://img.shields.io/github/discussions/BDMGEO/GeoSweep?color=0284C7" /></a>
+  <a href="https://github.com/BDMGEO/GeoSweep/commits/main"><img alt="Last Commit" src="https://img.shields.io/github/last-commit/BDMGEO/GeoSweep/main?color=0369A1" /></a>
+</p>
 
 - **Documentation index:** [docs/README.md](docs/README.md)
 - **Build & Conda SDK setup:** [docs/development.md](docs/development.md)
