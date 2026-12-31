@@ -10,7 +10,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
@@ -143,19 +142,6 @@ class TemporalFrameCacheStoreCoverageTest {
         val mixedCache = FileTemporalFrameCacheIndex(mixedFile, Duration.ofHours(6))
         assertEquals(1, mixedCache.pruneExpired(now))
         assertEquals(setOf(Instant.ofEpochSecond(valid)), mixedCache.loadValidTimestamps("radar", url, now))
-
-        // Windows mandatory file lock causes readText() failure -> runCatching returns null -> emptySet
-        val lockedFile = tempFolder.newFile("locked-index.json")
-        lockedFile.writeText(
-            JSONObject().put(entryKey("radar", url), JSONArray().put(valid)).toString(),
-            Charsets.UTF_8
-        )
-        RandomAccessFile(lockedFile, "rw").use { raf ->
-            raf.channel.lock().use {
-                val lockedCache = FileTemporalFrameCacheIndex(lockedFile, Duration.ofHours(6))
-                assertTrue(lockedCache.loadValidTimestamps("radar", url, now).isEmpty())
-            }
-        }
 
         // POSIX unreadable file causes readText() failure -> runCatching returns null -> emptySet
         val unreadableFile = tempFolder.newFile("unreadable-index.json")

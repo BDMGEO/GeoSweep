@@ -18,11 +18,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 import java.util.UUID
 import java.util.concurrent.Executor
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class TemporalCachePruneWorkerCoverageTest {
 
     private val appContext: Context
@@ -54,7 +56,7 @@ class TemporalCachePruneWorkerCoverageTest {
         override fun get(): Void? = null
         override fun get(timeout: Long, unit: java.util.concurrent.TimeUnit): Void? = null
         override fun addListener(listener: Runnable, executor: Executor) {
-            executor.run()
+            executor.execute(listener)
         }
     }
 

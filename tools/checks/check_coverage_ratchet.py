@@ -12,13 +12,26 @@ import argparse
 import json
 from pathlib import Path
 import sys
+from typing import Any
 import xml.etree.ElementTree as ET
 
 
 def load_report(path: Path) -> tuple[dict[str, tuple[int, int]], dict[str, tuple[int, int]]]:
+    """Read per-file coverage from a local JaCoCo report.
+
+    Parameters
+    ----------
+    path : Path
+        Local JaCoCo XML report.
+
+    Returns
+    -------
+    tuple
+        Per-file line and branch counts.
+    """
     lines: dict[str, list[int]] = {}
     branches: dict[str, list[int]] = {}
-    for pkg in ET.parse(path).iter("package"):
+    for pkg in ET.parse(path).iter("package"):  # noqa: S314 - local JaCoCo build output
         pname = pkg.get("name", "")
         for sf in pkg.findall("sourcefile"):
             key = f"{pname}/{sf.get('name', '')}"
@@ -39,11 +52,27 @@ def load_report(path: Path) -> tuple[dict[str, tuple[int, int]], dict[str, tuple
     }
 
 
-def merge_module_reports(prefix: str, paths: list[Path]) -> tuple[dict[str, tuple[int, int]], dict[str, tuple[int, int]]]:
+def merge_module_reports(
+    prefix: str, paths: list[Path]
+) -> tuple[dict[str, tuple[int, int]], dict[str, tuple[int, int]]]:
+    """Merge per-line coverage across a module?s flavor reports.
+
+    Parameters
+    ----------
+    prefix : str
+        Module identifier.
+    paths : list[Path]
+        Local JaCoCo XML reports.
+
+    Returns
+    -------
+    tuple
+        Per-file line and branch counts.
+    """
     line_hits: dict[tuple[str, int], bool] = {}
     branch_hits: dict[tuple[str, int], tuple[int, int]] = {}
     for p in paths:
-        for pkg in ET.parse(p).iter("package"):
+        for pkg in ET.parse(p).iter("package"):  # noqa: S314 - local JaCoCo build output
             pname = pkg.get("name", "")
             for sf in pkg.findall("sourcefile"):
                 fkey = f"{prefix}:{pname}/{sf.get('name', '')}"
@@ -67,16 +96,29 @@ def merge_module_reports(prefix: str, paths: list[Path]) -> tuple[dict[str, tupl
         c, t = files_b.setdefault(fkey, [0, 0])
         files_b[fkey] = [c + cb, t + tot]
 
-    return {k: (v[0], v[1]) for k, v in files_l.items()}, {k: (v[0], v[1]) for k, v in files_b.items()}
+    return {k: (v[0], v[1]) for k, v in files_l.items()}, {
+        k: (v[0], v[1]) for k, v in files_b.items()
+    }
 
 
-def snapshot() -> dict:
-    core_l, core_b = merge_module_reports("core", [Path("core/build/reports/jacoco/test/jacocoTestReport.xml")])
+def snapshot() -> dict[str, Any]:
+    """Collect coverage metrics from the local build reports.
+
+    Returns
+    -------
+    dict
+        Combined coverage metrics and per-file counts.
+    """
+    core_l, core_b = merge_module_reports(
+        "core", [Path("core/build/reports/jacoco/test/jacocoTestReport.xml")]
+    )
     app_l, app_b = merge_module_reports(
         "app",
         [
             Path("app/build/reports/jacoco/jacocoPlayDebugReport/jacocoPlayDebugReport.xml"),
-            Path("app/build/reports/jacoco/jacocoSideloadDebugReport/jacocoSideloadDebugReport.xml"),
+            Path(
+                "app/build/reports/jacoco/jacocoSideloadDebugReport/jacocoSideloadDebugReport.xml"
+            ),
         ],
     )
     all_l = {**core_l, **app_l}
@@ -99,6 +141,13 @@ def snapshot() -> dict:
 
 
 def main() -> int:
+    """Update a baseline or check it for coverage regressions.
+
+    Returns
+    -------
+    int
+        Zero when successful, otherwise one.
+    """
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--update", type=Path)

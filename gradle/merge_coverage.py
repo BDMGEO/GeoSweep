@@ -8,7 +8,18 @@ BranchHits = dict[tuple[str | None, str | None, int], tuple[int, int]]
 
 
 def read_lines(path: str | Path) -> LineHits:
-    """Index executed instructions by package, source file, and line number."""
+    """Index executed instructions by package, source file, and line number.
+
+    Parameters
+    ----------
+    path : str | Path
+        Local JaCoCo XML report.
+
+    Returns
+    -------
+    LineHits
+        Execution flags indexed by source line.
+    """
     lines, _ = read_coverage(path)
     return lines
 
@@ -98,8 +109,12 @@ def main() -> None:
         covered_l += lc
         total_b += bt
         covered_b += bc
-    ET.SubElement(report, "counter", type="LINE", covered=str(covered_l), missed=str(total_l - covered_l))
-    ET.SubElement(report, "counter", type="BRANCH", covered=str(covered_b), missed=str(total_b - covered_b))
+    ET.SubElement(
+        report, "counter", type="LINE", covered=str(covered_l), missed=str(total_l - covered_l)
+    )
+    ET.SubElement(
+        report, "counter", type="BRANCH", covered=str(covered_b), missed=str(total_b - covered_b)
+    )
     out = Path("build/reports/jacoco/jacocoMergedReport/jacocoMergedReport.xml")
     out.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(report).write(out, encoding="utf-8", xml_declaration=True)

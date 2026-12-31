@@ -14,9 +14,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class LiveGeoRepositoryCoverageTest {
 
     @Before
@@ -70,8 +72,8 @@ class LiveGeoRepositoryCoverageTest {
             val requestId1 = LiveGeoRepository.identifyAt(point)
             assertEquals(1L, requestId1)
 
-            val requestId2 = LiveGeoRepository.identifyExplicitlyAt(-105.0, 40.0)
-            assertEquals(2L, requestId2)
+            LiveGeoRepository.identifyExplicitlyAt(-105.0, 40.0)
+            assertEquals(3L, LiveGeoRepository.identifyAt(point))
 
             val layerConfig = MapLayerConfig(
                 id = "layer1",

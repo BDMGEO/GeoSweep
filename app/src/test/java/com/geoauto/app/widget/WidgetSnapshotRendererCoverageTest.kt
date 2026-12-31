@@ -42,7 +42,6 @@ class WidgetSnapshotRendererCoverageTest {
     @OptIn(ExperimentalConfigurationApi::class)
     fun setUp() {
         appContext = RuntimeEnvironment.getApplication()
-        resetAppServices(appContext)
         WidgetSingleFrameTokens.clearAllForTest()
         SharedPreferencesBootHealthStore(appContext).saveFailureTimestamps(emptyList())
 
@@ -71,7 +70,6 @@ class WidgetSnapshotRendererCoverageTest {
         }
         SharedPreferencesBootHealthStore(appContext).saveFailureTimestamps(emptyList())
         WidgetSingleFrameTokens.clearAllForTest()
-        resetAppServices(appContext)
         testWorkManager?.let {
             runCatching {
                 val closeMethod = it.javaClass.methods.firstOrNull { m -> m.name == "close" && m.parameterCount == 0 }
@@ -135,8 +133,6 @@ class WidgetSnapshotRendererCoverageTest {
                 }
             }
             .build()
-        AppServicesContainer.initialize(appContext)
-        setAppHttpClient(client)
 
         val resp404 = client.newCall(Request.Builder().url("https://example.com/not-success").build()).execute()
         assertNull(WidgetSnapshotRenderer.decodeBoundedTileResponse(resp404))
