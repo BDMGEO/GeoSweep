@@ -3,6 +3,10 @@ package com.geoauto.app.ui.map.overlays
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -35,21 +39,22 @@ class SingleLineFeedStatusPillTest {
             HudFeedAlert.WaitingForRadar,
         )
 
-        alerts.forEachIndexed { index, alert ->
-            var lastLayout: TextLayoutResult? = null
-            composeRule.setContent {
-                val baseDensity = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalDensity provides Density(
-                        density = baseDensity.density,
-                        fontScale = 2.0f,
-                    ),
-                ) {
-                    // Simulate a tight 320 dp phone screen with 68 dp side rails.
-                    Box(modifier = Modifier.width(320.dp)) {
+        var currentIndex by mutableIntStateOf(0)
+        var lastLayout: TextLayoutResult? = null
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = baseDensity.density,
+                    fontScale = 2.0f,
+                ),
+            ) {
+                // Simulate a tight 320 dp phone screen with 68 dp side rails.
+                Box(modifier = Modifier.width(320.dp)) {
+                    key(currentIndex) {
                         SingleLineFeedStatusPill(
-                            alert = alert,
-                            suppressedCount = if (index < 2) 2 - index else 0,
+                            alert = alerts[currentIndex],
+                            suppressedCount = if (currentIndex < 2) 2 - currentIndex else 0,
                             isDarkTheme = true,
                             onOpenDetails = {},
                             onRetry = {},
@@ -59,7 +64,13 @@ class SingleLineFeedStatusPillTest {
                     }
                 }
             }
+        }
 
+        alerts.forEachIndexed { index, alert ->
+            composeRule.runOnIdle {
+                lastLayout = null
+                currentIndex = index
+            }
             composeRule.waitForIdle()
             assertNotNull("Expected TextLayoutResult for ${alert.type}", lastLayout)
             assertEquals(
@@ -93,7 +104,7 @@ class SingleLineFeedStatusPillTest {
 
         // Only the top-priority pill renders; retry button is suppressed during 429 cooldown.
         composeRule.onNodeWithTag(HudFeedStatusTestTags.PILL_CONTAINER).assertIsDisplayed()
-        composeRule.onNodeWithTag(HudFeedStatusTestTags.PILL_BADGE).assertIsDisplayed()
+        composeRule.onNodeWithTag(HudFeedStatusTestTags.PILL_BADGE, useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag(HudFeedStatusTestTags.PILL_RETRY_BUTTON).assertDoesNotExist()
         composeRule.onNodeWithTag(HudFeedStatusTestTags.PILL_DISMISS_BUTTON).assertIsDisplayed()
 

@@ -1,3 +1,8 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const python = process.platform === 'win32' ? 'python' : 'python3';
 const baseURL = 'http://127.0.0.1:4173';
 
 export default {
@@ -19,7 +24,8 @@ export default {
     use: { browserName }
   })),
   webServer: {
-    command: 'python -m http.server 4173 --directory site --bind 127.0.0.1',
+    command: `${python} -m http.server 4173 --directory site --bind 127.0.0.1`,
+    cwd: rootDir,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     stdout: 'ignore',
