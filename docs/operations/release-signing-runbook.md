@@ -37,9 +37,21 @@ keytool -list -v -keystore geosweep-upload.jks -alias geosweep-upload
 2. Store the **catalog Ed25519 signing private key** (`offline-keys/`) separately in offline escrow; never store the catalog private key in GitHub Actions or alongside the Android upload keystore.
 3. Verify backup integrity after creation by decoding/listing the escrowed keystore with `keytool -list -v` on an offline machine and confirming the SHA-256 fingerprint matches Play Console's registered upload certificate.
 
-## 3. GitHub `production-release` Environment Secrets
+## 3. GitHub `production-release` Environment Secrets & Repository Rulesets
 
-The [`.github/workflows/release.yml`](../../.github/workflows/release.yml) workflow is bound to the protected `production-release` GitHub environment (configure required reviewers and deployment branch/tag protection on `production-release`).
+The [`.github/workflows/release.yml`](../../.github/workflows/release.yml) workflow is bound to the protected `production-release` GitHub environment (already configured with required reviewer `BDMGEO`).
+
+### Active Repository Rulesets
+
+| Ruleset (ID) | Target | Enforcement & Bypass | Key Rules |
+| --- | --- | --- | --- |
+| **Protect main** (`30951114`) | `~DEFAULT_BRANCH` (`main`) | `active`; `RepositoryRole` admin (`actor_id: 5`) bypass is `pull_request` only | Blocks deletion and force-push; requires linear history, squash-only PRs (`required_approving_review_count: 0`, dismiss stale reviews, resolved review threads), `CodeQL` (`high_or_higher` security / `errors` alerts), and GitHub Actions (`integration_id: 15368`) checks: `Validate site, docs, and repo policy`, `Unit tests (JDK 17, SDK 37.2)`, and `Release lint, bundle, debug APKs & 16 KB check (JDK 17, SDK 37.2)` |
+| **Protect release tags** (`30951115`) | `refs/tags/v*` | `active`; `RepositoryRole` admin (`actor_id: 5`) bypass is `always` | Blocks `creation`, `update`, `deletion`, and `non_fast_forward`; pushing a new `v*` tag locally prints GitHub's expected `"Bypassed rule violations"` notice |
+
+> **Workflow notes:**
+> - `quality` in [`.github/workflows/android-quality.yml`](../../.github/workflows/android-quality.yml) is intentionally left **optional** because its workflow-level `paths:` filter skips docs/site-only PRs and would otherwise deadlock them.
+> - [`.github/workflows/release.yml`](../../.github/workflows/release.yml) triggers on `push: tags: ['v*.*.*']` and uses `gh release create ... --verify-tag` against pre-pushed tags rather than creating tags with `GITHUB_TOKEN`.
+> - GitHub Actions default workflow permissions are `read` with `can_approve_pull_request_reviews: false`.
 
 Configure the following secrets in **Settings → Environments → `production-release`**:
 

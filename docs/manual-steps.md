@@ -6,7 +6,7 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 
 1. Generate the dedicated Play upload keystore (`geosweep-upload.jks`) offline following [release-signing-runbook.md](operations/release-signing-runbook.md) and store an encrypted backup in two independent vaults.
 2. Confirm [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) passes on GitHub after pushing.
-3. In GitHub repository settings, create the `production-release` environment used by [`.github/workflows/release.yml`](../.github/workflows/release.yml) and configure:
+3. In GitHub repository settings, the `production-release` environment (required reviewer: `BDMGEO`) and active rulesets (**Protect main** `30951114` and **Protect release tags** `30951115`; see [release-signing-runbook.md](operations/release-signing-runbook.md)) are configured. Ensure the four secrets used by [`.github/workflows/release.yml`](../.github/workflows/release.yml) are set:
    - `GEOSWEEP_RELEASE_KEYSTORE_BASE64`
    - `GEOSWEEP_KEYSTORE_PASSWORD` (or `GEOSWEEP_STORE_PASSWORD`)
    - `GEOSWEEP_KEY_ALIAS`
