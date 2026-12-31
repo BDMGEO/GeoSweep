@@ -1,0 +1,15 @@
+<resources>
+    <string name="gnss_title">GNSS &amp; location engine</string>
+    <string name="gnss_provider_none">No active provider</string>
+    <string name="gnss_fine_required">Precise location permission is needed to inspect satellite telemetry. Coarse or manual map browsing remains available.</string>
+    <string name="gnss_hardware_missing">This device does not expose a GNSS receiver.</string>
+    <string name="gnss_location_disabled">Location is turned off. Enable device location to receive satellite updates.</string>
+    <string name="gnss_standby">Receiver is in standby. Satellite telemetry appears while location tracking is active.</string>
+    <string name="gnss_callback_failed">The system did not start satellite status updates. Reopen Diagnostics or check device location settings.</string>
+    <string name="gnss_satellites_used_visible">Used / visible</string>
+    <string name="gnss_accuracy">Accuracy</string>
+    <string name="gnss_signal">Average signal</string>
+    <string name="gnss_ttff">Time to first fix</string>
+    <string name="gnss_satellite_counts">%1$s: %2$d used, %3$d visible</string>
+    <string name="gnss_na">Unavailable</string>
+</resources>

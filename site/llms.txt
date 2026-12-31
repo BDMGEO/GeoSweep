@@ -5,6 +5,7 @@
 Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Targets Android 8.0+ (API 26+) phones, Jetpack Glance widgets, and passive Android Auto `WEATHER` coexistence (`MapWithContentTemplate`) with zero ad or analytics SDKs.
 
 - **Platforms:** Android 8.0+ and Android Auto (API 30+) only (no iOS or Apple CarPlay).
+- **Release status:** `v1.1.0` is unreleased; `v1.0.1` remains the only public APK.
 - **Distribution:** Signed `v1.0.1` `sideload` APK (`geosweep-v1.0.1-sideload-release.apk`) via GitHub Releases only (not on Google Play or App Store).
 - **License:** Open-standards, source-available under PolyForm Noncommercial 1.0.0 (commercial use requires written permission).
 - **Disambiguation:** Reviewed Dec 2026 across mobile storefronts and U.S. trademark classes 9 and 42. Unaffiliated with third-party iOS utilities, gaming platforms, industrial products, NOAA, NWS, NASA, or Google.
@@ -12,30 +13,33 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 
 ## Core Pages
 
-- [Home](https://geosweep.app/): 6-hour radar playback, cloud layers, WGS84 rings, Android Auto coexistence, and local-first privacy.
-- [About](https://geosweep.app/about.html): Engineering principles, open OGC standards rationale, and project mission.
-- [Legal & Disambiguation](https://geosweep.app/legal.html#naming-disambiguation): Entity disambiguation, naming review, non-affiliation, and licensing.
-- [Features](https://geosweep.app/features.html): Shipping v1.0 capabilities (`>= 10 min` `STALE`, explicit EDR Identify, offline caps) vs. v1.1+ roadmap.
-- [Install & Releases](https://geosweep.app/beta.html): GitHub Releases `v1.0.1` APK sideload guide, SHA-256/`apksigner` checks, and Android Auto *Unknown sources*.
-- [Public Feeds](https://geosweep.app/catalog.html): Starter feeds (IEM N0Q, GOES-East, live NOAA/NWS EDR, direct Open-Meteo fallback, OpenFreeMap, and VersaTiles).
-- [Live Feed Status](https://geosweep.app/status.html): Client-side reachability check for upstream basemaps and meteorological endpoints.
-- [Compare](https://geosweep.app/compare.html): Comparison against RadarScope, MyRadar, Weather & Radar, and QField.
-- [Changelog](https://geosweep.app/changelog.html): Release history (`v1.0.1`, `v1.0.0`) and planned post-v1.0 roadmap.
-- [Press Kit](https://geosweep.app/press-kit.html): Fact sheet, boilerplates, vector lockups, and `press-kit.zip`.
-- [Print Media](https://geosweep.app/print-media.html): Press-ready PDFs, SVGs, 300 DPI PNGs, HEX/CMYK guide, and SHA-256 manifest.
-- [Support](https://geosweep.app/support.html): Sideload troubleshooting, Android Auto checks, and local diagnostic log scrubber.
+- [Home](https://geosweep.app/)
+- [About](https://geosweep.app/about.html)
+- [Legal & Disambiguation](https://geosweep.app/legal.html#naming-disambiguation)
+- [Features](https://geosweep.app/features.html)
+- [Install & Releases](https://geosweep.app/beta.html)
+- [Public Feeds](https://geosweep.app/catalog.html)
+- [Live Feed Status](https://geosweep.app/status.html)
+- [Compare](https://geosweep.app/compare.html)
+- [Changelog](https://geosweep.app/changelog.html)
+- [Press Kit](https://geosweep.app/press-kit.html)
+- [Print Media](https://geosweep.app/print-media.html)
+- [Support](https://geosweep.app/support.html)
 
 ## Operator Documentation
 
-- [OGC Setup](https://geosweep.app/docs/ogc-setup.md): `{z}/{y}/{x}` tiles, `OGC API - EDR`, and Ed25519 signed catalogs.
-- [EDR Telemetry](https://geosweep.app/docs/edr-telemetry.md): `CRS84 POINT(lon lat)`, `f=json`, `CoverageJSON`, and live NOAA/NWS telemetry.
-- [Radar Playback](https://geosweep.app/docs/radar-playback.md): `SlidingRasterFramePool`, IEM N0Q 5-min UTC cadence, on-demand playback, up to seven days of eligible IEM archive reuse, and `>= 10 min` `STALE`.
-- [Auto & Offline](https://geosweep.app/docs/android-auto-and-offline.md): Passive `WEATHER` coexistence, `127.0.0.1` loopback, and 8-region / 256 MiB / 20k-tile caps.
-- [Widget & HUD](https://geosweep.app/docs/widget-and-hud.md): Glance `SizeMode.Responsive` widgets, `1 / 2.5 / 5 mi` rings, CUD palette, and 3-strike Safe Mode.
-- [Self-Hosting](https://geosweep.app/docs/self-hosting.md): `pygeoapi` Docker Compose, HTTPS/TLS, Tailscale MagicDNS, and Android 16 LAN rules.
-- [Diagnostics](https://geosweep.app/docs/diagnostics-and-recovery.md): HTTP 429/502/503 cooldowns, redacted logs, and `SafeModeRecoveryScreen`.
-- [Portable Config](https://geosweep.app/docs/portable-config.md): `PortableConfigCodec` JSON/QR import (`CAMERA` rationale) and Keystore AES-GCM auth.
-- [Science & Accuracy](https://geosweep.app/docs/science-and-accuracy.md): dBZ reflectivity scales and +/-180 deg antimeridian splitting.
+- [OGC Setup](https://geosweep.app/docs/ogc-setup.md)
+- [EDR Telemetry](https://geosweep.app/docs/edr-telemetry.md)
+- [Radar Playback](https://geosweep.app/docs/radar-playback.md)
+- [Auto & Offline](https://geosweep.app/docs/android-auto-and-offline.md)
+- [Widget & HUD](https://geosweep.app/docs/widget-and-hud.md)
+- [Self-Hosting](https://geosweep.app/docs/self-hosting.md)
+- [Diagnostics](https://geosweep.app/docs/diagnostics-and-recovery.md)
+- [Portable Config](https://geosweep.app/docs/portable-config.md)
+- [Science & Accuracy](https://geosweep.app/docs/science-and-accuracy.md)
+
+- [CI/CD & Release Pipeline](https://geosweep.app/docs/ci-cd.html)
+- [Coverage & Testing](https://geosweep.app/docs/coverage-and-testing.html)
 
 ## Trust, Source & Schemas
 

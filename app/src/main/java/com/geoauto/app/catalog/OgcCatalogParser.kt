@@ -109,5 +109,14 @@ object OgcCatalogParser {
         crs = optString("crs", "CRS84"),
         format = optString("format", "json"),
         attribution = str("attribution").orEmpty(),
+        spatialExtent = optJSONArray("spatialExtent")?.let { extent ->
+            require(extent.length() == 4) { "EDR spatialExtent must contain west,south,east,north" }
+            (0 until 4).map { extent.getDouble(it) }.also { values ->
+                require(values.all { it.isFinite() } && values[0] in -180.0..180.0 && values[2] in -180.0..180.0 &&
+                    values[1] in -90.0..90.0 && values[3] in -90.0..90.0 && values[1] <= values[3]) {
+                    "Invalid CRS84 EDR spatialExtent"
+                }
+            }
+        },
     )
 }

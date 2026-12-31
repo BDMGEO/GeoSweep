@@ -1,20 +1,14 @@
 package com.geoauto.app.data
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Looper
 import android.os.SystemClock
+import com.geoauto.app.location.LocationPowerProfile
+import com.geoauto.app.location.PlatformLocationSource
 import com.geoauto.app.location.HeadingSensorFusion
-import com.google.android.gms.location.FusedLocationProviderClient
-import com.google.android.gms.location.LocationAvailability
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -76,8 +71,8 @@ class LocationSessionManager(
     private val legacyConsumer = Any()
     private val gnssProfileTracker = GnssProfileTracker()
 
-    private var fusedClient: FusedLocationProviderClient? = null
-    private var locationCallback: LocationCallback? = null
+    private var locationJob: Job? = null
+    private var platformSource: PlatformLocationSource? = null
     private var headingSensorFusion: HeadingSensorFusion? = null
     private var headingJob: Job? = null
     private var locationWatchdog: Job? = null
@@ -118,7 +113,7 @@ class LocationSessionManager(
 
         synchronized(lock) {
             activeConsumers.add(consumer)
-            if (locationCallback == null && activeConsumers.isNotEmpty()) {
+            if (locationJob == null && activeConsumers.isNotEmpty()) {
                 startLocationUpdatesLocked(appContext)
             }
         }
@@ -140,7 +135,6 @@ class LocationSessionManager(
         releaseLocationUpdates(legacyConsumer)
     }
 
-    @SuppressLint("MissingPermission")
     private fun startLocationUpdatesLocked(context: Context) {
         if (!hasLocationPermission(context) || activeConsumers.isEmpty()) return
 
@@ -157,23 +151,71 @@ class LocationSessionManager(
                 current
             }
         }
-        val request = buildLocationRequest(hasFinePermission, initialProfile)
-
         val generation = ++callbackGeneration
-        val client = LocationServices.getFusedLocationProviderClient(context)
-        val fusion = HeadingSensorFusion(context)
-        val callback = object : LocationCallback() {
-            override fun onLocationAvailability(availability: LocationAvailability) {
-                if (!availability.isLocationAvailable) {
+        try {
+            val source = PlatformLocationSource(context)
+            platformSource = source
+            val fusion = HeadingSensorFusion(context)
+            headingSensorFusion = fusion.also { it.start() }
+            headingJob = scope.launch {
+                fusion.heading.collect { reading ->
                     synchronized(lock) {
-                        if (generation != callbackGeneration || activeConsumers.isEmpty()) return
+                        if (generation != callbackGeneration || activeConsumers.isEmpty()) return@collect
+                        _state.update { it.copy(fusedHeadingDegrees = reading.trueHeadingDegrees, headingSource = reading.source) }
+                    }
+                }
+            }
+            source.getBestLastKnownLocation()?.let { cached ->
+                val elapsedMs = cached.elapsedRealtimeNanos.takeIf { it > 0L }?.div(1_000_000L) ?: 0L
+                if (isValidGeoCoordinate(cached.latitude, cached.longitude) &&
+                    elapsedMs > 0L && isLocationSampleFresh(elapsedMs, SystemClock.elapsedRealtime())
+                ) {
+                    val toPersist = synchronized(lock) {
+                        if (generation != callbackGeneration || activeConsumers.isEmpty() ||
+                            !applySeedLocationLocked(cached.latitude, cached.longitude)
+                        ) return@synchronized null
+                        selectLocationToPersistLocked(cached.latitude, cached.longitude)
+                    }
+                    toPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
+                }
+            }
+            observeLocations(source, initialProfile, generation, fusion)
+            locationWatchdog = scope.launch {
+                while (isActive) {
+                    delay(1_000L)
+                    synchronized(lock) {
+                        if (generation != callbackGeneration || activeConsumers.isEmpty()) return@launch
+                        if (_state.value.hasGpsFix && !isLocationSampleFresh(latestAcceptedFixElapsedRealtimeMs, SystemClock.elapsedRealtime())) markLocationStaleLocked()
+                    }
+                }
+            }
+        } catch (_: SecurityException) {
+            stopLocationUpdatesLocked()
+        } catch (_: RuntimeException) {
+            stopLocationUpdatesLocked()
+        }
+    }
+
+    private fun observeLocations(source: PlatformLocationSource, profile: GnssProfile, generation: Long, fusion: HeadingSensorFusion) {
+        locationJob = scope.launch {
+            try {
+                source.observeLocation(profile.toLocationPowerProfile()).collect { applyLocationSample(it, generation, fusion) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SecurityException) {
+                synchronized(lock) { if (generation == callbackGeneration) stopLocationUpdatesLocked() }
+            } catch (_: RuntimeException) {
+                synchronized(lock) {
+                    if (generation == callbackGeneration && activeConsumers.isNotEmpty()) {
+                        locationJob = null
                         markLocationStaleLocked()
                     }
                 }
             }
+        }
+    }
 
-            override fun onLocationResult(result: LocationResult) {
-                val location = result.lastLocation ?: return
+    private fun applyLocationSample(location: android.location.Location, generation: Long, fusion: HeadingSensorFusion) {
                 // Accept both hardware and mock locations so external Bluetooth/USB RTK GNSS receivers work.
                 val speedMps = if (location.hasSpeed()) location.speed else 0f
                 val elapsedMs = location.elapsedRealtimeNanos.takeIf { it > 0L }
@@ -184,9 +226,7 @@ class LocationSessionManager(
                 var headingDeg = 0f
                 var latLonToPersist: Pair<Double, Double>? = null
                 synchronized(lock) {
-                    if (generation != callbackGeneration || activeConsumers.isEmpty()) {
-                        return
-                    }
+                    if (generation != callbackGeneration || activeConsumers.isEmpty()) return
                     if (isOutOfOrderFixLocked(elapsedMs)) return
                     if (shouldRetainPosition(
                             lastFinePermission,
@@ -215,6 +255,15 @@ class LocationSessionManager(
                         headingSource = reading.source,
                     )
                     if (valid) {
+                        _state.update { current ->
+                            val live = current.location as? LocationState.Live ?: return@update current
+                            current.copy(location = live.copy(
+                                accuracyMeters = location.accuracy.takeIf { location.hasAccuracy() && it.isFinite() },
+                                provider = location.provider,
+                            ))
+                        }
+                    }
+                    if (valid) {
                         latLonToPersist = selectLocationToPersistLocked(location.latitude, location.longitude)
                     }
                     if (gnssProfileTracker.currentProfile != prevProfile) {
@@ -223,7 +272,12 @@ class LocationSessionManager(
                 }
                 latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
                 profileChangedTo?.let { newProfile ->
-                    reconfigureLocationRequest(newProfile)
+                    synchronized(lock) {
+                        if (generation == callbackGeneration && activeConsumers.isNotEmpty()) {
+                            locationJob?.cancel()
+                            platformSource?.let { observeLocations(it, newProfile, generation, fusion) }
+                        }
+                    }
                 }
                 if (isValidFix && onValidFix != null) {
                     val timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
@@ -237,80 +291,13 @@ class LocationSessionManager(
                         )
                     }
                 }
-            }
-        }
-
-        try {
-            fusedClient = client
-            locationCallback = callback
-            headingSensorFusion = fusion.also { it.start() }
-            headingJob = scope.launch {
-                fusion.heading.collect { reading ->
-                    synchronized(lock) {
-                        if (generation != callbackGeneration || activeConsumers.isEmpty()) return@collect
-                        _state.update {
-                            it.copy(
-                                fusedHeadingDegrees = reading.trueHeadingDegrees,
-                                headingSource = reading.source,
-                            )
-                        }
-                    }
-                }
-            }
-            locationWatchdog = scope.launch {
-                while (isActive) {
-                    delay(1_000L)
-                    synchronized(lock) {
-                        if (generation != callbackGeneration || activeConsumers.isEmpty()) return@launch
-                        if (
-                            _state.value.hasGpsFix && !isLocationSampleFresh(
-                                latestAcceptedFixElapsedRealtimeMs,
-                                SystemClock.elapsedRealtime(),
-                            )
-                        ) {
-                            markLocationStaleLocked()
-                        }
-                    }
-                }
-            }
-            client.lastLocation.addOnSuccessListener { lastLoc ->
-                if (lastLoc == null || !isValidGeoCoordinate(lastLoc.latitude, lastLoc.longitude)) {
-                    return@addOnSuccessListener
-                }
-                val latLonToPersist = synchronized(lock) {
-                    if (generation != callbackGeneration || activeConsumers.isEmpty()) {
-                        return@addOnSuccessListener
-                    }
-                    if (!applySeedLocationLocked(lastLoc.latitude, lastLoc.longitude)) {
-                        return@addOnSuccessListener
-                    }
-                    selectLocationToPersistLocked(lastLoc.latitude, lastLoc.longitude)
-                }
-                latLonToPersist?.let { (lat, lon) -> persistLastKnownLocation(lat, lon) }
-            }
-            client.requestLocationUpdates(request, callback, Looper.getMainLooper())
-                .addOnFailureListener {
-                    synchronized(lock) {
-                        if (generation == callbackGeneration) {
-                            stopLocationUpdatesLocked()
-                        }
-                    }
-                }
-        } catch (_: SecurityException) {
-            stopLocationUpdatesLocked()
-        } catch (_: RuntimeException) {
-            stopLocationUpdatesLocked()
-        }
     }
 
     private fun stopLocationUpdatesLocked() {
         callbackGeneration += 1
-        val callback = locationCallback
-        locationCallback = null
-        fusedClient?.let { client ->
-            callback?.let { client.removeLocationUpdates(it) }
-        }
-        fusedClient = null
+        locationJob?.cancel()
+        locationJob = null
+        platformSource = null
         headingJob?.cancel()
         headingJob = null
         locationWatchdog?.cancel()
@@ -330,43 +317,15 @@ class LocationSessionManager(
         }
     }
 
-    private fun buildLocationRequest(hasFinePermission: Boolean, profile: GnssProfile): LocationRequest =
-        LocationRequest.Builder(
-            if (hasFinePermission) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-            profile.intervalMs,
-        )
-            // Keep a periodic heartbeat even when the receiver is stationary.
-            .setMinUpdateDistanceMeters(profile.minDistanceMeters)
-            .build()
+    private fun GnssProfile.toLocationPowerProfile() = when (this) {
+        GnssProfile.DRIVING -> LocationPowerProfile.ACTIVE_HUD
+        GnssProfile.STATIONARY -> LocationPowerProfile.BALANCED
+    }
 
-    @SuppressLint("MissingPermission")
-    private fun reconfigureLocationRequest(profile: GnssProfile) {
+    internal fun processPlatformLocationForTests(location: android.location.Location) {
         synchronized(lock) {
-            val client = fusedClient ?: return
-            val callback = locationCallback ?: return
-            val fine = lastFinePermission
-            val generation = callbackGeneration
-            try {
-                client.requestLocationUpdates(
-                    buildLocationRequest(fine, profile),
-                    callback,
-                    Looper.getMainLooper(),
-                ).addOnFailureListener {
-                    synchronized(lock) {
-                        if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
-                            stopLocationUpdatesLocked()
-                        }
-                    }
-                }
-            } catch (_: SecurityException) {
-                if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
-                    stopLocationUpdatesLocked()
-                }
-            } catch (_: RuntimeException) {
-                if (shouldStopForCallbackFailure(generation, callbackGeneration)) {
-                    stopLocationUpdatesLocked()
-                }
-            }
+            val fusion = headingSensorFusion ?: return
+            applyLocationSample(location, callbackGeneration, fusion)
         }
     }
 

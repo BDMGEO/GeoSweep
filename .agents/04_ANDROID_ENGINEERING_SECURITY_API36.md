@@ -4,7 +4,7 @@
 
 ## Security & Network Judgment Not Caught Statically
 - **SSRF & Payload Caps:** Reject `HTTPS -> HTTP` downgrade redirects and redirects targeting loopback/private/link-local IPs unless the user explicitly configured that origin. Bound `OgcEdrClient` CoverageJSON and custom tile response sizes (`512 KiB` discipline) to prevent OOMs.
-- **Fair-Use & Failover:** Never default to `demo.pygeoapi.io` or hammer `tile.openstreetmap.org` from Glance widget refreshes. Honor `Cache-Control`/`ETag` (`>= 7-day` basemap cache floor), maintain `OpenFreeMap -> VersaTiles` failover, and evict stale OkHttp pools across VPN/Wi-Fi/cellular handoffs.
+- **Fair-Use & Failover:** Never default to `demo.pygeoapi.io` or hammer `tile.openstreetmap.org` from Glance widget refreshes. Honor `Cache-Control`/`ETag` (`>= 7-day` basemap cache floor), respect pinned archives and maintain OpenFreeMap recovery through the optional HTTPS style, completed region, and bundled boundaries, and evict stale OkHttp pools across VPN/Wi-Fi/cellular handoffs.
 - **Explicit-Only Egress & Zero-Secret Export:** `OgcEdrClient.identifyAt(lon, lat)` fires only on explicit user action (never auto/500 m polling). `PortableConfigCodec` JSON/QR exports must strip all secrets; credentials stay origin-scoped in Android Keystore AES-GCM.
 
 ## API 36 Runtime, Auto & Widget Resilience

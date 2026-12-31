@@ -628,6 +628,7 @@ fun SettingsAboutScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            BasemapSources()
                             if (onOpenOfflineBasemaps != null) {
                                 SettingsLinkRow(
                                     title = stringResource(R.string.ui_offline_basemaps),

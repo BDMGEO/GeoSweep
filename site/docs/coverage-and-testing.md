@@ -1,0 +1,21 @@
+Test Strategy
+
+# Coverage & Testing
+
+A guide to site checks, Android unit tests, JaCoCo coverage, release builds, and the boundary between automated checks and runtime evidence.
+
+## Site & Repository Gates
+
+`python tools/run_checks.py` runs the Python validation suite. Site checks include `validate_site.py` and `check_contrast.py`; they cover links, metadata, headers/CSP, static script rules, and CSS contrast. They do not check live production behavior or upstream uptime. The corpus builder regenerates Markdown mirrors and `site/llms-full.txt`; CI requires no resulting diff.
+
+## JaCoCo Coverage
+
+Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`, and `:jacocoMergedReport`. It generates coverage JSON and SVG, requires at least 33% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.
+
+This page does not state a current percentage. The badge is generated data and can change with each run.
+
+## Build & Runtime Boundaries
+
+Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.
+
+Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are v1.1.0 development and remain unreleased. Runtime evidence and final release verification are pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).

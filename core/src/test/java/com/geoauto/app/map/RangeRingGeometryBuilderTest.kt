@@ -1,5 +1,6 @@
 package com.geoauto.app.map
 
+import com.geoauto.app.config.MeasurementSystem
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +13,13 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 class RangeRingGeometryBuilderTest {
+    @Test
+    fun metricRingLabelsUseConvertedDisplayDistances() {
+        val rings = RangeRingGeometryBuilder.ringsFor(MeasurementSystem.METRIC)
+        assertEquals(listOf("1.6 km", "4.0 km", "8.0 km"), rings.map { it.label })
+        assertEquals(listOf(1.0, 2.5, 5.0), rings.map { it.miles })
+    }
+
     @Test
     fun defaultRingMultiLineStringsHaveExpectedGeodesicRadii() {
         val centerLat = 47.0

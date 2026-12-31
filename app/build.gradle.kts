@@ -75,8 +75,8 @@ android {
         applicationId = "app.geosweep"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10001
-        versionName = "1.0.1"
+        versionCode = 10100
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "CATALOG_ED25519_PUBKEY_HEX", "\"$catalogPubKeyHex\"")
     }
@@ -141,6 +141,8 @@ android {
         }
     }
 
+    androidResources { noCompress += "pmtiles" }
+
     packaging {
         jniLibs {
             useLegacyPackaging = false
@@ -199,7 +201,6 @@ dependencies {
     implementation("androidx.car.app:app-projected:1.7.0")
 
     // Location & Networking
-    implementation("com.google.android.gms:play-services-location:21.4.0")
     implementation(libs.okhttp)
     implementation(libs.coroutines.android)
 

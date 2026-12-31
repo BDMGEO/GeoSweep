@@ -225,10 +225,10 @@ class OgcLayerManagerBehaviorTest {
               "attribution": "NOAA / NWS"
             },
             {
-              "id": "open-meteo",
-              "title": "Open-Meteo Global",
-              "baseCollectionUrl": "${DefaultEndpoints.OPEN_METEO_FORECAST_URL}",
-              "attribution": "Open-Meteo"
+              "id": "regional-obs",
+              "title": "Regional observations Global",
+              "baseCollectionUrl": "https://weather.example/collections/forecast",
+              "attribution": "Regional observations"
             },
             {
               "id": "ignored-edr",
@@ -544,10 +544,10 @@ class OgcLayerManagerBehaviorTest {
                   "attribution": "NOAA / NWS"
                 },
                 {
-                  "id": "open-meteo",
-                  "title": "Open-Meteo Global",
-                  "baseCollectionUrl": "${DefaultEndpoints.OPEN_METEO_FORECAST_URL}",
-                  "attribution": "Open-Meteo"
+                  "id": "regional-obs",
+                  "title": "Regional observations Global",
+                  "baseCollectionUrl": "https://weather.example/collections/forecast",
+                  "attribution": "Regional observations"
                 },
                 {
                   "id": "ignored-edr",
@@ -619,14 +619,14 @@ class OgcLayerManagerBehaviorTest {
         composeRule.waitForIdle()
         assertEquals(listOf("iem-goes-east-ir"), activatedTemporal.map { it.id })
 
-        // Scroll to the bottom action row so the EDR section at the bottom of CatalogPresetsCard is fully visible.
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("row_advanced_ogc"))
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Point telemetry source (this session)"))
         composeRule.onNodeWithText("Point telemetry source (this session)").assertIsDisplayed()
         composeRule.onNodeWithText("Filtered Out EDR").assertDoesNotExist()
         composeRule.onNodeWithText("Active").assertIsNotEnabled()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Select"))
         composeRule.onNodeWithText("Select").assertIsEnabled().performClick()
         assertEquals(1, selectedEdr.size)
-        assertEquals("open-meteo", selectedEdr.single().id)
+        assertEquals("regional-obs", selectedEdr.single().id)
     }
 
     @Test

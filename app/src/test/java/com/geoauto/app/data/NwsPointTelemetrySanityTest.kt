@@ -27,8 +27,8 @@ class NwsPointTelemetrySanityTest {
             "observationStations":"https://api.weather.gov/gridpoints/PHI/42,37/stations",
             "forecastHourly":"https://api.weather.gov/gridpoints/PHI/42,37/forecast/hourly"}}"""
         val stations = """{"features":[
-            {"id":"https://api.weather.gov/stations/KAAA","properties":{"stationIdentifier":"KAAA"}},
-            {"id":"https://api.weather.gov/stations/KBBB","properties":{"stationIdentifier":"KBBB"}}]}"""
+            {"id":"https://api.weather.gov/stations/KAAA","geometry":{"coordinates":[-75.60,39.10]},"properties":{"stationIdentifier":"KAAA"}},
+            {"id":"https://api.weather.gov/stations/KBBB","geometry":{"coordinates":[-75.55,39.08]},"properties":{"stationIdentifier":"KBBB"}}]}"""
         val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
             val path = chain.request().url.encodedPath
             val body = when {
@@ -54,7 +54,7 @@ class NwsPointTelemetrySanityTest {
                 "KBBB" to obs("2026-12-07T11:30:00+00:00", "12.0")
             )
         ).queryPoint(lon = -75.5602, lat = 39.0707)
-        assertEquals("NOAA / NWS (KBBB)", response.attribution)
+        assertTrue(response.attribution.startsWith("NOAA / NWS (KBBB,"))
         assertTrue(response.result is EdrResult.Success)
     }
 
@@ -69,7 +69,7 @@ class NwsPointTelemetrySanityTest {
             ),
             hourly
         ).queryPoint(lon = -75.5602, lat = 39.0707)
-        assertEquals("NOAA / NWS Grid Forecast", response.attribution)
+        assertTrue(response.attribution.startsWith("NOAA / NWS Grid Forecast"))
     }
 
     @Test
@@ -84,7 +84,7 @@ class NwsPointTelemetrySanityTest {
         ).queryPoint(lon = -75.5602, lat = 39.0707)
         assertFalse(response.attribution.contains("KAAA"))
         assertFalse(response.attribution.contains("KBBB"))
-        assertEquals("NOAA / NWS Grid Forecast", response.attribution)
+        assertTrue(response.attribution.startsWith("NOAA / NWS Grid Forecast"))
     }
 
     @Test
@@ -99,7 +99,7 @@ class NwsPointTelemetrySanityTest {
             ),
             hourly
         ).queryPoint(lon = -75.5602, lat = 39.0707)
-        assertEquals("NOAA / NWS Grid Forecast", response.attribution)
+        assertEquals("NOAA / NWS Grid Forecast (valid 2026-12-07T12:00:00+00:00)", response.attribution)
         val success = response.result as EdrResult.Success
         val params = success.coverage!!.parameters
         assertTrue(params.containsKey("temp"))
@@ -117,7 +117,7 @@ class NwsPointTelemetrySanityTest {
                 "KBBB" to obs("2026-12-07T11:30:00+00:00", "12.0")
             )
         ).queryPoint(lon = -75.5602, lat = 39.0707)
-        assertEquals("NOAA / NWS (KBBB)", response.attribution)
+        assertTrue(response.attribution.startsWith("NOAA / NWS (KBBB,"))
         assertTrue(response.result is EdrResult.Success)
     }
 }

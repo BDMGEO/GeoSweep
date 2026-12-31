@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Coverage &amp; Testing &mdash; GeoSweep Docs</title>
+  <meta name="description" content="JaCoCo scope, repository coverage gates, release build checks, and runtime evidence boundaries for GeoSweep." />
+  <link rel="canonical" href="https://geosweep.app/docs/coverage-and-testing.html" />
+  <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/coverage-and-testing.html" />
+  <link rel="alternate" type="text/markdown" href="./coverage-and-testing.md" />
+  <meta name="theme-color" content="#090F1A" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="Coverage &amp; Testing &mdash; GeoSweep Docs" />
+  <meta property="og:description" content="JaCoCo scope, repository coverage gates, release build checks, and runtime evidence boundaries for GeoSweep." />
+  <meta property="og:url" content="https://geosweep.app/docs/coverage-and-testing.html" />
+  <meta property="og:image" content="https://geosweep.app/og-docs-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to Operator and Developer Docs banner." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Coverage &amp; Testing &mdash; GeoSweep Docs" />
+  <meta name="twitter:description" content="JaCoCo scope, repository coverage gates, release build checks, and runtime evidence boundaries for GeoSweep." />
+  <meta name="twitter:image" content="https://geosweep.app/og-docs-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to Operator and Developer Docs banner." />
+  <link rel="stylesheet" href="../styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Coverage &amp; Testing",
+    "description": "JaCoCo scope, repository coverage gates, release build checks, and runtime evidence boundaries for GeoSweep.",
+    "url": "https://geosweep.app/docs/coverage-and-testing.html",
+    "author": { "@type": "Organization", "name": "GeoSweep" },
+    "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
+    "dateModified": "2026-12-30"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://geosweep.app/" },
+      { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://geosweep.app/docs/" },
+      { "@type": "ListItem", "position": 3, "name": "Coverage & Testing", "item": "https://geosweep.app/docs/coverage-and-testing.html" }
+    ]
+  }
+  </script>
+  <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="../">
+        <svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg>
+        <span translate="no" class="notranslate">GeoSweep</span>
+      </a>
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
+        <a href="../">Home</a>
+        <a href="../features.html">Features</a>
+        <a href="./" aria-current="page">Docs</a>
+        <a href="../catalog.html">Feeds</a>
+        <a href="../compare.html">Compare</a>
+        <a href="../beta.html">Install</a>
+      </nav>
+      <div class="nav-controls">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme">
+          <span aria-hidden="true">&#9680;</span>
+          <span id="theme-toggle-label">Day</span>
+        </button>
+        <button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main-content" class="doc-shell">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="../">Home</a><span aria-hidden="true">/</span>
+        <a href="./">Docs</a><span aria-hidden="true">/</span>
+        <span>Diagnostics &amp; Safe Mode</span>
+      </nav>
+      <div class="doc-layout">
+        <aside class="doc-nav" aria-label="Documentation Navigation">
+          <button id="docs-search-btn" class="btn btn-secondary btn-sm docs-search-trigger" type="button">Search Docs (Ctrl/Cmd+K)</button>
+          <div class="doc-nav-group">
+            <h2>Operator Guides</h2>
+            <ul>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
+              <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
+              <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
+              <li><a href="../features.html">Features &amp; Capabilities</a></li>
+              <li><a href="../features.html#capability-matrix">Capability Matrix</a></li>
+              <li><a href="../catalog.html">Public OGC Feeds Directory</a></li>
+              <li><a href="../status.html">Live Feed Status</a></li>
+            </ul>
+          </div>
+          <div class="doc-nav-group">
+            <h2>Release &amp; Policy</h2>
+            <ul>
+              <li><a href="../beta.html">Install &amp; Releases</a></li>
+              <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
+              <li><a href="../security.html">Security Architecture</a></li>
+              <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../terms.html">Terms &amp; Safety</a></li>
+              <li><a href="../notices.html">Open-Source Notices</a></li>
+              <li><a href="../support.html">Support &amp; FAQ</a></li>
+              <li><a href="../press-kit.html">Press Kit</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
+            </ul>
+          </div>
+        </aside>
+        <article class="doc-article">
+          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Test Strategy</div>
+          <h1>Coverage &amp; Testing</h1>
+          <p class="hero-lead">A guide to site checks, Android unit tests, JaCoCo coverage, release builds, and the boundary between automated checks and runtime evidence.</p>
+          <section><h2>Site &amp; Repository Gates</h2><p><code>python tools/run_checks.py</code> runs the Python validation suite. Site checks include <code>validate_site.py</code> and <code>check_contrast.py</code>; they cover links, metadata, headers/CSP, static script rules, and CSS contrast. They do not check live production behavior or upstream uptime. The corpus builder regenerates Markdown mirrors and <code>site/llms-full.txt</code>; CI requires no resulting diff.</p></section>
+          <section><h2>JaCoCo Coverage</h2><p>Android CI runs <code>:core:test</code>, <code>:app:testPlayDebugUnitTest</code>, <code>:app:testSideloadDebugUnitTest</code>, and <code>:jacocoMergedReport</code>. It generates coverage JSON and SVG, requires at least 33% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.</p><p>This page does not state a current percentage. The badge is generated data and can change with each run.</p></section>
+          <section><h2>Build &amp; Runtime Boundaries</h2><p>Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.</p><p>Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are v1.1.0 development and remain unreleased. Runtime evidence and final release verification are pending. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> and the <a href="../features.html#capability-matrix">capability matrix</a>.</p></section>
+          <div class="doc-edit-bar"><a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/coverage-and-testing.html">View this page on GitHub</a><span aria-hidden="true">&bull;</span><a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a documentation issue</a></div>
+        </article>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <div class="footer-meta-links">
+            <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
+            <span aria-hidden="true">&bull;</span>
+            <a href="mailto:support@geosweep.app">support@geosweep.app</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="../features.html">Features</a></li>
+            <li><a href="../catalog.html">Public Feeds</a></li>
+            <li><a href="../compare.html">Compare</a></li>
+            <li><a href="../beta.html">Install</a></li>
+            <li><a href="../changelog.html">Changelog</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Resources</h3>
+          <ul>
+            <li><a href="./" aria-current="page">Docs</a></li>
+            <li><a href="../press-kit.html">Press Kit</a></li>
+            <li><a href="../print-media.html">Print Media</a></li>
+            <li><a href="../support.html">Support</a></li>
+            <li><a href="../about.html">About</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Legal &amp; Trust</h3>
+          <ul>
+            <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
+            <li><a href="../privacy.html">Privacy Policy</a></li>
+            <li><a href="../terms.html">Terms &amp; Safety</a></li>
+            <li><a href="../security.html">Security</a></li>
+            <li><a href="../notices.html">Open-Source Notices</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+      </div>
+    </div>
+  </footer>
+  <script src="../app.js" defer></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

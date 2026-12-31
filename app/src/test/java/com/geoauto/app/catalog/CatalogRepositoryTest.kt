@@ -128,6 +128,16 @@ class CatalogRepositoryTest {
     }
 
     @Test
+    fun parserReadsOptionalCrs84ExtentIncludingAntimeridianOrder() {
+        val raw = validJson.replace(
+            "\"attribution\": \"pygeoapi demo\"",
+            "\"attribution\": \"pygeoapi demo\", \"spatialExtent\": [170, -20, -170, 20]",
+        )
+        assertEquals(listOf(170.0, -20.0, -170.0, 20.0), OgcCatalogParser.parseAndValidate(raw).edrEndpoints.single().spatialExtent)
+        assertNull(OgcCatalogParser.parseAndValidate(validJson).edrEndpoints.single().spatialExtent)
+    }
+
+    @Test
     fun parserRejectsWrongSchemaAndMissingAttribution() {
         try {
             OgcCatalogParser.parseAndValidate(validJson.replace("\"schemaVersion\": 2", "\"schemaVersion\": 1"))
@@ -285,16 +295,15 @@ class CatalogRepositoryTest {
         val doc = OgcCatalogParser.parseAndValidate(assetFile.readText())
         assertEquals(2, doc.schemaVersion)
         assertEquals("1.0.0", doc.minSupportedAppVersion)
-        assertEquals(4, doc.basemaps.size)
-        assertTrue(doc.basemaps.any { it.id == "versatiles-eclipse" && it.theme == "DARK" })
-        assertTrue(doc.basemaps.any { it.id == "versatiles-colorful" && it.theme == "LIGHT" })
-        assertEquals(2, doc.edrEndpoints.size)
+        assertEquals(2, doc.basemaps.size)
+        assertTrue(doc.basemaps.none { it.id.startsWith("versatiles-") })
+        assertEquals(1, doc.edrEndpoints.size)
         assertTrue(doc.edrEndpoints.all { it.format == "json" })
         assertEquals(
             "https://api.weather.gov",
             doc.edrEndpoints.first().baseCollectionUrl
         )
-        assertTrue(doc.edrEndpoints.any { it.baseCollectionUrl == "https://api.open-meteo.com/v1/forecast" })
+        assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("open-meteo", true) })
         assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("edr.geosweep.app") })
         assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("demo.pygeoapi.io") })
         assertTrue(doc.edrEndpoints.none { it.baseCollectionUrl.contains("api.weather.gc.ca") })

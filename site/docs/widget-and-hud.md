@@ -25,9 +25,9 @@ The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / 
 
 - Static iconography: Home-screen widgets always use the static Supercell v2 mark and respect launcher dark and light contrast.
 
-## WGS84 Geodesic Range Rings & Heading Fusion
+## Spherical Great-Circle Range Rings & Heading Fusion
 
-- True geodesic distance: `RangeRingGeometryBuilder` computes 72-vertex spherical-Earth rings at `1 mi, 2.5 mi, and 5 mi` (or `2 km, 5 km, and 10 km` when Metric units are selected in Settings & About).
+- True geodesic distance: `RangeRingGeometryBuilder` computes 72-vertex spherical great-circle rings at `1 mi, 2.5 mi, and 5 mi` (or `1.6 km, 4.0 km, and 8.0 km` when Metric units are selected in Settings & About).
 
 - ±180° Antimeridian splitting: Rings crossing the International Date Line split cleanly into `MultiLineString` segments so lines never stretch horizontally across the world map.
 

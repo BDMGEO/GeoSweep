@@ -1,4 +1,4 @@
-package com.geoauto.app.data
+﻿package com.geoauto.app.data
 
 import com.geoauto.app.geo.GeoPoint
 import com.geoauto.app.networking.SharedOkHttpFactory
@@ -22,12 +22,11 @@ internal data class PointTelemetryResponse(
 /**
  * Resolves live atmospheric point telemetry from NOAA / National Weather Service (`api.weather.gov`)
  * into a standard [CoverageJson] + [EdrResult] model for [com.geoauto.app.ui.identify.OgcPointIdentifySheet],
- * falling back to [OpenMeteoTelemetryClient] for HTTP 404, 5xx, or empty results.
+ * using a labeled hourly grid forecast only when station observations are unavailable.
  */
 internal class NwsPointTelemetryClient(
     private val httpClient: OkHttpClient,
     private val pointsBaseUrl: String = EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
-    private val fallbackOpenMeteoBaseUrl: String = DefaultEndpoints.OPEN_METEO_BASE_URL,
     private val nowProvider: () -> java.time.Instant = {
         SharedOkHttpFactory.serverClockInterceptor.estimatedServerNow()
     }
@@ -51,16 +50,13 @@ internal class NwsPointTelemetryClient(
                     EdrResult.RateLimited(pointsFetch.retryAfterSeconds, pointsFetch.message),
                     NWS_ATTRIBUTION
                 )
-                JsonFetch.Empty -> return@withContext queryOpenMeteoFallback(lon = lon, lat = lat)
+                JsonFetch.Empty -> return@withContext noCoverage()
                 is JsonFetch.HttpError -> {
-                    if (pointsFetch.code == 404 || pointsFetch.code >= 500) {
-                        return@withContext queryOpenMeteoFallback(lon = lon, lat = lat)
-                    }
                     return@withContext PointTelemetryResponse(
                         EdrResult.UpstreamError(
                             httpCode = pointsFetch.code,
                             message = pointsFetch.message,
-                            retryable = pointsFetch.code == 408
+                            retryable = pointsFetch.code == 408 || pointsFetch.code in 500..599
                         ),
                         NWS_ATTRIBUTION
                     )
@@ -70,7 +66,7 @@ internal class NwsPointTelemetryClient(
                     val stationsUrl = props?.optString("observationStations").orEmpty()
                     val forecastHourlyUrl = props?.optString("forecastHourly").orEmpty()
 
-                    val stationResult = tryStationObservation(stationsUrl)
+                    val stationResult = tryStationObservation(stationsUrl, lon, lat)
                     if (stationResult != null) {
                         return@withContext stationResult
                     }
@@ -80,7 +76,7 @@ internal class NwsPointTelemetryClient(
                         return@withContext forecastResult
                     }
 
-                    return@withContext queryOpenMeteoFallback(lon = lon, lat = lat)
+                    return@withContext noCoverage()
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -98,21 +94,32 @@ internal class NwsPointTelemetryClient(
         }
     }
 
-    private suspend fun tryStationObservation(stationsUrl: String): PointTelemetryResponse? {
+    private suspend fun tryStationObservation(stationsUrl: String, tapLon: Double, tapLat: Double): PointTelemetryResponse? {
         if (!isTrustedNwsUrl(stationsUrl)) return null
-        val stationsFetch = executeJsonGet(stationsUrl) as? JsonFetch.Ok ?: return null
+        val stationResponse = executeJsonGet(stationsUrl)
+        if (stationResponse is JsonFetch.RateLimited) return PointTelemetryResponse(EdrResult.RateLimited(stationResponse.retryAfterSeconds, stationResponse.message), NWS_ATTRIBUTION)
+        val stationsFetch = stationResponse as? JsonFetch.Ok ?: return null
         val features = stationsFetch.json.optJSONArray("features") ?: return null
-        if (features.length() == 0) return null
+        val candidates = (0 until features.length()).mapNotNull { idx ->
+            val station = features.optJSONObject(idx) ?: return@mapNotNull null
+            val coordinates = station.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return@mapNotNull null
+            if (coordinates.length() < 2) return@mapNotNull null
+            val stationLon = coordinates.optDouble(0, Double.NaN)
+            val stationLat = coordinates.optDouble(1, Double.NaN)
+            val km = distanceKm(tapLat, tapLon, stationLat, stationLon)
+            if (!km.isFinite() || km > 40.0) return@mapNotNull null
+            station to km
+        }.sortedBy { it.second }.take(3)
 
-        for (idx in 0 until minOf(2, features.length())) {
-            val stationObj = features.optJSONObject(idx) ?: continue
+        for ((stationObj, distanceKm) in candidates) {
             val stationUrl = stationObj.optString("id")
             if (!isTrustedNwsUrl(stationUrl)) continue
             val stationId = stationObj.optJSONObject("properties")?.optString("stationIdentifier")
                 ?.takeIf { it.isNotBlank() }
 
-            val obsFetch = executeJsonGet("${stationUrl.trimEnd('/')}/observations/latest") as? JsonFetch.Ok
-                ?: continue
+            val observationResponse = executeJsonGet("${stationUrl.trimEnd('/')}/observations/latest")
+            if (observationResponse is JsonFetch.RateLimited) return PointTelemetryResponse(EdrResult.RateLimited(observationResponse.retryAfterSeconds, observationResponse.message), NWS_ATTRIBUTION)
+            val obsFetch = observationResponse as? JsonFetch.Ok ?: continue
             val obsProps = obsFetch.json.optJSONObject("properties") ?: continue
 
             val tempC = readQuantitativeCelsius(obsProps.optJSONObject("temperature"))
@@ -122,14 +129,10 @@ internal class NwsPointTelemetryClient(
             val rhPct = readQuantitativeNumber(obsProps.optJSONObject("relativeHumidity")).inRange(0.0, 100.0)
             val precipMm = readQuantitativeMillimeters(obsProps.optJSONObject("precipitationLastHour"))
             val timestamp = obsProps.optString("timestamp").takeIf { it.isNotBlank() }
-            if (timestamp != null) {
-                val observed = runCatching { java.time.OffsetDateTime.parse(timestamp).toInstant() }.getOrNull()
-                    ?: continue
-                val ageSeconds = java.time.Duration.between(observed, nowProvider()).seconds
-                if (ageSeconds < -MAX_FUTURE_SKEW_SECONDS || ageSeconds > MAX_OBSERVATION_AGE_SECONDS) continue
-            }
-
-            if (tempC == null && windMps == null && dewC == null && rhPct == null) continue
+            val observed = timestamp?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() } ?: continue
+            val ageSeconds = java.time.Duration.between(observed, nowProvider()).seconds
+            if (ageSeconds < -MAX_FUTURE_SKEW_SECONDS || ageSeconds >= MAX_OBSERVATION_AGE_SECONDS) continue
+            if (tempC == null) continue
 
             val coverage = buildAtmosphericCoverage(
                 timestampIso = timestamp,
@@ -141,13 +144,13 @@ internal class NwsPointTelemetryClient(
                 humidityPercent = rhPct
             )
             val attribution = if (stationId != null) {
-                "NOAA / NWS ($stationId)"
+                "NOAA / NWS ($stationId, ${String.format(Locale.US, "%.1f km", distanceKm)}, observed $timestamp)"
             } else {
                 NWS_ATTRIBUTION
             }
             return PointTelemetryResponse(
                 result = EdrResult.Success(
-                    summary = buildConciseSummary(tempC, windMps, rhPct),
+                    summary = "${buildConciseSummary(tempC, windMps, rhPct)} | observed $timestamp",
                     timestampIso = timestamp,
                     rawJson = obsFetch.raw,
                     coverage = coverage
@@ -160,7 +163,9 @@ internal class NwsPointTelemetryClient(
 
     private suspend fun tryHourlyForecast(forecastHourlyUrl: String): PointTelemetryResponse? {
         if (!isTrustedNwsUrl(forecastHourlyUrl)) return null
-        val forecastFetch = executeJsonGet(forecastHourlyUrl) as? JsonFetch.Ok ?: return null
+        val forecastResponse = executeJsonGet(forecastHourlyUrl)
+        if (forecastResponse is JsonFetch.RateLimited) return PointTelemetryResponse(EdrResult.RateLimited(forecastResponse.retryAfterSeconds, forecastResponse.message), NWS_ATTRIBUTION)
+        val forecastFetch = forecastResponse as? JsonFetch.Ok ?: return null
         val periods = forecastFetch.json.optJSONObject("properties")?.optJSONArray("periods") ?: return null
         if (periods.length() == 0) return null
         val first = periods.optJSONObject(0) ?: return null
@@ -192,37 +197,12 @@ internal class NwsPointTelemetryClient(
         )
         return PointTelemetryResponse(
             result = EdrResult.Success(
-                summary = buildConciseSummary(tempC, windMps, rhPct),
+                summary = "${buildConciseSummary(tempC, windMps, rhPct)} | grid forecast, valid ${startTime ?: "time unavailable"}",
                 timestampIso = startTime,
                 rawJson = forecastFetch.raw,
                 coverage = coverage
             ),
-            attribution = "NOAA / NWS Grid Forecast"
-        )
-    }
-
-    private suspend fun queryOpenMeteoFallback(lon: Double, lat: Double): PointTelemetryResponse {
-        val response = OpenMeteoTelemetryClient(
-            httpClient = httpClient,
-            baseUrl = fallbackOpenMeteoBaseUrl,
-        ).queryPoint(lon = lon, lat = lat)
-        val safeResult = when (val rawResult = response.result) {
-            is EdrResult.UpstreamError -> if (rawResult.httpCode > 0) {
-                when (val mapped = EdrEndpointResolverAndFallback.mapHttpFailure(rawResult.httpCode)) {
-                    is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.OutOfCoverage ->
-                        EdrResult.UpstreamError(rawResult.httpCode, mapped.message, retryable = false)
-                    is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.UpstreamError ->
-                        EdrResult.UpstreamError(rawResult.httpCode, mapped.userMessage, retryable = rawResult.retryable)
-                    is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.Success -> rawResult
-                }
-            } else {
-                rawResult
-            }
-            else -> rawResult
-        }
-        return PointTelemetryResponse(
-            result = safeResult,
-            attribution = response.attribution,
+            attribution = "NOAA / NWS Grid Forecast (valid ${startTime ?: "time unavailable"})"
         )
     }
 
@@ -427,9 +407,21 @@ internal class NwsPointTelemetryClient(
     }
 
     companion object {
-        const val MAX_OBSERVATION_AGE_SECONDS = 2L * 60L * 60L
+        const val MAX_OBSERVATION_AGE_SECONDS = 90L * 60L
         const val MAX_FUTURE_SKEW_SECONDS = 5L * 60L
         const val NWS_ATTRIBUTION = "NOAA / NWS Live Observation"
-        const val OPEN_METEO_ATTRIBUTION = OpenMeteoTelemetryClient.ATTRIBUTION
+    }
+
+    private fun noCoverage() = PointTelemetryResponse(
+        EdrResult.UpstreamError(404, "No recent station observation or hourly forecast is available at this point.", retryable = false),
+        NWS_ATTRIBUTION,
+    )
+
+    private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        if (!lat2.isFinite() || !lon2.isFinite()) return Double.NaN
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+        return 6_371.0088 * 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
     }
 }

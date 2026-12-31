@@ -3,12 +3,19 @@
   <title>GeoSweep Releases &amp; Catalog Updates</title>
   <link href="https://geosweep.app/changelog.xml" rel="self" />
   <link href="https://geosweep.app/changelog.html" />
-  <updated>2026-12-28T05:15:00Z</updated>
+  <updated>2026-12-30T23:00:00Z</updated>
   <id>https://geosweep.app/changelog.xml</id>
   <author>
     <name>GeoSweep</name>
     <email>support@geosweep.app</email>
   </author>
+  <entry>
+    <title>GeoSweep v1.1.0 — Unreleased Development Snapshot (Not Available to Download)</title>
+    <link href="https://geosweep.app/changelog.html#v1.1.0-unreleased" />
+    <id>https://geosweep.app/changelog#v1.1.0-unreleased</id>
+    <updated>2026-12-30T23:00:00Z</updated>
+    <summary>Development record only; v1.0.1 remains the latest public APK. Since the v1.0.1 tag: platform location and GNSS diagnostics work; NOAA-only default Identify routing in supported regions with custom OGC API - EDR support; PMTiles basemap-source and offline-recovery work; radar, cache, architecture, test-coverage, CI/CD, release-integrity, benchmark, and documentation updates. No v1.1.0 release artifact or final runtime evidence is claimed.</summary>
+  </entry>
   <entry>
     <title>GeoSweep v1.0.1 — Widget, Playback, Diagnostics &amp; Stability Fixes</title>
     <link href="https://geosweep.app/changelog.html#v1.0.1" />

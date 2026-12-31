@@ -617,9 +617,9 @@ class RemainingCoreAndAppEdgeCasesTest {
         assertFalse(EdrEndpointResolverAndFallback.isLegacyBrokenDefault("http://edr.geosweep.app/"))
         assertFalse(EdrEndpointResolverAndFallback.isLegacyBrokenDefault("https://custom.edr.test/collections/obs"))
 
-        assertEquals("0.00", EdrEndpointResolverAndFallback.formatGridCoord(-0.0001))
+        assertTrue(EdrEndpointResolverAndFallback.isLegacyBrokenDefault("https://api.open-meteo.com/v1/forecast"))
         assertThrows(IllegalArgumentException::class.java) {
-            EdrEndpointResolverAndFallback.buildOpenMeteoForecastUrl(200.0, 0.0)
+            EdrEndpointResolverAndFallback.formatCrs84PointWkt(200.0, 0.0)
         }
         assertThrows(IllegalArgumentException::class.java) {
             EdrEndpointResolverAndFallback.formatCrs84PointWkt(0.0, 95.0)
@@ -629,15 +629,12 @@ class RemainingCoreAndAppEdgeCasesTest {
         assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR, customPlan.strategy)
         assertNull(customPlan.fallbackUrl)
 
-        val openMeteoExplicit = EdrEndpointResolverAndFallback.resolvePlan(EdrEndpointResolverAndFallback.OPEN_METEO_BASE_URL, -98.0, 39.0)
-        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT, openMeteoExplicit.strategy)
-
         val usPlan = EdrEndpointResolverAndFallback.resolvePlan(null, -98.0, 39.0)
-        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_OPEN_METEO, usPlan.strategy)
-        assertNotNull(usPlan.fallbackUrl)
+        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_ONLY, usPlan.strategy)
+        assertNull(usPlan.fallbackUrl)
 
         val globalPlan = EdrEndpointResolverAndFallback.resolvePlan(null, -0.1, 51.5)
-        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT, globalPlan.strategy)
+        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.UNSUPPORTED_REGION, globalPlan.strategy)
 
         assertTrue(EdrEndpointResolverAndFallback.mapHttpFailure(404) is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.OutOfCoverage)
         val rlWithSec = EdrEndpointResolverAndFallback.mapHttpFailure(429, 30L) as EdrEndpointResolverAndFallback.SafeIdentifyOutcome.UpstreamError

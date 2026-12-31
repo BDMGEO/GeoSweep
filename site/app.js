@@ -295,7 +295,7 @@
   function announceHud(msg) { if (hudSrAnnouncer && msg) hudSrAnnouncer.textContent = msg; }
   function currentRingsLabelForSurface(key) {
     if (key === "widget") return surfaceData.widget.rings;
-    return root.getAttribute("data-unit") === "metric" ? "Rings: 2 / 5 / 10 km" : "Rings: 1 / 2.5 / 5 mi";
+    return root.getAttribute("data-unit") === "metric" ? "Rings: 1.6 / 4.0 / 8.0 km" : "Rings: 1 / 2.5 / 5 mi";
   }
   function selectSurface(key) {
     var d = surfaceData[key];
