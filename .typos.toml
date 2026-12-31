@@ -1,0 +1,74 @@
+# Spellcheck allowlist for GeoSweep geospatial, meteorology, Android, and web identifiers.
+[files]
+extend-exclude = [
+  "verification-reports/**",
+  ".worktrees/**",
+  ".perf-evidence/**",
+  ".emulator-user/**",
+  ".gradle/**",
+  "build/**",
+  "node_modules/**",
+  "site/docs/*.md",
+  "site/llms-full.txt",
+  "*.geojson",
+  "*.svg",
+  "*.xml",
+]
+
+[default.extend-words]
+AAB = "AAB"
+antimeridian = "antimeridian"
+Antimeridian = "Antimeridian"
+APK = "APK"
+APKs = "APKs"
+assetlinks = "assetlinks"
+AVD = "AVD"
+bbox = "bbox"
+cf = "cf"
+Cloudflare = "Cloudflare"
+cloudflared = "cloudflared"
+CodeQL = "CodeQL"
+CoverageJSON = "CoverageJSON"
+dBZ = "dBZ"
+Detekt = "Detekt"
+DHU = "DHU"
+edr = "edr"
+EDR = "EDR"
+geohash = "geohash"
+geojson = "geojson"
+GeoJSON = "GeoJSON"
+geosweep = "geosweep"
+GeoSweep = "GeoSweep"
+IEM = "IEM"
+keystore = "keystore"
+Keystore = "Keystore"
+Ktlint = "Ktlint"
+llms = "llms"
+Mapbox = "Mapbox"
+MapLibre = "MapLibre"
+METAR = "METAR"
+mrms = "mrms"
+MRMS = "MRMS"
+nexrad = "nexrad"
+NEXRAD = "NEXRAD"
+NOAA = "NOAA"
+nojekyll = "nojekyll"
+noncommercial = "noncommercial"
+NWS = "NWS"
+OGC = "OGC"
+OpenFreeMap = "OpenFreeMap"
+PMTiles = "PMTiles"
+PolyForm = "PolyForm"
+ProGuard = "ProGuard"
+pygeoapi = "pygeoapi"
+Pygeoapi = "Pygeoapi"
+sideload = "sideload"
+sideloaded = "sideloaded"
+sideloading = "sideloading"
+Spotless = "Spotless"
+SWDI = "SWDI"
+TAF = "TAF"
+tnum = "tnum"
+webmanifest = "webmanifest"
+wgs = "wgs"
+WGS = "WGS"

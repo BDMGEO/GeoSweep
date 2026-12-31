@@ -140,7 +140,7 @@
 
   window.addEventListener("geosweep:theme-change", function () {
     if (!mapInstance) return;
-    mapInstance.setStyle(currentStyleUrl());
+    try { mapInstance.setStyle(currentStyleUrl()); } catch (ignore) {}
   });
 
   mountBtn.addEventListener("click", async function () {
@@ -239,7 +239,11 @@
         }
         if (!usingFallback) {
           usingFallback = true;
-          mapInstance.setStyle(currentStyleUrl());
+          try {
+            mapInstance.setStyle(currentStyleUrl());
+          } catch (styleErr) {
+            showFallbackState("Live WebGL radar preview could not switch to fallback tiles; showing simulated radar.");
+          }
           return;
         }
         if (status === 429 || ++tileErrors >= 5) {

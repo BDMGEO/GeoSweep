@@ -1,0 +1,94 @@
+default_stages: [pre-commit]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
+      - id: check-case-conflict
+      - id: check-json
+        files: '\.(json|geojson|webmanifest)$'
+        types: [file]
+      - id: check-yaml
+      - id: check-ast
+      - id: debug-statements
+      - id: check-toml
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.15
+    hooks:
+      - id: ruff-check
+        files: '^(tools/(checks/check_(docs_hygiene|web_hygiene|changes)|tests/test_(docs_hygiene|web_hygiene))|\.claude/hooks/.*)\.py$'
+      - id: ruff-format
+        args: [--check]
+        files: '^(tools/(checks/check_(docs_hygiene|web_hygiene|changes)|tests/test_(docs_hygiene|web_hygiene))|\.claude/hooks/.*)\.py$'
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.8.3
+    hooks:
+      - id: bandit
+        args: [-c, pyproject.toml]
+        files: '^tools/checks/check_(docs_hygiene|web_hygiene|changes)\.py$'
+        exclude: '^tools/tests/'
+        additional_dependencies: ["bandit[toml]"]
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+        files: '^(docs/.*\.md|[^/]+\.md)$'
+  - repo: local
+    hooks:
+      - id: actionlint
+        name: GitHub Actions syntax
+        language: python
+        additional_dependencies: [actionlint-py==1.7.12.25]
+        entry: actionlint
+        files: '^\.github/workflows/.*\.ya?ml$'
+      - id: typos
+        name: Public copy spellcheck
+        language: python
+        additional_dependencies: [typos==1.53.0]
+        entry: typos
+        files: '^(site/.*\.(html|json)|docs/.*\.md)$'
+      - id: validate_site
+        name: GeoSweep site validation
+        language: system
+        entry: python tools/checks/validate_site.py
+        files: '^(site/|tools/checks/validate_site\.py|\.github/workflows/deploy-pages\.yml)'
+        pass_filenames: false
+      - id: validate_repo_policy
+        name: GeoSweep repository policy validation
+        language: system
+        entry: python tools/checks/validate_repo_policy.py
+        pass_filenames: false
+      - id: check_contrast
+        name: GeoSweep WCAG AA CSS contrast check
+        language: system
+        entry: python tools/checks/check_contrast.py
+        files: '^(site/.*\.css|tools/checks/check_contrast\.py)$'
+        pass_filenames: false
+      - id: docs-hygiene
+        name: Technical docs style and hygiene check
+        language: system
+        entry: python tools/checks/check_docs_hygiene.py
+        types: [markdown]
+        pass_filenames: false
+      - id: web-hygiene
+        name: Public web metadata, privacy, and safety check
+        language: system
+        entry: python tools/checks/check_web_hygiene.py
+        files: '^site/'
+        pass_filenames: false
+      - id: html-validate
+        name: HTML syntax (if npx/html-validate is installed)
+        language: system
+        entry: >-
+          python -c "import shutil, subprocess, sys;
+          npx = shutil.which('npx');
+          sys.exit(0) if not npx else sys.exit(subprocess.call([npx, '--no-install', 'html-validate', *sys.argv[1:]]))"
+        files: '^site/.*\.html$'
+        require_serial: true

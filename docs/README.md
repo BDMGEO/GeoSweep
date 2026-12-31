@@ -42,6 +42,15 @@ document linked below.
 | [Release signing runbook](operations/release-signing-runbook.md) | Upload keystore vs. Play App Signing, offline escrow, GitHub secrets, v2/v3 signing, and key reset |
 | [Cost and scaling runbook](operations/cost-and-scaling-runbook.md) | v1.1 roadmap boundaries and Tier 0/1/2 hosting cost thresholds |
 
+## QA & media checklists
+
+| Page | Purpose |
+| --- | --- |
+| [Screenshot sanitization checklist](checklists/screenshot-sanitization-checklist.md) | EXIF/GPS stripping, PII/token/LAN-IP scrub, clean status bar, and PNG/WebP rules |
+| [Accessibility (A11y) checklist](checklists/a11y-checklist.md) | Keyboard nav, TalkBack/NVDA/VoiceOver, 2.0x/400% zoom, contrast, motion, and touch targets |
+| [Live QA checklist](checklists/live-qa-checklist.md) | Post-deploy `https://geosweep.app/` HTTPS, headers, canonical/OG, discovery files, SW, and mobile checks |
+| [Media & asset pipeline](checklists/media-pipeline.md) | PNG/WebP sizing, EXIF removal, SVG cleanup (`check_icons.mjs`), and press-kit rebuild flow |
+
 ## Optional / deferred Google Play track
 
 Public v1.0 distribution is sideload-only via signed GitHub Releases. The docs

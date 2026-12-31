@@ -25,7 +25,7 @@
     if (!cell) return;
     var t0 = performance.now();
     var signal, timer;
-    if (typeof AbortSignal.timeout === "function") {
+    if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
       signal = AbortSignal.timeout(8000);
     } else {
       var controller = new AbortController();

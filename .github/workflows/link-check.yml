@@ -1,0 +1,35 @@
+name: Scheduled External Link Check
+
+on:
+  schedule:
+    - cron: '0 9 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lychee:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check external links with lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          fail: true
+          format: markdown
+          output: lychee.md
+          args: >-
+            --no-progress --include '^https?://'
+            --exclude '^https?://([^.]+\.)?linkedin\.com/'
+            --exclude '^https?://(localhost|127\.0\.0\.1)(:|/)'
+            'site/**/*.html' 'docs/**/*.md'
+      - name: Append report to job summary
+        if: always()
+        run: |
+          echo 'Recheck failed URLs manually. Update moved links or document retired upstream endpoints.' >> "$GITHUB_STEP_SUMMARY"
+          if test -f lychee.md; then cat lychee.md >> "$GITHUB_STEP_SUMMARY"; fi

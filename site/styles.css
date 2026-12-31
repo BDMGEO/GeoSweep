@@ -98,8 +98,10 @@ html, pre, .table-wrap, .nav-links, .docs-search-results {
   border-radius: 999px;
   border: 2px solid var(--scrollbar-track);
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
+@media (hover: hover) {
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
 }
 
 [data-theme="day"] pre.code-panel,
@@ -117,9 +119,11 @@ html, pre, .table-wrap, .nav-links, .docs-search-results {
   background: #334155;
   border-color: #0F172A;
 }
-[data-theme="day"] pre.code-panel::-webkit-scrollbar-thumb:hover,
-[data-theme="day"] .doc-article pre::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+@media (hover: hover) {
+  [data-theme="day"] pre.code-panel::-webkit-scrollbar-thumb:hover,
+  [data-theme="day"] .doc-article pre::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
 }
 
 html {
@@ -167,7 +171,9 @@ body {
 }
 
 a { color: var(--link-color); text-decoration: none; }
-a:hover { color: var(--link-hover); text-decoration: underline; }
+@media (hover: hover) {
+  a:hover { color: var(--link-hover); text-decoration: underline; }
+}
 
 :focus-visible {
   outline: 2px solid var(--accent-sweep);
@@ -231,7 +237,9 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
   letter-spacing: -0.02em;
   flex-shrink: 0;
 }
-.brand-link:hover { text-decoration: none; color: var(--text-primary); }
+@media (hover: hover) {
+  .brand-link:hover { text-decoration: none; color: var(--text-primary); }
+}
 
 .nav-links {
   display: flex;
@@ -241,7 +249,9 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
   font-size: 0.94rem;
 }
 .nav-links a { color: var(--text-secondary); font-weight: 500; }
-.nav-links a:hover { color: var(--text-primary); text-decoration: none; }
+@media (hover: hover) {
+  .nav-links a:hover { color: var(--text-primary); text-decoration: none; }
+}
 .nav-links a[aria-current="page"] { color: var(--accent-sweep); font-weight: 600; }
 
 .nav-controls {
@@ -269,7 +279,9 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
   cursor: pointer;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
-.icon-btn:hover { border-color: var(--accent-sweep); }
+@media (hover: hover) {
+  .icon-btn:hover { border-color: var(--accent-sweep); }
+}
 
 .nav-menu-btn {
   display: none;
@@ -290,20 +302,26 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
   cursor: pointer;
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
-.btn:hover { text-decoration: none; transform: translateY(-1px); }
+@media (hover: hover) {
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+}
 
 .btn-primary {
   background: var(--blue-700);
   color: #FFFFFF;
 }
-.btn-primary:hover { background: #075985; color: #FFFFFF; }
+@media (hover: hover) {
+  .btn-primary:hover { background: #075985; color: #FFFFFF; }
+}
 
 .btn-secondary {
   background: var(--bg-card-strong);
   border-color: var(--border-control);
   color: var(--text-primary);
 }
-.btn-secondary:hover { border-color: var(--accent-sweep); color: var(--link-color); }
+@media (hover: hover) {
+  .btn-secondary:hover { border-color: var(--accent-sweep); color: var(--link-color); }
+}
 
 .btn-sm {
   min-height: 36px;
@@ -417,7 +435,9 @@ h1 {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.surface-tab:hover { color: var(--text-primary); }
+@media (hover: hover) {
+  .surface-tab:hover { color: var(--text-primary); }
+}
 .surface-tab[aria-selected="true"] {
   background: var(--bg-elevated);
   border-color: var(--border-control);
@@ -441,10 +461,12 @@ h1 {
   border-color: #64748B;
   color: #F8FAFC;
 }
-.hud-viewport .btn-secondary:hover {
-  background: #1E293B;
-  border-color: #38BDF8;
-  color: #7DD3FC;
+@media (hover: hover) {
+  .hud-viewport .btn-secondary:hover {
+    background: #1E293B;
+    border-color: #38BDF8;
+    color: #7DD3FC;
+  }
 }
 
 /* Surface Switcher Frame Geometry (Phone 9:16 vs Android Auto 16:9 Coolwalk vs Glance 4x2 Widget) */
@@ -849,10 +871,15 @@ section { padding: 52px 0; }
   transition: border-color 140ms ease, color 140ms ease;
 }
 
-.copy-icon-btn:hover,
 .copy-icon-btn:focus-visible {
   border-color: var(--accent-sweep);
   color: var(--accent-sweep);
+}
+@media (hover: hover) {
+  .copy-icon-btn:hover {
+    border-color: var(--accent-sweep);
+    color: var(--accent-sweep);
+  }
 }
 
 .copy-icon-btn.is-copied {
@@ -886,7 +913,9 @@ section { padding: 52px 0; }
   font-weight: 600;
   cursor: pointer;
 }
-.ogc-tab:hover { color: var(--text-primary); }
+@media (hover: hover) {
+  .ogc-tab:hover { color: var(--text-primary); }
+}
 .ogc-tab[aria-selected="true"],
 .ogc-tab.is-active {
   background: var(--bg-elevated);
@@ -929,9 +958,11 @@ pre.has-copy-btn {
   font-weight: 600;
   cursor: pointer;
 }
-.code-copy-btn:hover {
-  border-color: var(--cyan-400);
-  color: var(--cyan-300);
+@media (hover: hover) {
+  .code-copy-btn:hover {
+    border-color: var(--cyan-400);
+    color: var(--cyan-300);
+  }
 }
 
 .inline-range {
@@ -1122,7 +1153,9 @@ details.faq-item {
   padding: 16px 20px;
   transition: border-color 0.16s ease;
 }
-details.faq-item:hover { border-color: var(--border); }
+@media (hover: hover) {
+  details.faq-item:hover { border-color: var(--border); }
+}
 details.faq-item[open] { border-color: var(--accent-sweep); }
 details.faq-item summary {
   display: flex;
@@ -1282,10 +1315,12 @@ details.faq-item p {
   font-size: 0.9rem;
   font-weight: 500;
 }
-.doc-nav a:hover {
-  color: var(--text-primary);
-  background: var(--bg-elevated);
-  text-decoration: none;
+@media (hover: hover) {
+  .doc-nav a:hover {
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+    text-decoration: none;
+  }
 }
 .doc-nav a.is-active {
   color: var(--accent-sweep);
@@ -1514,9 +1549,13 @@ details.faq-item p {
   display: inline-block;
   padding: 3px 0;
 }
-.footer-col a:hover,
 .footer-col a[aria-current="page"] {
   color: var(--accent-sweep);
+}
+@media (hover: hover) {
+  .footer-col a:hover {
+    color: var(--accent-sweep);
+  }
 }
 .footer-bottom {
   margin-top: 32px;
@@ -1706,7 +1745,9 @@ details.faq-item p {
   justify-content: center;
   gap: 6px;
 }
-.mobile-top-btn:hover { border-color: var(--accent-sweep); }
+@media (hover: hover) {
+  .mobile-top-btn:hover { border-color: var(--accent-sweep); }
+}
 
 /* Responsive Mobile Drawer & Breakpoints */
 @media (max-width: 880px) {
@@ -1748,8 +1789,10 @@ details.faq-item p {
     padding: 8px 10px;
     border-radius: var(--radius-sm);
   }
-  .nav-links a:hover {
-    background: var(--bg-elevated);
+  @media (hover: hover) {
+    .nav-links a:hover {
+      background: var(--bg-elevated);
+    }
   }
   .legal-shell { padding: 24px 20px; margin: 24px 16px 48px; }
   .doc-shell { padding: 0 16px; margin: 24px auto 48px; }
@@ -2171,3 +2214,45 @@ textarea[aria-invalid="true"],
 }
 .docs-search-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; max-height: 50dvh; overflow: auto; }
 .docs-search-link { display: block; padding: 8px 10px; border-radius: 8px; background: var(--bg-elevated); }
+
+/* Resilience Utilities: Loading Skeleton & Degraded Notice */
+@keyframes gs-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton {
+  display: block;
+  min-height: 1rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 25%,
+    var(--border-soft) 50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: gs-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--bg-elevated);
+  }
+}
+
+.degraded-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--stale-amber);
+  background: var(--bg-card-strong);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}

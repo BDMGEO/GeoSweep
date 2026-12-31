@@ -5,6 +5,69 @@
   var SVG_NS = "http://www.w3.org/2000/svg";
   var root = document.documentElement;
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Safe storage wrapper for private browsing / quota / disabled storage */
+  var safeStorage = {
+    get: function (key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return null; }
+    },
+    set: function (key, value) {
+      try { window.localStorage.setItem(key, value); return true; } catch (e) { return false; }
+    },
+    remove: function (key) {
+      try { window.localStorage.removeItem(key); return true; } catch (e) { return false; }
+    }
+  };
+
+  /* Fetch JSON helper with AbortController timeout and explicit errors */
+  async function fetchJson(url, opts) {
+    var options = Object.assign({}, opts);
+    var timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 8000;
+    delete options.timeoutMs;
+    var controller = new AbortController();
+    var timedOut = false;
+    var externalSignal = options.signal;
+    var onExternalAbort = null;
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort(externalSignal.reason);
+      else {
+        onExternalAbort = function () { controller.abort(externalSignal.reason); };
+        externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+    }
+    var timer = setTimeout(function () { timedOut = true; controller.abort(); }, timeoutMs);
+    options.signal = controller.signal;
+    try {
+      var res = await fetch(url, options);
+      if (!res.ok) throw new Error("HTTP " + res.status + " fetching " + url);
+      return await res.json();
+    } catch (err) {
+      if (timedOut && err && err.name === "AbortError") {
+        throw new Error("Request timed out after " + timeoutMs + " ms: " + url);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      if (externalSignal && onExternalAbort) externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+
+  /* View Transition helper with reduced-motion and unsupported fallback */
+  function runViewTransition(fn) {
+    var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof document.startViewTransition === "function" && !prefersReduced) {
+      return document.startViewTransition(fn);
+    }
+    fn();
+    return null;
+  }
+
+  window.GeoSweepSite = {
+    safeStorage: safeStorage,
+    fetchJson: fetchJson,
+    runViewTransition: runViewTransition
+  };
+
   var themeMeta = document.querySelector('meta[name="theme-color"]');
   var themeToggle = document.getElementById("theme-toggle");
   var themeLabel = document.getElementById("theme-toggle-label");
@@ -91,16 +154,14 @@
     }
   }
 
-  try {
-    var savedTheme = localStorage.getItem("geosweep-theme");
-    if (savedTheme === "day") applyTheme("day");
-  } catch (e) { /* storage unavailable */ }
+  var savedTheme = safeStorage.get("geosweep-theme");
+  if (savedTheme === "day") applyTheme("day");
 
   if (themeToggle) {
     themeToggle.addEventListener("click", function () {
       var next = root.getAttribute("data-theme") === "day" ? "night" : "day";
-      applyTheme(next);
-      try { localStorage.setItem("geosweep-theme", next); } catch (e) {}
+      runViewTransition(function () { applyTheme(next); });
+      safeStorage.set("geosweep-theme", next);
     });
   }
 

@@ -6,8 +6,8 @@ Google's **Android Developer Verification** is a platform security requirement t
 
 ## 1. Rollout Timeline
 
-* **September 30, 2026:** Enforcement began on Play-certified Android devices (Android 8 / API 26+) in Brazil, Indonesia, Singapore, and Thailand for major participating third-party app stores.
-* **January – March 2027 (Global Expansion):** Enforcement expands worldwide and widens to **every installation source** on certified Android devices, including direct APK downloads from GitHub Releases, project websites (`geosweep.app`), and open-source registries.
+- **September 30, 2026:** Enforcement began on Play-certified Android devices (Android 8 / API 26+) in Brazil, Indonesia, Singapore, and Thailand for major participating third-party app stores.
+- **January – March 2027 (Global Expansion):** Enforcement expands worldwide and widens to **every installation source** on certified Android devices, including direct APK downloads from GitHub Releases, project websites (`geosweep.app`), and open-source registries.
 
 ---
 
@@ -49,5 +49,5 @@ Registering in the **Android Developer Console** is separate from publishing on 
 
 ## 5. Recommended Path for GeoSweep
 
-* **Personal use or small test group (< 20 devices):** Use the free **Limited Distribution Account** or install via `adb install`.
-* **Public GitHub Releases (unlimited users):** Register `app.geosweep` and your `geosweep-upload.jks` signing certificate in Google's **Android Developer Console** before full global enforcement so users downloading from GitHub or `geosweep.app` get a frictionless install.
+- **Personal use or small test group (< 20 devices):** Use the free **Limited Distribution Account** or install via `adb install`.
+- **Public GitHub Releases (unlimited users):** Register `app.geosweep` and your `geosweep-upload.jks` signing certificate in Google's **Android Developer Console** before full global enforcement so users downloading from GitHub or `geosweep.app` get a frictionless install.

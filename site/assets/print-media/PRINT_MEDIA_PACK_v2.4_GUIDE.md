@@ -2,9 +2,9 @@
 
 Complete, reproducible print collateral, booth display, swag, and strict-CSP website catalog suite for **GeoSweep** (`app.geosweep`, `v1.0.1`)—generated from a single Python script (`generate_geosweep_print_pack_v2.4.py`) and JSON configuration (`print_pack_v2.4_config.json`).
 
-* **Active Units:** `imperial` (1 mi, 2.5 mi, and 5 mi geodesic range rings)
-* **Generated Timestamp (UTC):** `2026-12-30T01:33:05Z`
-* **Total Verified Catalog Assets:** 52 (19 PDFs, 10 SVGs, 23 PNGs) + 4 source artwork JPGs
+- **Active Units:** `imperial` (1 mi, 2.5 mi, and 5 mi geodesic range rings)
+- **Generated Timestamp (UTC):** `2026-12-30T01:33:05Z`
+- **Total Verified Catalog Assets:** 52 (19 PDFs, 10 SVGs, 23 PNGs) + 4 source artwork JPGs
 
 ---
 
@@ -40,7 +40,7 @@ Includes `GeoSweep_Emblem_Supercell_v2.svg`, `GeoSweep_HUD_Radar_Instrument_v2.s
 ---
 
 ## 2. Brand, Pre-Press & Web Guardrails
-* **Calibrated Offset Ink Safety:** `SweepNavy950` (`#090F1A`) is calibrated to `C85 M70 Y50 K75` (**280% TAC**) to prevent ink setoff on commercial offset presses.
-* **Colorblind Accessibility:** Full 6-band Okabe-Ito Color Universal Design (CUD) reflectivity ramp included in the Brand Guide and Daylight Conference Poster.
-* **Strict CSP Web Catalog:** `print-media.html` loads `./print-media.js` externally with zero inline scripts and preserves exact 1 Cloudflare Web Analytics beacon (`b8aab094006b4e148442457b24854258`).
-* **Editorial Standards:** Exact `GeoSweep` camel-case, spaced hyphens (`OGC API - Tiles`, `OGC API - EDR`), Oxford commas, `PolyForm Noncommercial 1.0.0` license notice, and zero Play Store banned superlatives.
+- **Calibrated Offset Ink Safety:** `SweepNavy950` (`#090F1A`) is calibrated to `C85 M70 Y50 K75` (**280% TAC**) to prevent ink setoff on commercial offset presses.
+- **Colorblind Accessibility:** Full 6-band Okabe-Ito Color Universal Design (CUD) reflectivity ramp included in the Brand Guide and Daylight Conference Poster.
+- **Strict CSP Web Catalog:** `print-media.html` loads `./print-media.js` externally with zero inline scripts and preserves exact 1 Cloudflare Web Analytics beacon (`b8aab094006b4e148442457b24854258`).
+- **Editorial Standards:** Exact `GeoSweep` camel-case, spaced hyphens (`OGC API - Tiles`, `OGC API - EDR`), Oxford commas, `PolyForm Noncommercial 1.0.0` license notice, and zero Play Store banned superlatives.
