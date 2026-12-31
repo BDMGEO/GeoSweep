@@ -1,4 +1,4 @@
-const IEM_TILE_TEMPLATE = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913";
+import { layers } from "./catalog.js";
 const IEM_WMS_ENDPOINT = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi";
 const WEB_MERCATOR_HALF_WORLD = 20037508.342789244;
 const RADAR_CADENCE_MS = 5 * 60 * 1000;
@@ -25,10 +25,11 @@ function parseTileUrl(value) {
   } catch {
     throw new TypeError("Invalid IEM tile URL");
   }
-  if (parsed.protocol !== "iem:" || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.port) {
+  const satellite = parsed.protocol === "goes:";
+  if ((!satellite && parsed.protocol !== "iem:") || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.port) {
     throw new TypeError("Expected an IEM tile URL");
   }
-  const frameMatch = parsed.hostname === "frame" && /^\/(\d+)\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(parsed.pathname);
+  const frameMatch = !satellite && parsed.hostname === "frame" && /^\/(\d+)\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(parsed.pathname);
   if (frameMatch) {
     const timestamp = Number(frameMatch[1]);
     const z = Number(frameMatch[2]);
@@ -61,7 +62,7 @@ function parseTileUrl(value) {
   if (![z, x, y].every(Number.isSafeInteger) || z > 30 || x >= 2 ** z || y >= 2 ** z) {
     throw new RangeError("IEM tile coordinates are outside the XYZ matrix");
   }
-  return `${IEM_TILE_TEMPLATE}/${z}/${x}/${y}.png`;
+  return layers[satellite ? 1 : 0].template.replace("{z}", z).replace("{x}", x).replace("{y}", y);
 }
 
 async function readImage(response) {

@@ -1,3 +1,6 @@
+import { layers } from "./catalog.js";
+import { identify } from "./identify.js";
+import { decodeSettings, encodeSettings } from "./portable-config.js";
 import { rings } from "./rings.js";
 import { scanTime, scanLabel } from "./radar.js";
 import { bootGuard, recoveryReport } from "./safe-mode.js";
@@ -9,7 +12,7 @@ const el = id => document.getElementById(id);
 const enabled = id => el(id).getAttribute("aria-pressed") === "true";
 const day = () => document.documentElement.dataset.theme === "day";
 const style = () => "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
-const controls = ["zoom-in", "zoom-out", "radar", "rings", "units", "playback"];
+const controls = ["zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
 const statusCopy = document.querySelector(".status-copy");
 let storage;
 try { storage = window.sessionStorage; } catch { /* Use memory only. */ }
@@ -20,6 +23,10 @@ const archive = el("archive");
 const ringIds = ["rings-0", "rings-1", "rings-2"];
 let map, pool, polling, request, lastScan, timeline, seekTimer;
 let metric = false;
+let overlay = 0;
+let opacity = layers.map(layer => layer.opacity);
+const satellite = () => overlay === 1;
+let lastSatelliteRequest = 0;
 let playing = false;
 let follow = true;
 let selected = null;
@@ -30,8 +37,9 @@ let mapError = false;
 function status() {
   if (!pool) return;
   const shown = pool.current?.time;
-  const label = !enabled("radar") ? "Radar off"
+  const label = !enabled("radar") ? "Weather off"
     : radarError ? "Frame unavailable"
+    : satellite() ? (pool.pending ? "Loading satellite…" : "GOES-East · Time unknown")
     : pool.pending && !playing ? "Loading radar…"
     : shown != null ? "Historical radar"
     : scanUnavailable && !lastScan ? "Scan time unavailable"
@@ -39,7 +47,7 @@ function status() {
     : "Checking radar…";
   statusCopy.textContent = mapError ? "Basemap incomplete · " + label : label;
   el("status").dataset.state = label.includes("STALE") || radarError ? "stale" : "";
-  el("frame-time").textContent = !enabled("radar") ? "Radar off"
+  el("frame-time").textContent = !enabled("radar") ? "Weather off"
     : pool.current ? frameLabel(shown) : "No frame";
 }
 
@@ -65,7 +73,9 @@ function pause() {
 function show(time, force = false) {
   if (!pool || !enabled("radar")) return;
   radarError = false;
-  pool.show(time, enabled("palette"), playing ? 400 / Number(el("speed").value) : 0, force);
+  if (satellite()) lastSatelliteRequest = Date.now();
+  pool.show(satellite() ? null : time, !satellite() && enabled("palette"),
+    playing ? 400 / Number(el("speed").value) : 0, force, satellite());
   status();
 }
 
@@ -86,7 +96,7 @@ function unavailable() {
   radarError = true;
   selected = pool.current?.time ?? null;
   if (selected !== null && !timeline.includes(selected)) setWindow(selected);
-  if (pool.current && pool.current.assist !== enabled("palette")) {
+  if (!satellite() && pool.current && pool.current.assist !== enabled("palette")) {
     el("palette").setAttribute("aria-pressed", String(pool.current.assist));
     updatePatterns();
   }
@@ -100,6 +110,10 @@ function liveEnd() {
 
 async function checkScan() {
   if (!pool || !follow || !enabled("radar") || document.hidden || request) return;
+  if (satellite()) {
+    if (!pool.pending && (radarError || Date.now() - lastSatelliteRequest >= 600000)) show(null, true);
+    return;
+  }
   const controller = new AbortController();
   request = controller;
   const timeout = setTimeout(() => controller.abort(), 15000);
@@ -156,7 +170,7 @@ function loadLayers() {
   updateCenter();
   pool = new FramePool(map, displayed, unavailable);
   controls.forEach(id => { el(id).disabled = false; });
-  el("playback").disabled = !enabled("radar");
+  syncLayer();
   show(selected);
   status();
   checkScan();
@@ -200,6 +214,8 @@ el("reset-display").onclick = () => {
   selected = null;
   follow = true;
   metric = false;
+  overlay = 0;
+  opacity = layers.map(layer => layer.opacity);
   document.querySelector(".unit-value").textContent = "mi";
   for (const id of ["radar", "rings", "palette"]) {
     el(id).setAttribute("aria-pressed", String(id !== "palette"));
@@ -253,6 +269,7 @@ el("start").addEventListener("click", async () => {
   try {
     const gl = await import("./vendor/maplibre-gl.mjs");
     gl.addProtocol("iem", radarTile);
+    gl.addProtocol("goes", radarTile);
     gl.addProtocol("assist", async ({ url }, controller) => {
       const { data } = await radarTile({ url: url.replace(/^assist:/, "iem:") }, controller);
       return { data: await recolor(data) };
@@ -307,7 +324,7 @@ for (const id of ["radar", "rings", "palette"]) {
     if (id === "palette") {
       updatePatterns();
     }
-    el("playback").disabled = !enabled("radar");
+    syncLayer();
     if (enabled("radar")) {
       show(selected);
       checkScan();
@@ -373,3 +390,89 @@ function tick() {
 }
 tick();
 setInterval(tick, 15000);
+
+function syncLayer() {
+  const active = enabled("radar");
+  el("playback").disabled = !active || satellite();
+  el("playback").hidden = satellite();
+  el("overlay-label").textContent = satellite() ? "Infrared" : "Radar";
+  el("opacity").disabled = !active;
+  el("opacity").value = Math.round(opacity[overlay] * 100);
+  el("opacity-value").textContent = active ? el("opacity").value + "%" : "Off";
+  el("radar-key").hidden = !active || satellite();
+  el("palette-note").hidden = !enabled("palette");
+  el("radar-key").classList.toggle("assist", enabled("palette"));
+  el("source-info").textContent = !active ? "Weather overlays are off."
+    : layers[overlay].attribution + (satellite() ? ". Latest available cloud imagery. No playback." : ". Five-minute radar frames.");
+  for (const input of el("sources").querySelectorAll("input")) {
+    input.checked = Number(input.value) === (active ? overlay : -1);
+  }
+  pool.setOpacity(opacity[overlay]);
+}
+
+function switchLayer(index) {
+  pause();
+  stopScan();
+  pool.clear();
+  if (index !== -1) overlay = index;
+  el("radar").setAttribute("aria-pressed", String(index !== -1));
+  selected = null;
+  follow = true;
+  setWindow(liveEnd());
+  syncLayer();
+  show(null);
+  checkScan();
+  status();
+}
+
+el("sources").onchange = event => switchLayer(Number(event.target.value));
+el("opacity").oninput = () => {
+  opacity[overlay] = Number(el("opacity").value) / 100;
+  syncLayer();
+};
+el("layers").onclick = () => {
+  syncLayer();
+  el("layer-sheet").showModal();
+};
+el("identify").onclick = () => identify(map.getCenter().wrap());
+
+el("export-config").onclick = () => {
+  const json = encodeSettings(enabled("radar") ? overlay : -1, opacity, metric);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  link.download = "geosweep-settings.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+const file = el("config-file");
+let preview;
+file.onchange = async () => {
+  const input = file.files[0];
+  preview = null;
+  el("apply-config").hidden = true;
+  el("config-note").textContent = "";
+  if (!input) return;
+  try {
+    if (input.size > 65536) throw new Error();
+    const text = await input.text();
+    if (file.files[0] !== input) return;
+    preview = decodeSettings(text);
+    const title = layers[preview.active]?.title ?? "Basemap only";
+    el("config-note").textContent = title + " · " + (preview.metric ? "Metric" : "Imperial") +
+      " · Opacity " + preview.opacity.map(value => Math.round(value * 100) + "%").join(" / ");
+    el("apply-config").hidden = false;
+  } catch {
+    el("config-note").textContent = "Choose a PortableConfig v1 file up to 64 KiB with both built-in presets and no endpoints.";
+  }
+};
+el("apply-config").onclick = () => {
+  if (!preview) return;
+  ({ metric, opacity } = preview);
+  document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
+  updateCenter();
+  switchLayer(preview.active);
+  file.value = "";
+  preview = null;
+  el("apply-config").hidden = true;
+  el("config-note").textContent = "Settings applied.";
+};

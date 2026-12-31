@@ -67,6 +67,57 @@
       <button id="zoom-out" class="zoom-button" type="button" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
     </nav>
 
+    <nav class="map-tools" aria-label="Weather tools">
+      <button id="layers" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Weather layers and settings" title="Weather layers and settings" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg>
+      </button>
+      <button id="identify" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Identify weather at map center" title="Identify weather at map center" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v6 M12 17v6 M1 12h6 M17 12h6"/><circle cx="12" cy="12" r="1"/></svg>
+      </button>
+    </nav>
+
+    <dialog id="layer-sheet" class="sheet" aria-labelledby="layer-title">
+      <form method="dialog" class="sheet-heading"><h2 id="layer-title">Weather Layers</h2><button>Done</button></form>
+      <fieldset id="sources">
+        <legend>Choose one overlay</legend>
+        <label><input type="radio" name="overlay" value="0" checked> NEXRAD Base Reflectivity</label>
+        <label><input type="radio" name="overlay" value="1"> GOES-East Band 13 Infrared</label>
+        <label><input type="radio" name="overlay" value="-1"> Basemap Only</label>
+      </fieldset>
+      <p id="source-info"></p>
+      <label class="opacity-label" for="opacity">Opacity <output id="opacity-value" class="mono" for="opacity"></output></label>
+      <input id="opacity" type="range" min="0" max="100" step="1">
+      <section id="radar-key" aria-labelledby="key-title">
+        <h3 id="key-title">Reflectivity (dBZ)</h3>
+        <ol class="legend"><li>5</li><li>20</li><li>35</li><li>45</li><li>55</li><li>65</li></ol>
+        <p id="palette-note" hidden>Color assist approximates intermediate radar colors using the nearest legend color.</p>
+      </section>
+      <details class="transfer">
+        <summary>Portable Settings</summary>
+        <p>Transfer both built-in presets and distance units between web previews. These PortableConfig v1 files contain no endpoints. Android requires an endpoint to apply presets.</p>
+        <button id="export-config" type="button">Export JSON</button>
+        <label for="config-file">Select a settings file</label>
+        <input id="config-file" type="file" accept=".json,application/json">
+        <p id="config-note" role="status"></p>
+        <button id="apply-config" type="button" hidden>Apply Settings</button>
+      </details>
+    </dialog>
+
+    <dialog id="identify-sheet" class="sheet" aria-labelledby="identify-title">
+      <form method="dialog" class="sheet-heading"><h2 id="identify-title">Point Identify</h2><button>Close</button></form>
+      <p id="point" class="mono"></p>
+      <p id="identify-note" role="status"></p>
+      <section id="forecast" hidden>
+        <h3 id="place"></h3>
+        <p id="valid" class="mono"></p>
+        <p id="temperature" class="mono"></p>
+        <p id="conditions"></p>
+        <p id="wind"></p>
+      </section>
+      <p>Hourly forecast from the National Weather Service. Forecast times are independent of radar playback.</p>
+      <button id="query" type="button">Request Forecast</button>
+    </dialog>
+
     <div class="hud-stack">
     <fieldset id="playback" class="timeline-panel" disabled aria-label="Radar playback controls">
       <div class="timeline-head">
@@ -110,7 +161,7 @@
     <section class="hud-bottom" aria-label="Radar display controls">
       <div class="control-dock">
         <div class="dock-controls">
-          <button id="radar" class="dock-toggle" type="button" aria-pressed="true"><span class="radar-glyph" aria-hidden="true"><i></i></span><span>Radar</span></button>
+          <button id="radar" class="dock-toggle" type="button" aria-pressed="true"><span class="radar-glyph" aria-hidden="true"><i></i></span><span id="overlay-label">Radar</span></button>
           <span class="dock-separator" aria-hidden="true"></span>
           <button id="rings" class="dock-toggle" type="button" aria-pressed="true"><span class="rings-glyph" aria-hidden="true"><i></i><i></i><i></i></span><span>Distance Rings</span></button>
           <span class="dock-separator units-separator" aria-hidden="true"></span>
@@ -123,7 +174,7 @@
 
     <footer class="map-credits">
       <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a></span>
-      <span>Radar imagery © <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener noreferrer">IEM</a> · Weather data © <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a>/<a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">NWS</a></span>
+      <span>Weather imagery © <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener noreferrer">IEM</a> · Weather data © <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a>/<a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">NWS</a></span>
       <span class="safety-note">Use official warnings for safety. <a href="../legal.html">Legal</a></span>
     </footer>
     </div>

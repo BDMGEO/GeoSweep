@@ -26,6 +26,7 @@ export class FramePool {
     this.onDisplay = onDisplay;
     this.onFailure = onFailure;
     this.sequence = 0;
+    this.opacity = 0.72;
     this.data = event => {
       const next = this.pending;
       if (next && event.sourceId === next.id && event.isSourceLoaded &&
@@ -58,16 +59,21 @@ export class FramePool {
     this.onFailure();
   }
 
-  show(time, assist, delay = 0, force = false) {
+  setOpacity(value) {
+    this.opacity = value;
+    if (this.current) this.map.setPaintProperty(this.current.id, "raster-opacity", value);
+  }
+
+  show(time, assist, delay = 0, force = false, satellite = false) {
     this.cancel();
-    if (!force && this.current?.time === time && this.current.assist === assist) {
+    if (!force && this.current?.time === time && this.current.assist === assist && this.current.satellite === satellite) {
       this.onDisplay(time);
       return;
     }
     const id = "radar-" + ++this.sequence;
-    const prefix = assist ? "assist://" : "iem://";
+    const prefix = satellite ? "goes://" : assist ? "assist://" : "iem://";
     const path = time === null ? "" : "frame/" + time + "/";
-    this.pending = { id, time, assist, due: performance.now() + delay };
+    this.pending = { id, time, assist, satellite, due: performance.now() + delay };
     this.deadline = setTimeout(() => this.reject(), 60000);
     this.map.addSource(id, {
       type: "raster", tiles: [prefix + path + "{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 10
@@ -85,7 +91,7 @@ export class FramePool {
       if (this.pending !== next || !this.map.isSourceLoaded(next.id)) return;
       clearTimeout(this.deadline);
       this.pending = null;
-      this.map.setPaintProperty(next.id, "raster-opacity", 0.72);
+      this.map.setPaintProperty(next.id, "raster-opacity", this.opacity);
       const old = this.current;
       this.current = next;
       this.remove(old);
