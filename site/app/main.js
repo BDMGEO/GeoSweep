@@ -1,3 +1,5 @@
+import { readPreferences, writePreferences } from "./preferences.js";
+import { setupLocation } from "./location-panel.js";
 import { recordEvent, setupDiagnostics } from "./diagnostics.js";
 import { setupOffline } from "./offline-panel.js";
 import { offlineTile, regionStyle } from "./offline.js";
@@ -26,7 +28,7 @@ simple.hidden = mode === "full";
 if (mode === "widget") el("simple-latest").textContent = "Refresh";
 const weatherAvailable = () => !savedRegion && navigator.onLine;
 const style = () => savedRegion ? regionStyle(savedRegion, day()) : "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
-const controls = ["regions", "zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
+const controls = ["location", "regions", "zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
 const statusCopy = document.querySelector(".status-copy");
 let storage;
 try { storage = window.sessionStorage; } catch { /* Use memory only. */ }
@@ -36,7 +38,14 @@ const scrub = el("scrub");
 const archive = el("archive");
 const ringIds = ["rings-0", "rings-1", "rings-2"];
 let map, pool, polling, request, lastScan, timeline, seekTimer;
-let metric = false;
+const preferences = readPreferences();
+let metric = preferences.metric;
+el("window").value = String(preferences.minutes);
+el("palette").setAttribute("aria-pressed", String(preferences.assist));
+document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
+function saveDisplay() {
+  writePreferences({ minutes: Number(el("window").value), assist: enabled("palette"), metric });
+}
 let overlay = 0;
 let layers = bundled;
 let services = [];
@@ -126,6 +135,7 @@ function unavailable() {
   if (!satellite() && pool.current && pool.current.assist !== enabled("palette")) {
     el("palette").setAttribute("aria-pressed", String(pool.current.assist));
     updatePatterns();
+    saveDisplay();
   }
   syncScrub();
   status();
@@ -267,6 +277,7 @@ el("reset-display").onclick = () => {
     el(id).setAttribute("aria-pressed", String(id !== "palette"));
   }
   setWindow(liveEnd());
+  saveDisplay();
   el("recovery-result").textContent = "Default radar and range settings restored.";
 };
 el("export-report").onclick = () => {
@@ -309,6 +320,7 @@ loading();
 setWindow(liveEnd());
 statusCopy.textContent = "Map preview";
 el("start").addEventListener("click", () => selectMap(null));
+setupLocation(() => map);
 setupOffline(() => map, () => savedRegion, selectMap);
 setupDiagnostics(() => ({
   online: navigator.onLine,
@@ -416,6 +428,7 @@ el("zoom-in").onclick = () => map.zoomIn();
 el("zoom-out").onclick = () => map.zoomOut();
 el("units").onclick = () => {
   metric = !metric;
+  saveDisplay();
   document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
   updateCenter();
 };
@@ -430,6 +443,7 @@ for (const id of ["radar", "rings", "palette"]) {
     pause();
     if (id === "palette") {
       updatePatterns();
+      saveDisplay();
     }
     syncLayer();
     if (enabled("radar")) {
@@ -466,6 +480,7 @@ scrub.oninput = () => {
   seekTimer = setTimeout(() => show(time), 100);
 };
 el("window").onchange = () => {
+  saveDisplay();
   pause();
   const end = follow ? liveEnd() : timeline.at(-1);
   setWindow(end);
@@ -543,8 +558,9 @@ el("layers").onclick = () => {
 };
 el("identify").onclick = () => identify(map.getCenter().wrap(), services, metric);
 
+const currentConfig = () => encodeSettings(enabled("radar") ? overlay : -1, opacity, metric);
 el("export-config").onclick = () => {
-  const json = encodeSettings(enabled("radar") ? overlay : -1, opacity, metric);
+  const json = currentConfig();
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
   link.download = "geosweep-settings.json";
@@ -552,35 +568,73 @@ el("export-config").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 const file = el("config-file");
+const pasted = el("config-text");
 let preview;
-file.onchange = async () => {
-  const input = file.files[0];
+let revision = 0;
+function resetPreview() {
+  revision++;
   preview = null;
   el("apply-config").hidden = true;
   el("config-note").textContent = "";
-  if (!input) return;
+}
+function previewConfig(text) {
   try {
-    if (input.size > 65536) throw new Error();
-    const text = await input.text();
-    if (file.files[0] !== input) return;
     preview = decodeSettings(text);
     const title = layers[preview.active]?.title ?? "Basemap only";
     el("config-note").textContent = title + " · " + (preview.metric ? "Metric" : "Imperial") +
       " · Opacity " + preview.opacity.map(value => Math.round(value * 100) + "%").join(" / ");
     el("apply-config").hidden = false;
   } catch {
-    el("config-note").textContent = "Choose a PortableConfig v1 file up to 64 KiB with both built-in presets and no endpoints.";
+    el("config-note").textContent = "Use PortableConfig v1 JSON up to 64 KiB with both built-in presets and no endpoints.";
+  }
+}
+pasted.oninput = () => { file.value = ""; resetPreview(); };
+el("preview-config").onclick = () => {
+  resetPreview();
+  previewConfig(pasted.value);
+};
+el("copy-config").onclick = async () => {
+  resetPreview();
+  const id = revision;
+  const json = currentConfig();
+  try {
+    await navigator.clipboard.writeText(json);
+    if (revision === id) el("config-note").textContent = "Settings copied.";
+  } catch {
+    if (revision !== id) return;
+    file.value = "";
+    pasted.value = json;
+    pasted.select();
+    el("config-note").textContent = "Copy the selected settings manually.";
   }
 };
+file.onchange = async () => {
+  resetPreview();
+  pasted.value = "";
+  const id = revision;
+  const input = file.files[0];
+  if (!input) return;
+  try {
+    if (input.size > 65536) throw new Error();
+    const text = await input.text();
+    if (revision === id) previewConfig(text);
+  } catch {
+    if (revision === id) el("config-note").textContent = "Choose a readable file up to 64 KiB.";
+  }
+};
+el("layer-sheet").addEventListener("close", () => {
+  resetPreview();
+  pasted.value = file.value = "";
+});
 el("apply-config").onclick = () => {
   if (!preview) return;
   ({ metric, opacity } = preview);
+  saveDisplay();
   document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
   updateCenter();
   switchLayer(preview.active);
-  file.value = "";
-  preview = null;
-  el("apply-config").hidden = true;
+  pasted.value = file.value = "";
+  resetPreview();
   el("config-note").textContent = "Settings applied.";
 };
 

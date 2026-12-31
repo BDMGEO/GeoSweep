@@ -78,6 +78,10 @@
     </nav>
 
     <nav class="map-tools" aria-label="Weather tools">
+      <button id="location" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Location and drive tracks" title="Location and drive tracks" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 11l8 2 2 8Z"/></svg>
+        <span id="recording" hidden>REC</span>
+      </button>
       <button id="layers" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Weather layers and settings" title="Weather layers and settings" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg>
       </button>
@@ -85,6 +89,22 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v6 M12 17v6 M1 12h6 M17 12h6"/><circle cx="12" cy="12" r="1"/></svg>
       </button>
     </nav>
+
+    <dialog id="location-sheet" class="sheet" aria-labelledby="location-title">
+      <form method="dialog" class="sheet-heading"><h2 id="location-title">Location and Tracks</h2><button>Close</button></form>
+      <p>Use your location once to center the map. Online map and radar providers can see which area you view.</p>
+      <button type="button" id="locate">Center on Me</button>
+      <h3>Drive Tracks</h3>
+      <p>Only use these controls while parked or as a passenger. Recording saves precise location, time, and available speed and heading in this browser. It stops when you leave or hide this tab.</p>
+      <button type="button" id="record-track">Start Recording</button>
+      <p id="location-note" role="status"></p>
+      <p id="track-count"></p>
+      <div class="diagnostic-actions">
+        <button type="button" id="export-tracks" disabled>Export Tracks</button>
+        <button type="button" id="delete-tracks" disabled>Delete All Tracks</button>
+      </div>
+      <p>Exported files contain precise locations. Deleting saved points here leaves downloaded files intact.</p>
+    </dialog>
 
     <dialog id="diagnostic-sheet" class="sheet" aria-labelledby="diagnostic-title">
       <form method="dialog" class="sheet-heading"><h2 id="diagnostic-title">Network and Cache</h2><button>Close</button></form>
@@ -167,10 +187,21 @@
         <summary>Portable Settings</summary>
         <p>Transfer both built-in presets and distance units between web previews. These PortableConfig v1 files contain no endpoints. Android requires an endpoint to apply presets.</p>
         <button id="export-config" type="button">Export JSON</button>
+        <button id="copy-config" type="button">Copy JSON</button>
+        <label for="config-text">Paste settings JSON</label>
+        <textarea id="config-text" rows="4" spellcheck="false" autocomplete="off"></textarea>
+        <button id="preview-config" type="button">Preview JSON</button>
         <label for="config-file">Select a settings file</label>
         <input id="config-file" type="file" accept=".json,application/json">
         <p id="config-note" role="status"></p>
         <button id="apply-config" type="button" hidden>Apply Settings</button>
+      </details>
+      <details class="transfer">
+        <summary>About GeoSweep</summary>
+        <p>Weather data can be delayed or incomplete. Follow official alerts. Never interact with the map while driving.</p>
+        <p>GeoSweep is open-standards, source-available under PolyForm Noncommercial 1.0.0.</p>
+        <p>Map data © OpenStreetMap contributors, OpenFreeMap and OpenMapTiles. Weather from NOAA, NWS and the Iowa Environmental Mesonet.</p>
+        <p><a href="../legal.html">License</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="../notices.html">Notices</a> · <a href="./vendor/LICENSE.txt">MapLibre license</a></p>
       </details>
     </dialog>
 

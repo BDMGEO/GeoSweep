@@ -212,6 +212,9 @@ button:disabled { cursor: wait; opacity: .65; }
 
 .map-tools { position: absolute; z-index: 4; top: 50%; right: max(20px, env(safe-area-inset-right)); display: grid; gap: 6px; transform: translateY(-50%); }
 .map-tools button { width: 48px; padding: 0; justify-content: center; }
+#location { position: relative; }
+#recording { position: absolute; bottom: -4px; padding: 2px 5px; border-radius: 5px; background: #991b1b; color: #fff; font-size: .68rem; font-weight: 800; }
+#record-track[aria-pressed="true"] { background: #991b1b; }
 .map-tools svg { width: 23px; height: 23px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linejoin: round; }
 .map-shell:has(#map-launch:not([hidden])) .map-tools, .timeline-panel[hidden] { display: none; }
 .sheet { width: min(400px, 100vw); max-width: 100%; max-height: 90dvh; margin: auto 20px auto auto; padding: 20px; border: 1px solid var(--hud-line); border-radius: 20px; background: #0f172a; color: var(--hud-ink); box-shadow: var(--hud-shadow); overflow: auto; overscroll-behavior: contain; font-size: .94rem; }
@@ -244,6 +247,8 @@ button:disabled { cursor: wait; opacity: .65; }
 .assist li:nth-child(5) { border-color: #d55e00; }
 .assist li:nth-child(6) { border-color: #cc79a7; }
 .transfer { border-top: 1px solid var(--hud-line); margin-top: 18px; }
+#config-text { display: block; width: 100%; margin-bottom: 10px; padding: 10px; resize: vertical; border-radius: 8px; background: var(--hud-panel-soft); color: var(--hud-ink); }
+.transfer a { color: var(--hud-accent); }
 .transfer summary { padding: 16px 0; }
 .transfer label { display: block; margin: 18px 0 8px; }
 #temperature { font-size: 1.35rem; color: var(--hud-accent); }
@@ -255,6 +260,9 @@ button:disabled { cursor: wait; opacity: .65; }
 @media (orientation: landscape) and (max-height: 560px) {
   .map-tools, .zoom-control { top: 36%; }
   .map-tools { display: flex; }
+}
+@media (max-width: 760px) and (max-height: 660px) and (orientation: portrait) {
+  .map-tools { display: flex; top: max(156px, 32%); }
 }
 @media print { .map-tools, .sheet { display: none; } }
 

@@ -82,3 +82,12 @@ test("offline navigation resolves only known display modes and never caches arbi
   assert.equal(await navigate("https://api.weather.gov/points/0,0"), undefined);
   assert.equal(await navigate("../assets/icons.svg#geosweep-mark-v2"), "https://geosweep.app/assets/icons.svg");
 });
+
+test("location permission stays scoped to the app on hosts supporting _headers", async () => {
+  const headers = await readFile(resolve(siteRoot, "_headers"), "utf8");
+  const policies = headers.split(/\r?\n\r?\n/).filter(block => block.includes("Permissions-Policy:"));
+  assert.equal(policies.length, 2);
+  assert.ok(policies[0].startsWith("/*\n") || policies[0].startsWith("/*\r\n"));
+  assert.ok(policies[0].includes("geolocation=(), microphone=(), camera=(), payment=(), usb=()"));
+  assert.match(policies[1], /^\/app\/\*\s+! Permissions-Policy\s+Permissions-Policy: geolocation=\(self\), microphone=\(\), camera=\(\), payment=\(\), usb=\(\)/);
+});
