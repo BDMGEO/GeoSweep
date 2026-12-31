@@ -48,7 +48,9 @@ jobs:
           set -euo pipefail
           git worktree add --detach "$BASE_DIR" "$BASE_SHA"
           chmod +x "$BASE_DIR/gradlew"
-          cp app/build.gradle.kts "$BASE_DIR/app/build.gradle.kts"
+          if ! grep -q "roborazzi" "$BASE_DIR/app/build.gradle.kts"; then
+            cp app/build.gradle.kts "$BASE_DIR/app/build.gradle.kts"
+          fi
           mkdir -p "$BASE_DIR/app/src/visual"
           cp -a app/src/visual/. "$BASE_DIR/app/src/visual/"
           (

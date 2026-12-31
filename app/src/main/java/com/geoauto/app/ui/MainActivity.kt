@@ -813,7 +813,9 @@ private fun GeoSweepPhoneRoot(
     LaunchedEffect(mapLibreMap, useDarkTheme, styleRetryNonce, mapOptions, isOffline, styleCooldown, region?.id) {
         val map = mapLibreMap ?: return@LaunchedEffect
         val pos = map.cameraPosition
-        val matching = pos.target?.let { BasemapRecovery.matchingRegion(savedRegions, it.latitude, it.longitude, pos.zoom) }
+        val matching = pos.target?.let {
+            BasemapRecovery.matchingRegion(savedRegions, it.latitude, it.longitude, pos.zoom)
+        }
         val choice = BasemapRecovery.select(basemapStore, mapOptions, useDarkTheme,
             networkState.value.transport, matching, styleLoadRetries)
         if (mapViewDisposed) return@LaunchedEffect
@@ -1627,7 +1629,13 @@ private fun GeoSweepPhoneRoot(
                                                     val scheduledIsDarkTheme = latestUseDarkTheme.value
                                                     val attempt = ++styleLoadRetries
                                                     styleRetryJob = compositionScope.launch {
-                                                        delay(if (attempt == 1) 1_000L else 250L)
+                                                        delay(
+                                                            if (attempt == 1) {
+                                                                INITIAL_STYLE_RETRY_DELAY_MS
+                                                            } else {
+                                                                SUBSEQUENT_STYLE_RETRY_DELAY_MS
+                                                            },
+                                                        )
                                                         if (!mapViewDisposed &&
                                                             latestActiveStyle.value == null &&
                                                             styleLoadGeneration == scheduledGeneration &&
@@ -1900,7 +1908,13 @@ private fun GeoSweepPhoneRoot(
                     nexradEnabled = nexradEnabled,
                     nexradOpacity = nexradOpacity,
                     basemapTitle = basemapTitle,
-                    basemapSubtitle = if (basemapTitle == "PMTiles") mapOptions.metadata?.attribution.orEmpty().ifBlank { "PMTiles archive" } else if (useDarkTheme) "Dark Basemap" else "Bright Basemap",
+                    basemapSubtitle = if (basemapTitle == "PMTiles") {
+                        mapOptions.metadata?.attribution.orEmpty().ifBlank { "PMTiles archive" }
+                    } else if (useDarkTheme) {
+                        "Dark Basemap"
+                    } else {
+                        "Bright Basemap"
+                    },
                     basemapEnabled = basemapEnabled,
                     basemapOpacity = basemapOpacity,
                     radarColorMode = radarColorMode,
@@ -1909,7 +1923,11 @@ private fun GeoSweepPhoneRoot(
                     catalogRepository = AppServicesContainer.catalogRepository,
                     activeEdrBaseUrl = state.edrBaseUrl,
                     onSelectEdrPreset = { endpoint ->
-                        LiveGeoRepository.configureEdrEndpoint(endpoint.baseCollectionUrl, endpoint.id, catalogEndpoint = endpoint)
+                        LiveGeoRepository.configureEdrEndpoint(
+                            endpoint.baseCollectionUrl,
+                            endpoint.id,
+                            catalogEndpoint = endpoint,
+                        )
                     },
                     onToggleNexrad = { enabled ->
                         nexradEnabled = enabled
@@ -2376,3 +2394,5 @@ private const val DEFAULT_FOLLOW_ZOOM = 9.8
 private const val LIGHT_STYLE_URI = com.geoauto.app.data.DefaultEndpoints.LIGHT_STYLE_URL
 private const val DARK_STYLE_URI = com.geoauto.app.data.DefaultEndpoints.DARK_STYLE_URL
 private const val MAX_STYLE_LOAD_RETRIES = 4
+private const val INITIAL_STYLE_RETRY_DELAY_MS = 1_000L
+private const val SUBSEQUENT_STYLE_RETRY_DELAY_MS = 250L

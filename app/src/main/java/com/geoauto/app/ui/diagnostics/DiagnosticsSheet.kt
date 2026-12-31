@@ -540,7 +540,13 @@ private fun DiagnosticsSheetContentInternal(
     val context = LocalContext.current
     val gnssMonitor = remember(context) { GnssStatusMonitor(context) }
     var gnssState by remember { mutableStateOf<GnssMonitorState>(GnssMonitorState.Standby) }
-    val locationSessionState by (if (AppServicesContainer.isInitialized) AppServicesContainer.locationSessionManager.state else remember { kotlinx.coroutines.flow.MutableStateFlow(LocationSessionState()) }).collectAsState()
+    val locationSessionState by (
+        if (AppServicesContainer.isInitialized) {
+            AppServicesContainer.locationSessionManager.state
+        } else {
+            remember { kotlinx.coroutines.flow.MutableStateFlow(LocationSessionState()) }
+        }
+    ).collectAsState()
     LaunchedEffect(gnssMonitor) {
         gnssMonitor.observeGnssStatus().collect { gnssState = it }
     }
