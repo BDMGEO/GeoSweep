@@ -99,9 +99,9 @@ How repository automation validates source, builds Android artifacts, measures t
 
 ## Continuous Integration
 
-`android-ci.yml` runs on pushes and pull requests targeting `main`, and on manual dispatch. Its path filter skips Android builds for site/docs/policy-only changes, and fails open when the base diff cannot be determined. The documentation job runs `tools/run_checks.py`, rebuilds Markdown mirrors and `llms-full.txt`, and checks for a clean generated diff.
+`android-ci.yml` runs on pushes and pull requests targeting `main`, and on manual dispatch. Its path filter skips Android builds for site/docs/policy-only changes, and fails open when the base diff cannot be determined. The documentation job runs Python formatting/contract checks, `tools/run_checks.py`, rebuilds Markdown mirrors and `llms-full.txt`, and checks for a clean generated diff.
 
-When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo coverage, enforces the configured threshold and regression guard, and uploads reports and badge artifacts for seven days. A successful main-branch job publishes the generated badge to `badges`.
+When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo coverage (including Robolectric-loaded classes), enforces the configured 80% floor and one-percentage-point regression guard, and uploads reports and badge artifacts for seven days. The lint and release job verifies `dependencyGuard` and `runtimeIntegrity`, runs full `lintPlayRelease` and `lintSideloadRelease` with SARIF upload, builds debug and unsigned release artifacts, and checks 16 KB ELF alignment and the 64 MiB APK budget. A successful main-branch job publishes the generated badge to `badges`.
 
 ## Site Deployment
 
@@ -109,7 +109,7 @@ When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo
 
 ## Release & Specialist Workflows
 
-The manually dispatched release workflow runs unit tests, release lint, builds the Play bundle and release APKs, and assembles the sideload APK. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
+The release workflow triggers on `v*.*.*` tags and manual dispatch; it verifies that the tag matches `versionName`, checks `runtimeIntegrity`, runs core and both flavor unit tests, full `lintPlayRelease` and `lintSideloadRelease`, builds the Play bundle and signed release APKs, and verifies APK metadata, signatures, and 16 KB ELF alignment. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
 
 Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.0.1 remains the current public app; v1.1.0 is unreleased.
 
@@ -131,7 +131,7 @@ A guide to site checks, Android unit tests, JaCoCo coverage, release builds, and
 
 ## JaCoCo Coverage
 
-Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`, and `:jacocoMergedReport`. It generates coverage JSON and SVG, requires at least 33% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.
+Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`, and `:jacocoMergedReport` (merging `:core:jacocoTestReport`, `:app:jacocoPlayDebugReport`, and `:app:jacocoSideloadDebugReport` so Robolectric-loaded classes are counted). It generates coverage JSON and SVG, requires at least 80% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.
 
 This page does not state a current percentage. The badge is generated data and can change with each run.
 
@@ -756,7 +756,7 @@ The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / 
 
 - Stationary-to-driving heading fusion: Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground with dual-threshold hysteresis (`2.2 / 1.2 m/s`, `α = 0.25` angular smoothing).
 
-- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from `FusedLocationProviderClient.lastLocation` before the first live GNSS callback—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
+- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; unreleased v1.1.0 development uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
 
 ## Colorblind-Safe (CUD) Radar Palette & Accessibility
 
@@ -1539,7 +1539,7 @@ Notice Scope: Individual third-party open-source library licenses listed below a
 | Android for Cars App Library | `androidx.car.app:app:1.7.0`, `androidx.car.app:app-projected:1.7.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category, `MapWithContentTemplate`, `SurfaceCallback`, Coolwalk insets, and `ActionStrip` integration. |
 | Jetpack Glance | `androidx.glance:glance-appwidget:1.1.1` | Apache License 2.0 | Responsive Android home-screen `AppWidget` (`SizeMode.Responsive`, `110×110` to `250×220 dp`). |
 | AndroidX WorkManager & DataStore Preferences | `androidx.work:work-runtime-ktx:2.12.0`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
-| Google Play Services Location | `com.google.android.gms:play-services-location:21.4.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
+| Google Play Services Location (v1.0.1 only) | `com.google.android.gms:play-services-location:21.4.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
 | OkHttp | `com.squareup.okhttp3:okhttp:5.5.1` | Apache License 2.0 | Shared HTTP/2 client, tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
 | Okio | `com.squareup.okio:okio-jvm:3.6.0` | Apache License 2.0 | Buffered I/O for networking and storage. |
 | Gson | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |

@@ -9,7 +9,7 @@ Repository Markdown documentation under `docs/` follows [docs/AGENTS.md](../AGEN
 | Path | Purpose |
 | --- | --- |
 | `site/index.html`, `features.html`, `compare.html`, `catalog.html`, `status.html`, `changelog.html`, `beta.html`, `press-kit.html`, `print-media.html`, `support.html`, `about.html`, `security.html`, `legal.html`, `privacy.html`, `terms.html`, `notices.html`, `404.html` | Landing, capability, comparison, public feeds, feed status, changelog, install/releases guide, press kit, print media pack, support/FAQ, about, security, naming/licensing disambiguation, privacy, terms, third-party notices, and fallback pages |
-| `site/docs/index.html`, `ogc-setup.html`, `edr-telemetry.html`, `radar-playback.html`, `android-auto-and-offline.html`, `widget-and-hud.html`, `self-hosting.html`, `diagnostics-and-recovery.html`, `portable-config.html`, `science-and-accuracy.html` | Public web documentation hub (9 operator guides + docs index, each with `.md` mirrors) |
+| `site/docs/index.html`, `ogc-setup.html`, `edr-telemetry.html`, `radar-playback.html`, `android-auto-and-offline.html`, `widget-and-hud.html`, `self-hosting.html`, `diagnostics-and-recovery.html`, `ci-cd.html`, `coverage-and-testing.html`, `portable-config.html`, `science-and-accuracy.html` | Public web documentation hub (11 operator guides + docs index, each with `.md` mirrors) |
 | `site/open/index.html`, `open-intent-deeplink.js`, `privacy/index.html`, `terms/index.html` | Deep-link Android fallback handler and clean URL redirect stubs |
 | `site/llms.txt`, `llms-full.txt`, `schemas/portable-config.v1.schema.json`, `changelog.xml`, `press-kit.json` | Machine-readable GEO/LLM corpus, PortableConfig v1 JSON Schema, Atom release feed, and press-kit manifest |
 | `site/styles.css`, `app.js`, `hero-map.js`, `status.js`, `print-media.js`, `redirect.js` | Single-source stylesheet (Night HUD + Daylight tokens) and externalized CSP-compliant JS modules |
@@ -58,10 +58,10 @@ Then open **http://localhost:8000** in your browser. Press `Ctrl+C` in the termi
 
 ## Validation and deployment
 
-- **LLM corpus & validator:** [`tools/builders/build_llms_corpus.py`](../../tools/builders/build_llms_corpus.py) generates clean GFM-table `site/docs/*.md` mirrors and `site/llms-full.txt`. [`tools/checks/validate_site.py`](../../tools/checks/validate_site.py) verifies all 85 required site artifacts, CSP/beacon hygiene, zero inline executable `<script>` blocks, `https://geosweep.app/`-only `sitemap.xml` URLs, expanded banned-term checks, duplicate config hygiene under `library/`, and relative Markdown links across root docs and `docs/**/*.md`.
+- **LLM corpus & validator:** [`tools/builders/build_llms_corpus.py`](../../tools/builders/build_llms_corpus.py) generates clean GFM-table `site/docs/*.md` mirrors and `site/llms-full.txt`. [`tools/checks/validate_site.py`](../../tools/checks/validate_site.py) verifies all 89 required site artifacts, CSP/beacon hygiene, zero inline executable `<script>` blocks, `https://geosweep.app/`-only `sitemap.xml` URLs, expanded banned-term checks, duplicate config hygiene under `library/`, and relative Markdown links across root docs and `docs/**/*.md`.
 - **GitHub Actions workflow:** [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) validates via `python3 tools/run_checks.py` and deploys `site/` to `https://geosweep.app/`.
 
 ## Verification state
 
-- Implemented and locally validated: `site/` pages, `legal.html` disambiguation, `@graph` JSON-LD, `tools/builders/build_llms_corpus.py`, and `tools/checks/validate_site.py` (`required_files=85`, `html_files=30`, `sitemap_urls=27`, `errors=0`).
+- Implemented and locally validated: `site/` pages, `legal.html` disambiguation, `@graph` JSON-LD, `tools/builders/build_llms_corpus.py`, and `tools/checks/validate_site.py` (`required_files=89`, `html_files=32`, `sitemap_urls=29`, `errors=0`).
 - Live external verification (`https://geosweep.app/` TLS responses and Digital Asset Links API) remains gated on live DNS/hosting propagation.

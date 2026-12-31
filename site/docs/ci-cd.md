@@ -6,9 +6,9 @@ How repository automation validates source, builds Android artifacts, measures t
 
 ## Continuous Integration
 
-`android-ci.yml` runs on pushes and pull requests targeting `main`, and on manual dispatch. Its path filter skips Android builds for site/docs/policy-only changes, and fails open when the base diff cannot be determined. The documentation job runs `tools/run_checks.py`, rebuilds Markdown mirrors and `llms-full.txt`, and checks for a clean generated diff.
+`android-ci.yml` runs on pushes and pull requests targeting `main`, and on manual dispatch. Its path filter skips Android builds for site/docs/policy-only changes, and fails open when the base diff cannot be determined. The documentation job runs Python formatting/contract checks, `tools/run_checks.py`, rebuilds Markdown mirrors and `llms-full.txt`, and checks for a clean generated diff.
 
-When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo coverage, enforces the configured threshold and regression guard, and uploads reports and badge artifacts for seven days. A successful main-branch job publishes the generated badge to `badges`.
+When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo coverage (including Robolectric-loaded classes), enforces the configured 80% floor and one-percentage-point regression guard, and uploads reports and badge artifacts for seven days. The lint and release job verifies `dependencyGuard` and `runtimeIntegrity`, runs full `lintPlayRelease` and `lintSideloadRelease` with SARIF upload, builds debug and unsigned release artifacts, and checks 16 KB ELF alignment and the 64 MiB APK budget. A successful main-branch job publishes the generated badge to `badges`.
 
 ## Site Deployment
 
@@ -16,7 +16,7 @@ When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo
 
 ## Release & Specialist Workflows
 
-The manually dispatched release workflow runs unit tests, release lint, builds the Play bundle and release APKs, and assembles the sideload APK. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
+The release workflow triggers on `v*.*.*` tags and manual dispatch; it verifies that the tag matches `versionName`, checks `runtimeIntegrity`, runs core and both flavor unit tests, full `lintPlayRelease` and `lintSideloadRelease`, builds the Play bundle and signed release APKs, and verifies APK metadata, signatures, and 16 KB ELF alignment. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
 
 Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.0.1 remains the current public app; v1.1.0 is unreleased.
 

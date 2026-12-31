@@ -10,7 +10,7 @@ A guide to site checks, Android unit tests, JaCoCo coverage, release builds, and
 
 ## JaCoCo Coverage
 
-Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`, and `:jacocoMergedReport`. It generates coverage JSON and SVG, requires at least 33% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.
+Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`, and `:jacocoMergedReport` (merging `:core:jacocoTestReport`, `:app:jacocoPlayDebugReport`, and `:app:jacocoSideloadDebugReport` so Robolectric-loaded classes are counted). It generates coverage JSON and SVG, requires at least 80% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.
 
 This page does not state a current percentage. The badge is generated data and can change with each run.
 

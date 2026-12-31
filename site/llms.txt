@@ -37,9 +37,8 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). Tar
 - [Diagnostics](https://geosweep.app/docs/diagnostics-and-recovery.md)
 - [Portable Config](https://geosweep.app/docs/portable-config.md)
 - [Science & Accuracy](https://geosweep.app/docs/science-and-accuracy.md)
-
-- [CI/CD & Release Pipeline](https://geosweep.app/docs/ci-cd.html)
-- [Coverage & Testing](https://geosweep.app/docs/coverage-and-testing.html)
+- [CI/CD & Release Pipeline](https://geosweep.app/docs/ci-cd.md)
+- [Coverage & Testing](https://geosweep.app/docs/coverage-and-testing.md)
 
 ## Trust, Source & Schemas
 
