@@ -140,6 +140,7 @@ fun CustomOgcServerScreen(
     var importDialogHint by remember { mutableStateOf<String?>(null) }
     var importError by remember { mutableStateOf<String?>(null) }
     var pendingDeepLinkConfirmation by remember { mutableStateOf<DeepLinkTarget?>(null) }
+    var pendingPortableConfigConfirmation by remember { mutableStateOf<PortableConfig?>(null) }
     var pendingOpaquePathExport by remember { mutableStateOf<PortableConfig?>(null) }
     var portableStatusMessage by remember { mutableStateOf<String?>(null) }
     var portableStatusIsError by remember { mutableStateOf(false) }
@@ -175,6 +176,7 @@ fun CustomOgcServerScreen(
         if (deepLink != null) {
             if (fromExternalScanner && deepLink.ogcEndpoint != null) {
                 endpointUrl = deepLink.ogcEndpoint
+                pendingPortableConfigConfirmation = null
                 pendingDeepLinkConfirmation = deepLink
                 portableStatusIsError = false
                 portableStatusMessage = context.getString(R.string.custom_ogc_scanned_endpoint_review)
@@ -196,6 +198,7 @@ fun CustomOgcServerScreen(
                 val primaryUrl = decoded.endpoints.firstOrNull()?.url
                 if (primaryUrl != null) {
                     endpointUrl = primaryUrl
+                    pendingPortableConfigConfirmation = decoded
                     pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = primaryUrl)
                     portableStatusIsError = false
                     portableStatusMessage = context.getString(R.string.custom_ogc_scanned_config_review)
@@ -215,6 +218,7 @@ fun CustomOgcServerScreen(
         val validatedUrl = validateEndpoint(trimmed)
         if (validatedUrl != null || validateConnection(trimmed, null) is ValidatedEndpoint.Tiles) {
             if (fromExternalScanner) {
+                pendingPortableConfigConfirmation = null
                 pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = trimmed)
                 portableStatusIsError = false
                 portableStatusMessage = context.getString(R.string.custom_ogc_scanned_url_review)
@@ -877,7 +881,10 @@ fun CustomOgcServerScreen(
 
     pendingDeepLinkConfirmation?.let { pending ->
         AlertDialog(
-            onDismissRequest = { pendingDeepLinkConfirmation = null },
+            onDismissRequest = {
+                pendingDeepLinkConfirmation = null
+                pendingPortableConfigConfirmation = null
+            },
             title = { Text(stringResource(R.string.custom_ogc_confirm_scanned_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -901,17 +908,34 @@ fun CustomOgcServerScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        val pendingPortable = pendingPortableConfigConfirmation
                         pendingDeepLinkConfirmation = null
-                        onApplyDeepLinkTarget?.invoke(pending)
-                        portableStatusIsError = false
-                        portableStatusMessage = context.getString(R.string.custom_ogc_applied_qr)
+                        pendingPortableConfigConfirmation = null
+                        if (pendingPortable != null && onImportPortableConfig != null) {
+                            onImportPortableConfig(pendingPortable)
+                            portableStatusIsError = false
+                            portableStatusMessage = context.getString(
+                                R.string.custom_ogc_import_counts,
+                                pendingPortable.endpoints.size,
+                                pendingPortable.layerPresets.size,
+                            )
+                        } else {
+                            onApplyDeepLinkTarget?.invoke(pending)
+                            portableStatusIsError = false
+                            portableStatusMessage = context.getString(R.string.custom_ogc_applied_qr)
+                        }
                     },
                 ) {
                 Text(stringResource(R.string.custom_ogc_apply))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeepLinkConfirmation = null }) {
+                TextButton(
+                    onClick = {
+                        pendingDeepLinkConfirmation = null
+                        pendingPortableConfigConfirmation = null
+                    },
+                ) {
                 Text(stringResource(R.string.custom_ogc_review_form))
                 }
             },

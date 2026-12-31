@@ -13,6 +13,7 @@
   <img alt="Android Auto: Car App 1.7.0 (WEATHER)" src="https://img.shields.io/badge/Android%20Auto-Car%20App%201.7.0-38BDF8" />
   <img alt="Standards: OGC API - Tiles &amp; EDR" src="https://img.shields.io/badge/OGC%20API-Tiles%20%26%20EDR-0369A1" />
   <a href="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml"><img alt="Android CI" src="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml/badge.svg" /></a>
+  <a href="https://github.com/BDMGEO/GeoSweep/actions/workflows/android-ci.yml"><img alt="Unit test line coverage" src="https://raw.githubusercontent.com/BDMGEO/GeoSweep/badges/coverage.svg" /></a>
 </p>
 
 <p align="center">

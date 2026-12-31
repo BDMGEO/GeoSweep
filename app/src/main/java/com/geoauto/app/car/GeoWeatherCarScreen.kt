@@ -5,10 +5,12 @@ import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarIcon
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapController
 import androidx.car.app.navigation.model.MapWithContentTemplate
+import androidx.core.graphics.drawable.IconCompat
 import com.geoauto.app.R
 
 /**
@@ -99,15 +101,23 @@ class GeoWeatherCarScreen(
         val mapActionStrip = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle("+")
+                    .setIcon(
+                        CarIcon.Builder(
+                            IconCompat.createWithResource(carContext, R.drawable.ic_hud_zoom_in),
+                        ).build(),
+                    )
                     .setOnClickListener { onZoomIn() }
-                    .build()
+                    .build(),
             )
             .addAction(
                 Action.Builder()
-                    .setTitle("-")
+                    .setIcon(
+                        CarIcon.Builder(
+                            IconCompat.createWithResource(carContext, R.drawable.ic_hud_zoom_out),
+                        ).build(),
+                    )
                     .setOnClickListener { onZoomOut() }
-                    .build()
+                    .build(),
             )
             .build()
 

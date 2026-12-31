@@ -110,11 +110,12 @@ internal fun exportDriveTracksToClipboard(
 }
 
 internal fun formatTrackBytes(bytes: Long): String {
-    val mb = bytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
-    return if (mb >= 0.1 || bytes == 0L) {
-        com.geoauto.app.format.Formatters.formatMegabytesShort(bytes)
+    val safeBytes = bytes.coerceAtLeast(0L)
+    val mb = safeBytes / (1024.0 * 1024.0)
+    return if (mb >= 0.1 || safeBytes == 0L) {
+        com.geoauto.app.format.Formatters.formatMegabytesShort(safeBytes)
     } else {
-        val kb = bytes / 1024.0
+        val kb = safeBytes / 1024.0
         String.format(Locale.US, "%.1f KB", kb)
     }
 }

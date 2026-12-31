@@ -126,7 +126,30 @@ jobs:
           if [[ "$RUN_SIDELOAD_UNIT_TESTS" == "true" ]]; then
             tasks+=(:app:testSideloadDebugUnitTest)
           fi
+          tasks+=(:core:jacocoTestReport :app:createPlayDebugUnitTestCoverageReport)
+          if [[ "$RUN_SIDELOAD_UNIT_TESTS" == "true" ]]; then
+            tasks+=(:app:createSideloadDebugUnitTestCoverageReport)
+          fi
+          tasks+=(:jacocoMergedReport)
           ./gradlew --no-daemon --stacktrace "${tasks[@]}"
+
+      - name: Build self-hosted coverage badge SVG
+        run: >-
+          python3 tools/builders/build_coverage_badge.py
+          --xml build/reports/jacoco/jacocoMergedReport/jacocoMergedReport.xml
+          --out build/reports/coverage-badge/coverage.svg
+          --json-out build/reports/coverage-badge/coverage.json
+          --summary-out "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage badge artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-badge
+          if-no-files-found: error
+          path: |
+            build/reports/coverage-badge/coverage.svg
+            build/reports/coverage-badge/coverage.json
+          retention-days: 7
 
       - name: Upload unit test reports
         if: always()
@@ -140,7 +163,41 @@ jobs:
             app/build/reports/tests/testPlayReleaseUnitTest
             app/build/reports/tests/testSideloadDebugUnitTest
             app/build/reports/tests/testSideloadReleaseUnitTest
+            core/build/reports/jacoco/test
+            app/build/reports/coverage/test
+            build/reports/jacoco/jacocoMergedReport
           retention-days: 7
+
+  publish-coverage-badge:
+    name: Publish coverage badge to badges branch
+    needs: unit-tests
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - name: Download coverage badge artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-badge
+          path: badge-out
+
+      - name: Push coverage badge to orphan badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd badge-out
+          printf 'Generated coverage badge for `%s` (source commit `%s`).\n' "$REPO" "$SOURCE_SHA" > README.md
+          git init -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.svg coverage.json README.md
+          git commit -m "chore(badge): update unit test coverage from ${SOURCE_SHA:0:7}"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:badges
 
   release-and-lint:
     name: Release lint, bundle, debug APKs & 16 KB check (JDK 17, SDK 36)

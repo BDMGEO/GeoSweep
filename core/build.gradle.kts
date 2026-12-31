@@ -1,5 +1,6 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    jacoco
 }
 
 java {
@@ -25,4 +26,13 @@ dependencies {
 tasks.withType<Test>().configureEach {
     jvmArgs("-XX:TieredStopAtLevel=1")
     maxParallelForks = 1
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        csv.required.set(false)
+    }
 }

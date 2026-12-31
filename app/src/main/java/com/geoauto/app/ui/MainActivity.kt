@@ -281,8 +281,12 @@ class MainActivity : ComponentActivity() {
                     },
                     onCopySanitizedDiagnostics = {
                         runCatching {
-                            val rawText = AppServicesContainer.diagnosticsLogger.recentEvents()
-                                .joinToString("\n")
+                            val rawText = if (AppServicesContainer.isInitialized) {
+                                AppServicesContainer.diagnosticsLogger.recentEvents()
+                                    .joinToString("\n")
+                            } else {
+                                ""
+                            }
                             val sanitizedText = DiagnosticsLogger.sanitizeSensitiveText(rawText)
                             val clip = ClipData.newPlainText("GeoSweep diagnostics", sanitizedText).apply {
                                 description.extras = PersistableBundle().apply {
@@ -294,6 +298,9 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onRestartNormally = {
+                        if (!AppServicesContainer.isInitialized) {
+                            AppServicesContainer.initialize(this@MainActivity)
+                        }
                         MapLibre.getInstance(this@MainActivity)
                         HttpRequestUtil.setOkHttpClient(AppServicesContainer.httpClient)
                         BootHealth.markHealthy()
