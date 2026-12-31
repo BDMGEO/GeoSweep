@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>How GeoSweep Compares — Open OGC Radar vs. Weather Apps</title>
   <meta name="description" content="Factual architectural comparison of GeoSweep against consumer weather radar apps (RadarScope, MyRadar, and Weather &amp; Radar) and mobile GIS editors (QField)." />
   <link rel="canonical" href="https://geosweep.app/compare.html" />
@@ -122,7 +122,7 @@
               </tr>
               <tr>
                 <th scope="row">Geodesic 1 mi, 2.5 mi, and 5 mi Range Rings</th>
-                <td><span class="status-pill badge-verified">Built-In</span><br />WGS84 + &plusmn;180&deg; split + heading fusion</td>
+                <td><span class="status-pill badge-verified">Built-In</span><br />Spherical model + &plusmn;180&deg; split + heading fusion</td>
                 <td>Distance tools vary by app</td>
                 <td>Manual measurement / custom styling</td>
               </tr>

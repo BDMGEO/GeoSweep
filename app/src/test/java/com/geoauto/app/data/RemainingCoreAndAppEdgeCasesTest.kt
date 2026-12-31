@@ -629,15 +629,12 @@ class RemainingCoreAndAppEdgeCasesTest {
         assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR, customPlan.strategy)
         assertNull(customPlan.fallbackUrl)
 
-        val openMeteoExplicit = EdrEndpointResolverAndFallback.resolvePlan(EdrEndpointResolverAndFallback.OPEN_METEO_BASE_URL, -98.0, 39.0)
-        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT, openMeteoExplicit.strategy)
-
         val usPlan = EdrEndpointResolverAndFallback.resolvePlan(null, -98.0, 39.0)
-        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_OPEN_METEO, usPlan.strategy)
-        assertNotNull(usPlan.fallbackUrl)
+        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_ONLY, usPlan.strategy)
+        assertNull(usPlan.fallbackUrl)
 
         val globalPlan = EdrEndpointResolverAndFallback.resolvePlan(null, -0.1, 51.5)
-        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT, globalPlan.strategy)
+        assertEquals(EdrEndpointResolverAndFallback.IdentifyStrategy.UNSUPPORTED_REGION, globalPlan.strategy)
 
         assertTrue(EdrEndpointResolverAndFallback.mapHttpFailure(404) is EdrEndpointResolverAndFallback.SafeIdentifyOutcome.OutOfCoverage)
         val rlWithSec = EdrEndpointResolverAndFallback.mapHttpFailure(429, 30L) as EdrEndpointResolverAndFallback.SafeIdentifyOutcome.UpstreamError

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Android Auto &amp; Offline Maps — GeoSweep Docs</title>
   <meta name="description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.7.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
   <link rel="canonical" href="https://geosweep.app/docs/android-auto-and-offline.html" />
@@ -125,6 +125,8 @@
               <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
               <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></li>
+              <li><a href="./coverage-and-testing.html">Coverage &amp; Testing</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
@@ -221,6 +223,17 @@
             </div>
           </section>
 
+          <section id="basemap-sources">
+            <h2>Basemap Sources &amp; Recovery (In Development)</h2>
+            <p>The planned <strong>Settings &rarr; Basemap Sources</strong> flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is development scope, not a v1.0.1 capability.</p>
+            <ul>
+              <li><strong>Pinned PMTiles:</strong> accept PMTiles v3 raster archives, or vector archives whose <code>vector_layers</code> contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to <code class="tnum">256 MiB</code>. Importing another file replaces the previous private copy; require <code class="tnum">150 MiB</code> free space before transfer.</li>
+              <li><strong>Recovery order:</strong> OpenFreeMap, an optional user-provided HTTPS style fallback on the same origin as the selected source, a completed offline pack matching the current view, the bundled Natural Earth PMTiles archive for zoom <code class="tnum">0&ndash;5</code>, then a simple canvas map. A local fallback map does not provide fresh radar imagery.</li>
+              <li><strong>Offline Maps stays separate:</strong> it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre <code>OfflineManager</code>; imported and remotely ranged PMTiles are a separate pinned source.</li>
+            </ul>
+            <p>These source choices, limits, and recovery behavior remain unshipped until implementation and release evidence are recorded. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> for evidence levels.</p>
+          </section>
+
           <section id="offline-policy">
             <h2>Offline Basemaps &amp; Static Layer Caching Policy</h2>
             <div class="table-wrap" role="region" aria-label="Layer caching policies" tabindex="0">
@@ -236,7 +249,7 @@
                 <tbody>
                   <tr>
                     <th scope="row"><code class="tnum notranslate" translate="no">OFFLINE_CACHEABLE</code></th>
-                    <td>Basemaps (<code class="tnum">OpenFreeMap</code> and <code class="tnum">VersaTiles</code>) and static OGC reference layers</td>
+                    <td>Basemaps (<code class="tnum">OpenFreeMap</code>) and static OGC reference layers</td>
                     <td>Composed into MapLibre style v8 JSON over numeric loopback (<code class="tnum notranslate" translate="no">127.0.0.1</code>) and downloaded into isolated persistent regions (default <code class="tnum">Z6&ndash;Z14</code>; <code class="tnum">Z0&ndash;Z18</code> supported).</td>
                   </tr>
                   <tr>

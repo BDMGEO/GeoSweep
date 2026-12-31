@@ -227,7 +227,7 @@ class OgcLayerManagerBehaviorTest {
             {
               "id": "open-meteo",
               "title": "Open-Meteo Global",
-              "baseCollectionUrl": "${DefaultEndpoints.OPEN_METEO_FORECAST_URL}",
+              "baseCollectionUrl": "https://weather.example/collections/forecast",
               "attribution": "Open-Meteo"
             },
             {
@@ -546,7 +546,7 @@ class OgcLayerManagerBehaviorTest {
                 {
                   "id": "open-meteo",
                   "title": "Open-Meteo Global",
-                  "baseCollectionUrl": "${DefaultEndpoints.OPEN_METEO_FORECAST_URL}",
+                  "baseCollectionUrl": "https://weather.example/collections/forecast",
                   "attribution": "Open-Meteo"
                 },
                 {

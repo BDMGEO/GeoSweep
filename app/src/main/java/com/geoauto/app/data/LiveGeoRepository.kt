@@ -1,6 +1,7 @@
 package com.geoauto.app.data
 
 import com.geoauto.app.geo.GeoPoint
+import com.geoauto.app.catalog.CatalogEdrEndpoint
 import android.content.Context
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
@@ -50,6 +51,8 @@ object LiveGeoRepository {
 
     private var stateBindingJob: Job? = null
     private var identifyJob: Job? = null
+    @Volatile
+    private var activeCatalogEdrEndpoint: CatalogEdrEndpoint? = null
     private val identifyState = MutableStateFlow<IdentifyState>(IdentifyState.Idle())
 
     private val _state = MutableStateFlow(LiveGeoState())
@@ -193,6 +196,7 @@ object LiveGeoRepository {
             locationSessionRef.resetForTests()
             configStoreRef.reset()
             identifyState.value = IdentifyState.Idle()
+            activeCatalogEdrEndpoint = null
             _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
         }
     }
@@ -203,7 +207,9 @@ object LiveGeoRepository {
 
     fun identifyAt(lon: Double, lat: Double): Long = identifyAt(GeoPoint(lat, lon))
 
-    fun identifyAt(point: GeoPoint): Long = synchronized(lock) {
+    fun identifyAt(point: GeoPoint): Long = identifyAt(point, activeCatalogEdrEndpoint)
+
+    private fun identifyAt(point: GeoPoint, catalogEndpoint: CatalogEdrEndpoint?): Long = synchronized(lock) {
         val config = configStoreRef.state.value
         val requestId = identifyRequestId.incrementAndGet()
         val service = identifyServiceRef ?: PointIdentifyService(
@@ -214,6 +220,7 @@ object LiveGeoRepository {
             edrBaseUrl = config.edrBaseUrl,
             edrCollectionId = config.edrCollectionId,
             point = point,
+            catalogEndpoint = catalogEndpoint,
         )
         // Publish the in-flight state synchronously so the UI never treats the previous
         // result as the answer for this new point while the request is being launched.
@@ -268,7 +275,12 @@ object LiveGeoRepository {
         identifyAt(current.longitude, current.latitude)
     }
 
-    fun configureEdrEndpoint(baseUrl: String, collectionId: String) {
+    fun configureEdrEndpoint(
+        baseUrl: String,
+        collectionId: String,
+        catalogEndpoint: CatalogEdrEndpoint? = null,
+    ) {
+        synchronized(lock) { activeCatalogEdrEndpoint = catalogEndpoint }
         configStoreRef.configureEdrEndpoint(baseUrl, collectionId)
         _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
     }

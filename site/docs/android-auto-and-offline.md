@@ -44,13 +44,25 @@ Debuggable builds permit any car host for Desktop Head Unit (DHU) testing, where
 builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` so only
 verified Android Auto hosts can bind to `GeoCarAppService`.
 
+## Basemap Sources & Recovery (In Development)
+
+The planned Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is development scope, not a v1.0.1 capability.
+
+- Pinned PMTiles: accept PMTiles v3 raster archives, or vector archives whose `vector_layers` contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to `256 MiB`. Importing another file replaces the previous private copy; require `150 MiB` free space before transfer.
+
+- Recovery order: OpenFreeMap, an optional user-provided HTTPS style fallback on the same origin as the selected source, a completed offline pack matching the current view, the bundled Natural Earth PMTiles archive for zoom `0–5`, then a simple canvas map. A local fallback map does not provide fresh radar imagery.
+
+- Offline Maps stays separate: it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre `OfflineManager`; imported and remotely ranged PMTiles are a separate pinned source.
+
+These source choices, limits, and recovery behavior remain unshipped until implementation and release evidence are recorded. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
+
 ## Offline Basemaps & Static Layer Caching Policy
 
 Offline caching behavior for static basemaps versus live weather telemetry
 
 | Policy | Layer Types | Behavior in GeoSweep |
 | --- | --- | --- |
-| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap` and `VersaTiles`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (default `Z6–Z14`; `Z0–Z18` supported). |
+| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (default `Z6–Z14`; `Z0–Z18` supported). |
 | `REALTIME_NETWORK_ONLY` | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Radar and active imagery stay separate from saved basemap regions. A previously viewed tile can remain available after restart. Check the scan time before interpreting an image. |
 
 ### Storage Limits & Metered-Network Guardrails

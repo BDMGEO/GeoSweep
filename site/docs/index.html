@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Documentation Hub — GeoSweep</title>
   <meta name="description" content="Operator guides for GeoSweep: OGC API setup, Android Auto coexistence, offline caching, Glance widgets, HUD controls, and pygeoapi self-hosting." />
   <link rel="canonical" href="https://geosweep.app/docs/" />
@@ -98,6 +98,8 @@
               <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
               <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></li>
+              <li><a href="./coverage-and-testing.html">Coverage &amp; Testing</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
@@ -137,7 +139,7 @@
 
           <div class="callout-info">
             <strong>Shipping vs. Roadmap Transparency:</strong> Every guide distinguishes v1.0.1 shipping capabilities
-            from v1.1+ roadmap proposals. Check the <a href="../features.html#capability-matrix">Capability Matrix</a>
+            from v1.1.0 development and later proposals. v1.1.0 is unreleased. Check the <a href="../features.html#capability-matrix">Capability Matrix</a>
             or <a href="../changelog.html">Changelog &amp; Roadmap</a> for current release status.
           </div>
 
@@ -178,10 +180,12 @@
               </article>
               <article class="card">
                 <h3><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></h3>
-                <p>Server-anchored <code class="tnum">&ge; 10 min</code> <code class="tnum notranslate" translate="no">STALE</code> calibration, IEM N0Q dBZ reflectivity scales, and WGS84 &plusmn;180&deg; antimeridian ring splitting.</p>
+                <p>Server-anchored <code class="tnum">&ge; 10 min</code> <code class="tnum notranslate" translate="no">STALE</code> calibration, IEM N0Q dBZ reflectivity scales, and spherical great-circle rings and &plusmn;180&deg; antimeridian splitting.</p>
               </article>
             </div>
           </section>
+
+          <section><h2>Engineering &amp; Verification</h2><div class="grid-2"><article class="card"><h3><a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></h3><p>GitHub Actions triggers, Android and site validation, release builds, coverage artifacts, and Pages deployment.</p></article><article class="card"><h3><a href="./coverage-and-testing.html">Coverage &amp; Testing</a></h3><p>JaCoCo scope, enforced repository thresholds, generated reports, and limits of automated verification.</p></article></div></section>
 
           <section>
             <h2>Policy, Security, &amp; Release Resources</h2>

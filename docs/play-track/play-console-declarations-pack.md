@@ -2,7 +2,7 @@
 
 > **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this pack as reference for any future `play` flavor submission.
 
-This pack provides ready-to-paste Play Console declaration responses for **GeoSweep** (`app.geosweep`, drafted at the `1.0.0` / `versionCode = 10000` baseline; current code in `app/build.gradle.kts` is `1.0.1` / `versionCode = 10001`, `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26`). All live Play Console form submissions, uploads, and reviews are **Pending external execution**.
+This pack provides ready-to-paste Play Console declaration responses for **GeoSweep** (`app.geosweep`, drafted at the `1.0.0` / `versionCode = 10000` baseline; current code in `app/build.gradle.kts` is `1.1.0` / `versionCode = 10100`, `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26`). All live Play Console form submissions, uploads, and reviews are **Pending external execution**.
 
 ---
 
@@ -56,7 +56,7 @@ Note: GeoSweep v1.0 declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`
 > GeoSweep is a real-time weather radar and open geospatial situational-awareness viewer for Android smartphones, home-screen widgets, and projected Android Auto. Precise location (`ACCESS_FINE_LOCATION`) is required strictly for three core user-facing features that cannot function accurately with coarse (city-block) location:
 >
 > 1. **Real-Time Vehicle Heading and Course Fusion:** While driving (`speed >= 2.0 m/s`), GeoSweep reads GNSS course-over-ground and speed to orient the directional heading indicator and prevent compass spin when stationary.
-> 2. **Geodesic Storm Range Rings (`1 mi`, `2.5 mi`, and `5 mi`):** GeoSweep computes true WGS84 geodesic concentric rings centered on the user's exact coordinates so drivers and field observers can judge approaching storm cells accurately.
+> 2. **Geodesic Storm Range Rings (`1 mi`, `2.5 mi`, and `5 mi`):** GeoSweep computes spherical great-circle concentric rings centered on the user's exact coordinates so drivers and field observers can judge approaching storm cells accurately.
 > 3. **User-Triggered OGC API - EDR Point Telemetry (`POINT(lon lat)`):** When the user taps **Identify** on the phone, home-screen widget, or Android Auto dashboard, GeoSweep queries user-configured OGC API - EDR servers at the selected or current coordinate.
 >
 > GeoSweep does not request `ACCESS_BACKGROUND_LOCATION`, automatically disables background driving EDR polling by default, includes zero advertising or analytics SDKs, and allows full map browsing and radar playback if location permission is denied.

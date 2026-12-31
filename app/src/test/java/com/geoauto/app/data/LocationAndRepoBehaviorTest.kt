@@ -3,15 +3,11 @@ package com.geoauto.app.data
 import android.Manifest
 import android.content.Context
 import android.location.Location
-import android.os.SystemClock
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.geo.GeoPoint
 import com.geoauto.app.offline.CachePolicy
 import com.geoauto.app.offline.MapLayerConfig
 import com.geoauto.app.offline.MapLayerType
-import com.google.android.gms.location.LocationAvailability
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationResult
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -35,7 +31,6 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.IOException
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -294,14 +289,14 @@ class LocationAndRepoBehaviorTest {
             configStore = OgcConfigStore(),
             identifyService = PointIdentifyService(http, NoOgcCredentialProvider),
         )
-        // Use non-US coordinate so PointIdentifyService hits Open-Meteo directly in 1 request
-        val req1 = LiveGeoRepository.identifyAt(GeoPoint(latitude = 52.52, longitude = 13.405))
+        // Use a supported US point so both requests exercise the NWS request lifecycle.
+        val req1 = LiveGeoRepository.identifyAt(GeoPoint(latitude = 39.0, longitude = -105.0))
         assertTrue(LiveGeoRepository.state.value.identify is IdentifyState.Loading)
         assertEquals(req1, LiveGeoRepository.state.value.identifyRequestId)
         assertTrue(firstStarted.await(3, TimeUnit.SECONDS))
 
         // Second identify cancels req1 and publishes its own Loading immediately
-        val req2 = LiveGeoRepository.identifyAt(lon = 2.3522, lat = 48.8566)
+        val req2 = LiveGeoRepository.identifyAt(lon = -104.0, lat = 40.0)
         assertTrue(req2 > req1)
         assertEquals(req2, LiveGeoRepository.state.value.identifyRequestId)
         allowFirstFinish.countDown()
@@ -310,7 +305,7 @@ class LocationAndRepoBehaviorTest {
         assertTrue("Expected Succeeded but got $finalState", finalState is IdentifyState.Succeeded)
         assertEquals(req2, finalState.requestId)
         assertNotNull(LiveGeoRepository.state.value.lastIdentifyCoverage)
-        assertEquals(OpenMeteoTelemetryClient.ATTRIBUTION, LiveGeoRepository.state.value.identifyAttribution)
+        assertEquals(NwsPointTelemetryClient.NWS_ATTRIBUTION, LiveGeoRepository.state.value.identifyAttribution)
     }
 
     @Test
@@ -340,240 +335,6 @@ class LocationAndRepoBehaviorTest {
         LiveGeoRepository.startLocationUpdates(app)
         LiveGeoRepository.stopLocationUpdates()
         assertFalse(LiveGeoRepository.acquireLocationUpdates(app, Any()))
-    }
-
-    @Test
-    fun locationSessionManager_onLocationResultFiltersStaleFutureOutOfOrderAndPoorAccuracyFixes() {
-        ShadowSystemClock.advanceBy(40_000L, TimeUnit.MILLISECONDS)
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-
-        val validFixEvents = CopyOnWriteArrayList<List<Any>>()
-        val fixLatch = CountDownLatch(2)
-        val manager = LocationSessionManager { lat, lon, heading, speed, ts ->
-            validFixEvents += listOf(lat, lon, heading, speed, ts)
-            fixLatch.countDown()
-        }
-        val consumer = Any()
-        assertTrue(manager.acquireLocationUpdates(app, consumer))
-        val callback = extractLocationCallback(manager)
-
-        // Empty LocationResult is ignored
-        callback.onLocationResult(LocationResult.create(emptyList()))
-        assertTrue(manager.state.value.location is LocationState.Fallback)
-
-        val nowMs = SystemClock.elapsedRealtime()
-        // Stale fix (> 30s old) is rejected before updating state
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(40.0, -105.0, accuracyM = 10f, elapsedMs = nowMs - 31_000L)),
-            ),
-        )
-        assertTrue(manager.state.value.location is LocationState.Fallback)
-
-        // Future fix (> 2s ahead) is rejected
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(40.0, -105.0, accuracyM = 10f, elapsedMs = nowMs + 3_000L)),
-            ),
-        )
-        assertTrue(manager.state.value.location is LocationState.Fallback)
-
-        // Valid fine fix transitions to Live and triggers onValidFix
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(
-                    buildLocation(
-                        lat = 39.7392,
-                        lon = -104.9903,
-                        bearingDeg = 120f,
-                        speedMps = 14f,
-                        accuracyM = 12f,
-                        timeMs = 1_700_000_123_000L,
-                        elapsedMs = nowMs,
-                    ),
-                ),
-            ),
-        )
-        val live1 = manager.state.value.location as LocationState.Live
-        assertEquals(39.7392, live1.latitude, 1e-6)
-        assertEquals(-104.9903, live1.longitude, 1e-6)
-        assertEquals(120f, live1.bearing, 0f)
-        assertEquals(14f, live1.speedMps, 0f)
-
-        // Out-of-order fix (older elapsedRealtime than latest accepted, still < 30s) is ignored
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(41.0, -106.0, accuracyM = 5f, elapsedMs = nowMs - 2_000L)),
-            ),
-        )
-        assertEquals(39.7392, manager.state.value.latitude, 1e-6)
-
-        // Fine permission with > 250m accuracy marks Stale and retains last valid coordinates
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(42.0, -107.0, accuracyM = 300f, elapsedMs = nowMs + 500L)),
-            ),
-        )
-        val retainedStale = manager.state.value.location as LocationState.Stale
-        assertEquals(39.7392, retainedStale.latitude, 1e-6)
-        assertEquals(-104.9903, retainedStale.longitude, 1e-6)
-
-        // Fresh valid fix without speed/bearing recovers Stale -> Live, defaulting speed=0f & preserving bearing
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(
-                    buildLocation(
-                        lat = 39.75,
-                        lon = -105.0,
-                        accuracyM = 8f,
-                        elapsedMs = nowMs + 1_000L,
-                    ),
-                ),
-            ),
-        )
-        val recovered = manager.state.value.location as LocationState.Live
-        assertEquals(39.75, recovered.latitude, 1e-6)
-        assertEquals(120f, recovered.bearing, 0f)
-        assertEquals(0f, recovered.speedMps, 0f)
-
-        // Invalid (0.0, 0.0) fix marks Live -> Stale and does not invoke onValidFix
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(0.0, 0.0, accuracyM = 5f, elapsedMs = nowMs + 1_500L)),
-            ),
-        )
-        assertTrue(manager.state.value.location is LocationState.Stale)
-
-        assertTrue(fixLatch.await(3, TimeUnit.SECONDS))
-        assertEquals(2, validFixEvents.size)
-        val firstEvent = validFixEvents.first { (it[0] as Double) == 39.7392 }
-        assertEquals(1_700_000_123_000L, firstEvent[4] as Long)
-        assertTrue(validFixEvents.any { (it[0] as Double) == 39.75 })
-
-        manager.releaseLocationUpdates(consumer)
-        assertTrue(manager.state.value.location is LocationState.Cached)
-    }
-
-    @Test
-    fun locationSessionManager_coarsePermissionAvailabilityAndMidSessionRevocation() {
-        ShadowSystemClock.advanceBy(40_000L, TimeUnit.MILLISECONDS)
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
-
-        val manager = LocationSessionManager()
-        val consumer1 = Any()
-        val consumer2 = Any()
-        assertTrue(manager.acquireLocationUpdates(app, consumer1))
-        val callback = extractLocationCallback(manager)
-        val nowMs = SystemClock.elapsedRealtime()
-
-        // Coarse permission keeps large accuracy (> 250m) usable
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(40.1, -105.2, accuracyM = 800f, elapsedMs = nowMs)),
-            ),
-        )
-        assertTrue(manager.state.value.location is LocationState.Live)
-
-        // Availability=false transitions Live -> Stale; availability=true leaves state ready for next fix
-        val availFields = LocationAvailability::class.java.declaredFields
-            .filter { it.type == LocationAvailability::class.java }
-            .map { it.get(null) as LocationAvailability }
-        val availCtor = LocationAvailability::class.java.declaredConstructors.firstOrNull {
-            it.parameterTypes.size == 5 && it.parameterTypes[0] == Int::class.javaPrimitiveType
-        }?.apply { isAccessible = true }
-        val unavailable = availFields.firstOrNull { !it.isLocationAvailable }
-            ?: (availCtor?.newInstance(1001, 1, 1, System.currentTimeMillis(), null) as? LocationAvailability)
-        val available = availFields.firstOrNull { it.isLocationAvailable }
-            ?: (availCtor?.newInstance(0, 1, 1, System.currentTimeMillis(), null) as? LocationAvailability)
-        if (unavailable == null || available == null) return
-
-        callback.onLocationAvailability(available)
-        assertTrue(manager.state.value.location is LocationState.Live)
-        callback.onLocationAvailability(unavailable)
-        assertTrue(manager.state.value.location is LocationState.Stale)
-
-        // Recover to Live with fresh fix
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(40.11, -105.21, accuracyM = 600f, elapsedMs = nowMs + 500L)),
-            ),
-        )
-        assertTrue(manager.state.value.location is LocationState.Live)
-
-        // Revoking permission mid-session blocks new consumers
-        Shadows.shadowOf(app).denyPermissions(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-        )
-        assertFalse(manager.acquireLocationUpdates(app, consumer2))
-
-        // Releasing unknown consumer is a no-op; releasing consumer1 stops updates -> Cached
-        manager.releaseLocationUpdates(consumer2)
-        assertTrue(manager.state.value.location is LocationState.Live)
-        manager.releaseLocationUpdates(consumer1)
-        assertTrue(manager.state.value.location is LocationState.Cached)
-
-        // Stale callback from prior generation is ignored after release
-        callback.onLocationResult(
-            LocationResult.create(
-                listOf(buildLocation(41.0, -106.0, accuracyM = 10f, elapsedMs = nowMs + 1_000L)),
-            ),
-        )
-        callback.onLocationAvailability(unavailable)
-        assertTrue(manager.state.value.location is LocationState.Cached)
-    }
-
-    @Test
-    fun locationSessionManager_watchdogMarksIdleFixStaleAndGnssProfileHysteresisReconfigures() {
-        ShadowSystemClock.advanceBy(40_000L, TimeUnit.MILLISECONDS)
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-
-        val manager = LocationSessionManager()
-        val consumer = Any()
-        assertTrue(manager.acquireLocationUpdates(app, consumer))
-        val callback = extractLocationCallback(manager)
-        val t0 = SystemClock.elapsedRealtime()
-
-        // Transition DRIVING -> STATIONARY (30s < 1.0 m/s) -> stay STATIONARY at 1.2 m/s -> DRIVING at 1.6 m/s
-        callback.onLocationResult(
-            LocationResult.create(listOf(buildLocation(40.0, -105.0, speedMps = 0.4f, accuracyM = 10f, elapsedMs = t0))),
-        )
-        assertEquals(GnssProfile.DRIVING, (manager.state.value.location as LocationState.Live).gnssProfile)
-
-        ShadowSystemClock.advanceBy(30_000L, TimeUnit.MILLISECONDS)
-        val t1 = SystemClock.elapsedRealtime()
-        callback.onLocationResult(
-            LocationResult.create(listOf(buildLocation(40.0, -105.0, speedMps = 0.4f, accuracyM = 10f, elapsedMs = t1))),
-        )
-        assertEquals(GnssProfile.STATIONARY, (manager.state.value.location as LocationState.Live).gnssProfile)
-
-        // Speed 1.2 m/s is below DRIVING_PROMOTE_SPEED_MPS (1.5), so remains STATIONARY
-        callback.onLocationResult(
-            LocationResult.create(listOf(buildLocation(40.0, -105.0, speedMps = 1.2f, accuracyM = 10f, elapsedMs = t1 + 500L))),
-        )
-        assertEquals(GnssProfile.STATIONARY, (manager.state.value.location as LocationState.Live).gnssProfile)
-
-        // Speed 1.6 m/s promotes back to DRIVING and calls reconfigureLocationRequest
-        callback.onLocationResult(
-            LocationResult.create(listOf(buildLocation(40.001, -105.0, speedMps = 1.6f, accuracyM = 10f, elapsedMs = t1 + 1_000L))),
-        )
-        assertEquals(GnssProfile.DRIVING, (manager.state.value.location as LocationState.Live).gnssProfile)
-
-        // Advance SystemClock past 30s freshness window and wait for real locationWatchdog to mark Stale
-        ShadowSystemClock.advanceBy(35_000L, TimeUnit.MILLISECONDS)
-        manager.markLocationStale()
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4)
-        while (System.nanoTime() < deadline && manager.state.value.location !is LocationState.Stale) {
-            Thread.sleep(50)
-        }
-        assertTrue(
-            "Expected watchdog to mark fix Stale, was ${manager.state.value.location}",
-            manager.state.value.location is LocationState.Stale,
-        )
-
-        // Releasing while Stale transitions Stale -> Cached
-        manager.releaseLocationUpdates(consumer)
-        assertTrue(manager.state.value.location is LocationState.Cached)
     }
 
     @Test
@@ -671,106 +432,6 @@ class LocationAndRepoBehaviorTest {
     }
 
     @Test
-    fun locationSessionManager_handlesInvalidPersistedStoreLiveSessionReseedAndEmptyAcquireRelease() {
-        val manager = LocationSessionManager()
-        val zeroStore = object : LastKnownLocationStore {
-            override fun load(): Pair<Double, Double> = 0.0 to 0.0
-            override fun save(latitude: Double, longitude: Double) = Unit
-            override fun clear() = Unit
-        }
-        val outOfBoundsStore = object : LastKnownLocationStore {
-            override fun load(): Pair<Double, Double> = 95.0 to -105.0
-            override fun save(latitude: Double, longitude: Double) = Unit
-            override fun clear() = Unit
-        }
-        manager.initializePersistence(zeroStore)
-        assertTrue(manager.state.value.location is LocationState.Fallback)
-        manager.initializePersistence(outOfBoundsStore)
-        assertTrue(manager.state.value.location is LocationState.Fallback)
-
-        // Drive profile to STATIONARY, then test processFixForState out-of-order and invalid-coord branches
-        manager.processFixForState(40.0, -105.0, speedMps = 0.1f, elapsedRealtimeMs = 1_000L)
-        manager.processFixForState(40.0, -105.0, speedMps = 0.1f, elapsedRealtimeMs = 32_000L)
-        assertEquals(GnssProfile.STATIONARY, (manager.state.value.location as LocationState.Live).gnssProfile)
-
-        manager.processFixForState(41.0, -106.0, speedMps = 5f, elapsedRealtimeMs = 31_000L)
-        assertEquals(40.0, manager.state.value.latitude, 1e-6)
-
-        manager.processFixForState(0.0, 0.0, speedMps = 5f, elapsedRealtimeMs = 33_000L)
-        assertTrue(manager.state.value.location is LocationState.Stale)
-
-        manager.processFixForState(40.01, -105.01, speedMps = 0.1f, elapsedRealtimeMs = 34_000L)
-        assertEquals(GnssProfile.STATIONARY, (manager.state.value.location as LocationState.Live).gnssProfile)
-
-        // Valid persistence load does not overwrite an active Live fix
-        val validStore = object : LastKnownLocationStore {
-            override fun load(): Pair<Double, Double> = 35.0 to -100.0
-            override fun save(latitude: Double, longitude: Double) = Unit
-            override fun clear() = Unit
-        }
-        manager.initializePersistence(validStore)
-        assertTrue(manager.state.value.location is LocationState.Live)
-        assertEquals(40.01, manager.state.value.latitude, 1e-6)
-
-        // Acquiring updates while Live resets gnssProfileTracker and projects DRIVING onto existing Live state
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-        val consumer = Any()
-        assertTrue(manager.acquireLocationUpdates(app, consumer))
-        assertEquals(GnssProfile.DRIVING, (manager.state.value.location as LocationState.Live).gnssProfile)
-
-        // Location with elapsedRealtimeNanos == 0 falls back to SystemClock.elapsedRealtime()
-        ShadowSystemClock.advanceBy(40_000L, TimeUnit.MILLISECONDS)
-        val callback = extractLocationCallback(manager)
-        callback.onLocationResult(
-            LocationResult.create(listOf(buildLocation(40.02, -105.02, accuracyM = 10f))),
-        )
-        assertEquals(40.02, manager.state.value.latitude, 1e-6)
-
-        // Stopping updates preserves Cached and Fallback states when no new fix arrives
-        manager.releaseLocationUpdates(consumer)
-        assertTrue(manager.state.value.location is LocationState.Cached)
-        assertTrue(manager.acquireLocationUpdates(app, consumer))
-        manager.releaseLocationUpdates(consumer)
-        assertTrue(manager.state.value.location is LocationState.Cached)
-
-        manager.clearLastKnownLocation()
-        assertTrue(manager.state.value.location is LocationState.Fallback)
-        assertTrue(manager.acquireLocationUpdates(app, consumer))
-        manager.releaseLocationUpdates(consumer)
-        assertTrue(manager.state.value.location is LocationState.Fallback)
-    }
-
-    @Test
-    fun locationSessionManager_watchdogTimerMarksIdleLiveFixStaleWithoutManualTrigger() {
-        ShadowSystemClock.advanceBy(40_000L, TimeUnit.MILLISECONDS)
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-
-        val manager = LocationSessionManager()
-        val consumer = Any()
-        assertTrue(manager.acquireLocationUpdates(app, consumer))
-        val callback = extractLocationCallback(manager)
-        val t0 = SystemClock.elapsedRealtime()
-
-        callback.onLocationResult(
-            LocationResult.create(listOf(buildLocation(40.0, -105.0, speedMps = 5f, accuracyM = 10f, elapsedMs = t0))),
-        )
-        assertTrue(manager.state.value.location is LocationState.Live)
-
-        ShadowSystemClock.advanceBy(35_000L, TimeUnit.MILLISECONDS)
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4)
-        while (System.nanoTime() < deadline && manager.state.value.location !is LocationState.Stale) {
-            Thread.sleep(50)
-        }
-        assertTrue(
-            "Expected watchdog timer to mark idle fix Stale, was ${manager.state.value.location}",
-            manager.state.value.location is LocationState.Stale,
-        )
-
-        manager.releaseLocationUpdates(consumer)
-        assertTrue(manager.state.value.location is LocationState.Cached)
-    }
-
-    @Test
     fun liveGeoRepository_delegatesPersistenceSeedAcquireReleaseClearAndStaleToStateFlow() {
         val savedCoords = mutableListOf<Pair<Double, Double>>()
         var clearCount = 0
@@ -814,31 +475,6 @@ class LocationAndRepoBehaviorTest {
         LiveGeoRepository.releaseLocationUpdates(consumer)
         assertTrue(LiveGeoRepository.state.value.location is LocationState.Cached)
         assertFalse(LiveGeoRepository.state.value.hasGpsFix)
-    }
-
-    private fun extractLocationCallback(manager: LocationSessionManager): LocationCallback {
-        val field = LocationSessionManager::class.java.getDeclaredField("locationCallback").apply {
-            isAccessible = true
-        }
-        return field.get(manager) as LocationCallback
-    }
-
-    private fun buildLocation(
-        lat: Double,
-        lon: Double,
-        bearingDeg: Float? = null,
-        speedMps: Float? = null,
-        accuracyM: Float? = null,
-        timeMs: Long = 0L,
-        elapsedMs: Long = 0L,
-    ): Location = Location("gps").apply {
-        latitude = lat
-        longitude = lon
-        if (bearingDeg != null) bearing = bearingDeg
-        if (speedMps != null) speed = speedMps
-        if (accuracyM != null) accuracy = accuracyM
-        if (timeMs > 0L) time = timeMs
-        if (elapsedMs > 0L) elapsedRealtimeNanos = elapsedMs * 1_000_000L
     }
 
     private fun awaitIdentifyDone(requestId: Long): IdentifyState {

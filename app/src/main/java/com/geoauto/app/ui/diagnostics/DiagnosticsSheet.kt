@@ -71,6 +71,10 @@ import androidx.compose.ui.unit.sp
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.R
+import com.geoauto.app.data.LocationState
+import com.geoauto.app.data.LocationSessionState
+import com.geoauto.app.location.GnssMonitorState
+import com.geoauto.app.location.GnssStatusMonitor
 import com.geoauto.app.catalog.CatalogSource
 import com.geoauto.app.map.PerfSectionStats
 import com.geoauto.app.map.PerfTrace
@@ -533,6 +537,14 @@ private fun DiagnosticsSheetContentInternal(
     onRestoreHiddenCooldowns: () -> Unit = {},
 ) {
     val colors = GeoSweepThemeTokens.colors
+    val context = LocalContext.current
+    val gnssMonitor = remember(context) { GnssStatusMonitor(context) }
+    var gnssState by remember { mutableStateOf<GnssMonitorState>(GnssMonitorState.Standby) }
+    val locationSessionState by (if (AppServicesContainer.isInitialized) AppServicesContainer.locationSessionManager.state else remember { kotlinx.coroutines.flow.MutableStateFlow(LocationSessionState()) }).collectAsState()
+    LaunchedEffect(gnssMonitor) {
+        gnssMonitor.observeGnssStatus().collect { gnssState = it }
+    }
+    val liveLocation = locationSessionState.location as? LocationState.Live
     val transportDotColor = if (state.isOffline) colors.statusError else colors.statusLive
     val meteringColor = if (state.isUnmetered) colors.statusLive else colors.statusWarn
     val formattedRenderPerfStats = remember(state.renderPerfStats) {
@@ -588,6 +600,12 @@ private fun DiagnosticsSheetContentInternal(
             state = state.timeSliceHealth,
             onRetrySlice = onRetryTimeSlice,
             onRetryAllGaps = onRetryAllTimeSliceGaps,
+        )
+
+        GnssDiagnosticsCard(
+            state = if (gnssMonitor.hasFinePermission()) gnssState else GnssMonitorState.FinePermissionRequired,
+            activeProvider = liveLocation?.provider,
+            accuracyMeters = liveLocation?.accuracyMeters,
         )
 
         // Card 1: Network & Transport (strictly ONE Unmetered/Metered badge)

@@ -26,6 +26,9 @@ import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.getViewportMapAsync
 import com.geoauto.app.map.OgcLayerStyleController
+import com.geoauto.app.offline.BasemapRecovery
+import com.geoauto.app.networking.NetworkTransport
+import com.geoauto.app.networking.SharedOkHttpFactory
 import com.geoauto.app.map.RangeRingGeometryBuilder
 import com.geoauto.app.temporal.IemRadarLayerConfig
 import com.geoauto.app.temporal.MapLibreTemporalLayerPort
@@ -111,6 +114,8 @@ internal class CarMapRenderer(
     private var styleRequestGeneration = 0L
     private var styleLoadRetries = 0
     private var styleRetryJob: Job? = null
+    private var basemapObserver: Job? = null
+    private var styleSelection: Job? = null
     private var closed = false
 
     private var currentMaxFps = CarThermalFpsPolicy.BASE_MAX_FPS
@@ -442,7 +447,7 @@ internal class CarMapRenderer(
                 val retryStyleIsDark = currentIsDarkMode
                 val retryRequestGeneration = styleRequestGeneration
                 styleRetryJob = rendererScope.launch {
-                    delay(attempt * 2_000L)
+                    delay(if (attempt == 1) 1_000L else 250L)
                     if (
                         shouldExecuteStyleRetry(
                             closed = closed,
@@ -467,7 +472,25 @@ internal class CarMapRenderer(
         view.getViewportMapAsync { loadedMap ->
             if (closed || mapGeneration != generation || mapView !== view) return@getViewportMapAsync
             map = loadedMap
-            applyMapStyle(loadedMap, view, mapGeneration, currentIsDarkMode, resetCamera = true)
+            val services = AppServicesContainer
+            basemapObserver?.cancel()
+            basemapObserver = rendererScope.launch {
+                launch { runCatching { services.offlineCacheManager.refresh() } }
+                var first = true
+                combine(services.basemapStore.options, services.networkMonitor.state,
+                    SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldown,
+                    services.offlineCacheManager.regions) { options, network, backoff, regions ->
+                    val cooldown = backoff?.takeIf { it.host == com.geoauto.app.data.DefaultEndpoints.OPENFREEMAP_HOST }
+                    val offline = network.transport == NetworkTransport.OFFLINE
+                    val saved = if (offline) regions.filter { it.isComplete }.map { it.id } else emptyList()
+                    Triple(options, offline, cooldown to saved)
+                }.distinctUntilChanged().collect {
+                    if (closed || mapGeneration != generation || mapView !== view) return@collect
+                    styleLoadRetries = 0
+                    applyMapStyle(loadedMap, view, mapGeneration, currentIsDarkMode, resetCamera = first)
+                    first = false
+                }
+            }
         }
     }
 
@@ -481,16 +504,27 @@ internal class CarMapRenderer(
         styleRetryJob?.cancel()
         styleRetryJob = null
         val requestGeneration = ++styleRequestGeneration
-        val styleUrl = if (isDarkMode) DARK_STYLE_URL else LIGHT_STYLE_URL
         appliedStyleIsDark = isDarkMode
-        loadedMap.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+        activeStyle = null
+        styleSelection?.cancel()
+        styleSelection = rendererScope.launch {
+            val services = AppServicesContainer
+            val pos = loadedMap.cameraPosition
+            val region = BasemapRecovery.matchingRegion(services.offlineCacheManager.regions.value,
+                if (resetCamera) state.latitude else pos.target?.latitude ?: state.latitude,
+                if (resetCamera) state.longitude else pos.target?.longitude ?: state.longitude,
+                if (resetCamera) carRingsFitZoom(state.latitude) else pos.zoom)
+            val choice = BasemapRecovery.select(services.basemapStore, services.basemapStore.options.value,
+                isDarkMode, services.networkMonitor.state.value.transport, region, styleLoadRetries)
+            if (closed || mapGeneration != generation || mapView !== view || requestGeneration != styleRequestGeneration) return@launch
+            styleLoadRetries = choice.step
+            loadedMap.setStyle(choice.builder()) { style ->
             if (
                 closed ||
                 mapGeneration != generation ||
                 mapView !== view ||
                 requestGeneration != styleRequestGeneration
             ) return@setStyle
-            styleLoadRetries = 0
             styleRetryJob?.cancel()
             styleRetryJob = null
             activeStyle = style
@@ -509,6 +543,7 @@ internal class CarMapRenderer(
                     .build()
             }
             applyStableArea()
+            }
         }
     }
 
@@ -627,6 +662,8 @@ internal class CarMapRenderer(
         locationOverlayManager.cancelRingBuild()
         generation += 1
         styleRequestGeneration += 1
+        basemapObserver?.cancel()
+        styleSelection?.cancel()
         styleRetryJob?.cancel()
         styleRetryJob = null
         styleLoadRetries = 0
@@ -813,7 +850,7 @@ internal class CarMapRenderer(
 
     private companion object {
         const val TAG = "CarMapRenderer"
-        const val MAX_STYLE_LOAD_RETRIES = 3
+        const val MAX_STYLE_LOAD_RETRIES = 4
         const val DARK_STYLE_URL = com.geoauto.app.data.DefaultEndpoints.DARK_STYLE_URL
         const val LIGHT_STYLE_URL = com.geoauto.app.data.DefaultEndpoints.LIGHT_STYLE_URL
         const val DEFAULT_ZOOM = 9.8

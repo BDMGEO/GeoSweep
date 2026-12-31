@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Support, Troubleshooting &amp; FAQ — GeoSweep</title>
   <meta name="description" content="GeoSweep FAQ and troubleshooting: Android Auto setup, custom OGC and pygeoapi servers, Safe Mode diagnostics, radar lag, and PortableConfig." />
   <link rel="canonical" href="https://geosweep.app/support.html" />
@@ -229,9 +229,9 @@
           <details class="faq-item">
             <summary>Why are the concentric range rings spaced at 1 mi, 2.5 mi, and 5 mi?</summary>
             <p>
-              Those three WGS84 geodesic radii (split cleanly across the <code class="tnum">&plusmn;180&deg;</code> antimeridian)
+              Those three spherical great-circle radii (split cleanly across the <code class="tnum">&plusmn;180&deg;</code> antimeridian)
               give immediate short- and mid-range proximity context across urban and highway zoom levels without
-              crowding the radar or cloud overlay. Switching to Metric in <strong>Settings &amp; About</strong> displays equivalent <span class="tnum">2 km, 5 km, and 10 km</span> rings.
+              crowding the radar or cloud overlay. Switching to Metric in <strong>Settings &amp; About</strong> displays equivalent <span class="tnum">1.6 km, 4.0 km, and 8.0 km</span> rings.
             </p>
           </details>
 

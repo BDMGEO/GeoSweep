@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>OGC API - EDR Telemetry &amp; CoverageJSON — GeoSweep Docs</title>
   <meta name="description" content="Guide to OGC API - EDR point queries in GeoSweep: CRS84 POINT(lon lat), f=json, CoverageJSON parsing, unit conversion, and bounded HUD cards." />
   <link rel="canonical" href="https://geosweep.app/docs/edr-telemetry.html" />
@@ -125,6 +125,8 @@
               <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
               <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></li>
+              <li><a href="./coverage-and-testing.html">Coverage &amp; Testing</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
@@ -166,13 +168,8 @@
               or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
             </p>
             <p>
-              With the default endpoint active, <span translate="no" class="notranslate">GeoSweep</span> routes US coordinates (tightened CONUS polygon plus Alaska, Hawaii, Puerto Rico/USVI, Guam/CNMI, and American Samoa) directly through live NOAA/NWS
-              (<code class="tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}</code>) for station observations and
-              hourly forecasts. Coordinates outside the approximate US coverage boundary, and US requests where NOAA/NWS returns HTTP 404, 5xx, or empty results, go directly to
-              Open-Meteo (<code class="tnum notranslate" translate="no">https://api.open-meteo.com/v1/forecast</code>, rounded to <span class="tnum">0.01&deg;</span> grid precision,
-              <code class="tnum notranslate" translate="no">Cache-Control: no-store</code>, <span class="tnum">512 KiB</span> cap). You can also configure a regional meteorological agency or self-hosted
-              <code class="tnum notranslate" translate="no">pygeoapi</code> <strong>OGC API - EDR</strong> server in <strong>Custom OGC Server</strong> so
-              <code class="tnum notranslate" translate="no">OgcEdrClient</code> queries it directly over HTTPS.
+              In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The current development policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes remain development work until released.
+              Point responses use <code class="tnum notranslate" translate="no">Cache-Control: no-store</code>. Users can configure a regional agency or self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code> <strong>OGC API - EDR</strong> server in <strong>Custom OGC Server</strong>.
             </p>
             <p>
               <code class="tnum notranslate" translate="no">OgcCoordinateFormatter.formatCrs84Point(lon, lat)</code> validates finite bounds

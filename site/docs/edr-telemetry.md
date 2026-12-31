@@ -12,13 +12,8 @@ Point Identify runs only on explicit user action—when you tap the map in Ident
 or press Identify on Android Auto. Automatic background
 or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
 
-With the default endpoint active, GeoSweep routes US coordinates (tightened CONUS polygon plus Alaska, Hawaii, Puerto Rico/USVI, Guam/CNMI, and American Samoa) directly through live NOAA/NWS
-(`https://api.weather.gov/points/{lat},{lon}`) for station observations and
-hourly forecasts. Coordinates outside the approximate US coverage boundary, and US requests where NOAA/NWS returns HTTP 404, 5xx, or empty results, go directly to
-Open-Meteo (`https://api.open-meteo.com/v1/forecast`, rounded to 0.01° grid precision,
-`Cache-Control: no-store`, 512 KiB cap). You can also configure a regional meteorological agency or self-hosted
-`pygeoapi` OGC API - EDR server in Custom OGC Server so
-`OgcEdrClient` queries it directly over HTTPS.
+In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The current development policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes remain development work until released.
+Point responses use `Cache-Control: no-store`. Users can configure a regional agency or self-hosted `pygeoapi` OGC API - EDR server in Custom OGC Server.
 
 `OgcCoordinateFormatter.formatCrs84Point(lon, lat)` validates finite bounds
 (`lon` in `-180.0..180.0` and `lat` in

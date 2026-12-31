@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "catalogVersion": "2026.12.13-v2",
-  "generatedAtUtc": "2026-12-13T18:00:00Z",
+  "catalogVersion": "2026.12.30-v3",
+  "generatedAtUtc": "2026-12-30T18:00:00Z",
   "minSupportedAppVersion": "1.0.0",
   "defaultViewport": {
     "lat": 39.8283,
@@ -26,24 +26,6 @@
       "styleUrl": "https://tiles.openfreemap.org/styles/liberty",
       "attribution": "\u00a9 OpenStreetMap contributors \u2022 OpenFreeMap",
       "offlineCacheable": true
-    },
-    {
-      "id": "versatiles-eclipse",
-      "title": "VersaTiles Colorful Dark (Night Fallback)",
-      "theme": "DARK",
-      "role": "FALLBACK",
-      "styleUrl": "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
-      "attribution": "\u00a9 OpenStreetMap contributors \u2022 VersaTiles",
-      "offlineCacheable": true
-    },
-    {
-      "id": "versatiles-colorful",
-      "title": "VersaTiles Colorful (Day Fallback)",
-      "theme": "LIGHT",
-      "role": "FALLBACK",
-      "styleUrl": "https://tiles.versatiles.org/assets/styles/colorful/style.json",
-      "attribution": "\u00a9 OpenStreetMap contributors \u2022 VersaTiles",
-      "offlineCacheable": true
     }
   ],
   "layers": [
@@ -63,30 +45,12 @@
       "legend": {
         "unit": "dBZ",
         "stops": [
-          {
-            "value": 5,
-            "color": "#04E9E7"
-          },
-          {
-            "value": 20,
-            "color": "#019FF4"
-          },
-          {
-            "value": 35,
-            "color": "#02FD02"
-          },
-          {
-            "value": 45,
-            "color": "#FDF802"
-          },
-          {
-            "value": 55,
-            "color": "#FD0000"
-          },
-          {
-            "value": 65,
-            "color": "#F800FD"
-          }
+          { "value": 5, "color": "#04E9E7" },
+          { "value": 20, "color": "#019FF4" },
+          { "value": 35, "color": "#02FD02" },
+          { "value": 45, "color": "#FDF802" },
+          { "value": 55, "color": "#FD0000" },
+          { "value": 65, "color": "#F800FD" }
         ]
       },
       "rateLimitPolicy": {
@@ -122,15 +86,6 @@
       "format": "json",
       "enabledByDefault": true,
       "attribution": "NOAA / National Weather Service (NWS)"
-    },
-    {
-      "id": "open-meteo-global-direct",
-      "title": "Open-Meteo Global Surface Weather (Direct Fallback)",
-      "baseCollectionUrl": "https://api.open-meteo.com/v1/forecast",
-      "crs": "CRS84",
-      "format": "json",
-      "enabledByDefault": false,
-      "attribution": "Open-Meteo Global Surface Model"
     }
   ]
 }

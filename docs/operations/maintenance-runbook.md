@@ -10,10 +10,10 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
 
 1. **Basemap Providers:**
    - Verify primary `OpenFreeMap` style URLs (`https://tiles.openfreemap.org/styles/dark`, `https://tiles.openfreemap.org/styles/liberty`) return valid MapLibre style JSON and tiles over HTTPS.
-   - Verify fallback basemap style availability (for example, VersaTiles) if configured in catalog failover.
+   - Test the configured HTTPS fallback, a completed region, and the bundled boundaries map with the primary host unavailable.
 2. **Meteorological & OGC Feeds:**
    - Verify Iowa Environmental Mesonet (IEM) NEXRAD N0Q (`iem-nexrad-n0q`) and GOES-East (`iem-goes-east-ir`) endpoints return live 5-minute / 10-minute frames without excessive HTTP 429/503 throttling.
-   - Verify the default **NOAA/NWS Point Telemetry** path (`https://api.weather.gov/points/{lat},{lon}`), the direct **Open-Meteo** fallback/global endpoint (`https://api.open-meteo.com/v1/forecast`), and any configured custom **OGC API - EDR** endpoint returning HTTP `200` `CoverageJSON` for `CRS84 POINT(lon lat)` with `f=json` (do **not** rely blindly on public `demo.pygeoapi.io` collections without live verification).
+   - Verify the default **NOAA/NWS Point Telemetry** path (`https://api.weather.gov/points/{lat},{lon}`), the local unsupported-region prompt, and any configured custom **OGC API - EDR** endpoint returning HTTP `200` `CoverageJSON` for `CRS84 POINT(lon lat)` with `f=json` (do **not** rely blindly on public `demo.pygeoapi.io` collections without live verification).
 3. **Catalog Re-Signing & Compatibility Gate:**
    - Ensure [`app/src/main/assets/default_ogc_catalog.json`](../../app/src/main/assets/default_ogc_catalog.json) remains UTF-8 **without a BOM**.
    - Re-sign remote catalog JSON + `.sig` via `tools/release/sign_ogc_catalog.py` whenever presets change, verify `ETag` headers and `< 512 KiB` size, and update `minSupportedAppVersion` if older app versions encounter breaking upstream changes.

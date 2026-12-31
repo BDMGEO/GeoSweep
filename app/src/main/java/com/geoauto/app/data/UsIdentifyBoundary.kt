@@ -7,7 +7,7 @@ import java.util.zip.GZIPInputStream
  * Approximate land boundary for deciding which default provider receives a point.
  * Derived from the U.S. Census Bureau 2024 1:500,000 cartographic state boundaries;
  * this is not a legal border or a representation of actual NWS marine coverage.
- * Missing or unreadable data fails closed to the global provider.
+ * Missing or unreadable data fails closed without sending a request.
  */
 internal object UsIdentifyBoundary {
     private data class Ring(val points: IntArray)
@@ -51,6 +51,8 @@ internal object UsIdentifyBoundary {
                 inside(polygon.rings.first(), x, y) && polygon.rings.drop(1).none { inside(it, x, y) }
         }
     }
+
+    fun isAvailable(): Boolean = polygons.isNotEmpty()
 
     private fun inside(ring: Ring, x: Double, y: Double): Boolean {
         val points = ring.points

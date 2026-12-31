@@ -9,7 +9,7 @@ and colorblind-safe radar palettes on Android 8.0+ (API 26–36).
 Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
 
 Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.1 shipping capabilities
-from v1.1+ roadmap proposals. Check the [Capability Matrix](../features.html#capability-matrix)
+from current development proposals; not part of published v1.0.1. Check the [Capability Matrix](../features.html#capability-matrix)
 or [Changelog & Roadmap](../changelog.html) for current release status.
 
 ## User & Operator Guides
@@ -48,7 +48,17 @@ Zero-secret `PortableConfig` v1 JSON and QR migration across devices with Androi
 
 ### [Science & Geodesic Accuracy](./science-and-accuracy.html)
 
-Server-anchored `≥ 10 min` `STALE` calibration, IEM N0Q dBZ reflectivity scales, and WGS84 ±180° antimeridian ring splitting.
+Server-anchored `≥ 10 min` `STALE` calibration, IEM N0Q dBZ reflectivity scales, and spherical great-circle rings and ±180° antimeridian splitting.
+
+## Engineering & Verification
+
+### [CI/CD & Release Pipeline](./ci-cd.html)
+
+GitHub Actions triggers, Android and site validation, release builds, coverage artifacts, and Pages deployment.
+
+### [Coverage & Testing](./coverage-and-testing.html)
+
+JaCoCo scope, enforced repository thresholds, generated reports, and limits of automated verification.
 
 ## Policy, Security, & Release Resources
 

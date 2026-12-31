@@ -818,10 +818,7 @@ private fun CatalogPresetsCard(
             }
             if (onSelectEdrPreset != null) {
                 Text("Point telemetry source (this session)", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
-                catalogResult?.catalog?.edrEndpoints.orEmpty().filter {
-                    it.baseCollectionUrl.equals(com.geoauto.app.data.DefaultEndpoints.NOAA_NWS_BASE_URL, true) ||
-                        it.baseCollectionUrl.equals(com.geoauto.app.data.DefaultEndpoints.OPEN_METEO_FORECAST_URL, true)
-                }.forEach { endpoint ->
+                catalogResult?.catalog?.edrEndpoints.orEmpty().forEach { endpoint ->
                     val active = endpoint.baseCollectionUrl.trimEnd('/')
                         .equals(activeEdrBaseUrl?.trimEnd('/'), ignoreCase = true)
                     Row(

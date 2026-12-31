@@ -196,6 +196,7 @@ class OgcAndTimelineRegressionTest {
               "features": [
                 {
                   "id": "https://api.weather.gov/stations/KDOV",
+                  "geometry": { "coordinates": [-75.60, 39.10] },
                   "properties": { "stationIdentifier": "KDOV" }
                 }
               ]
@@ -235,7 +236,7 @@ class OgcAndTimelineRegressionTest {
             httpClient = http,
             nowProvider = { Instant.parse("2026-12-07T05:00:00Z") }
         ).queryPoint(lon = -75.5602, lat = 39.0707)
-        assertEquals("NOAA / NWS (KDOV)", response.attribution)
+        assertTrue(response.attribution.startsWith("NOAA / NWS (KDOV,"))
         assertTrue(response.result is EdrResult.Success)
         val success = response.result as EdrResult.Success
         val coverage = success.coverage!!
@@ -277,14 +278,7 @@ class OgcAndTimelineRegressionTest {
                     .message("Not Found")
                     .body("{}".toResponseBody("application/json".toMediaType()))
                     .build()
-                url.startsWith("https://api.open-meteo.com/v1/forecast") -> Response.Builder()
-                    .request(chain.request())
-                    .protocol(Protocol.HTTP_1_1)
-                    .code(200)
-                    .message("OK")
-                    .body(openMeteoJson.toResponseBody("application/json".toMediaType()))
-                    .build()
-                else -> error("Unexpected fallback URL: $url")
+                else -> error("Unexpected Identify URL: $url")
             }
         }).build()
 
@@ -293,12 +287,10 @@ class OgcAndTimelineRegressionTest {
         val berlin = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = 13.4050, lat = 52.5200)
         val offshore = NwsPointTelemetryClient(httpClient = http).queryPoint(lon = -65.0, lat = 35.0)
 
-        assertTrue(london.result is EdrResult.Success)
-        assertTrue(berlin.result is EdrResult.Success)
-        assertTrue(offshore.result is EdrResult.Success)
-        assertEquals(OpenMeteoTelemetryClient.ATTRIBUTION, london.attribution)
-        assertEquals("2026-12-13T18:00:00Z", (london.result as EdrResult.Success).timestampIso)
-        assertTrue(seenUrls.none { it.contains("icoads-sst") || it.contains("demo.pygeoapi.io") || it.contains("edr.geosweep.app") })
+        assertTrue(london.result is EdrResult.UpstreamError)
+        assertTrue(berlin.result is EdrResult.UpstreamError)
+        assertTrue(offshore.result is EdrResult.UpstreamError)
+        assertTrue(seenUrls.none { it.contains("open-meteo", ignoreCase = true) })
     }
 
     @Test

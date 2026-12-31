@@ -33,6 +33,8 @@ data class OfflineRegionSummary(
     val completedTiles: Long = 0L,
     val completedBytes: Long = 0L,
     val phase: OfflineRegionPhase = OfflineRegionPhase.Idle,
+    val minZoom: Double = 0.0,
+    val maxZoom: Double = 24.0,
 ) {
     val isComplete: Boolean
         get() = phase is OfflineRegionPhase.Complete

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Features &amp; Capabilities — GeoSweep</title>
   <meta name="description" content="Explore GeoSweep on Android, Android Auto, and Glance widgets: 6-hour radar playback, geodesic range rings, Safe Mode, and OGC API support." />
   <link rel="canonical" href="https://geosweep.app/features.html" />
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Features &amp; Capabilities — GeoSweep" />
-  <meta property="og:description" content="Explore GeoSweep across Android Smartphone, Android Auto, and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
+  <meta property="og:description" content="Explore GeoSweep across Android Smartphone, Android Auto, and Jetpack Glance Widget: 6-hour IEM radar playback, spherical great-circle range rings, Safe Mode, and OGC compatibility." />
   <meta property="og:url" content="https://geosweep.app/features.html" />
   <meta property="og:image" content="https://geosweep.app/og-features-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,7 +24,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Features &amp; Capabilities — GeoSweep" />
-  <meta name="twitter:description" content="Explore GeoSweep across Android Smartphone, Android Auto, and Jetpack Glance Widget: 6-hour IEM radar playback, WGS84 geodesic range rings, Safe Mode, and OGC compatibility." />
+  <meta name="twitter:description" content="Explore GeoSweep across Android Smartphone, Android Auto, and Jetpack Glance Widget: 6-hour IEM radar playback, spherical great-circle range rings, Safe Mode, and OGC compatibility." />
   <meta name="twitter:image" content="https://geosweep.app/og-features-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -75,6 +75,7 @@
           and <strong>OGC API - Environmental Data Retrieval (EDR)</strong>. Below is a technical breakdown of each surface,
           geospatial calculation, resilience guard, and shipping vs. roadmap scope.
         </p>
+        <div class="callout-info mt-md"><strong>Release status:</strong> v1.0.1 remains the latest public APK. v1.1.0 is unreleased development; capability rows marked v1.1.0 do not describe the downloadable v1.0.1 app.</div>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#capability-matrix">Protocol &amp; Capability Matrix</a>
           <a class="btn btn-secondary" href="./docs/">Operator Documentation</a>
@@ -188,15 +189,15 @@
     <section id="rings-heading">
       <div class="container">
         <div class="section-head">
-          <h2>WGS84 Geodesic Range Rings &amp; Heading Fusion</h2>
-          <p>Accurate distance estimation at every latitude and zoom level, paired with seamless stationary-to-driving heading transitions.</p>
+          <h2>Spherical Great-Circle Range Rings &amp; Heading Fusion</h2>
+          <p>Spherical great-circle distance rings with explicit model limits, paired with stationary-to-driving heading transitions.</p>
         </div>
         <div class="grid-2">
           <article class="card">
-            <h3>1 mi, 2.5 mi, and 5 mi Geodesic Rings</h3>
+            <h3>1 mi, 2.5 mi, and 5 mi Spherical Great-Circle Rings</h3>
             <p>
-              <code class="tnum notranslate" translate="no">RangeRingGeometryBuilder</code> computes 72-vertex spherical great-circle range rings (using mean-Earth radius approximation rather than ellipsoidal WGS84 geodesic math) at
-              <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum notranslate" translate="no">1,609.344 m/mi</code>, or <strong>2 km, 5 km, and 10 km</strong> in Metric mode) in GeoJSON <code class="tnum notranslate" translate="no">[lon, lat]</code>
+              <code class="tnum notranslate" translate="no">RangeRingGeometryBuilder</code> computes 72-vertex spherical great-circle range rings (using a mean-Earth radius; no global error bound against WGS84 ellipsoidal distance is claimed) at
+              <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum notranslate" translate="no">1,609.344 m/mi</code>, or <strong>1.6 km, 4.0 km, and 8.0 km</strong> in Metric mode) in GeoJSON <code class="tnum notranslate" translate="no">[lon, lat]</code>
               order, with high-contrast and distinct solid/dashed/dotted stroke options.
               <code class="tnum notranslate" translate="no">AntimeridianRingSplitter</code> cleanly splits rings crossing &plusmn;180&deg; longitude into <code class="tnum notranslate" translate="no">MultiLineString</code> segments.
             </p>
@@ -285,7 +286,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Protocol &amp; Capability Matrix</h2>
-          <p>Transparent separation of v1.0 shipping capabilities and v1.1+ roadmap proposals. For detailed build history, see the <a href="./changelog.html">Changelog &amp; Roadmap</a>.</p>
+          <p>Separates published v1.0.1 capabilities from v1.1.0 development and later proposals. v1.1.0 is not released. For detailed build history, see the <a href="./changelog.html">Changelog &amp; Roadmap</a>.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -315,7 +316,7 @@
               <tr>
                 <td><strong>Location, Heading Fusion &amp; 1 / 2.5 / 5 mi Rings</strong></td>
                 <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
-                <td>72-vertex WGS84 geodesic rings with &plusmn;180&deg; antimeridian splitting, stationary-to-driving compass/GPS heading fusion, and non-blocking denied-GPS browsing.</td>
+                <td>72-vertex spherical great-circle range rings with &plusmn;180&deg; antimeridian splitting, stationary-to-driving compass/GPS heading fusion, and non-blocking denied-GPS browsing.</td>
               </tr>
               <tr>
                 <td><strong>Offline Basemaps &amp; Static Caching</strong></td>
@@ -338,23 +339,38 @@
                 <td>3-strike crash recovery, per-host <code class="tnum notranslate" translate="no">Retry-After</code> cooldowns, opt-in local drive tracks in Settings &amp; About, and Keystore-encrypted credentials excluded from cloud backups.</td>
               </tr>
               <tr>
+                <td><strong>Native Platform Location &amp; GNSS Diagnostics</strong></td>
+                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td>Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Requires device and battery/runtime verification before release.</td>
+              </tr>
+              <tr>
+                <td><strong>NOAA/NWS-Only Default Point Identify</strong></td>
+                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td>Planned default routing is bounded to the supported US boundary; outside it, show a local unsupported-region result unless the user selected a custom OGC API - EDR collection. Open-Meteo removal and custom failure handling are not in the published v1.0.1 behavior.</td>
+              </tr>
+              <tr>
+                <td><strong>Basemap Sources &amp; Recovery</strong></td>
+                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td>OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0&ndash;5, then a simple canvas. Offline Maps remains separate and does not download PMTiles.</td>
+              </tr>
+              <tr>
                 <td><strong>PMTiles Direct Archive Reader</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
-                <td>Planned single-file vector/raster basemap archive support via MapLibre <code class="tnum notranslate" translate="no">pmtiles://</code> once storage and range-request budgets are finalized.</td>
+                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td>Development proposal: pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0&ndash;5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based.</td>
               </tr>
               <tr>
                 <td><strong translate="no" class="notranslate">GeoJSON / OGC API - Features</strong> <strong>Ingestion</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
+                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.0)</span></td>
                 <td>Planned user-imported vector overlays and local hazard polygon geofencing.</td>
               </tr>
               <tr>
                 <td><strong>STAC API, COG / TiTiler &amp; FlatGeobuf</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
+                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.0)</span></td>
                 <td>Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers.</td>
               </tr>
               <tr>
                 <td><strong>GeoRecipe Deep Links &amp; EDR Corridor / 4D</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1+ Roadmap</span></td>
+                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.0)</span></td>
                 <td>Planned shareable multi-layer recipe links, heading-projected <code class="tnum notranslate" translate="no">LINESTRING</code> corridor queries, and vertical <code class="tnum notranslate" translate="no">z</code>-level selectors.</td>
               </tr>
             </tbody>

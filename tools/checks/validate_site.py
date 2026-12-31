@@ -16,6 +16,10 @@ from pathlib import Path
 
 REQUIRED_SITE_FILES = (
     ".nojekyll",
+    "docs/ci-cd.html",
+    "docs/ci-cd.md",
+    "docs/coverage-and-testing.html",
+    "docs/coverage-and-testing.md",
     "index.html",
     "features.html",
     "compare.html",
@@ -1012,6 +1016,23 @@ def _save_incremental_cache(cache_path: Path, data: dict) -> None:
         pass
 
 
+def check_current_sources(site_dir: Path, errors: list[str]) -> None:
+    # Keep historical release notes and v1.0.1 privacy disclosures intact.
+    retired = re.compile(r"(?:tiles\.versatiles\.org|api\.open-meteo\.com|edr\.geosweep\.app)", re.I)
+    for rel in ("hero-map.js", "status.js", "_headers"):
+        path = site_dir / rel
+        if path.is_file() and retired.search(path.read_text(encoding="utf-8")):
+            errors.append(f"{rel}: retired provider in an active web request or CSP")
+    for path in site_dir.rglob("*.html"):
+        page = path.read_text(encoding="utf-8")
+        for meta in re.findall(r"<meta[^>]+Content-Security-Policy[^>]+>", page, re.I):
+            if retired.search(meta):
+                errors.append(f"{path.name}: retired CSP origin")
+        if path.name in {"features.html", "index.html", "science-and-accuracy.html", "widget-and-hud.html"}:
+            if re.search(r"11\.8\.0|2\.9\.1|SatCORPS|WGS84 geodesic (?:range )?rings|2 km, 5 km, and 10 km", page, re.I):
+                errors.append(f"{path.name}: stale version, feed, or range-ring claim")
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent.parent
     site_dir = repo_root / "site"
@@ -1038,6 +1059,7 @@ def main() -> int:
     dir_entries_cache: dict[Path, dict[str, bool]] = {}
 
     check_required_files(site_dir, errors)
+    check_current_sources(site_dir, errors)
     check_cloudflare_headers(site_dir, errors)
     validate_press_kit_zip(site_dir, errors, incremental_cache=incremental_cache)
     validate_press_kit_manifest(site_dir, errors)

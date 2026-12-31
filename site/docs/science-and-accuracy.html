@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Meteorological Science &amp; Geodesic Accuracy — GeoSweep Docs</title>
-  <meta name="description" content="Scientific calibration details for GeoSweep: IEM N0Q dBZ reflectivity, scan-vs-wall latency, and WGS84 antimeridian range rings." />
+  <meta name="description" content="Scientific calibration details for GeoSweep: IEM N0Q dBZ reflectivity, scan-vs-wall latency, and spherical great-circle rings and antimeridian splitting." />
   <link rel="canonical" href="https://geosweep.app/docs/science-and-accuracy.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/science-and-accuracy.html" />
   <link rel="alternate" type="text/markdown" href="./science-and-accuracy.md" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
   <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
@@ -17,7 +17,7 @@
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Science &amp; Geodesic Accuracy — GeoSweep Docs" />
-  <meta property="og:description" content="Technical reference for IEM N0Q dBZ reflectivity ramps, scan-vs-wall lag, and WGS84 antimeridian ring math." />
+  <meta property="og:description" content="Technical reference for IEM N0Q dBZ reflectivity ramps, scan-vs-wall lag, and spherical ring math and antimeridian splitting." />
   <meta property="og:url" content="https://geosweep.app/docs/science-and-accuracy.html" />
   <meta property="og:image" content="https://geosweep.app/og-docs-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,7 +25,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to Operator and Developer Docs banner." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Science &amp; Geodesic Accuracy — GeoSweep Docs" />
-  <meta name="twitter:description" content="Technical reference for IEM N0Q dBZ reflectivity ramps, scan-vs-wall lag, and WGS84 antimeridian ring math." />
+  <meta name="twitter:description" content="Technical reference for IEM N0Q dBZ reflectivity ramps, scan-vs-wall lag, and spherical ring math and antimeridian splitting." />
   <meta name="twitter:image" content="https://geosweep.app/og-docs-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to Operator and Developer Docs banner." />
   <link rel="stylesheet" href="../styles.css" />
@@ -33,7 +33,7 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "Meteorological Calibration & WGS84 Geodesic Accuracy",
+    "headline": "Meteorological Calibration & Spherical Great-Circle Accuracy",
     "description": "How GeoSweep calculates spherical-Earth great-circle rings, splits ±180° antimeridian polylines, anchors STALE lag to HTTP Date, and renders IEM N0Q feeds.",
     "url": "https://geosweep.app/docs/science-and-accuracy.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
@@ -103,6 +103,8 @@
               <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
               <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></li>
+              <li><a href="./coverage-and-testing.html">Coverage &amp; Testing</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
               <li><a class="is-active" aria-current="page" href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
@@ -132,7 +134,7 @@
           <h1>Meteorological Science &amp; Geodesic Accuracy</h1>
           <p class="hero-lead">
             A transparent breakdown of how <span translate="no" class="notranslate">GeoSweep</span> handles radar scan latency, reflectivity color ramps,
-            and true spherical and WGS84 distance rings across all latitudes.
+            and spherical great-circle range rings across all latitudes.
           </p>
 
           <section id="radar-latency">
@@ -153,10 +155,10 @@
           </section>
 
           <section id="geodesic-rings">
-            <h2>3. WGS84 Geodesic Rings &amp; &plusmn;180&deg; Antimeridian Splitting</h2>
+            <h2>3. Spherical Great-Circle Rings &amp; &plusmn;180&deg; Antimeridian Splitting</h2>
             <p>
               Planar Web Mercator (<code translate="no" class="notranslate">EPSG:3857</code>) circles inflate distance errors by <code translate="no" class="notranslate">sec(latitude)</code>—at 45&deg; N, a naive pixel circle is over 40% off in real-world miles.
-              <code translate="no" class="notranslate">RangeRingGeometryBuilder</code> computes 72-vertex great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, within 0.5% of the WGS84 ellipsoid) at <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum">1,609.344 m/mi</code>, or <code class="tnum">2 km, 5 km, and 10 km</code> in Metric mode) and runs every polyline through <code translate="no" class="notranslate">AntimeridianRingSplitter</code> so rings crossing the <code class="tnum">&plusmn;180&deg;</code> International Date Line render as clean <code translate="no" class="notranslate">MultiLineString</code> segments.
+              <code translate="no" class="notranslate">RangeRingGeometryBuilder</code> computes 72-vertex spherical great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, using a spherical Earth model; no global error bound against the WGS84 ellipsoid is claimed) at <strong>1 mi, 2.5 mi, and 5 mi</strong> (<code class="tnum">1,609.344 m/mi</code>, or <code class="tnum">1.6 km, 4.0 km, and 8.0 km</code> in Metric mode) and runs every polyline through <code translate="no" class="notranslate">AntimeridianRingSplitter</code> so rings crossing the <code class="tnum">&plusmn;180&deg;</code> International Date Line render as clean <code translate="no" class="notranslate">MultiLineString</code> segments.
             </p>
           </section>
 
