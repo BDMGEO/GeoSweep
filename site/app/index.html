@@ -139,10 +139,11 @@
       <form method="dialog" class="sheet-heading"><h2 id="layer-title">Weather Layers</h2><button>Done</button></form>
       <fieldset id="sources">
         <legend>Choose one overlay</legend>
-        <label><input type="radio" name="overlay" value="0" checked> NEXRAD Base Reflectivity</label>
-        <label><input type="radio" name="overlay" value="1"> GOES-East Band 13 Infrared</label>
+        <label><input type="radio" name="overlay" value="0" checked> <span id="preset-0">NEXRAD Base Reflectivity</span></label>
+        <label><input type="radio" name="overlay" value="1"> <span id="preset-1">GOES-East Band 13 Infrared</span></label>
         <label><input type="radio" name="overlay" value="-1"> Basemap Only</label>
       </fieldset>
+      <p id="catalog-status">Bundled catalog</p>
       <p id="source-info"></p>
       <label class="opacity-label" for="opacity">Opacity <output id="opacity-value" class="mono" for="opacity"></output></label>
       <input id="opacity" type="range" min="0" max="100" step="1">
@@ -176,6 +177,10 @@
     <dialog id="identify-sheet" class="sheet" aria-labelledby="identify-title">
       <form method="dialog" class="sheet-heading"><h2 id="identify-title">Point Identify</h2><button>Close</button></form>
       <p id="point" class="mono"></p>
+      <label id="service-label" hidden>Weather service
+        <select id="service" class="timeline-select"><option value="">National Weather Service</option></select>
+      </label>
+      <div id="readings" hidden></div>
       <p id="identify-note" role="status"></p>
       <section id="forecast" hidden>
         <h3 id="place"></h3>
@@ -184,7 +189,7 @@
         <p id="conditions"></p>
         <p id="wind"></p>
       </section>
-      <p>Hourly forecast from the National Weather Service. Forecast times are independent of radar playback.</p>
+      <p id="nws-credit">Hourly forecast from the National Weather Service. Forecast times are independent of radar playback.</p>
       <button id="query" type="button">Request Forecast</button>
     </dialog>
 

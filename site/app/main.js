@@ -1,7 +1,8 @@
 import { recordEvent, setupDiagnostics } from "./diagnostics.js";
 import { setupOffline } from "./offline-panel.js";
 import { offlineTile, regionStyle } from "./offline.js";
-import { layers, discoverCollections } from "./catalog.js";
+import { loadCatalog } from "./catalog-repo.js";
+import { layers as bundled, discoverCollections } from "./catalog.js";
 import { identify } from "./identify.js";
 import { decodeSettings, encodeSettings } from "./portable-config.js";
 import { rings } from "./rings.js";
@@ -37,6 +38,8 @@ const ringIds = ["rings-0", "rings-1", "rings-2"];
 let map, pool, polling, request, lastScan, timeline, seekTimer;
 let metric = false;
 let overlay = 0;
+let layers = bundled;
+let services = [];
 let opacity = layers.map(layer => layer.opacity);
 const satellite = () => overlay === 1;
 let lastSatelliteRequest = 0;
@@ -355,7 +358,19 @@ async function launch() {
   el("map-launch").hidden = true;
   loading();
   try {
-    const gl = await import("./vendor/maplibre-gl.mjs");
+    const [gl, catalog] = await Promise.all([
+      import("./vendor/maplibre-gl.mjs"),
+      savedRegion ? null : loadCatalog()
+    ]);
+    if (catalog?.version) {
+      layers = catalog.layers;
+      services = catalog.services;
+      opacity = layers.map(layer => layer.opacity);
+      layers.forEach((layer, i) => { el("preset-" + i).textContent = layer.title; });
+      el("catalog-status").textContent = "Verified catalog " + catalog.version;
+    } else if (catalog?.unavailable) {
+      el("catalog-status").textContent = "Using bundled catalog. Update unavailable or unverified.";
+    }
     gl.addProtocol("geosweep-offline", offlineTile);
     gl.addProtocol("iem", radarTile);
     gl.addProtocol("goes", radarTile);
@@ -526,7 +541,7 @@ el("layers").onclick = () => {
   syncLayer();
   el("layer-sheet").showModal();
 };
-el("identify").onclick = () => identify(map.getCenter().wrap());
+el("identify").onclick = () => identify(map.getCenter().wrap(), services, metric);
 
 el("export-config").onclick = () => {
   const json = encodeSettings(enabled("radar") ? overlay : -1, opacity, metric);
