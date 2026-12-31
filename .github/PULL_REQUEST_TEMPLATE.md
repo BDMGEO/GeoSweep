@@ -17,7 +17,7 @@ Briefly describe what changed and why.
 Report only checks actually run after the final edit, noting exact commands, target device/emulator, and any unverified gaps.
 
 ### 1. Build, Unit Tests, & 16 KB ELF Alignment
-- [ ] `./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease`
+- [ ] `./gradlew --no-daemon :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintPlayRelease :app:lintSideloadRelease :jacocoMergedReport`
 - [ ] `python3 tools/checks/verify_16kb_elf_alignment.py <apk-or-aab>` (required if touching native libraries, Gradle, or packaging)
 - **Observed Result:** (e.g., suites/tests passed, failures/skips)
 

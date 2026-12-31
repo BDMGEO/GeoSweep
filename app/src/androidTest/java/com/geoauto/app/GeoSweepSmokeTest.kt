@@ -1,6 +1,7 @@
 package com.geoauto.app
 
 import android.content.Context
+import android.net.ConnectivityManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -16,6 +17,8 @@ import com.geoauto.app.ui.GeoSweepFtueGate
 import com.geoauto.app.ui.MainActivity
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
@@ -63,5 +66,54 @@ class GeoSweepSmokeTest {
         composeTestRule.onNodeWithContentDescription("Zoom in").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Radar timeline scrubber").assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+    }
+
+    @Test
+    fun deniedLocationPermissionKeepsMapAndHudAvailable() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        dismissSafetyNotice()
+        val permissions = listOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+        val denied = permissions.all {
+            context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_DENIED
+        }
+        if (InstrumentationRegistry.getArguments().getString("requireDenied") == "true") {
+            assertTrue("Location permissions should be denied", denied)
+        } else {
+            assumeTrue("Requires a device without location grants", denied)
+        }
+
+        composeTestRule.onNodeWithContentDescription("Map layers").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Point identify").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Zoom in").assertIsDisplayed()
+    }
+
+    @Test
+    fun appStartsAndKeepsMapHudUsableWithNetworkOffline() {
+        dismissSafetyNotice()
+        val connectivity = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val offline = connectivity.activeNetwork == null
+        if (InstrumentationRegistry.getArguments().getString("requireOffline") == "true") {
+            assertTrue("CI requested an offline run, but emulator networking is connected", offline)
+        } else {
+            assumeTrue("Run this scenario with emulator networking disabled", offline)
+        }
+        composeTestRule.onNodeWithContentDescription("Map layers").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Point identify").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Radar timeline scrubber")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+    }
+
+    private fun dismissSafetyNotice() {
+        composeTestRule.onNodeWithText("Safety & Live Data Notice").assertIsDisplayed()
+        composeTestRule.onNodeWithText("I Understand").performClick()
+        composeTestRule.waitForIdle()
+        if (composeTestRule.onAllNodesWithText("Not Now").fetchSemanticsNodes().isNotEmpty()) {
+            composeTestRule.onNodeWithText("Not Now").performClick()
+        }
+        composeTestRule.waitForIdle()
     }
 }

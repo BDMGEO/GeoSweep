@@ -5,51 +5,12 @@ plugins {
     jacoco
 }
 
-tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoMergedReport") {
+// JaCoCo cannot combine different bytecode with the same class name.
+// Merge source lines from the independently instrumented variants instead.
+tasks.register<Exec>("jacocoMergedReport") {
     group = "verification"
-    description = "Generates a merged JaCoCo XML and HTML report across :core and :app unit tests."
-
-    mustRunAfter(
-        ":core:test",
-        ":app:testPlayDebugUnitTest",
-        ":app:testSideloadDebugUnitTest",
-    )
-
-    executionData.from(
-        fileTree(layout.projectDirectory) {
-            include(
-                "core/build/jacoco/test.exec",
-                "app/build/outputs/unit_test_code_coverage/playDebugUnitTest/testPlayDebugUnitTest.exec",
-                "app/build/outputs/unit_test_code_coverage/sideloadDebugUnitTest/testSideloadDebugUnitTest.exec",
-            )
-        },
-    )
-
-    sourceDirectories.from(
-        files(
-            "core/src/main/java",
-            "app/src/main/java",
-        ),
-    )
-
-    val classExcludes = listOf(
-        "**/R.class",
-        "**/R$*.class",
-        "**/BuildConfig.*",
-        "**/Manifest*.*",
-        "**/*Test*.*",
-    )
-    classDirectories.from(
-        fileTree("core/build/classes/kotlin/main") { exclude(classExcludes) },
-        fileTree("app/build/intermediates/built_in_kotlinc/playDebug/compilePlayDebugKotlin/classes") { exclude(classExcludes) },
-        fileTree("app/build/intermediates/javac/playDebug/compilePlayDebugJavaWithJavac/classes") { exclude(classExcludes) },
-    )
-
-    reports {
-        xml.required.set(true)
-        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/jacocoMergedReport/jacocoMergedReport.xml"))
-        html.required.set(true)
-        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/jacocoMergedReport/html"))
-        csv.required.set(false)
-    }
+    dependsOn(":core:jacocoTestReport", ":app:createPlayDebugUnitTestCoverageReport",
+        ":app:createSideloadDebugUnitTestCoverageReport")
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, "gradle/merge_coverage.py")
 }

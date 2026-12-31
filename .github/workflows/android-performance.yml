@@ -1,0 +1,68 @@
+name: Android Performance Smoke
+
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-performance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macrobenchmark:
+    name: Directional Android emulator macrobenchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.2 build-tools;36.0.0'
+
+      - name: Prepare emulator acceleration
+        run: |
+          chmod +x gradlew
+          sudo chmod 666 /dev/kvm
+
+      - name: Explain metric scope
+        run: |
+          {
+            echo '### Android performance smoke metrics'
+            echo ''
+            echo 'These Macrobenchmark results run on a hosted Android emulator and are directional smoke metrics only. They are not representative device performance baselines.'
+            echo 'The run records cold startup timing and map-pan frame timing for the Play benchmark variant.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run Play startup and map-pan Macrobenchmarks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: ./gradlew --no-daemon --stacktrace -Pbenchmarks=true :benchmark:connectedPlayBenchmarkAndroidTest
+
+      - name: Upload Macrobenchmark metrics and traces
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-performance-directional-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            benchmark/build/outputs/connected_android_test_additional_output/**
+            benchmark/build/outputs/androidTest-results/**
+            benchmark/build/reports/androidTests/**

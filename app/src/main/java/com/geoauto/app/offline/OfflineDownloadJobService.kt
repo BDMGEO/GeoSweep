@@ -144,10 +144,12 @@ object OfflineDownloadScheduler {
             )
             .setExtras(extras)
 
-        if (sdkInt >= Build.VERSION_CODES.P) {
+        if (sdkInt >= Build.VERSION_CODES.P && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             builder.setEstimatedNetworkBytes(estimatedBytes.coerceAtLeast(1024L), 1024L)
         }
-        if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        ) {
             builder.setUserInitiated(true)
         } else {
             builder

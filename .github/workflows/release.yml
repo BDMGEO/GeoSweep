@@ -12,10 +12,13 @@ permissions:
 jobs:
   signed-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     environment: production-release
     permissions:
       contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v7
 
@@ -41,8 +44,13 @@ jobs:
           cache: 'gradle'
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
+          packages: 'platforms;android-37.2 platforms;android-36 build-tools;36.0.0'
       - run: chmod +x ./gradlew
+
+      - name: Verify release dependency checksums before signing
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache -I gradle/runtime-integrity.gradle :app:runtimeIntegrity
+          diff -u gradle/runtime-integrity.txt build/runtime-integrity.txt
 
       - name: Write and verify keystore (secrets only; never committed)
         env:
@@ -60,14 +68,32 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/release.jks" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD >/dev/null
           # KEY_PASSWORD is validated during Gradle release signing and apksigner verification below.
 
-      - name: Run unit tests, release lints, and build signed release bundle and APKs
+      - name: Run unit tests, full release lints, and build signed release bundle and APKs
         env:
           GEOSWEEP_STORE_FILE: ${{ runner.temp }}/release.jks
           GEOSWEEP_STORE_PASSWORD: ${{ secrets.GEOSWEEP_KEYSTORE_PASSWORD || secrets.GEOSWEEP_STORE_PASSWORD }}
           GEOSWEEP_KEY_ALIAS: ${{ secrets.GEOSWEEP_KEY_ALIAS }}
           GEOSWEEP_KEY_PASSWORD: ${{ secrets.GEOSWEEP_KEY_PASSWORD }}
           GEOSWEEP_CATALOG_PUBKEY_HEX: ${{ secrets.GEOSWEEP_CATALOG_PUBKEY_HEX }}
-        run: ./gradlew --no-daemon :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease :app:lintVitalSideloadRelease :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease
+        run: ./gradlew --no-daemon :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintPlayRelease :app:lintSideloadRelease :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease
+
+      - name: Verify release APK metadata
+        run: |
+          expected_version_name="$(sed -n 's/.*versionName = \"\([^\"]*\)\".*/\1/p' app/build.gradle.kts | head -n 1)"
+          expected_version_code="$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$expected_version_name" && test -n "$expected_version_code"
+          for apk in \
+            app/build/outputs/apk/play/release/app-play-release.apk \
+            app/build/outputs/apk/sideload/release/app-sideload-release.apk; do
+            metadata="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n '1p')"
+            expected="package: name='app.geosweep' versionCode='$expected_version_code' versionName='$expected_version_name'"
+            if [[ "$metadata" != "$expected"* ]]; then
+              echo "::error::Unexpected APK metadata for $apk: $metadata"
+              echo "::error::Expected: $expected"
+              exit 1
+            fi
+            echo "Verified package, versionCode, and versionName for $apk."
+          done
 
       - name: Verify APK signatures and 16 KB ELF page alignment
         run: |
@@ -97,18 +123,34 @@ jobs:
           fi
           echo "Verified release keystore SHA-256 matches site/.well-known/assetlinks.json."
 
-      - name: Generate SHA-256 checksums
+      - name: Stage release binaries and R8 mappings
         run: |
           mkdir -p release-artifacts play-artifacts
           release_tag="$GITHUB_REF_NAME"
           if [[ "$GITHUB_REF_TYPE" != tag ]]; then release_tag="v$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"; fi
           # Public GitHub Release artifacts: sideload flavor only (play is source-only / non-public).
           cp app/build/outputs/apk/sideload/release/app-sideload-release.apk "release-artifacts/geosweep-$release_tag-sideload-release.apk"
-          (cd release-artifacts && sha256sum *.apk > SHA256SUMS.txt)
           # Internal build artifacts for Play-policy flavor (not uploaded to public GitHub Releases).
           cp app/build/outputs/bundle/playRelease/app-play-release.aab "play-artifacts/geosweep-$release_tag-play-release.aab"
           cp app/build/outputs/apk/play/release/app-play-release.apk "play-artifacts/geosweep-$release_tag-play-release.apk"
-          (cd play-artifacts && sha256sum *.aab *.apk > SHA256SUMS.play.txt)
+          mkdir -p internal-mappings
+          cp app/build/outputs/mapping/playRelease/mapping.txt "internal-mappings/geosweep-$release_tag-play-mapping.txt"
+          cp app/build/outputs/mapping/sideloadRelease/mapping.txt "internal-mappings/geosweep-$release_tag-sideload-mapping.txt"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: geosweep-internal-r8-mappings-${{ github.ref_name }}
+          compression-level: 9
+          retention-days: 30
+          path: internal-mappings/*
+
+      - name: Generate CycloneDX SBOMs from verified release dependencies
+        run: python3 gradle/release_sbom.py
+
+      - name: Generate SHA-256 checksums including SBOMs
+        run: |
+          (cd release-artifacts && sha256sum *.apk *.json > SHA256SUMS.txt)
+          (cd play-artifacts && sha256sum *.aab *.apk *.json > SHA256SUMS.play.txt)
 
       - uses: actions/upload-artifact@v7
         with:
@@ -123,6 +165,16 @@ jobs:
           compression-level: 0
           retention-days: 30
           path: play-artifacts/*
+
+      - name: Attest release artifacts and SBOMs
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            release-artifacts/*.apk
+            play-artifacts/*.aab
+            play-artifacts/*.apk
+            play-artifacts/*.json
+            release-artifacts/*.json
 
       - name: Remove keystore material
         if: always()

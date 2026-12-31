@@ -93,13 +93,16 @@ jobs:
           git diff --exit-code site/docs site/llms-full.txt
 
   unit-tests:
-    name: Unit tests (JDK 17, SDK 36)
+    name: Unit tests (JDK 17, SDK 37.2)
     needs: detect-changes
     if: needs.detect-changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -111,27 +114,15 @@ jobs:
       # Installs the SDK on the runner; compileSdk = 37.2, targetSdk = 36.
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
+          packages: 'platforms;android-37.2 build-tools;36.0.0'
 
       - name: Make wrapper executable
         run: chmod +x ./gradlew
 
       # Toolchain versions are pinned in gradle-wrapper.properties and root build.gradle.kts.
       # --no-daemon avoids leaving lingering Gradle daemons on ephemeral GitHub runners.
-      - name: Run unit tests
-        env:
-          RUN_SIDELOAD_UNIT_TESTS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
-        run: |
-          tasks=(:core:test :app:testPlayDebugUnitTest)
-          if [[ "$RUN_SIDELOAD_UNIT_TESTS" == "true" ]]; then
-            tasks+=(:app:testSideloadDebugUnitTest)
-          fi
-          tasks+=(:core:jacocoTestReport :app:createPlayDebugUnitTestCoverageReport)
-          if [[ "$RUN_SIDELOAD_UNIT_TESTS" == "true" ]]; then
-            tasks+=(:app:createSideloadDebugUnitTestCoverageReport)
-          fi
-          tasks+=(:jacocoMergedReport)
-          ./gradlew --no-daemon --stacktrace "${tasks[@]}"
+      - name: Run both flavors and merge source coverage
+        run: ./gradlew --no-daemon --stacktrace :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :jacocoMergedReport
 
       - name: Build self-hosted coverage badge SVG
         run: >-
@@ -140,6 +131,22 @@ jobs:
           --out build/reports/coverage-badge/coverage.svg
           --json-out build/reports/coverage-badge/coverage.json
           --summary-out "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce 33% floor and limit drops to one percentage point
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+          result = json.loads(Path("build/reports/coverage-badge/coverage.json").read_text())
+          minimum = 33
+          badge = "refs/remotes/origin/badges"
+          if subprocess.run(["git", "show-ref", "--verify", "--quiet", badge]).returncode == 0:
+              previous = json.loads(subprocess.check_output(["git", "show", badge + ":coverage.json"]))
+              minimum = max(minimum, previous["linePercent"] - 1)
+          if result["lineCovered"] * 100 < result["lineTotal"] * minimum:
+              raise SystemExit(f"Combined line coverage fell below {minimum:.2f}%")
+          PY
 
       - name: Upload coverage badge artifact
         uses: actions/upload-artifact@v7
@@ -158,11 +165,11 @@ jobs:
           name: unit-test-reports
           if-no-files-found: ignore
           path: |
+            core/build/test-results/test/*.xml
+            app/build/test-results/test*DebugUnitTest/*.xml
             core/build/reports/tests/test
             app/build/reports/tests/testPlayDebugUnitTest
-            app/build/reports/tests/testPlayReleaseUnitTest
             app/build/reports/tests/testSideloadDebugUnitTest
-            app/build/reports/tests/testSideloadReleaseUnitTest
             core/build/reports/jacoco/test
             app/build/reports/coverage/test
             build/reports/jacoco/jacocoMergedReport
@@ -200,11 +207,14 @@ jobs:
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:badges
 
   release-and-lint:
-    name: Release lint, bundle, debug APKs & 16 KB check (JDK 17, SDK 36)
+    permissions:
+      contents: read
+      security-events: write
+    name: Release lint, bundle, debug APKs & 16 KB check (JDK 17, SDK 37.2)
     needs: detect-changes
     if: needs.detect-changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -218,24 +228,42 @@ jobs:
       # Installs the SDK on the runner; compileSdk = 37.2, targetSdk = 36.
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
+          packages: 'platforms;android-37.2 build-tools;36.0.0'
 
       - name: Make wrapper executable
         run: chmod +x ./gradlew
 
       # Toolchain versions are pinned in gradle-wrapper.properties and root build.gradle.kts.
       # --no-daemon avoids leaving lingering Gradle daemons on ephemeral GitHub runners.
-      - name: Run release lints, Play release bundle, and debug APKs
+      - name: Verify release dependency graph and SHA-256 checksums
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache -PguardDependencies=true -I gradle/runtime-integrity.gradle :app:dependencyGuard :app:runtimeIntegrity
+          diff -u gradle/runtime-integrity.txt build/runtime-integrity.txt
+
+      - name: Run full lint and build both debug and unsigned release variants
         run: >-
-          ./gradlew --no-daemon --stacktrace
-          :app:lintVitalPlayRelease
-          :app:lintVitalSideloadRelease
+          ./gradlew --no-daemon --stacktrace --continue
+          :app:lintPlayRelease
+          :app:lintSideloadRelease
+          :app:assemblePlayRelease
+          :app:assembleSideloadRelease
           :app:bundlePlayRelease
           :app:assemblePlayDebug
           :app:assembleSideloadDebug
 
       - name: Verify 16 KB ELF page alignment
-        run: python3 tools/checks/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
+        run: |
+          python3 tools/checks/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
+          for flavor in play sideload; do
+            apk="app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
+            python3 tools/checks/verify_16kb_elf_alignment.py "$apk"
+            bytes=$(stat -c %s "$apk")
+            echo "$flavor release APK: $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
+            if (( bytes > 64 * 1024 * 1024 )); then
+              echo "::error::$flavor exceeds the 64 MiB APK budget"
+              exit 1
+            fi
+          done
 
       - name: Upload debug APKs
         uses: actions/upload-artifact@v7
@@ -247,13 +275,28 @@ jobs:
             app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
           retention-days: 7
 
-      - name: Upload lint reports on failure
-        if: failure()
+      - name: Upload lint reports
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: lint-reports
           if-no-files-found: ignore
           path: |
+            app/build/reports/lint-results-*.sarif
             app/build/reports/lint-results-*.html
             app/build/reports/lint-results-*.xml
           retention-days: 7
+
+      - name: Publish Play lint findings
+        if: always() && hashFiles('app/build/reports/lint-results-playRelease.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/lint-results-playRelease.sarif
+          category: lint-play
+
+      - name: Publish sideload lint findings
+        if: always() && hashFiles('app/build/reports/lint-results-sideloadRelease.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/lint-results-sideloadRelease.sarif
+          category: lint-sideload

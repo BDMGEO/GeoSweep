@@ -1,0 +1,29 @@
+// Resolve original Maven artifacts, before Android transforms. Review changes to
+// the inventory together with dependency updates, including transitive updates.
+gradle.beforeProject { project ->
+    if (project.path != ':app') return
+    project.tasks.register('runtimeIntegrity') {
+        doLast {
+            def entries = new TreeSet<String>()
+            ['playRelease', 'sideloadRelease'].each { variant ->
+                def config = project.configurations.getByName(variant + 'RuntimeClasspath')
+                def artifacts = config.incoming.artifactView {
+                    componentFilter { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+                }.artifacts.artifacts
+                if (artifacts.empty) throw new GradleException("No runtime artifacts for ${variant}")
+                artifacts.each { artifact ->
+                    def digest = java.security.MessageDigest.getInstance('SHA-256')
+                    artifact.file.withInputStream { stream ->
+                        byte[] buffer = new byte[65536]
+                        int count
+                        while ((count = stream.read(buffer)) > 0) digest.update(buffer, 0, count)
+                    }
+                    entries.add("${variant} ${artifact.id.componentIdentifier.displayName} ${artifact.file.name} ${digest.digest().encodeHex()}".toString())
+                }
+            }
+            def output = project.rootProject.file('build/runtime-integrity.txt')
+            output.parentFile.mkdirs()
+            output.setText(entries.join('\n') + '\n', 'UTF-8')
+        }
+    }
+}

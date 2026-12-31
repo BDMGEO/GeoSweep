@@ -1,0 +1,4 @@
+dependencyGuard {
+    configuration("playReleaseRuntimeClasspath")
+    configuration("sideloadReleaseRuntimeClasspath")
+}

@@ -1,0 +1,98 @@
+name: Android Visual Regression
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths: ['app/**', 'core/**', 'gradle/**', '*.gradle.kts', '.github/workflows/android-visual.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hud-visual-regression:
+    name: Compose HUD screenshots and accessibility semantics
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.2 build-tools;36.0.0'
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Generate trusted base screenshots
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_DIR: ${{ runner.temp }}/geosweep-visual-base
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$BASE_DIR" "$BASE_SHA"
+          chmod +x "$BASE_DIR/gradlew"
+          cp app/build.gradle.kts "$BASE_DIR/app/build.gradle.kts"
+          mkdir -p "$BASE_DIR/app/src/visual"
+          cp -a app/src/visual/. "$BASE_DIR/app/src/visual/"
+          (
+            cd "$BASE_DIR"
+            ./gradlew --no-daemon --stacktrace \
+              :app:recordRoborazziPlayDebug \
+              -PvisualTests=true \
+              -Proborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory
+          )
+          for image in \
+            MainMapHudVisualTest_daylightHud_visualAndAccessibilityRegression.png \
+            MainMapHudVisualTest_nightHud_visualAndAccessibilityRegression.png; do
+            test -s "$BASE_DIR/app/build/outputs/roborazzi/$image" || {
+              echo "Roborazzi did not produce trusted base image: $image" >&2
+              exit 1
+            }
+          done
+          mkdir -p app/build/outputs/roborazzi
+          cp -a "$BASE_DIR/app/build/outputs/roborazzi/." app/build/outputs/roborazzi/
+
+      - name: Record baseline for manual run
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            :app:recordRoborazziPlayDebug \
+            -PvisualTests=true \
+            -Proborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory
+
+      - name: Verify PR HUD screenshots and semantics
+        if: github.event_name == 'pull_request'
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            :app:verifyRoborazziPlayDebug \
+            -PvisualTests=true \
+            -Proborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory
+
+      - name: Upload visual comparison reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-visual-regression
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/roborazzi
+            app/build/outputs/roborazzi
+            app/build/test-results/testPlayDebugUnitTest
+          retention-days: 7

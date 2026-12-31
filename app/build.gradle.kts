@@ -1,9 +1,29 @@
 import java.io.StringReader
 import java.util.Properties
 
+buildscript {
+    if (providers.gradleProperty("guardDependencies").orNull == "true") {
+        repositories { mavenCentral() }
+        dependencies { classpath("com.dropbox.dependency-guard:dependency-guard:0.5.0") }
+    }
+    if (providers.gradleProperty("visualTests").orNull == "true") {
+        repositories { gradlePluginPortal(); google(); mavenCentral() }
+        dependencies {
+            classpath("io.github.takahirom.roborazzi:io.github.takahirom.roborazzi.gradle.plugin:1.84.0")
+        }
+    }
+}
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val visualTests = providers.gradleProperty("visualTests").orNull == "true"
+if (visualTests) apply(plugin = "io.github.takahirom.roborazzi")
+if (providers.gradleProperty("guardDependencies").orNull == "true") {
+    apply(plugin = "com.dropbox.dependency-guard")
+    apply(from = rootProject.file("gradle/dependency-guard.gradle"))
 }
 
 val keystorePropertiesFile = rootProject.layout.projectDirectory.file("keystore.properties")
@@ -111,6 +131,14 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        if (providers.gradleProperty("benchmarks").orNull == "true") {
+            create("benchmark") {
+                initWith(getByName("release"))
+                signingConfig = signingConfigs.getByName("debug")
+                matchingFallbacks += "release"
+                applicationIdSuffix = ".benchmark"
+            }
+        }
     }
 
     packaging {
@@ -135,6 +163,7 @@ android {
             isIncludeAndroidResources = true
         }
     }
+    if (visualTests) sourceSets.getByName("test").kotlin.directories += "src/visual/java"
 }
 
 kotlin {
@@ -180,6 +209,10 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    if (visualTests) {
+        testImplementation("io.github.takahirom.roborazzi:roborazzi:1.84.0")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.84.0")
+    }
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation(composeBom)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
@@ -190,6 +223,7 @@ dependencies {
 // multiplies cold JVM/OkHttp/JCE init overhead and saturates CPU across variants.
 // OfflineStyleFileServer tests use OS-assigned ephemeral ports (port = 0), so no mustRunAfter is needed.
 tasks.withType<Test>().configureEach {
+    if (visualTests) filter.includeTestsMatching("com.geoauto.app.ui.map.MainMapHudVisualTest")
     jvmArgs("-XX:TieredStopAtLevel=1")
     maxParallelForks = 1
 }

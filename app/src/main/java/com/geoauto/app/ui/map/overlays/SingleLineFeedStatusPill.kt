@@ -171,16 +171,17 @@ fun SingleLineFeedStatusPill(
         )
 
         AnimatedContent(
-            targetState = alert.type,
+            targetState = alert,
+            contentKey = { it.type },
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "hud_feed_pill_transition",
-        ) { _ ->
-            val accentColor = when (alert.severity) {
+        ) { displayedAlert ->
+            val accentColor = when (displayedAlert.severity) {
                 HudAlertSeverity.ERROR -> palette.errorAccent
                 HudAlertSeverity.WARNING -> palette.warningAccent
             }
-            val displayText = alert.textForTier(tier)
-            val endPadding = if (alert.canDismissInPill || alert.canRetryInPill) 4.dp else 12.dp
+            val displayText = displayedAlert.textForTier(tier)
+            val endPadding = if (displayedAlert.canDismissInPill || displayedAlert.canRetryInPill) 4.dp else 12.dp
 
             // Outer 48 dp minimum touch-target envelope wraps the centered 36 dp visual capsule.
             Box(
@@ -260,7 +261,7 @@ fun SingleLineFeedStatusPill(
                             }
                         }
 
-                        if (alert.canRetryInPill) {
+                        if (displayedAlert.canRetryInPill) {
                             PillIconAction(
                                 iconRes = R.drawable.ic_hud_retry,
                                 contentDescription = retryA11y,
@@ -271,7 +272,7 @@ fun SingleLineFeedStatusPill(
                             )
                         }
 
-                        if (alert.canDismissInPill) {
+                        if (displayedAlert.canDismissInPill) {
                             PillIconAction(
                                 iconRes = R.drawable.ic_hud_close,
                                 contentDescription = dismissA11y,

@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "GeoAutoMap"
 include(":core", ":app")
+if (providers.gradleProperty("benchmarks").orNull == "true") include(":benchmark")

@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -121,6 +122,7 @@ fun CustomOgcServerScreen(
 ) {
     val colors = GeoSweepThemeTokens.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     var endpointUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
@@ -168,9 +170,9 @@ fun CustomOgcServerScreen(
     }
 
     fun applyImportedPayload(rawPayload: String, fromExternalScanner: Boolean = false): String? {
-        validateImportPayloadLength(rawPayload)?.let { return context.getString(R.string.custom_ogc_import_too_large) }
+        validateImportPayloadLength(rawPayload)?.let { return resources.getString(R.string.custom_ogc_import_too_large) }
         val trimmed = rawPayload.trim()
-        if (trimmed.isEmpty()) return context.getString(R.string.custom_ogc_import_empty)
+        if (trimmed.isEmpty()) return resources.getString(R.string.custom_ogc_import_empty)
 
         val deepLink = DeepLinkParser.parse(trimmed)
         if (deepLink != null) {
@@ -179,7 +181,7 @@ fun CustomOgcServerScreen(
                 pendingPortableConfigConfirmation = null
                 pendingDeepLinkConfirmation = deepLink
                 portableStatusIsError = false
-                portableStatusMessage = context.getString(R.string.custom_ogc_scanned_endpoint_review)
+                portableStatusMessage = resources.getString(R.string.custom_ogc_scanned_endpoint_review)
                 return null
             }
             deepLink.ogcEndpoint?.let { endpoint ->
@@ -187,7 +189,7 @@ fun CustomOgcServerScreen(
             }
             onApplyDeepLinkTarget?.invoke(deepLink)
             portableStatusIsError = false
-            portableStatusMessage = context.getString(R.string.custom_ogc_qr_imported)
+            portableStatusMessage = resources.getString(R.string.custom_ogc_qr_imported)
             return null
         }
 
@@ -201,7 +203,7 @@ fun CustomOgcServerScreen(
                     pendingPortableConfigConfirmation = decoded
                     pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = primaryUrl)
                     portableStatusIsError = false
-                    portableStatusMessage = context.getString(R.string.custom_ogc_scanned_config_review)
+                    portableStatusMessage = resources.getString(R.string.custom_ogc_scanned_config_review)
                     return null
                 }
             }
@@ -211,7 +213,7 @@ fun CustomOgcServerScreen(
             onImportPortableConfig?.invoke(decoded)
             portableStatusIsError = false
             portableStatusMessage =
-                context.getString(R.string.custom_ogc_import_counts, decoded.endpoints.size, decoded.layerPresets.size)
+                resources.getString(R.string.custom_ogc_import_counts, decoded.endpoints.size, decoded.layerPresets.size)
             return null
         }
 
@@ -221,23 +223,23 @@ fun CustomOgcServerScreen(
                 pendingPortableConfigConfirmation = null
                 pendingDeepLinkConfirmation = DeepLinkTarget(ogcEndpoint = trimmed)
                 portableStatusIsError = false
-                portableStatusMessage = context.getString(R.string.custom_ogc_scanned_url_review)
+                portableStatusMessage = resources.getString(R.string.custom_ogc_scanned_url_review)
                 return null
             }
             endpointUrl = trimmed
             portableStatusIsError = false
-            portableStatusMessage = context.getString(R.string.custom_ogc_scanned_url_loaded)
+            portableStatusMessage = resources.getString(R.string.custom_ogc_scanned_url_loaded)
             return null
         }
 
-        return context.getString(R.string.custom_ogc_import_unrecognized)
+        return resources.getString(R.string.custom_ogc_import_unrecognized)
     }
 
     fun copyPortableConfig(config: PortableConfig, reviewedUrls: Set<String> = emptySet()) {
         runCatching {
             val encoded = PortableConfigCodec.encode(config, confirmedOpaquePathUrls = reviewedUrls)
             val clipboard = context.getSystemService(ClipboardManager::class.java)
-                ?: error(context.getString(R.string.custom_ogc_clipboard_unavailable))
+                ?: error(resources.getString(R.string.custom_ogc_clipboard_unavailable))
             val clip = ClipData.newPlainText("GeoSweep Portable Config", encoded).apply {
                 description.extras = PersistableBundle().apply {
                     putBoolean("android.content.extra.IS_SENSITIVE", true)
@@ -246,10 +248,10 @@ fun CustomOgcServerScreen(
             clipboard.setPrimaryClip(clip)
         }.onSuccess {
             portableStatusIsError = false
-            portableStatusMessage = context.getString(R.string.privacy_export_success)
+            portableStatusMessage = resources.getString(R.string.privacy_export_success)
         }.onFailure {
             portableStatusIsError = true
-            portableStatusMessage = context.getString(R.string.custom_ogc_export_failed)
+            portableStatusMessage = resources.getString(R.string.custom_ogc_export_failed)
         }
     }
 
@@ -263,7 +265,7 @@ fun CustomOgcServerScreen(
                 val sizeError = validateImportPayloadLength(scannedText)
                 if (sizeError != null) {
                     importInput = ""
-                    importError = context.getString(R.string.custom_ogc_import_too_large)
+                    importError = resources.getString(R.string.custom_ogc_import_too_large)
                     showImportDialog = true
                 } else {
                     val error = applyImportedPayload(scannedText, fromExternalScanner = true)
@@ -284,12 +286,12 @@ fun CustomOgcServerScreen(
         val resolved = scanIntent.resolveActivity(context.packageManager)
         if (resolved != null) {
             runCatching { scannerIntentLauncher.launch(scanIntent) }.onFailure {
-                importDialogHint = context.getString(R.string.custom_ogc_paste_hint)
+                importDialogHint = resources.getString(R.string.custom_ogc_paste_hint)
                 importError = null
                 showImportDialog = true
             }
         } else {
-            importDialogHint = context.getString(R.string.custom_ogc_scanner_unavailable)
+            importDialogHint = resources.getString(R.string.custom_ogc_scanner_unavailable)
             importError = null
             showImportDialog = true
         }
@@ -348,7 +350,7 @@ fun CustomOgcServerScreen(
                         if (useBearer && bearerTokenState.text.isNotBlank()) {
                             if (origin == null) {
                                 credentialStatusIsError = true
-                                credentialStatus = context.getString(R.string.custom_ogc_https_required)
+                                credentialStatus = resources.getString(R.string.custom_ogc_https_required)
                                 return@Button
                             }
                             val storedOk = runCatching {
@@ -363,7 +365,7 @@ fun CustomOgcServerScreen(
                                 },
                                 onFailure = { err ->
                                     credentialStatusIsError = true
-                                    credentialStatus = context.getString(R.string.custom_ogc_credential_store_failed)
+                                    credentialStatus = resources.getString(R.string.custom_ogc_credential_store_failed)
                                     false
                                 },
                             )
@@ -454,11 +456,11 @@ fun CustomOgcServerScreen(
                                             discoveredCollections = list
                                             selectedCollection = null
                                             if (list.isEmpty()) {
-                                                discoveryError = context.getString(R.string.custom_ogc_no_collections)
+                                                discoveryError = resources.getString(R.string.custom_ogc_no_collections)
                                             }
                                         },
                                         onFailure = { err ->
-                                            discoveryError = context.getString(R.string.custom_ogc_discovery_failed)
+                                            discoveryError = resources.getString(R.string.custom_ogc_discovery_failed)
                                         },
                                     )
                                     isDiscovering = false
@@ -665,14 +667,14 @@ fun CustomOgcServerScreen(
                                             hasStoredCredential = false
                                             bearerTokenState.clearText()
                                             credentialStatusIsError = false
-                                            credentialStatus = context.getString(
+                                            credentialStatus = resources.getString(
                                                 if (removed) R.string.custom_ogc_credential_removed
                                                 else R.string.custom_ogc_no_credential
                                             )
                                         }
                                         .onFailure { err ->
                                             credentialStatusIsError = true
-                    credentialStatus = context.getString(R.string.custom_ogc_credential_remove_failed)
+                    credentialStatus = resources.getString(R.string.custom_ogc_credential_remove_failed)
                                         }
                                 },
                             ) {
@@ -741,7 +743,7 @@ fun CustomOgcServerScreen(
                                         endpointUrl.substringBefore('?').substringBefore('#'),
                                     )
                                         ?: discoveryBaseUrl
-                                        ?: error(context.getString(R.string.custom_ogc_export_invalid_endpoint))
+                                        ?: error(resources.getString(R.string.custom_ogc_export_invalid_endpoint))
                                     val config = PortableConfig(
                                         endpoints = listOf(
                                             PortableOgcEndpoint(
@@ -775,7 +777,7 @@ fun CustomOgcServerScreen(
                                     }
                                 }.onFailure { err ->
                                     portableStatusIsError = true
-                                    portableStatusMessage = context.getString(R.string.custom_ogc_export_failed)
+                                    portableStatusMessage = resources.getString(R.string.custom_ogc_export_failed)
                                 }
                             },
                             modifier = Modifier
@@ -839,7 +841,7 @@ fun CustomOgcServerScreen(
                                 importError = null
                             } else {
                                 importInput = it.take(MAX_IMPORT_PAYLOAD_CHARS)
-                importError = context.getString(R.string.custom_ogc_import_too_large)
+                importError = resources.getString(R.string.custom_ogc_import_too_large)
                             }
                         },
                     label = { Text(stringResource(R.string.custom_ogc_import_label)) },
@@ -914,7 +916,7 @@ fun CustomOgcServerScreen(
                         if (pendingPortable != null && onImportPortableConfig != null) {
                             onImportPortableConfig(pendingPortable)
                             portableStatusIsError = false
-                            portableStatusMessage = context.getString(
+                            portableStatusMessage = resources.getString(
                                 R.string.custom_ogc_import_counts,
                                 pendingPortable.endpoints.size,
                                 pendingPortable.layerPresets.size,
@@ -922,7 +924,7 @@ fun CustomOgcServerScreen(
                         } else {
                             onApplyDeepLinkTarget?.invoke(pending)
                             portableStatusIsError = false
-                            portableStatusMessage = context.getString(R.string.custom_ogc_applied_qr)
+                            portableStatusMessage = resources.getString(R.string.custom_ogc_applied_qr)
                         }
                     },
                 ) {

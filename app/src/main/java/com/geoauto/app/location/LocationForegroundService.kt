@@ -1,7 +1,6 @@
 package com.geoauto.app.location
 
 import android.Manifest
-import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -13,6 +12,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.geoauto.app.R
 import com.geoauto.app.AppServicesContainer
@@ -174,7 +174,8 @@ class LocationForegroundService : Service() {
                 false
             } catch (e: IllegalStateException) {
                 if (sdkInt >= Build.VERSION_CODES.S &&
-                    e is ForegroundServiceStartNotAllowedException
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    isForegroundServiceStartNotAllowed(e)
                 ) {
                     onError("Foreground location service start not allowed in current app state", e)
                 } else {
@@ -198,7 +199,8 @@ class LocationForegroundService : Service() {
             false
         } catch (e: IllegalStateException) {
             if (sdkInt >= Build.VERSION_CODES.S &&
-                e is ForegroundServiceStartNotAllowedException
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                isForegroundServiceStartNotAllowed(e)
             ) {
                 onError("startForeground not allowed in current app state", e)
             } else {
@@ -207,6 +209,10 @@ class LocationForegroundService : Service() {
             onFailure()
             false
         }
+
+        @RequiresApi(Build.VERSION_CODES.S)
+        private fun isForegroundServiceStartNotAllowed(error: IllegalStateException): Boolean =
+            error is android.app.ForegroundServiceStartNotAllowedException
 
         /**
          * Call from a visible activity after foreground location permission is granted.

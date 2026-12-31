@@ -1,0 +1,47 @@
+name: Android source quality
+on:
+  pull_request:
+    branches: [main]
+    paths: ['app/**', 'core/**', 'benchmark/**', 'gradle/**', '*.gradle.kts', '.github/workflows/android-quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check Kotlin formatting and new Detekt findings against the base revision
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'HEAD^' }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          work="$RUNNER_TEMP/quality"
+          mkdir -p "$work"
+          cp gradle/quality/*.gradle.kts "$work/"
+          git archive "$BASE" app/src core/src | tar -x -C "$work"
+          ./gradlew -p "$work" detektBaseline
+          # Keep only the baseline and build scripts before extracting the PR.
+          mv "$work/app" "$RUNNER_TEMP/base-app"
+          mv "$work/core" "$RUNNER_TEMP/base-core"
+          git archive HEAD app/src core/src benchmark/src | tar -x -C "$work"
+          ./gradlew -p "$work" --continue spotlessCheck detekt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: kotlin-quality
+          path: ${{ runner.temp }}/quality/build/reports/detekt/
+          retention-days: 7

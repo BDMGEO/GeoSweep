@@ -151,8 +151,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -438,14 +436,10 @@ private fun GeoSweepPhoneRoot(
     val radarPaletteRepo = remember(context) { RadarColorPaletteRepository(context) }
     var radarColorMode by remember(radarPaletteRepo) { mutableStateOf(radarPaletteRepo.loadMode()) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val isOfflineFlow = remember {
-        AppServicesContainer.networkMonitor.state
-            .map { it.transport == NetworkTransport.OFFLINE }
-            .distinctUntilChanged()
+    val networkState = AppServicesContainer.networkMonitor.state.collectAsState()
+    val isOffline by remember(networkState) {
+        androidx.compose.runtime.derivedStateOf { networkState.value.transport == NetworkTransport.OFFLINE }
     }
-    val isOffline by isOfflineFlow.collectAsState(
-        initial = AppServicesContainer.networkMonitor.state.value.transport == NetworkTransport.OFFLINE,
-    )
     val activeBackoff by SharedOkHttpFactory.fairUseBackoffInterceptor.activeCooldown.collectAsState()
     val latestState = rememberUpdatedState(state)
     val latestFtueState = rememberUpdatedState(ftueState)
