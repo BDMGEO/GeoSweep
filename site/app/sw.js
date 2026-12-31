@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "geosweep-app-shell-";
 // Bump this version when releasing changed shell assets.
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const SHELL_URLS = [
   "./",
   "./index.html",
@@ -71,6 +71,9 @@ self.addEventListener("fetch", event => {
 
   // SVG external symbols can arrive with a fragment in the request URL.
   requestUrl.hash = "";
+  if (request.mode === "navigate" && ["?mode=widget", "?mode=car"].includes(requestUrl.search)) {
+    requestUrl.search = "";
+  }
   const cacheUrl = requestUrl.href;
   if (!shellUrls.has(cacheUrl)) return;
 

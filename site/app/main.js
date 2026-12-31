@@ -15,6 +15,14 @@ const el = id => document.getElementById(id);
 const enabled = id => el(id).getAttribute("aria-pressed") === "true";
 const day = () => document.documentElement.dataset.theme === "day";
 let savedRegion = null;
+const requestedMode = new URLSearchParams(location.search).get("mode");
+let mode = ["car", "widget"].includes(requestedMode) ? requestedMode : "full";
+const simple = el("simple-bar");
+document.querySelector('[data-layout="' + mode + '"]').setAttribute("aria-current", "page");
+el("parked").hidden = mode !== "car";
+el("main-content").dataset.mode = mode;
+simple.hidden = mode === "full";
+if (mode === "widget") el("simple-latest").textContent = "Refresh";
 const weatherAvailable = () => !savedRegion && navigator.onLine;
 const style = () => savedRegion ? regionStyle(savedRegion, day()) : "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
 const controls = ["regions", "zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
@@ -41,6 +49,9 @@ let mapError = false;
 
 function status() {
   if (!pool) return;
+  el("simple-play").textContent = playing ? "Pause" : "Play";
+  el("simple-play").disabled = !weatherAvailable() || timeline.length < 2;
+  el("simple-latest").disabled = el("simple-identify").disabled = !weatherAvailable();
   if (!weatherAvailable()) {
     statusCopy.textContent = savedRegion ? "Offline · " + savedRegion.name : "Offline · Weather paused";
     if (mapError) statusCopy.textContent = "Offline map incomplete";
@@ -53,7 +64,7 @@ function status() {
     : radarError ? "Frame unavailable"
     : satellite() ? (pool.pending ? "Loading satellite…" : "GOES-East · Time unknown")
     : pool.pending && !playing ? "Loading radar…"
-    : shown != null ? "Historical radar"
+    : shown != null ? (mode === "car" ? frameLabel(shown) : "Historical radar")
     : scanUnavailable && !lastScan ? "Scan time unavailable"
     : lastScan ? scanLabel(lastScan) + (scanUnavailable ? " · Last known" : "")
     : "Checking radar…";
@@ -183,6 +194,7 @@ function loadLayers() {
   }));
   updateCenter();
   pool = new FramePool(map, displayed, unavailable);
+  simple.inert = false;
   controls.forEach(id => { el(id).disabled = false; });
   syncConnection();
   guard.healthy();
@@ -199,7 +211,7 @@ function syncConnection() {
   if (available) {
     show(selected);
     checkScan();
-    polling = setInterval(checkScan, 60000);
+    if (mode !== "widget") polling = setInterval(checkScan, 60000);
   } else {
     pool.clear();
     el("playback").disabled = true;
@@ -209,6 +221,7 @@ function syncConnection() {
 }
 
 function loading() {
+  simple.inert = true;
   pause();
   clearInterval(polling);
   stopScan();
@@ -382,7 +395,7 @@ document.addEventListener("visibilitychange", () => {
     pause();
     status();
   }
-  else if (!document.hidden) checkScan();
+  else if (!document.hidden && mode !== "widget") checkScan();
 });
 el("zoom-in").onclick = () => map.zoomIn();
 el("zoom-out").onclick = () => map.zoomOut();
@@ -595,4 +608,64 @@ el("discover").onclick = async () => {
     discovery = null;
     el("discover").disabled = false;
   }
+};
+
+el("simple-play").onclick = () => el("play").click();
+el("simple-latest").onclick = () => el("latest").click();
+el("simple-identify").onclick = () => el("identify").click();
+el("recenter").onclick = () => map.jumpTo({
+  center: savedRegion?.center ?? [-98.5795, 39.8283],
+  zoom: savedRegion?.zoom ?? 4.5, pitch: 0, bearing: 0
+});
+
+let wakeLock;
+const wake = el("wake");
+wake.hidden = !navigator.wakeLock;
+async function keepAwake() {
+  if (wakeLock || wake.disabled || document.hidden || mode !== "car") return;
+  wake.disabled = true;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (mode !== "car" || !enabled("wake")) {
+      await lock.release();
+      return;
+    }
+    wakeLock = lock;
+    wake.textContent = "Awake";
+    lock.addEventListener("release", () => {
+      if (wakeLock !== lock) return;
+      wakeLock = null;
+      wake.textContent = "Stay Awake";
+      if (!document.hidden) wake.setAttribute("aria-pressed", "false");
+    });
+  } catch {
+    wake.setAttribute("aria-pressed", "false");
+    wake.textContent = "Retry Wake";
+  } finally {
+    wake.disabled = false;
+  }
+}
+wake.onclick = () => {
+  wake.setAttribute("aria-pressed", String(!enabled("wake")));
+  if (enabled("wake")) keepAwake();
+  else wakeLock?.release();
+};
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && enabled("wake")) keepAwake();
+});
+
+el("expand").onclick = () => {
+  const wasWidget = mode === "widget";
+  mode = "full";
+  wake.setAttribute("aria-pressed", "false");
+  wakeLock?.release();
+  simple.hidden = true;
+  el("main-content").dataset.mode = mode;
+  history.replaceState(null, "", location.pathname);
+  if (wasWidget && weatherAvailable()) {
+    checkScan();
+    polling = setInterval(checkScan, 60000);
+  }
+  el("status").focus();
+  status();
 };

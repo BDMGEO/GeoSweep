@@ -40,6 +40,12 @@
       <span class="launch-kicker">GeoSweep Radar</span>
       <h1 id="launch-title">Explore Radar</h1>
       <p id="launch-note">Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.</p>
+      <nav class="layout-choice" aria-label="Display mode">
+        <a href="./" data-layout="full">Full Map</a>
+        <a href="./?mode=car" data-layout="car">Car</a>
+        <a href="./?mode=widget" data-layout="widget">Compact</a>
+      </nav>
+      <p id="parked" hidden>For parked or passenger use. No speed lockout.</p>
       <button id="start" class="launch-button" type="button">Start Map</button>
       <button id="saved" class="launch-button" type="button" aria-haspopup="dialog">Offline Maps</button>
       <div id="recovery" hidden>
@@ -183,6 +189,14 @@
     </dialog>
 
     <div class="hud-stack">
+    <nav id="simple-bar" aria-label="Quick map controls" hidden>
+      <button type="button" id="simple-play">Play</button>
+      <button type="button" id="simple-latest">Latest</button>
+      <button type="button" id="simple-identify">Identify</button>
+      <button type="button" id="recenter">Recenter</button>
+      <button type="button" id="wake" aria-pressed="false">Stay Awake</button>
+      <button type="button" id="expand">Full Map</button>
+    </nav>
     <fieldset id="playback" class="timeline-panel" disabled aria-label="Radar playback controls">
       <div class="timeline-head">
         <button id="play" class="timeline-play" type="button">Play</button>

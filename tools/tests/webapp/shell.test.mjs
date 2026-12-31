@@ -56,3 +56,29 @@ test("worker caches only same-origin shell GETs and prunes only its own cache fa
   assert.match(swText, /new Request\(url, \{ cache: "reload" \}\)/);
   assert.doesNotMatch(swText, /cloudflareinsights|telemetry|analytics/i);
 });
+
+test("offline navigation resolves only known display modes and never caches arbitrary query data", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const handlers = {};
+  const origin = "https://geosweep.app/app/";
+  const worker = {
+    registration: { scope: origin },
+    addEventListener(name, handler) { handlers[name] = handler; }
+  };
+  const caches = { open: async () => ({ match: async url => url }) };
+  runInNewContext(swText, { self: worker, caches, URL });
+  async function navigate(path, mode = "navigate") {
+    let response;
+    handlers.fetch({
+      request: { url: new URL(path, origin).href, method: "GET", mode },
+      respondWith(result) { response = result; }
+    });
+    return response;
+  }
+  assert.equal(await navigate("./?mode=car"), origin);
+  assert.equal(await navigate("./?mode=widget"), origin);
+  assert.equal(await navigate("./?mode=widget&extra=test"), undefined);
+  assert.equal(await navigate("./?mode=car", "cors"), undefined);
+  assert.equal(await navigate("https://api.weather.gov/points/0,0"), undefined);
+  assert.equal(await navigate("../assets/icons.svg#geosweep-mark-v2"), "https://geosweep.app/assets/icons.svg");
+});

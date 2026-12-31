@@ -292,3 +292,31 @@ button:disabled { cursor: wait; opacity: .65; }
 .diagnostic-actions { display: flex; gap: 8px; }
 .diagnostic-actions button { flex: 1; font-size: .875rem; }
 #diagnostic-sheet .diagnostic-actions:first-of-type button, #diagnostic-sheet #clear-radar, #diagnostic-sheet #clear-events { color: var(--hud-ink); background: var(--hud-panel-soft); }
+
+.layout-choice, #simple-bar:not([hidden]) { display: flex; gap: 4px; justify-content: center; }
+.layout-choice { margin-top: 12px; }
+.layout-choice a, #simple-bar button { display: inline-grid; place-items: center; padding: 6px 10px; min-height: 48px; border-radius: 10px; border: 1px solid var(--hud-line); background: var(--hud-panel); color: var(--hud-ink); font-size: .8rem; font-weight: 650; text-decoration: none; }
+.layout-choice [aria-current], #wake[aria-pressed="true"] { background: #075985; color: white; }
+#simple-bar:not([hidden]) { flex-wrap: wrap; justify-self: center; pointer-events: auto; }
+#simple-bar button { min-width: 56px; cursor: pointer; }
+#simple-bar button[hidden], .map-shell:has(#map-launch:not([hidden])) #simple-bar,
+.map-shell:has(#recovery:not([hidden])) :is(.layout-choice, #parked),
+.map-shell:is([data-mode="widget"], [data-mode="car"]) :is(.hud-bottom, .map-tools, #playback, #regions, .status-more),
+.map-shell[data-mode="widget"] :is(#simple-play, #wake),
+.map-shell[data-offline] :is(#simple-play, #simple-latest, #simple-identify) { display: none; }
+.map-shell[data-mode="car"] :is(#simple-bar button, #theme-toggle, .zoom-button, #status) { min-width: 64px; min-height: 64px; font-size: 1rem; }
+.map-shell[data-mode="car"] .zoom-control { width: 66px; }
+.map-shell[data-mode="car"] .status-copy { white-space: normal; }
+.map-shell[data-mode="car"] #simple-bar { max-width: 94vw; }
+@media (max-width: 480px) {
+  .map-shell[data-mode="car"] .zoom-control { top: 47%; }
+  .map-shell[data-mode="car"] #simple-bar button { flex: 1 0 29%; padding-inline: 4px; font-size: .88rem; }
+  .map-shell[data-mode="widget"] #simple-bar button { font-size: .74rem; padding-inline: 6px; }
+}
+@media (max-height: 550px) {
+  .map-shell[data-mode="car"] .zoom-control { display: none; }
+  .map-shell[data-mode="widget"] .zoom-control { top: 40%; }
+  .map-shell:is([data-mode="car"], [data-mode="widget"]) .hud-top { grid-template-columns: auto 1fr auto; inset-block-start: 6px; }
+  .map-shell:is([data-mode="car"], [data-mode="widget"]) #status { grid-column: 2; grid-row: 1; max-width: 100%; }
+  .map-shell:is([data-mode="car"], [data-mode="widget"]) .brand-name { display: none; }
+}
