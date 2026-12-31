@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -576,7 +578,8 @@ class LocationAndRangeOverlayBehaviorTest {
     @Test
     fun updateLocationDeduplicatesStationaryPositionCancelsPendingRingBuildAndRecoversMissingLabelImage() {
         val harness = FakeStyleHarness(allOverlayLayerIds, fullyLoaded = true)
-        val manager = LocationAndRangeOverlayManager(testScope)
+        val geometryScheduler = TestCoroutineScheduler()
+        val manager = LocationAndRangeOverlayManager(testScope, StandardTestDispatcher(geometryScheduler))
 
         manager.updateLocationAndRings(
             style = harness.style,
@@ -640,6 +643,7 @@ class LocationAndRangeOverlayBehaviorTest {
                     isDarkTheme = true,
                     highContrastRings = false,
                 )
+                geometryScheduler.runCurrent()
             }
         )
         assertEquals(3, harness.capturedImages.size)
@@ -690,7 +694,7 @@ class LocationAndRangeOverlayBehaviorTest {
             showRings = false,
         )
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        Thread.sleep(50)
+        geometryScheduler.runCurrent()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertEquals(
             ringLookupsBeforeCancel,
@@ -707,6 +711,7 @@ class LocationAndRangeOverlayBehaviorTest {
                     headingDegrees = 90f,
                     showRings = true,
                 )
+                geometryScheduler.runCurrent()
             }
         )
         manager.cancelRingBuild()
@@ -715,7 +720,8 @@ class LocationAndRangeOverlayBehaviorTest {
     @Test
     fun asyncRingBuildSkipsSourceUpdateAndInvalidatesCacheWhenStyleUnloadsMidBuild() {
         val harness = FakeStyleHarness(allOverlayLayerIds, fullyLoaded = true)
-        val manager = LocationAndRangeOverlayManager(testScope)
+        val geometryScheduler = TestCoroutineScheduler()
+        val manager = LocationAndRangeOverlayManager(testScope, StandardTestDispatcher(geometryScheduler))
 
         manager.updateLocationAndRings(
             style = harness.style,
@@ -726,7 +732,7 @@ class LocationAndRangeOverlayBehaviorTest {
         )
         // Mark style unloaded before background ring build finishes
         harness.setFullyLoaded(false)
-        Thread.sleep(100)
+        geometryScheduler.runCurrent()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertEquals(
             0,
@@ -744,6 +750,7 @@ class LocationAndRangeOverlayBehaviorTest {
                     headingDegrees = 0f,
                     showRings = true,
                 )
+                geometryScheduler.runCurrent()
             }
         )
         manager.cancelRingBuild()

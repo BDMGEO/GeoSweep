@@ -36,7 +36,8 @@ class TemporalPlaybackController(
     private val frameDurationMs: Long = 400L,
     private val maxConcurrentPreloads: Int = 3,
     private val lazyRetryInitialDelayMs: Long = 15_000L,
-    private val frameCacheIndex: TemporalFrameCacheIndex? = null
+    private val frameCacheIndex: TemporalFrameCacheIndex? = null,
+    private val cacheDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     constructor(
         scope: CoroutineScope,
@@ -963,7 +964,7 @@ class TemporalPlaybackController(
             !frameToRecord.timestamp.isBefore(anchorToRecord.minusSeconds(SIX_HOURS_SECONDS))
         ) {
             val cache = frameCacheIndex ?: return
-            withContext(Dispatchers.IO) {
+            withContext(cacheDispatcher) {
                 cache.recordAvailable(
                     layerId = configToRecord.layerId,
                     tileUrlTemplate = configToRecord.tileUrlTemplate,

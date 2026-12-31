@@ -579,7 +579,8 @@ class TemporalPlaybackAndPoolEdgeCasesTest {
             },
             mapDispatcher = dispatcher,
             lazyRetryInitialDelayMs = 1L,
-            frameCacheIndex = cacheIndex
+            frameCacheIndex = cacheIndex,
+            cacheDispatcher = dispatcher,
         )
         try {
             controller.loadTimeline(

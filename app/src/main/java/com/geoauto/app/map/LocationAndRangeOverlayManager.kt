@@ -2,6 +2,7 @@ package com.geoauto.app.map
 
 import com.geoauto.app.geo.GeoPoint
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -34,7 +35,10 @@ import org.maplibre.android.style.sources.GeoJsonSource
  *
  * Keep an instance per map surface. Ring cache state is deliberately not shared between maps.
  */
-class LocationAndRangeOverlayManager(private val scope: CoroutineScope) {
+class LocationAndRangeOverlayManager(
+    private val scope: CoroutineScope,
+    private val geometryDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
     private var ringJob: Job? = null
 
     fun cancelRingBuild() {
@@ -353,7 +357,7 @@ class LocationAndRangeOverlayManager(private val scope: CoroutineScope) {
             ringJob?.cancel()
             ringJob = scope.launch(Dispatchers.Main.immediate) {
                 // Cancellation on a new center/style prevents a stale result from reaching MapLibre.
-                val (lines, labels) = withContext(Dispatchers.Default) {
+                val (lines, labels) = withContext(geometryDispatcher) {
                     RangeRingGeometryBuilder.buildRingsGeoJson(
                         centerLat = latitude,
                         centerLon = longitude,
