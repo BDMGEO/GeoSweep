@@ -20,7 +20,7 @@ jobs:
       attestations: write
       artifact-metadata: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Verify tag matches app versionName
         if: github.ref_type == 'tag'
@@ -37,12 +37,12 @@ jobs:
           fi
           echo "Verified tag $GITHUB_REF_NAME matches versionName $version_name."
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           java-version: '17'
           distribution: 'temurin'
           cache: 'gradle'
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: 'platforms;android-37.2 platforms;android-36 build-tools;36.0.0'
       - run: chmod +x ./gradlew
@@ -137,7 +137,7 @@ jobs:
           cp app/build/outputs/mapping/playRelease/mapping.txt "internal-mappings/geosweep-$release_tag-play-mapping.txt"
           cp app/build/outputs/mapping/sideloadRelease/mapping.txt "internal-mappings/geosweep-$release_tag-sideload-mapping.txt"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: geosweep-internal-r8-mappings-${{ github.ref_name }}
           compression-level: 9
@@ -152,14 +152,14 @@ jobs:
           (cd release-artifacts && sha256sum *.apk *.json > SHA256SUMS.txt)
           (cd play-artifacts && sha256sum *.aab *.apk *.json > SHA256SUMS.play.txt)
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: geosweep-release-${{ github.ref_name }}
           compression-level: 0
           retention-days: 90
           path: release-artifacts/*
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: geosweep-play-internal-${{ github.ref_name }}
           compression-level: 0
@@ -167,7 +167,7 @@ jobs:
           path: play-artifacts/*
 
       - name: Attest release artifacts and SBOMs
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |
             release-artifacts/*.apk
@@ -188,7 +188,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: geosweep-release-${{ github.ref_name }}
           path: release-artifacts

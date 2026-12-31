@@ -1,4 +1,4 @@
-name: Android source quality
+name: Android Source Quality
 on:
   pull_request:
     branches: [main]
@@ -14,15 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - name: Check Kotlin formatting and new Detekt findings against the base revision
         env:
           BASE: ${{ github.event.pull_request.base.sha || 'HEAD^' }}
@@ -39,7 +39,7 @@ jobs:
           mv "$work/core" "$RUNNER_TEMP/base-core"
           git archive HEAD app/src core/src benchmark/src | tar -x -C "$work"
           ./gradlew -p "$work" --continue spotlessCheck detekt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: kotlin-quality
