@@ -101,37 +101,95 @@ jobs:
           python3 tools/builders/build_llms_corpus.py
           git diff --exit-code site/docs site/llms-full.txt
 
-  unit-tests:
-    name: Unit tests (JDK 17, SDK 37.2)
+  test-suite:
+    name: Unit tests / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: core
+            tasks: :core:test :core:jacocoTestReport
+            xml: core/build/reports/jacoco/test/jacocoTestReport.xml
+          - suite: play
+            tasks: :app:testPlayDebugUnitTest :app:jacocoPlayDebugReport
+            xml: app/build/reports/jacoco/jacocoPlayDebugReport/jacocoPlayDebugReport.xml
+          - suite: sideload
+            tasks: :app:testSideloadDebugUnitTest :app:jacocoSideloadDebugReport
+            xml: app/build/reports/jacoco/jacocoSideloadDebugReport/jacocoSideloadDebugReport.xml
     needs: detect-changes
     if: needs.detect-changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-android-ci
+
+      - name: Run tests and generate JaCoCo report
+        run: bash .github/workflows/run-gradle-with-retry.sh ${{ matrix.tasks }}
+
+      - name: Save coverage XML for the combined check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: jacoco-${{ matrix.suite }}
+          path: ${{ matrix.xml }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unit-test-reports-${{ matrix.suite }}
+          if-no-files-found: ignore
+          path: |
+            core/build/test-results/test/*.xml
+            app/build/test-results/test*DebugUnitTest/*.xml
+            core/build/reports/tests/test
+            app/build/reports/tests/testPlayDebugUnitTest
+            app/build/reports/tests/testSideloadDebugUnitTest
+            core/build/reports/jacoco/test
+            app/build/reports/jacoco/jacoco*DebugReport
+          retention-days: 7
+
+  # Preserve the required check name and fail it if any suite failed.
+  unit-tests:
+    name: Unit tests (JDK 17, SDK 37.2)
+    needs: [detect-changes, test-suite]
+    if: always() && needs.detect-changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all three suites to pass
+        run: test "${{ needs.test-suite.result }}" = success
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      - name: Download coverage inputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          pattern: jacoco-*
+          merge-multiple: true
+          path: coverage-inputs
 
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Merge source coverage across flavors
+        run: |
+          install -D coverage-inputs/jacocoTestReport.xml core/build/reports/jacoco/test/jacocoTestReport.xml
+          for flavor in Play Sideload; do
+            report="jacoco${flavor}DebugReport"
+            install -D "coverage-inputs/$report.xml" "app/build/reports/jacoco/$report/$report.xml"
+          done
+          python3 gradle/merge_coverage.py
 
-      # Installs the SDK on the runner; compileSdk = 37.2, targetSdk = 36.
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - name: Upload combined coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          packages: 'platforms;android-37.2 build-tools;36.0.0'
-
-      - name: Make wrapper executable
-        run: chmod +x ./gradlew
-
-      # Toolchain versions are pinned in gradle-wrapper.properties and root build.gradle.kts.
-      # --no-daemon avoids leaving lingering Gradle daemons on ephemeral GitHub runners.
-      - name: Run both flavors and merge source coverage
-        run: ./gradlew --no-daemon --stacktrace :core:test :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :jacocoMergedReport
+          name: unit-test-reports
+          path: build/reports/jacoco/jacocoMergedReport
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Build self-hosted coverage badge SVG
         run: >-
@@ -167,23 +225,6 @@ jobs:
             build/reports/coverage-badge/coverage.json
           retention-days: 7
 
-      - name: Upload unit test reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: unit-test-reports
-          if-no-files-found: ignore
-          path: |
-            core/build/test-results/test/*.xml
-            app/build/test-results/test*DebugUnitTest/*.xml
-            core/build/reports/tests/test
-            app/build/reports/tests/testPlayDebugUnitTest
-            app/build/reports/tests/testSideloadDebugUnitTest
-            core/build/reports/jacoco/test
-            app/build/reports/jacoco/jacoco*DebugReport
-            build/reports/jacoco/jacocoMergedReport
-          retention-days: 7
-
   publish-coverage-badge:
     name: Publish coverage badge to badges branch
     needs: unit-tests
@@ -215,74 +256,36 @@ jobs:
           git commit -m "chore(badge): update unit test coverage from ${SOURCE_SHA:0:7}"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:badges
 
-  release-and-lint:
+  dependencies:
+    name: Release dependency integrity
+    needs: detect-changes
+    if: needs.detect-changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-android-ci
+
+      - name: Verify release dependency graph and SHA-256 checksums
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache -PguardDependencies=true -I gradle/runtime-integrity.gradle :app:dependencyGuard :app:runtimeIntegrity
+          diff -u gradle/runtime-integrity.txt build/runtime-integrity.txt
+
+  lint:
+    name: Release lint
     permissions:
       contents: read
       security-events: write
-    name: Release lint, bundle, debug APKs & 16 KB check (JDK 17, SDK 37.2)
     needs: detect-changes
     if: needs.detect-changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-android-ci
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-
-      # Installs the SDK on the runner; compileSdk = 37.2, targetSdk = 36.
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
-        with:
-          packages: 'platforms;android-37.2 build-tools;36.0.0'
-
-      - name: Make wrapper executable
-        run: chmod +x ./gradlew
-
-      # Toolchain versions are pinned in gradle-wrapper.properties and root build.gradle.kts.
-      # --no-daemon avoids leaving lingering Gradle daemons on ephemeral GitHub runners.
-      - name: Verify release dependency graph and SHA-256 checksums
-        run: |
-          ./gradlew --no-daemon --no-configuration-cache -PguardDependencies=true -I gradle/runtime-integrity.gradle :app:dependencyGuard :app:runtimeIntegrity
-          diff -u gradle/runtime-integrity.txt build/runtime-integrity.txt
-
-      - name: Run full lint and build both debug and unsigned release variants
-        run: >-
-          ./gradlew --no-daemon --stacktrace --continue
-          :app:lintPlayRelease
-          :app:lintSideloadRelease
-          :app:assemblePlayRelease
-          :app:assembleSideloadRelease
-          :app:bundlePlayRelease
-          :app:assemblePlayDebug
-          :app:assembleSideloadDebug
-
-      - name: Verify 16 KB ELF page alignment
-        run: |
-          python3 tools/checks/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
-          for flavor in play sideload; do
-            apk="app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
-            python3 tools/checks/verify_16kb_elf_alignment.py "$apk"
-            bytes=$(stat -c %s "$apk")
-            echo "$flavor release APK: $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
-            if (( bytes > 64 * 1024 * 1024 )); then
-              echo "::error::$flavor exceeds the 64 MiB APK budget"
-              exit 1
-            fi
-          done
-
-      - name: Upload debug APKs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: geosweep-debug-apks
-          if-no-files-found: error
-          path: |
-            app/build/outputs/apk/play/debug/app-play-debug.apk
-            app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
-          retention-days: 7
+      - name: Lint both flavors
+        run: ./gradlew --no-daemon --stacktrace --continue :app:lintPlayRelease :app:lintSideloadRelease
 
       - name: Upload lint reports
         if: always()
@@ -309,3 +312,72 @@ jobs:
         with:
           sarif_file: app/build/reports/lint-results-sideloadRelease.sarif
           category: lint-sideload
+
+  debug-apks:
+    name: Debug APKs
+    needs: detect-changes
+    if: needs.detect-changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-android-ci
+
+      - name: Build both debug flavors
+        run: ./gradlew --no-daemon --stacktrace --continue :app:assemblePlayDebug :app:assembleSideloadDebug
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: geosweep-debug-apks
+          if-no-files-found: error
+          path: |
+            app/build/outputs/apk/play/debug/app-play-debug.apk
+            app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
+          retention-days: 7
+
+  release-packages:
+    name: Release APKs, bundle and 16 KB alignment
+    needs: detect-changes
+    if: needs.detect-changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-android-ci
+
+      - name: Build unsigned release variants
+        run: >-
+          ./gradlew --no-daemon --stacktrace --continue
+          :app:assemblePlayRelease
+          :app:assembleSideloadRelease
+          :app:bundlePlayRelease
+
+      - name: Verify 16 KB ELF page alignment
+        run: |
+          python3 tools/checks/verify_16kb_elf_alignment.py app/build/outputs/bundle/playRelease/app-play-release.aab
+          for flavor in play sideload; do
+            apk="app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
+            python3 tools/checks/verify_16kb_elf_alignment.py "$apk"
+            bytes=$(stat -c %s "$apk")
+            echo "$flavor release APK: $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
+            if (( bytes > 64 * 1024 * 1024 )); then
+              echo "::error::$flavor exceeds the 64 MiB APK budget"
+              exit 1
+            fi
+          done
+
+  # Keep the branch protection check stable across the parallel jobs.
+  release-and-lint:
+    name: Release lint, bundle, debug APKs & 16 KB check (JDK 17, SDK 37.2)
+    needs: [detect-changes, dependencies, lint, debug-apks, release-packages]
+    if: always() && needs.detect-changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every release check to pass
+        run: |
+          test "${{ needs.dependencies.result }}" = success
+          test "${{ needs.lint.result }}" = success
+          test "${{ needs.debug-apks.result }}" = success
+          test "${{ needs.release-packages.result }}" = success
