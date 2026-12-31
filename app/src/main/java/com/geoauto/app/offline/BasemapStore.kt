@@ -27,7 +27,12 @@ internal data class BasemapOptions(
     val metadata: PmTiles? = null,
 )
 
-internal data class BasemapChoice(val title: String, val step: Int = 0, val uri: String? = null, val json: String? = null) {
+internal data class BasemapChoice(
+    val title: String,
+    val step: Int = 0,
+    val uri: String? = null,
+    val json: String? = null,
+) {
     fun builder() = if (uri != null) Style.Builder().fromUri(uri) else Style.Builder().fromJson(requireNotNull(json))
 }
 
@@ -191,7 +196,8 @@ internal object BasemapRecovery {
         if (attempt == 0 && usePinned) {
             return BasemapChoice("PMTiles", json = requireNotNull(options.metadata).style(options.archive, dark))
         }
-        if (!pinned && online && attempt == 0 && !backoff.isCoolingDown(primary.toHttpUrl())) {
+        val canUsePrimary = !pinned && online && attempt == 0
+        if (canUsePrimary && !backoff.isCoolingDown(primary.toHttpUrl())) {
             return BasemapChoice("OpenFreeMap", uri = primary)
         }
         if (online && attempt <= 1 && options.fallback.isNotEmpty()) {

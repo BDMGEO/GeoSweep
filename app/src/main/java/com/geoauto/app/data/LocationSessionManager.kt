@@ -135,7 +135,7 @@ class LocationSessionManager(
         releaseLocationUpdates(legacyConsumer)
     }
 
-    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth")
     private fun startLocationUpdatesLocked(context: Context) {
         if (!hasLocationPermission(context) || activeConsumers.isEmpty()) return
 

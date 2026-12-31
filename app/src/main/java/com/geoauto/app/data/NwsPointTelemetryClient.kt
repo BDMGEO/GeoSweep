@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.data
+package com.geoauto.app.data
 
 import com.geoauto.app.geo.GeoPoint
 import com.geoauto.app.networking.SharedOkHttpFactory
@@ -436,6 +436,7 @@ internal class NwsPointTelemetryClient(
         private const val MAX_STATION_DISTANCE_KM = 40.0
         private const val MAX_CANDIDATE_STATIONS = 3
         private const val HTTP_NOT_FOUND = 404
+        private const val EARTH_RADIUS_KM = 6_371.0088
     }
 
     private fun noCoverage() = PointTelemetryResponse(
@@ -453,6 +454,6 @@ internal class NwsPointTelemetryClient(
         val dLon = Math.toRadians(lon2 - lon1)
         val a = sin(dLat / 2) * sin(dLat / 2) +
             cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
-        return 6_371.0088 * 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
+        return EARTH_RADIUS_KM * 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
     }
 }

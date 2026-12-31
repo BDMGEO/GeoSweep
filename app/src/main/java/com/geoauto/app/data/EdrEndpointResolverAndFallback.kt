@@ -103,6 +103,7 @@ object EdrEndpointResolverAndFallback {
         }
     }
 
+    @Suppress("ReturnCount")
     fun spatialExtentContains(extent: List<Double>?, lon: Double, lat: Double): Boolean {
         if (extent == null) return true
         if (extent.size != SPATIAL_EXTENT_SIZE || extent.any { !it.isFinite() }) return false
