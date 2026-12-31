@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
+@Suppress("FunctionNaming", "CyclomaticComplexMethod")
 internal fun BasemapSources() {
     if (!AppServicesContainer.isInitialized) return
     val store = AppServicesContainer.basemapStore

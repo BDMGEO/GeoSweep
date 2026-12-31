@@ -22,6 +22,7 @@ private const val MILLIS_PER_SECOND = 1000f
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
+@Suppress("FunctionNaming", "LongMethod", "CyclomaticComplexMethod")
 fun GnssDiagnosticsCard(
     state: GnssMonitorState,
     activeProvider: String?,
@@ -112,6 +113,7 @@ fun GnssDiagnosticsCard(
 }
 
 @Composable
+@Suppress("FunctionNaming")
 private fun Metric(label: String, value: String) {
     Column {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

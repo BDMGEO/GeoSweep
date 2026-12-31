@@ -87,11 +87,11 @@ internal class BasemapStore(private val context: Context, private val client: Ok
             check(folder.isDirectory || folder.mkdirs())
             val file = File(folder, java.util.UUID.randomUUID().toString() + ".pmtiles")
             try {
-                val limit = minOf(256L shl 20, folder.usableSpace - (150L shl 20))
+                val limit = minOf(MAX_ARCHIVE_BYTES, folder.usableSpace - MIN_FREE_SPACE_BYTES)
                 require(limit > 0)
                 requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
                     file.outputStream().buffered().use { out ->
-                        val buffer = ByteArray(65536)
+                        val buffer = ByteArray(COPY_BUFFER_BYTES)
                         var total = 0L
                         while (true) {
                             currentCoroutineContext().ensureActive()
@@ -122,9 +122,20 @@ internal class BasemapStore(private val context: Context, private val client: Ok
     }
 
     companion object {
+        private const val MAX_ARCHIVE_BYTES = 256L shl 20
+        private const val MIN_FREE_SPACE_BYTES = 150L shl 20
+        private const val COPY_BUFFER_BYTES = 65_536
+        private const val MAX_URL_LENGTH = 2_048
+
         fun checkedUrl(value: String): HttpUrl = value.toHttpUrl().also {
-            require(it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.query == null &&
-                it.fragment == null && it.host.isNotBlank() && value.length <= 2048)
+            val isClean = it.isHttps &&
+                it.username.isEmpty() &&
+                it.password.isEmpty() &&
+                it.query == null &&
+                it.fragment == null &&
+                it.host.isNotBlank() &&
+                value.length <= MAX_URL_LENGTH
+            require(isClean)
         }
 
         fun validateStyle(origin: HttpUrl, raw: String): String {
@@ -159,6 +170,11 @@ internal object BasemapRecovery {
                 zoom in row.minZoom..row.maxZoom && row.styleUrl?.startsWith("http://127.0.0.1:") == true
         }
 
+    private const val STEP_OFFLINE_REGION = 2
+    private const val STEP_NATURAL_EARTH = 3
+    private const val STEP_OFFLINE_CANVAS = 4
+
+    @Suppress("LongParameterList", "CyclomaticComplexMethod", "ReturnCount")
     suspend fun select(
         store: BasemapStore,
         options: BasemapOptions,
@@ -171,7 +187,8 @@ internal object BasemapRecovery {
         val primary = if (dark) DefaultEndpoints.DARK_STYLE_URL else DefaultEndpoints.LIGHT_STYLE_URL
         val backoff = SharedOkHttpFactory.fairUseBackoffInterceptor
         val pinned = options.metadata != null
-        if (attempt == 0 && pinned && (online || options.archive.startsWith("file:"))) {
+        val usePinned = pinned && (online || options.archive.startsWith("file:"))
+        if (attempt == 0 && usePinned) {
             return BasemapChoice("PMTiles", json = requireNotNull(options.metadata).style(options.archive, dark))
         }
         if (!pinned && online && attempt == 0 && !backoff.isCoolingDown(primary.toHttpUrl())) {
@@ -181,7 +198,11 @@ internal object BasemapRecovery {
             try {
                 val url = BasemapStore.checkedUrl(options.fallback)
                 if (!backoff.isCoolingDown(url)) {
-                    return BasemapChoice("Custom · " + url.host, step = 1, json = store.customStyle(options.fallback))
+                    return BasemapChoice(
+                        "Custom · " + url.host,
+                        step = 1,
+                        json = store.customStyle(options.fallback),
+                    )
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
@@ -189,8 +210,16 @@ internal object BasemapRecovery {
                 // An unreachable or invalid user style must not prevent local recovery.
             }
         }
-        if (attempt <= 2 && region?.styleUrl != null) return BasemapChoice(region.name, step = 2, uri = region.styleUrl)
-        if (attempt <= 3) return BasemapChoice("Natural Earth", step = 3, json = PmTiles.bundled.style("asset://boundaries.pmtiles", dark))
-        return BasemapChoice("Offline", step = 4, json = PmTiles.background(dark).toString())
+        if (attempt <= STEP_OFFLINE_REGION && region?.styleUrl != null) {
+            return BasemapChoice(region.name, step = STEP_OFFLINE_REGION, uri = region.styleUrl)
+        }
+        if (attempt <= STEP_NATURAL_EARTH) {
+            return BasemapChoice(
+                "Natural Earth",
+                step = STEP_NATURAL_EARTH,
+                json = PmTiles.bundled.style("asset://boundaries.pmtiles", dark),
+            )
+        }
+        return BasemapChoice("Offline", step = STEP_OFFLINE_CANVAS, json = PmTiles.background(dark).toString())
     }
 }

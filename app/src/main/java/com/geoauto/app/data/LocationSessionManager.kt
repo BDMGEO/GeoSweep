@@ -135,6 +135,7 @@ class LocationSessionManager(
         releaseLocationUpdates(legacyConsumer)
     }
 
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     private fun startLocationUpdatesLocked(context: Context) {
         if (!hasLocationPermission(context) || activeConsumers.isEmpty()) return
 
@@ -161,12 +162,17 @@ class LocationSessionManager(
                 fusion.heading.collect { reading ->
                     synchronized(lock) {
                         if (generation != callbackGeneration || activeConsumers.isEmpty()) return@collect
-                        _state.update { it.copy(fusedHeadingDegrees = reading.trueHeadingDegrees, headingSource = reading.source) }
+                        _state.update {
+                            it.copy(
+                                fusedHeadingDegrees = reading.trueHeadingDegrees,
+                                headingSource = reading.source,
+                            )
+                        }
                     }
                 }
             }
             source.getBestLastKnownLocation()?.let { cached ->
-                val elapsedMs = cached.elapsedRealtimeNanos.takeIf { it > 0L }?.div(1_000_000L) ?: 0L
+                val elapsedMs = cached.elapsedRealtimeNanos.takeIf { it > 0L }?.div(NANOS_PER_MILLI) ?: 0L
                 if (isValidGeoCoordinate(cached.latitude, cached.longitude) &&
                     elapsedMs > 0L && isLocationSampleFresh(elapsedMs, SystemClock.elapsedRealtime())
                 ) {
@@ -185,7 +191,11 @@ class LocationSessionManager(
                     delay(1_000L)
                     synchronized(lock) {
                         if (generation != callbackGeneration || activeConsumers.isEmpty()) return@launch
-                        if (_state.value.hasGpsFix && !isLocationSampleFresh(latestAcceptedFixElapsedRealtimeMs, SystemClock.elapsedRealtime())) markLocationStaleLocked()
+                        if (_state.value.hasGpsFix &&
+                            !isLocationSampleFresh(latestAcceptedFixElapsedRealtimeMs, SystemClock.elapsedRealtime())
+                        ) {
+                            markLocationStaleLocked()
+                        }
                     }
                 }
             }
@@ -196,10 +206,16 @@ class LocationSessionManager(
         }
     }
 
-    private fun observeLocations(source: PlatformLocationSource, profile: GnssProfile, generation: Long, fusion: HeadingSensorFusion) {
+    private fun observeLocations(
+        source: PlatformLocationSource,
+        profile: GnssProfile,
+        generation: Long,
+        fusion: HeadingSensorFusion,
+    ) {
         locationJob = scope.launch {
             try {
-                source.observeLocation(profile.toLocationPowerProfile()).collect { applyLocationSample(it, generation, fusion) }
+                source.observeLocation(profile.toLocationPowerProfile())
+                    .collect { applyLocationSample(it, generation, fusion) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
@@ -215,11 +231,16 @@ class LocationSessionManager(
         }
     }
 
-    private fun applyLocationSample(location: android.location.Location, generation: Long, fusion: HeadingSensorFusion) {
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount")
+    private fun applyLocationSample(
+        location: android.location.Location,
+        generation: Long,
+        fusion: HeadingSensorFusion,
+    ) {
                 // Accept both hardware and mock locations so external Bluetooth/USB RTK GNSS receivers work.
                 val speedMps = if (location.hasSpeed()) location.speed else 0f
                 val elapsedMs = location.elapsedRealtimeNanos.takeIf { it > 0L }
-                    ?.div(1_000_000L) ?: SystemClock.elapsedRealtime()
+                    ?.div(NANOS_PER_MILLI) ?: SystemClock.elapsedRealtime()
                 if (!isLocationSampleFresh(elapsedMs, SystemClock.elapsedRealtime())) return
                 var profileChangedTo: GnssProfile? = null
                 var isValidFix = false
@@ -490,5 +511,6 @@ class LocationSessionManager(
 
     private companion object {
         const val PERSIST_MIN_DISTANCE_METERS = 250.0
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

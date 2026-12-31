@@ -447,7 +447,13 @@ internal class CarMapRenderer(
                 val retryStyleIsDark = currentIsDarkMode
                 val retryRequestGeneration = styleRequestGeneration
                 styleRetryJob = rendererScope.launch {
-                    delay(if (attempt == 1) 1_000L else 250L)
+                    delay(
+                        if (attempt == 1) {
+                            INITIAL_STYLE_RETRY_DELAY_MS
+                        } else {
+                            SUBSEQUENT_STYLE_RETRY_DELAY_MS
+                        },
+                    )
                     if (
                         shouldExecuteStyleRetry(
                             closed = closed,
@@ -494,6 +500,7 @@ internal class CarMapRenderer(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun applyMapStyle(
         loadedMap: MapLibreMap,
         view: MapView,
@@ -516,7 +523,12 @@ internal class CarMapRenderer(
                 if (resetCamera) carRingsFitZoom(state.latitude) else pos.zoom)
             val choice = BasemapRecovery.select(services.basemapStore, services.basemapStore.options.value,
                 isDarkMode, services.networkMonitor.state.value.transport, region, styleLoadRetries)
-            if (closed || mapGeneration != generation || mapView !== view || requestGeneration != styleRequestGeneration) return@launch
+            if (
+                closed ||
+                mapGeneration != generation ||
+                mapView !== view ||
+                requestGeneration != styleRequestGeneration
+            ) return@launch
             styleLoadRetries = choice.step
             loadedMap.setStyle(choice.builder()) { style ->
                 if (
@@ -851,6 +863,8 @@ internal class CarMapRenderer(
     private companion object {
         const val TAG = "CarMapRenderer"
         const val MAX_STYLE_LOAD_RETRIES = 4
+        private const val INITIAL_STYLE_RETRY_DELAY_MS = 1_000L
+        private const val SUBSEQUENT_STYLE_RETRY_DELAY_MS = 250L
         const val DARK_STYLE_URL = com.geoauto.app.data.DefaultEndpoints.DARK_STYLE_URL
         const val LIGHT_STYLE_URL = com.geoauto.app.data.DefaultEndpoints.LIGHT_STYLE_URL
         const val DEFAULT_ZOOM = 9.8
