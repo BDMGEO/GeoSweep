@@ -53,7 +53,6 @@ object LiveGeoRepository {
     private var identifyJob: Job? = null
     @Volatile
     private var activeCatalogEdrEndpoint: CatalogEdrEndpoint? = null
-    private val identifyState = MutableStateFlow<IdentifyState>(IdentifyState.Idle())
 
     private val _state = MutableStateFlow(LiveGeoState())
     val state: StateFlow<LiveGeoState> = _state.asStateFlow()
@@ -92,13 +91,9 @@ object LiveGeoRepository {
         stateBindingJob?.cancel()
         val loc = locationSessionRef
         val cfg = configStoreRef
-        _state.value = combineSnapshot(loc.state.value, cfg.state.value, identifyState.value)
+        syncSnapshot()
         stateBindingJob = scope.launch {
-            combine(loc.state, cfg.state, identifyState) { location, config, identify ->
-                combineSnapshot(location, config, identify)
-            }.collect { combined ->
-                _state.value = combined
-            }
+            combine(loc.state, cfg.state) { _, _ -> Unit }.collect { syncSnapshot() }
         }
     }
 
@@ -119,11 +114,10 @@ object LiveGeoRepository {
     )
 
     private fun syncSnapshot() {
-        _state.value = combineSnapshot(
-            locationSessionRef.state.value,
-            configStoreRef.state.value,
-            identifyState.value,
-        )
+        // A delayed location/config emission must never roll back an Identify request.
+        _state.update { current ->
+            combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, current.identify)
+        }
     }
 
     fun initializePersistence(context: Context) {
@@ -175,18 +169,18 @@ object LiveGeoRepository {
             speedMps = speedMps,
             elapsedRealtimeMs = elapsedRealtimeMs,
         )
-        _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
+        syncSnapshot()
     }
 
     internal fun seedLocationForTests(latitude: Double, longitude: Double): Boolean {
         val seeded = locationSessionRef.seedLocationForTests(latitude, longitude)
-        _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
+        syncSnapshot()
         return seeded
     }
 
     internal fun markLocationStale() {
         locationSessionRef.markLocationStale()
-        _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
+        syncSnapshot()
     }
 
     internal fun resetForTests() {
@@ -195,9 +189,9 @@ object LiveGeoRepository {
             identifyJob = null
             locationSessionRef.resetForTests()
             configStoreRef.reset()
-            identifyState.value = IdentifyState.Idle()
+            _state.update { it.copy(identify = IdentifyState.Idle()) }
             activeCatalogEdrEndpoint = null
-            _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
+            syncSnapshot()
         }
     }
 
@@ -236,7 +230,6 @@ object LiveGeoRepository {
             attribution = resolved.initialAttribution,
             summary = String.format(Locale.US, "Querying OGC API - EDR @ %.4f, %.4f...", point.latitude, point.longitude),
         )
-        identifyState.value = loading
         _state.update { it.copy(identify = loading) }
 
         val previousJob = identifyJob.also { identifyJob = null }
@@ -244,7 +237,6 @@ object LiveGeoRepository {
         val launched = scope.launch {
             val outcome = service.identify(resolved, requestId)
             if (identifyRequestId.get() == requestId) {
-                identifyState.value = outcome
                 _state.update { state ->
                     if (state.identifyRequestId == requestId) state.copy(identify = outcome) else state
                 }
@@ -258,7 +250,6 @@ object LiveGeoRepository {
                     summary = "EDR Error: ${cause?.message ?: "Identify request failed"}",
                     result = null,
                 )
-                identifyState.value = failed
                 _state.update { state ->
                     val currentIdentify = state.identify
                     if (currentIdentify is IdentifyState.Loading && currentIdentify.requestId == requestId) {
@@ -289,11 +280,11 @@ object LiveGeoRepository {
     ) {
         synchronized(lock) { activeCatalogEdrEndpoint = catalogEndpoint }
         configStoreRef.configureEdrEndpoint(baseUrl, collectionId)
-        _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
+        syncSnapshot()
     }
 
     fun configureOgcLayers(endpoint: String, layers: List<MapLayerConfig>) {
         configStoreRef.configureOgcLayers(endpoint, layers)
-        _state.value = combineSnapshot(locationSessionRef.state.value, configStoreRef.state.value, identifyState.value)
+        syncSnapshot()
     }
 }
