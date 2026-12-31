@@ -22,10 +22,20 @@ EXPECTED_HEADERS = {
 
 
 def main() -> int:
+    """Probe the supplied URL or the production homepage with a HEAD request.
+
+    Returns
+    -------
+    int
+        Zero for matching headers, one for missing or mismatched values, or two if the
+        request fails.
+    """
     url = sys.argv[1] if len(sys.argv) > 1 else "https://geosweep.app/"
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "GeoSweep-HeaderCheck/1.0"})
+    req = urllib.request.Request(  # noqa: S310 - operator supplies the probe URL
+        url, method="HEAD", headers={"User-Agent": "GeoSweep-HeaderCheck/1.0"}
+    )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - explicit operator probe
             headers = {k.lower(): v for k, v in resp.headers.items()}
             print(f"HTTP {resp.status} {url}")
     except Exception as exc:

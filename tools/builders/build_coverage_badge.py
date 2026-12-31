@@ -10,6 +10,7 @@ optional JSON metadata and a Markdown summary for `$GITHUB_STEP_SUMMARY`.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping, Sequence
 import html
 import json
 from pathlib import Path
@@ -18,10 +19,32 @@ import xml.etree.ElementTree as ET
 
 
 def parse_jacoco_counters(xml_path: Path) -> dict[str, tuple[int, int]]:
-    """Return top-level JaCoCo counter totals as `{type: (covered, missed)}`."""
+    """Read direct child counters from the JaCoCo report root.
+
+    Parameters
+    ----------
+    xml_path : Path
+        Local XML report, possibly containing nested module counters.
+
+    Returns
+    -------
+    dict[str, tuple[int, int]]
+        Covered and missed counts keyed by metric. The last named counter wins.
+
+    Raises
+    ------
+    FileNotFoundError
+        The report path does not name a regular file.
+    ET.ParseError
+        The XML is malformed.
+    KeyError
+        A named counter omits a count.
+    ValueError
+        A count cannot be parsed as an integer.
+    """
     if not xml_path.is_file():
         raise FileNotFoundError(f"JaCoCo XML report not found: {xml_path}")
-    root = ET.parse(xml_path).getroot()
+    root = ET.parse(xml_path).getroot()  # noqa: S314 - local JaCoCo build output
     counters: dict[str, tuple[int, int]] = {}
     for counter in root.findall("counter"):
         counter_type = counter.attrib.get("type")
@@ -34,6 +57,25 @@ def parse_jacoco_counters(xml_path: Path) -> dict[str, tuple[int, int]]:
 
 
 def compute_percent(covered: int, missed: int) -> float:
+    """Calculate the percentage of covered source lines.
+
+    Parameters
+    ----------
+    covered : int
+        Lines with at least one covered instruction.
+    missed : int
+        Lines with no covered instructions.
+
+    Returns
+    -------
+    float
+        Unrounded percentage of covered lines.
+
+    Raises
+    ------
+    ValueError
+        The combined line count is zero or negative.
+    """
     total = covered + missed
     if total <= 0:
         raise ValueError("JaCoCo LINE counter has zero total lines.")
@@ -41,7 +83,18 @@ def compute_percent(covered: int, missed: int) -> float:
 
 
 def pick_badge_color(line_percent: float) -> str:
-    """Return a GeoSweep-aligned hex color for the coverage percentage."""
+    """Select a badge color using the 60 and 80 percent thresholds.
+
+    Parameters
+    ----------
+    line_percent : float
+        Unrounded line coverage as a percentage.
+
+    Returns
+    -------
+    str
+        Hexadecimal emerald, amber, or red fill color.
+    """
     if line_percent >= 80.0:
         return "#10B981"  # Emerald
     if line_percent >= 60.0:
@@ -50,7 +103,22 @@ def pick_badge_color(line_percent: float) -> str:
 
 
 def render_badge_svg(label: str, value: str, color: str) -> str:
-    """Render a self-contained shields-style SVG badge."""
+    """Render a self-contained coverage badge with escaped text.
+
+    Parameters
+    ----------
+    label : str
+        Left-hand caption.
+    value : str
+        Right-hand coverage text.
+    color : str
+        Trusted SVG fill value for the measurement.
+
+    Returns
+    -------
+    str
+        SVG markup with an accessible title and text-dependent width.
+    """
     safe_label = html.escape(label, quote=True)
     safe_value = html.escape(value, quote=True)
     aria_text = html.escape(f"{label}: {value}", quote=True)
@@ -86,8 +154,27 @@ def render_badge_svg(label: str, value: str, color: str) -> str:
 """
 
 
-def build_summary_markdown(label: str, counters: dict[str, tuple[int, int]]) -> str:
-    lines = [f"### Unit Test Coverage ({label})", "", "| Metric | Covered | Total | % |", "| :--- | ---: | ---: | ---: |"]
+def build_summary_markdown(label: str, counters: Mapping[str, tuple[int, int]]) -> str:
+    """Format available JaCoCo counters as a Markdown table.
+
+    Parameters
+    ----------
+    label : str
+        Heading label for the report.
+    counters : Mapping[str, tuple[int, int]]
+        Covered and missed totals indexed by JaCoCo metric name.
+
+    Returns
+    -------
+    str
+        Heading and table with percentages or n/a for metrics with no observations.
+    """
+    lines = [
+        f"### Unit Test Coverage ({label})",
+        "",
+        "| Metric | Covered | Total | % |",
+        "| :--- | ---: | ---: | ---: |",
+    ]
     for key in ("LINE", "BRANCH", "INSTRUCTION", "METHOD", "CLASS"):
         if key not in counters:
             continue
@@ -98,13 +185,45 @@ def build_summary_markdown(label: str, counters: dict[str, tuple[int, int]]) -> 
     return "\n".join(lines) + "\n"
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build a self-hosted SVG coverage badge from JaCoCo XML.")
+def main(argv: Sequence[str] | None = None) -> int:
+    """Write the SVG badge, optional JSON metrics, and optional summary appendix.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        CLI options, or None to read the process arguments.
+
+    Returns
+    -------
+    int
+        Zero after all requested files have been written.
+
+    Raises
+    ------
+    ValueError
+        The LINE counter is missing, malformed, or has a nonpositive total.
+    FileNotFoundError
+        The report does not exist.
+    SystemExit
+        The argument parser displays help or rejects the command line.
+    """
+    parser = argparse.ArgumentParser(
+        description="Build a self-hosted SVG coverage badge from JaCoCo XML."
+    )
     parser.add_argument("--xml", required=True, type=Path, help="Path to the JaCoCo XML report.")
     parser.add_argument("--out", required=True, type=Path, help="Output path for the SVG badge.")
-    parser.add_argument("--label", default="coverage", help="Left-hand badge label (default: coverage).")
-    parser.add_argument("--json-out", type=Path, default=None, help="Optional output path for JSON metrics.")
-    parser.add_argument("--summary-out", type=Path, default=None, help="Optional Markdown summary file to append to.")
+    parser.add_argument(
+        "--label", default="coverage", help="Left-hand badge label (default: coverage)."
+    )
+    parser.add_argument(
+        "--json-out", type=Path, default=None, help="Optional output path for JSON metrics."
+    )
+    parser.add_argument(
+        "--summary-out",
+        type=Path,
+        default=None,
+        help="Optional Markdown summary file to append to.",
+    )
     args = parser.parse_args(argv)
 
     counters = parse_jacoco_counters(args.xml)

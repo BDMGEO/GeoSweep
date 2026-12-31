@@ -3,9 +3,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import sys
 import unittest
-from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent
 CHECKS_DIR = TOOLS_DIR / "checks"
@@ -19,6 +19,13 @@ import validate_site  # noqa: E402
 
 
 def main() -> int:
+    """Run site, repository, and contrast checks before discovering tooling tests.
+
+    Returns
+    -------
+    int
+        One for unsuccessful tests, otherwise the last nonzero validator status or zero.
+    """
     exit_code = 0
     for name, fn in (
         ("validate_site", validate_site.main),

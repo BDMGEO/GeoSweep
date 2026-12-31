@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Web asset, SRI, JSON-LD, and GeoJSON hygiene check (supplements validate_site.py).
+"""Check web assets, resource integrity, JSON-LD, and GeoJSON alongside validate_site.py.
 
 Checks:
 - `site/**/*.html`:
@@ -20,12 +20,12 @@ Checks:
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 import sys
-from typing import Any
 
 CANONICAL_BASE = "https://geosweep.app"
 ALLOWED_EXTERNAL_SCRIPT_PREFIXES = ("https://static.cloudflareinsights.com/",)
@@ -37,7 +37,24 @@ RESOURCE_ATTRS = {"src", "srcset", "poster", "action", "data-src", "style"}
 
 
 class _PageHygieneParser(HTMLParser):
+    """Accumulate insecure resource references and invalid structured data.
+
+    Attributes
+    ----------
+    rel : str
+        Page path included in diagnostics.
+    errors : list[str]
+        Violations accumulated during the current parse.
+    """
+
     def __init__(self, rel: str) -> None:
+        """Initialize the page diagnostics and JSON-LD buffer.
+
+        Parameters
+        ----------
+        rel : str
+            Repository-relative HTML filename.
+        """
         super().__init__(convert_charrefs=True)
         self.rel = rel
         self.errors: list[str] = []
@@ -45,6 +62,15 @@ class _PageHygieneParser(HTMLParser):
         self._jsonld_chunks: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Inspect resource attributes and begin collecting JSON-LD scripts.
+
+        Parameters
+        ----------
+        tag : str
+            Opening HTML element name.
+        attrs : list[tuple[str, str | None]]
+            Element attributes, with None for valueless attributes.
+        """
         attr_map = {k.lower(): (v or "") for k, v in attrs}
         rel_tokens = set(attr_map.get("rel", "").lower().split())
 
@@ -72,7 +98,7 @@ class _PageHygieneParser(HTMLParser):
             url = attr_map["href"]
             self._check_external_sri(url, attr_map, "stylesheet")
 
-    def _check_external_sri(self, url: str, attr_map: dict[str, str], kind: str) -> None:
+    def _check_external_sri(self, url: str, attr_map: Mapping[str, str], kind: str) -> None:
         if not url.lower().startswith("https://"):
             return
         if url.startswith(CANONICAL_BASE + "/") or url == CANONICAL_BASE:
@@ -87,10 +113,24 @@ class _PageHygieneParser(HTMLParser):
             )
 
     def handle_data(self, data: str) -> None:
+        """Append text inside an active JSON-LD script.
+
+        Parameters
+        ----------
+        data : str
+            Character data emitted by the HTML parser.
+        """
         if self._in_jsonld:
             self._jsonld_chunks.append(data)
 
     def handle_endtag(self, tag: str) -> None:
+        """Validate buffered JSON-LD when its script element closes.
+
+        Parameters
+        ----------
+        tag : str
+            Closing HTML element name.
+        """
         if tag == "script" and self._in_jsonld:
             self._in_jsonld = False
             payload = "".join(self._jsonld_chunks).strip()
@@ -116,7 +156,20 @@ class _PageHygieneParser(HTMLParser):
 
 
 def check_html_content(html: str, rel: str) -> list[str]:
-    """Validate a single HTML document string for web hygiene issues."""
+    """Check resource URLs, integrity attributes, and structured data.
+
+    Parameters
+    ----------
+    html : str
+        Markup of one complete page.
+    rel : str
+        Page path used to label violations.
+
+    Returns
+    -------
+    list[str]
+        Resource and JSON-LD problems reported by the parser.
+    """
     parser = _PageHygieneParser(rel)
     parser.feed(html)
     parser.close()
@@ -124,7 +177,20 @@ def check_html_content(html: str, rel: str) -> list[str]:
 
 
 def check_assets_dir(assets_dir: Path, *, repo_root: Path) -> list[str]:
-    """Validate site/assets/ for forbidden raw formats and oversized files."""
+    """Find prohibited raw media and files larger than 50 MiB.
+
+    Parameters
+    ----------
+    assets_dir : Path
+        Site asset directory to traverse recursively.
+    repo_root : Path
+        Root used to label offending files.
+
+    Returns
+    -------
+    list[str]
+        Asset violations, or an empty list if the directory does not exist.
+    """
     errors: list[str] = []
     if not assets_dir.is_dir():
         return errors
@@ -139,7 +205,7 @@ def check_assets_dir(assets_dir: Path, *, repo_root: Path) -> list[str]:
     return errors
 
 
-def _validate_position(pos: Any, rel: str, errors: list[str]) -> None:
+def _validate_position(pos: object, rel: str, errors: list[str]) -> None:
     if not isinstance(pos, list) or len(pos) < 2:
         errors.append(f"{rel}: invalid GeoJSON position {pos!r}")
         return
@@ -151,7 +217,7 @@ def _validate_position(pos: Any, rel: str, errors: list[str]) -> None:
         errors.append(f"{rel}: GeoJSON coordinate out of WGS84 bounds: [{lon}, {lat}]")
 
 
-def _validate_ring(ring: Any, rel: str, errors: list[str]) -> None:
+def _validate_ring(ring: object, rel: str, errors: list[str]) -> None:
     if not isinstance(ring, list) or len(ring) < 4:
         errors.append(f"{rel}: GeoJSON polygon ring must have at least 4 positions")
         return
@@ -163,7 +229,7 @@ def _validate_ring(ring: Any, rel: str, errors: list[str]) -> None:
         )
 
 
-def _validate_geometry(geom: Any, rel: str, errors: list[str]) -> None:
+def _validate_geometry(geom: object, rel: str, errors: list[str]) -> None:
     if geom is None:
         return
     if not isinstance(geom, dict):
@@ -217,7 +283,20 @@ def _validate_geometry(geom: Any, rel: str, errors: list[str]) -> None:
 
 
 def check_geojson_file(path: Path, *, repo_root: Path) -> list[str]:
-    """Validate a single GeoJSON file for JSON syntax, WGS84 bounds, and closed rings."""
+    """Check GeoJSON structure, coordinate bounds, and polygon ring closure.
+
+    Parameters
+    ----------
+    path : Path
+        UTF-8 file containing a geometry, feature, or feature collection.
+    repo_root : Path
+        Root used for relative diagnostic paths.
+
+    Returns
+    -------
+    list[str]
+        Read, parsing, or geometry diagnostics for this file.
+    """
     rel = path.relative_to(repo_root).as_posix()
     errors: list[str] = []
     try:
@@ -246,7 +325,18 @@ def check_geojson_file(path: Path, *, repo_root: Path) -> list[str]:
 
 
 def check_repo(repo_root: Path) -> tuple[list[str], int]:
-    """Run all web hygiene checks against repo_root."""
+    """Scan HTML, web assets, and GeoJSON under the site and app roots.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository containing the site and Android asset directories.
+
+    Returns
+    -------
+    tuple[list[str], int]
+        All diagnostics and the number of HTML and GeoJSON files checked.
+    """
     errors: list[str] = []
     checked = 0
 
@@ -270,6 +360,18 @@ def check_repo(repo_root: Path) -> tuple[list[str], int]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Print web hygiene violations and the document count.
+
+    Parameters
+    ----------
+    argv : list[str] | None
+        Root directory options, or None for process arguments.
+
+    Returns
+    -------
+    int
+        One if the scan finds violations, otherwise zero.
+    """
     parser = argparse.ArgumentParser(
         description="Validate site HTML, SRI, JSON-LD, assets, and GeoJSON hygiene."
     )

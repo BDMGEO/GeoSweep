@@ -13,6 +13,25 @@ DEFAULT_MAX_KIB = 2048
 
 
 def _git(*args: str) -> bytes:
+    """Run Git in the current directory and capture raw output.
+
+    Parameters
+    ----------
+    *args : str
+        Git subcommand and arguments in execution order.
+
+    Returns
+    -------
+    bytes
+        Unmodified standard output, including any NUL separators.
+
+    Raises
+    ------
+    FileNotFoundError
+        Git is unavailable on PATH.
+    subprocess.CalledProcessError
+        Git exits unsuccessfully.
+    """
     git_exe = shutil.which("git")
     if git_exe is None:
         raise FileNotFoundError("git executable not found on PATH")
@@ -22,7 +41,22 @@ def _git(*args: str) -> bytes:
 def check_added_files(
     base_ref: str, *, max_kib: int = DEFAULT_MAX_KIB, repo_root: Path | None = None
 ) -> list[str]:
-    """Return violations for files added between base_ref and HEAD exceeding max_kib."""
+    """Report oversized working files added between a base revision and HEAD.
+
+    Parameters
+    ----------
+    base_ref : str
+        Git revision to compare against HEAD.
+    max_kib : int
+        Maximum permitted size in kibibytes, inclusive.
+    repo_root : Path | None
+        Directory used to stat files, defaulting to the current directory.
+
+    Returns
+    -------
+    list[str]
+        One diagnostic per oversized regular file still present on disk.
+    """
     root = (repo_root or Path.cwd()).resolve()
     raw = _git("diff", "--diff-filter=A", "--name-only", "-z", base_ref, "HEAD")
     added = [entry.decode("utf-8", errors="surrogateescape") for entry in raw.split(b"\0") if entry]
@@ -40,6 +74,18 @@ def check_added_files(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Print size violations for newly added files.
+
+    Parameters
+    ----------
+    argv : list[str] | None
+        Base revision and optional size limit, or None for process arguments.
+
+    Returns
+    -------
+    int
+        One for oversized files, otherwise zero.
+    """
     parser = argparse.ArgumentParser(
         description="Fail if any file added since <base> exceeds the max size limit."
     )

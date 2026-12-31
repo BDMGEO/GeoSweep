@@ -19,10 +19,18 @@ repos:
     rev: v0.15.15
     hooks:
       - id: ruff-check
-        files: '^(tools/(checks/check_(docs_hygiene|web_hygiene|changes)|tests/test_(docs_hygiene|web_hygiene))|\.claude/hooks/.*)\.py$'
+        args: [--fix]
+        types_or: [python, pyi]
       - id: ruff-format
-        args: [--check]
-        files: '^(tools/(checks/check_(docs_hygiene|web_hygiene|changes)|tests/test_(docs_hygiene|web_hygiene))|\.claude/hooks/.*)\.py$'
+        types_or: [python, pyi]
+  - repo: local
+    hooks:
+      - id: python-contracts
+        name: Check Python coverage, NumPy docstrings, and strict typing
+        language: system
+        entry: python tools/checks/check_python_contracts.py
+        files: '(\.pyi?$|^pyproject\.toml$|^requirements-dev\.txt$|^\.pre-commit-config\.yaml$)'
+        pass_filenames: false
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.3
     hooks:

@@ -84,6 +84,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Check Python formatting, documentation, and types
+        run: |
+          python3 -m venv .cache/quality
+          . .cache/quality/bin/activate
+          python -m pip install -r requirements-dev.txt
+          ruff check .
+          ruff format --check .
+          python tools/checks/check_python_contracts.py
+
       - name: Run Python validation checks and regression tests
         run: python3 tools/run_checks.py
 

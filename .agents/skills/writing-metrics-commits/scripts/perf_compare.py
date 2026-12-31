@@ -1,20 +1,42 @@
 #!/usr/bin/env python3
-"""Stdlib-only statistical benchmark comparator (Mann-Whitney U + Welch t-test + Cliff's delta) and SHA-256 signer."""
+"""Compare benchmark samples and write signed performance evidence.
+
+The module parses supported benchmark formats and evaluates sample changes with
+non-parametric and parametric significance statistics.
+"""
+
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import hashlib
 import json
 import math
+from pathlib import Path
 import re
 import statistics
-from datetime import datetime, timezone
-from pathlib import Path
+
+# Benchmark input and evidence records are external JSON with format-specific fields.
 from typing import Any
 
 
 def _betacf(a: float, b: float, x: float) -> float:
-    """Modified Lentz continued fraction for regularized incomplete beta I_x(a, b)."""
+    """Evaluate the continued fraction for the regularized incomplete beta function.
+
+    Parameters
+    ----------
+    a : float
+        First positive beta parameter.
+    b : float
+        Second positive beta parameter.
+    x : float
+        Evaluation point in the unit interval.
+
+    Returns
+    -------
+    float
+        Continued fraction approximation for the incomplete beta function.
+    """
     max_iter, eps, fpmin = 200, 3.0e-12, 1.0e-30
     qab, qap, qam = a + b, a + 1.0, a - 1.0
     c = 1.0
@@ -42,13 +64,32 @@ def _betacf(a: float, b: float, x: float) -> float:
 
 
 def betainc_reg(a: float, b: float, x: float) -> float:
+    """Evaluate the regularized incomplete beta function.
+
+    Parameters
+    ----------
+    a : float
+        First positive beta parameter.
+    b : float
+        Second positive beta parameter.
+    x : float
+        Evaluation point.
+
+    Returns
+    -------
+    float
+        Regularized incomplete beta value in the unit interval.
+    """
     if x <= 0.0:
         return 0.0
     if x >= 1.0:
         return 1.0
     bt = math.exp(
-        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
-        + a * math.log(x) + b * math.log(1.0 - x)
+        math.lgamma(a + b)
+        - math.lgamma(a)
+        - math.lgamma(b)
+        + a * math.log(x)
+        + b * math.log(1.0 - x)
     )
     if x < (a + 1.0) / (a + b + 2.0):
         return bt * _betacf(a, b, x) / a
@@ -56,7 +97,20 @@ def betainc_reg(a: float, b: float, x: float) -> float:
 
 
 def welch_ttest(x: list[float], y: list[float]) -> float:
-    """Two-sided Welch's unequal-variance t-test p-value (verified < 1e-13 vs scipy.stats)."""
+    """Calculate the two-sided Welch unequal-variance t-test p-value.
+
+    Parameters
+    ----------
+    x : list[float]
+        First sample of observations.
+    y : list[float]
+        Second sample of observations.
+
+    Returns
+    -------
+    float
+        P-value, or ``1.0`` when either sample has fewer than two values.
+    """
     n1, n2 = len(x), len(y)
     if n1 < 2 or n2 < 2:
         return 1.0
@@ -72,11 +126,37 @@ def welch_ttest(x: list[float], y: list[float]) -> float:
 
 
 def normal_cdf(x: float) -> float:
+    """Evaluate the standard normal cumulative distribution function.
+
+    Parameters
+    ----------
+    x : float
+        Standard score.
+
+    Returns
+    -------
+    float
+        Probability at or below ``x``.
+    """
     return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
 
 
 def mann_whitney_u(x: list[float], y: list[float]) -> tuple[float, float]:
-    """Two-sided tie- and continuity-corrected Mann-Whitney U p-value + Cliff's delta."""
+    """Calculate a corrected Mann-Whitney U p-value and Cliff's delta.
+
+    Parameters
+    ----------
+    x : list[float]
+        First sample of observations.
+    y : list[float]
+        Second sample of observations.
+
+    Returns
+    -------
+    tuple[float, float]
+        Two-sided p-value and signed Cliff's delta. Small samples return
+        ``(1.0, 0.0)``.
+    """
     n1, n2 = len(x), len(y)
     if n1 < 3 or n2 < 3:
         return 1.0, 0.0
@@ -108,8 +188,22 @@ def mann_whitney_u(x: list[float], y: list[float]) -> tuple[float, float]:
     return min(1.0, max(0.0, p)), cliffs_d
 
 
-def canonical_digest(obj: Any) -> str:
-    payload = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+def canonical_digest(obj: object) -> str:
+    """Hash a JSON-compatible value using sorted compact UTF-8 serialization.
+
+    Parameters
+    ----------
+    obj : object
+        JSON-compatible value to serialize.
+
+    Returns
+    -------
+    str
+        Lowercase hexadecimal SHA-256 digest.
+    """
+    payload = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
     return hashlib.sha256(payload).hexdigest()
 
 
@@ -125,6 +219,42 @@ def evaluate_series(
     alpha: float = 0.05,
     min_cliffs_d: float = 0.33,
 ) -> dict[str, Any]:
+    """Summarize benchmark samples and classify the observed change.
+
+    Parameters
+    ----------
+    location : str
+        Code or benchmark location represented by the samples.
+    metric : str
+        Metric name to store in the result.
+    unit : str
+        Unit associated with each observation.
+    direction : str
+        Whether lower or higher values are better.
+    before : list[float]
+        Baseline observations.
+    after : list[float]
+        New observations.
+    tool : str
+        Benchmark tool identifier.
+    min_effect_pct : float, default=3.0
+        Minimum absolute percentage change used to clear the noise floor.
+    alpha : float, default=0.05
+        Maximum Mann-Whitney p-value for a significant result.
+    min_cliffs_d : float, default=0.33
+        Minimum absolute Cliff's delta for a significant result.
+
+    Returns
+    -------
+    dict[str, Any]
+        Result record containing medians, change, sample counts, test statistics,
+        classification, and tool metadata.
+
+    Raises
+    ------
+    ValueError
+        If either series is empty or ``direction`` is unsupported.
+    """
     if not before or not after:
         raise ValueError(f"Empty series for {location} / {metric}.")
     if direction not in ("lower_is_better", "higher_is_better"):
@@ -133,7 +263,8 @@ def evaluate_series(
     a_med = statistics.median(after)
     pct_change = ((a_med - b_med) / b_med) * 100.0 if b_med != 0 else 0.0
     factor = (
-        (b_med / a_med) if (direction == "lower_is_better" and a_med > 0)
+        (b_med / a_med)
+        if (direction == "lower_is_better" and a_med > 0)
         else ((a_med / b_med) if (direction == "higher_is_better" and b_med > 0) else 1.0)
     )
     if len(before) == 1 and len(after) == 1:
@@ -171,86 +302,261 @@ def evaluate_series(
     }
 
 
-def parse_hyperfine(before_doc: dict[str, Any], after_doc: dict[str, Any], location: str) -> list[dict[str, Any]]:
+def parse_hyperfine(
+    before_doc: dict[str, Any], after_doc: dict[str, Any], location: str
+) -> list[dict[str, Any]]:
+    """Convert two Hyperfine JSON documents into metric result rows.
+
+    Parameters
+    ----------
+    before_doc : dict[str, Any]
+        Baseline Hyperfine report.
+    after_doc : dict[str, Any]
+        New Hyperfine report.
+    location : str
+        Location label for emitted rows.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        Wall-time result and, when both reports provide it, peak RSS result.
+
+    Raises
+    ------
+    KeyError
+        If required report fields are absent.
+    ValueError
+        If a parsed observation series is empty.
+    """
     rows: list[dict[str, Any]] = []
     b_res, a_res = before_doc["results"][0], after_doc["results"][0]
     if before_doc.get("schema_version", 1) >= 2:
-        b_t = [m["time_wall_clock"]["value"] * 1000.0 for m in b_res["measurements"] if "time_wall_clock" in m]
-        a_t = [m["time_wall_clock"]["value"] * 1000.0 for m in a_res["measurements"] if "time_wall_clock" in m]
-        rows.append(evaluate_series(location, "p50_wall_time", "ms", "lower_is_better", b_t, a_t, "hyperfine-v2"))
-        b_m = [m["memory_peak_resident"]["value"] / (1024 * 1024) for m in b_res["measurements"] if "memory_peak_resident" in m]
-        a_m = [m["memory_peak_resident"]["value"] / (1024 * 1024) for m in a_res["measurements"] if "memory_peak_resident" in m]
+        b_t = [
+            m["time_wall_clock"]["value"] * 1000.0
+            for m in b_res["measurements"]
+            if "time_wall_clock" in m
+        ]
+        a_t = [
+            m["time_wall_clock"]["value"] * 1000.0
+            for m in a_res["measurements"]
+            if "time_wall_clock" in m
+        ]
+        rows.append(
+            evaluate_series(
+                location, "p50_wall_time", "ms", "lower_is_better", b_t, a_t, "hyperfine-v2"
+            )
+        )
+        b_m = [
+            m["memory_peak_resident"]["value"] / (1024 * 1024)
+            for m in b_res["measurements"]
+            if "memory_peak_resident" in m
+        ]
+        a_m = [
+            m["memory_peak_resident"]["value"] / (1024 * 1024)
+            for m in a_res["measurements"]
+            if "memory_peak_resident" in m
+        ]
         if b_m and a_m:
-            rows.append(evaluate_series(location, "peak_rss", "MiB", "lower_is_better", b_m, a_m, "hyperfine-v2"))
+            rows.append(
+                evaluate_series(
+                    location, "peak_rss", "MiB", "lower_is_better", b_m, a_m, "hyperfine-v2"
+                )
+            )
     else:
-        rows.append(evaluate_series(
-            location, "p50_wall_time", "ms", "lower_is_better",
-            [t * 1000.0 for t in b_res["times"]], [t * 1000.0 for t in a_res["times"]], "hyperfine-v1"
-        ))
+        rows.append(
+            evaluate_series(
+                location,
+                "p50_wall_time",
+                "ms",
+                "lower_is_better",
+                [t * 1000.0 for t in b_res["times"]],
+                [t * 1000.0 for t in a_res["times"]],
+                "hyperfine-v1",
+            )
+        )
     return rows
 
 
-def parse_pytest_benchmark(before_doc: dict[str, Any], after_doc: dict[str, Any], location: str) -> list[dict[str, Any]]:
+def parse_pytest_benchmark(
+    before_doc: dict[str, Any], after_doc: dict[str, Any], location: str
+) -> list[dict[str, Any]]:
+    """Compare matching pytest-benchmark records from two JSON reports.
+
+    Parameters
+    ----------
+    before_doc : dict[str, Any]
+        Baseline benchmark report.
+    after_doc : dict[str, Any]
+        New benchmark report.
+    location : str
+        Location prefix for emitted benchmark names.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        Result rows for benchmark names present in both reports.
+    """
     b_map = {b["name"]: b["stats"]["data"] for b in before_doc.get("benchmarks", [])}
     return [
         evaluate_series(
-            f"{location}::{a['name']}", "p50_latency", "ms", "lower_is_better",
-            [v * 1000.0 for v in b_map[a["name"]]], [v * 1000.0 for v in a["stats"]["data"]], "pytest-benchmark"
+            f"{location}::{a['name']}",
+            "p50_latency",
+            "ms",
+            "lower_is_better",
+            [v * 1000.0 for v in b_map[a["name"]]],
+            [v * 1000.0 for v in a["stats"]["data"]],
+            "pytest-benchmark",
         )
         for a in after_doc.get("benchmarks", [])
         if a["name"] in b_map
     ]
 
 
-def parse_criterion(before_doc: dict[str, Any], after_doc: dict[str, Any], location: str) -> list[dict[str, Any]]:
+def parse_criterion(
+    before_doc: dict[str, Any], after_doc: dict[str, Any], location: str
+) -> list[dict[str, Any]]:
+    """Compare Criterion median estimates and confidence intervals.
+
+    Parameters
+    ----------
+    before_doc : dict[str, Any]
+        Baseline Criterion report.
+    after_doc : dict[str, Any]
+        New Criterion report.
+    location : str
+        Location label for the result.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        One metric row classified from interval overlap and effect size.
+
+    Raises
+    ------
+    KeyError
+        If required median or confidence interval fields are missing.
+    """
     b_med = before_doc["median"]["point_estimate"] / 1e6
     a_med = after_doc["median"]["point_estimate"] / 1e6
-    b_ci, a_ci = before_doc["median"]["confidence_interval"], after_doc["median"]["confidence_interval"]
-    disjoint = (a_ci["upper_bound"] < b_ci["lower_bound"]) or (a_ci["lower_bound"] > b_ci["upper_bound"])
+    b_ci, a_ci = (
+        before_doc["median"]["confidence_interval"],
+        after_doc["median"]["confidence_interval"],
+    )
+    disjoint = (a_ci["upper_bound"] < b_ci["lower_bound"]) or (
+        a_ci["lower_bound"] > b_ci["upper_bound"]
+    )
     pct = ((a_med - b_med) / b_med) * 100.0 if b_med else 0.0
-    return [{
-        "location": location,
-        "metric": "criterion_median",
-        "unit": "ms",
-        "direction": "lower_is_better",
-        "before_median": round(b_med, 4),
-        "after_median": round(a_med, 4),
-        "pct_change": round(pct, 2),
-        "factor": round(b_med / a_med, 2) if a_med > 0 else 1.0,
-        "n_before": 100,
-        "n_after": 100,
-        "cv_before_pct": 0.0,
-        "cv_after_pct": 0.0,
-        "p_value": 0.01 if disjoint else 0.5,
-        "welch_p_value": None,
-        "cliffs_delta": None,
-        "status": "SIGNIFICANT" if (disjoint and abs(pct) >= 3.0) else "NOISE",
-        "tool": "criterion",
-    }]
+    return [
+        {
+            "location": location,
+            "metric": "criterion_median",
+            "unit": "ms",
+            "direction": "lower_is_better",
+            "before_median": round(b_med, 4),
+            "after_median": round(a_med, 4),
+            "pct_change": round(pct, 2),
+            "factor": round(b_med / a_med, 2) if a_med > 0 else 1.0,
+            "n_before": 100,
+            "n_after": 100,
+            "cv_before_pct": 0.0,
+            "cv_after_pct": 0.0,
+            "p_value": 0.01 if disjoint else 0.5,
+            "welch_p_value": None,
+            "cliffs_delta": None,
+            "status": "SIGNIFICANT" if (disjoint and abs(pct) >= 3.0) else "NOISE",
+            "tool": "criterion",
+        }
+    ]
 
 
-def parse_vitest5(before_doc: dict[str, Any], after_doc: dict[str, Any], location: str) -> list[dict[str, Any]]:
+def parse_vitest5(
+    before_doc: dict[str, Any], after_doc: dict[str, Any], location: str
+) -> list[dict[str, Any]]:
+    """Compare matching Vitest 5 benchmark samples from JSON reports.
+
+    Parameters
+    ----------
+    before_doc : dict[str, Any]
+        Baseline Vitest report.
+    after_doc : dict[str, Any]
+        New Vitest report.
+    location : str
+        Location prefix for emitted benchmark names.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        Result rows for benchmark names present in both reports.
+    """
+
     def idx(doc: dict[str, Any]) -> dict[str, list[float]]:
+        """Index benchmark sample arrays by benchmark name.
+
+        Parameters
+        ----------
+        doc : dict[str, Any]
+            Vitest report document.
+
+        Returns
+        -------
+        dict[str, list[float]]
+            Benchmark names mapped to parsed sample values.
+        """
         out: dict[str, list[float]] = {}
         for suite in doc.get("testResults", []):
             for assertion in suite.get("assertionResults", []):
                 for bench in assertion.get("benchmarks", []):
                     samples = bench.get("samples") or ([bench["mean"]] if "mean" in bench else [])
                     if samples:
-                        out[bench.get("name", assertion.get("fullName", "bench"))] = [float(v) for v in samples]
+                        out[bench.get("name", assertion.get("fullName", "bench"))] = [
+                            float(v) for v in samples
+                        ]
         return out
+
     b_map, a_map = idx(before_doc), idx(after_doc)
     return [
-        evaluate_series(f"{location}::{k}", "p50_latency", "ms", "lower_is_better", b_map[k], v, "vitest-v5")
-        for k, v in a_map.items() if k in b_map
+        evaluate_series(
+            f"{location}::{k}", "p50_latency", "ms", "lower_is_better", b_map[k], v, "vitest-v5"
+        )
+        for k, v in a_map.items()
+        if k in b_map
     ]
 
 
 def parse_go_bench(before_txt: str, after_txt: str, location: str) -> list[dict[str, Any]]:
+    """Compare Go benchmark text output by benchmark name and metric.
+
+    Parameters
+    ----------
+    before_txt : str
+        Baseline output from ``go test -bench``.
+    after_txt : str
+        New output from ``go test -bench``.
+    location : str
+        Location prefix for emitted benchmark names.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        Rows for matched time, bytes, and allocation metrics.
+    """
     line_re = re.compile(
         r"^(Benchmark\S+)\s+\d+\s+([0-9.]+)\s+ns/op(?:\s+([0-9.]+)\s+B/op)?(?:\s+([0-9.]+)\s+allocs/op)?"
     )
+
     def collect(txt: str) -> dict[str, dict[str, list[float]]]:
+        """Group Go benchmark observations by name and unit.
+
+        Parameters
+        ----------
+        txt : str
+            Go benchmark output to parse.
+
+        Returns
+        -------
+        dict[str, dict[str, list[float]]]
+            Parsed numeric observations keyed by benchmark and unit.
+        """
         data: dict[str, dict[str, list[float]]] = {}
         for line in txt.splitlines():
             m = line_re.match(line.strip())
@@ -264,27 +570,56 @@ def parse_go_bench(before_txt: str, after_txt: str, location: str) -> list[dict[
             if m.group(4) is not None:
                 bucket["allocs/op"].append(float(m.group(4)))
         return data
+
     b_data, a_data = collect(before_txt), collect(after_txt)
     rows: list[dict[str, Any]] = []
     for name, a_m in a_data.items():
         if name not in b_data:
             continue
         loc = f"{location}::{name}"
-        rows.append(evaluate_series(loc, "ns_per_op", "ns/op", "lower_is_better", b_data[name]["ns/op"], a_m["ns/op"], "go-bench"))
+        rows.append(
+            evaluate_series(
+                loc,
+                "ns_per_op",
+                "ns/op",
+                "lower_is_better",
+                b_data[name]["ns/op"],
+                a_m["ns/op"],
+                "go-bench",
+            )
+        )
         for mem_key, m_name in (("B/op", "bytes_per_op"), ("allocs/op", "allocs_per_op")):
             if b_data[name][mem_key] and a_m[mem_key]:
-                rows.append(evaluate_series(
-                    loc, m_name, mem_key, "lower_is_better",
-                    [statistics.median(b_data[name][mem_key])],
-                    [statistics.median(a_m[mem_key])],
-                    "go-bench",
-                ))
+                rows.append(
+                    evaluate_series(
+                        loc,
+                        m_name,
+                        mem_key,
+                        "lower_is_better",
+                        [statistics.median(b_data[name][mem_key])],
+                        [statistics.median(a_m[mem_key])],
+                        "go-bench",
+                    )
+                )
     return rows
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Compare before/after benchmarks and emit SHA-256 signed evidence.")
-    p.add_argument("--format", required=True, choices=("hyperfine", "pytest", "criterion", "vitest5", "go-bench", "generic"))
+    """Parse command-line inputs and write a signed benchmark evidence ledger.
+
+    Returns
+    -------
+    int
+        Process exit status; argparse exits for invalid command-line inputs.
+    """
+    p = argparse.ArgumentParser(
+        description="Compare before/after benchmarks and emit SHA-256 signed evidence."
+    )
+    p.add_argument(
+        "--format",
+        required=True,
+        choices=("hyperfine", "pytest", "criterion", "vitest5", "go-bench", "generic"),
+    )
     p.add_argument("--before", type=Path)
     p.add_argument("--after", type=Path)
     p.add_argument("--generic-file", type=Path)
@@ -299,8 +634,13 @@ def main() -> int:
             p.error("--format generic requires --generic-file <path>.")
         new_rows = [
             evaluate_series(
-                i["location"], i["metric"], i["unit"], i.get("direction", "lower_is_better"),
-                [float(x) for x in i["before"]], [float(x) for x in i["after"]], i.get("tool", "generic"),
+                i["location"],
+                i["metric"],
+                i["unit"],
+                i.get("direction", "lower_is_better"),
+                [float(x) for x in i["before"]],
+                [float(x) for x in i["after"]],
+                i.get("tool", "generic"),
             )
             for i in json.loads(src.read_text(encoding="utf-8"))
         ]
@@ -334,7 +674,7 @@ def main() -> int:
     evidence = {
         "schema_version": 1,
         "canonicalization": "rfc8785-sorted-compact-utf8",
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "results": all_rows,
         "sha256": digest,
     }

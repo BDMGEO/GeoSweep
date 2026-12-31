@@ -1,20 +1,36 @@
 #!/usr/bin/env python3
-"""Deterministic validator for Skill 1 (writing-metrics-commits) + structured JSON handoff emitter for Skill 2."""
+"""Validate structured commit messages and emit changelog handoffs.
+
+The module checks evidence-backed performance claims and writes the contract
+consumed by the changelog manager.
+"""
+
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import hashlib
 import json
+from pathlib import Path
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
+
+# Evidence rows are external JSON records with format-specific fields.
 from typing import Any
 
 CONVENTIONAL_TYPES = {
-    "feat", "fix", "perf", "refactor", "docs", "style",
-    "test", "build", "ci", "chore", "revert",
+    "feat",
+    "fix",
+    "perf",
+    "refactor",
+    "docs",
+    "style",
+    "test",
+    "build",
+    "ci",
+    "chore",
+    "revert",
 }
 HEADER_RE = re.compile(
     r"^(?P<type>[a-z]+)(?:\((?P<scope>[a-z0-9][a-z0-9._/-]*)\))?(?P<breaking>!)?: (?P<subject>.+)$"
@@ -31,13 +47,38 @@ NA_REASON_RE = re.compile(r"^N/A(?:\s*\((.+)\))?$", flags=re.IGNORECASE)
 NOISE_MARKERS = ("within noise", "noise floor", "not statistically significant")
 
 
-def canonical_digest(obj: Any) -> str:
+def canonical_digest(obj: object) -> str:
+    """Hash a JSON-compatible value using canonical compact serialization.
+
+    Parameters
+    ----------
+    obj : object
+        JSON-compatible value to serialize.
+
+    Returns
+    -------
+    str
+        Lowercase hexadecimal SHA-256 digest.
+    """
     return hashlib.sha256(
         json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     ).hexdigest()
 
 
 def load_verified_evidence(path: Path) -> tuple[list[dict[str, Any]], str, list[str]]:
+    """Read evidence rows and verify their canonical SHA-256 digest.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Evidence JSON file to read.
+
+    Returns
+    -------
+    tuple[list[dict[str, Any]], str, list[str]]
+        Parsed result rows, computed digest, and any validation diagnostics.
+        On failure, rows and digest are empty.
+    """
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except Exception as exc:
@@ -47,9 +88,13 @@ def load_verified_evidence(path: Path) -> tuple[list[dict[str, Any]], str, list[
         return [], "", ["Evidence JSON missing 'results' array."]
     computed = canonical_digest(results)
     if doc.get("sha256", "") != computed:
-        return [], "", [
-            f"Evidence SHA-256 mismatch (tampered): recorded={doc.get('sha256', '')[:12]!r}, computed={computed[:12]!r}."
-        ]
+        return (
+            [],
+            "",
+            [
+                f"Evidence SHA-256 mismatch (tampered): recorded={doc.get('sha256', '')[:12]!r}, computed={computed[:12]!r}."
+            ],
+        )
     return results, computed, []
 
 
@@ -60,6 +105,26 @@ def match_and_check_percentages(
     ci_mode: bool,
     tol: float = 0.25,
 ) -> tuple[list[dict[str, Any]], list[str]]:
+    """Match cited percentages to evidence rows and collect validation errors.
+
+    Parameters
+    ----------
+    label : str
+        Human-readable commit bullet label for diagnostics.
+    text : str
+        Bullet text containing any cited percentage.
+    rows : list[dict[str, Any]] or None
+        Verified benchmark rows, or ``None`` when evidence is unavailable.
+    ci_mode : bool
+        Allow percentages without local evidence when running in CI mode.
+    tol : float, default=0.25
+        Maximum absolute difference between cited and recorded percentage points.
+
+    Returns
+    -------
+    tuple[list[dict[str, Any]], list[str]]
+        Matched metric records and diagnostics for unverified or noisy claims.
+    """
     errs: list[str] = []
     matched: list[dict[str, Any]] = []
     matches = list(PCT_RE.finditer(text))
@@ -74,13 +139,18 @@ def match_and_check_percentages(
     seen_keys: set[tuple[str, str]] = set()
     for m in matches:
         pct = float(m.group(1))
-        win = text[m.start():min(len(text), m.end() + 45)].lower()
+        win = text[m.start() : min(len(text), m.end() + 45)].lower()
         is_noise = any(k in win for k in NOISE_MARKERS)
         cands = [r for r in rows if abs(pct - float(r.get("pct_change", 0.0))) <= tol]
-        hit = next((r for r in cands if r.get("location", "").split("::")[0] in text), cands[0] if cands else None)
+        hit = next(
+            (r for r in cands if r.get("location", "").split("::")[0] in text),
+            cands[0] if cands else None,
+        )
         if hit is None:
             avail = [f"{r['pct_change']:+.2f}% ({r['status']})" for r in rows]
-            errs.append(f"{label}: UNVERIFIED percentage {pct:+.2f}% not in evidence (within ±{tol}pp). Available: {avail}.")
+            errs.append(
+                f"{label}: UNVERIFIED percentage {pct:+.2f}% not in evidence (within ±{tol}pp). Available: {avail}."
+            )
         elif hit.get("status") == "NOISE" and not is_noise:
             errs.append(
                 f"{label}: {pct:+.2f}% ({hit.get('location')}/{hit.get('metric')}) is NOISE "
@@ -90,27 +160,41 @@ def match_and_check_percentages(
             key = (str(hit["location"]), str(hit["metric"]))
             if key not in seen_keys:
                 seen_keys.add(key)
-                matched.append({
-                    "location": str(hit["location"]),
-                    "metric": str(hit["metric"]),
-                    "before": float(hit["before_median"]),
-                    "after": float(hit["after_median"]),
-                    "unit": str(hit["unit"]),
-                    "direction": str(hit["direction"]),
-                    "pct_change": float(hit["pct_change"]),
-                    "factor": float(hit["factor"]),
-                    "statistical_status": str(hit["status"]),
-                    "samples": int(hit.get("n_after", 1)),
-                    "p_value": hit.get("p_value"),
-                    "welch_p_value": hit.get("welch_p_value"),
-                    "cliffs_delta": hit.get("cliffs_delta"),
-                    "cv_before_pct": float(hit.get("cv_before_pct", 0.0)),
-                    "tool": str(hit.get("tool", "generic")),
-                })
+                matched.append(
+                    {
+                        "location": str(hit["location"]),
+                        "metric": str(hit["metric"]),
+                        "before": float(hit["before_median"]),
+                        "after": float(hit["after_median"]),
+                        "unit": str(hit["unit"]),
+                        "direction": str(hit["direction"]),
+                        "pct_change": float(hit["pct_change"]),
+                        "factor": float(hit["factor"]),
+                        "statistical_status": str(hit["status"]),
+                        "samples": int(hit.get("n_after", 1)),
+                        "p_value": hit.get("p_value"),
+                        "welch_p_value": hit.get("welch_p_value"),
+                        "cliffs_delta": hit.get("cliffs_delta"),
+                        "cv_before_pct": float(hit.get("cv_before_pct", 0.0)),
+                        "tool": str(hit.get("tool", "generic")),
+                    }
+                )
     return matched, errs
 
 
 def git_output(cmd: list[str]) -> str:
+    """Return stripped Git command output, or an empty string on failure.
+
+    Parameters
+    ----------
+    cmd : list[str]
+        Git command arguments.
+
+    Returns
+    -------
+    str
+        Standard output with surrounding whitespace removed.
+    """
     try:
         return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()
     except Exception:
@@ -118,6 +202,18 @@ def git_output(cmd: list[str]) -> str:
 
 
 def generate_change_id(seed: str = "") -> str:
+    """Generate a deterministic identifier from the index, HEAD, and seed.
+
+    Parameters
+    ----------
+    seed : str, default=""
+        Extra value incorporated into the digest.
+
+    Returns
+    -------
+    str
+        Lowercase ``chg_`` identifier containing twelve hexadecimal digits.
+    """
     raw = f"{git_output(['git', 'write-tree'])}:{git_output(['git', 'rev-parse', 'HEAD'])}:{seed}"
     return "chg_" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
 
@@ -130,27 +226,59 @@ def parse_and_validate_commit(
     max_header: int = 72,
     max_line: int = 100,
 ) -> tuple[dict[str, Any], list[str]]:
+    """Parse a commit message into changelog entries and report violations.
+
+    Parameters
+    ----------
+    msg : str
+        Full commit message text.
+    evidence_rows : list[dict[str, Any]] or None, default=None
+        Verified benchmark rows used to check percentage claims.
+    evidence_sha : str, default=""
+        Canonical digest for the supplied evidence rows.
+    ci_mode : bool, default=False
+        Permit evidence-free percentage validation in CI mode.
+    max_header : int, default=72
+        Maximum permitted header length.
+    max_line : int, default=100
+        Maximum permitted body line length.
+
+    Returns
+    -------
+    tuple[dict[str, Any], list[str]]
+        Parsed commit metadata and changelog entries, followed by diagnostics.
+    """
     errors: list[str] = []
     lines = msg.rstrip("\n").splitlines()
     parsed: dict[str, Any] = {
-        "header": "", "type": "", "scope": "", "breaking": False,
-        "subject": "", "change_id": "", "entries": [], "trailers": {},
+        "header": "",
+        "type": "",
+        "scope": "",
+        "breaking": False,
+        "subject": "",
+        "change_id": "",
+        "entries": [],
+        "trailers": {},
     }
     if not lines:
         return parsed, ["Commit message is empty."]
     header = lines[0]
     parsed["header"] = header
-    if header.startswith(("Merge ", "Revert \"", "fixup! ", "squash! ")):
+    if header.startswith(("Merge ", 'Revert "', "fixup! ", "squash! ")):
         return parsed, []
 
     hm = HEADER_RE.match(header)
     if not hm:
         errors.append(f"Header violates Conventional Commits 1.0.0: {header!r}")
     else:
-        parsed.update({
-            "type": hm.group("type"), "scope": hm.group("scope") or "",
-            "breaking": bool(hm.group("breaking")), "subject": hm.group("subject"),
-        })
+        parsed.update(
+            {
+                "type": hm.group("type"),
+                "scope": hm.group("scope") or "",
+                "breaking": bool(hm.group("breaking")),
+                "subject": hm.group("subject"),
+            }
+        )
         if hm.group("type") not in CONVENTIONAL_TYPES:
             errors.append(f"Unknown commit type {hm.group('type')!r}.")
         if len(header) > max_header:
@@ -191,10 +319,14 @@ def parse_and_validate_commit(
 
     cids = parsed["trailers"].get("Change-Id", [])
     if not cids:
-        errors.append("Missing required 'Change-Id: chg_<12-hex>' trailer for amend/rebase-safe changelog provenance.")
+        errors.append(
+            "Missing required 'Change-Id: chg_<12-hex>' trailer for amend/rebase-safe changelog provenance."
+        )
         change_id = generate_change_id(header)
     elif not CHANGE_ID_RE.match(cids[0]):
-        errors.append(f"Invalid Change-Id trailer {cids[0]!r}; expected 'chg_<12-40 lowercase hex>'.")
+        errors.append(
+            f"Invalid Change-Id trailer {cids[0]!r}; expected 'chg_<12-40 lowercase hex>'."
+        )
         change_id = cids[0]
     else:
         change_id = cids[0]
@@ -223,11 +355,15 @@ def parse_and_validate_commit(
             continue
         if line.startswith("- "):
             if cur_sec is None:
-                errors.append(f"Line {idx}: bullet appears before any Fixes:/Changes:/Improvements: section.")
+                errors.append(
+                    f"Line {idx}: bullet appears before any Fixes:/Changes:/Improvements: section."
+                )
                 continue
             bm = BULLET_RE.match(line)
             if not bm:
-                errors.append(f"Line {idx}: bullet must match '- <Concise Heading (2-60 chars)>: <Description>'.")
+                errors.append(
+                    f"Line {idx}: bullet must match '- <Concise Heading (2-60 chars)>: <Description>'."
+                )
                 continue
             sections_seen[cur_sec] += 1
             cur_entry = [cur_sec, bm.group("heading").strip(), bm.group("desc").strip()]
@@ -235,16 +371,20 @@ def parse_and_validate_commit(
         elif line.startswith("  ") and cur_entry is not None:
             cur_entry[2] += " " + line.strip()
         else:
-            errors.append(f"Line {idx}: unexpected line outside section/bullet/continuation format: {line!r}")
+            errors.append(
+                f"Line {idx}: unexpected line outside section/bullet/continuation format: {line!r}"
+            )
 
     if not sections_seen:
-        errors.append("Commit body must contain at least one section: Fixes:, Changes:, or Improvements:.")
+        errors.append(
+            "Commit body must contain at least one section: Fixes:, Changes:, or Improvements:."
+        )
     for sec, cnt in sections_seen.items():
         if cnt == 0:
             errors.append(f"Section '{sec}:' has no bullets; omit empty sections.")
 
     any_pct = False
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     for seq, (sec, heading, full_desc) in enumerate(raw_entries, 1):
         label = f"Commit [{sec} -> {heading}]"
         if heading.endswith("."):
@@ -255,28 +395,34 @@ def parse_and_validate_commit(
             errors.append(f"{label}: must identify affected location(s) (e.g., `src/module.py`).")
         pm = PERF_SPLIT_RE.search(full_desc)
         if not pm:
-            errors.append(f"{label}: missing explicit 'Performance: ...' or 'Performance: N/A (...)' clause.")
+            errors.append(
+                f"{label}: missing explicit 'Performance: ...' or 'Performance: N/A (...)' clause."
+            )
             desc_only, perf_clause = full_desc, "N/A (unspecified)"
         else:
-            desc_only = full_desc[:pm.start()].strip()
+            desc_only = full_desc[: pm.start()].strip()
             perf_clause = pm.group(1).strip().rstrip(".")
 
         matched_metrics: list[dict[str, Any]] = []
         if PCT_RE.search(full_desc):
             any_pct = True
-            matched_metrics, pct_errs = match_and_check_percentages(label, full_desc, evidence_rows, ci_mode)
+            matched_metrics, pct_errs = match_and_check_percentages(
+                label, full_desc, evidence_rows, ci_mode
+            )
             errors.extend(pct_errs)
 
         na_m = NA_REASON_RE.match(perf_clause)
         if matched_metrics:
-            has_sig = any(m["statistical_status"] in ("SIGNIFICANT", "DETERMINISTIC") for m in matched_metrics)
+            has_sig = any(
+                m["statistical_status"] in ("SIGNIFICANT", "DETERMINISTIC") for m in matched_metrics
+            )
             perf_obj: dict[str, Any] = {
                 "status": "measured" if has_sig else "within_noise",
                 "evidence_sha256": evidence_sha or None,
                 "metrics": matched_metrics,
             }
         else:
-            na_reason = (na_m.group(1).strip() if (na_m and na_m.group(1)) else perf_clause)
+            na_reason = na_m.group(1).strip() if (na_m and na_m.group(1)) else perf_clause
             perf_obj = {
                 "status": "na",
                 "na_reason": na_reason[:200] if len(na_reason) >= 3 else "no performance impact",
@@ -284,59 +430,96 @@ def parse_and_validate_commit(
             }
 
         locs = list(dict.fromkeys(LOC_RE.findall(full_desc)))
-        parsed["entries"].append({
-            "id": f"{change_id}-{seq:02d}",
-            "section": sec,
-            "kac_section": {
-                "Fixes": "Fixed",
-                "Changes": "Added" if parsed["type"] == "feat" else "Changed",
-                "Improvements": "Changed",
-                "Security": "Security",
-                "Breaking Changes": "Changed",
-            }.get(sec, "Changed"),
-            "breaking": parsed["breaking"] or sec == "Breaking Changes",
-            "heading": heading,
-            "description": desc_only,
-            "locations": locs if locs else [parsed["scope"] or "repo"],
-            "performance": perf_obj,
-            "provenance": {
-                "change_id": change_id,
-                "commit_sha": None,
-                "commit_type": parsed["type"] or None,
-                "commit_scope": parsed["scope"] or None,
-                "ref": (parsed["trailers"].get("Refs") or parsed["trailers"].get("Closes") or [""])[0],
-            },
-            "recorded_at": now_iso,
-        })
+        parsed["entries"].append(
+            {
+                "id": f"{change_id}-{seq:02d}",
+                "section": sec,
+                "kac_section": {
+                    "Fixes": "Fixed",
+                    "Changes": "Added" if parsed["type"] == "feat" else "Changed",
+                    "Improvements": "Changed",
+                    "Security": "Security",
+                    "Breaking Changes": "Changed",
+                }.get(sec, "Changed"),
+                "breaking": parsed["breaking"] or sec == "Breaking Changes",
+                "heading": heading,
+                "description": desc_only,
+                "locations": locs if locs else [parsed["scope"] or "repo"],
+                "performance": perf_obj,
+                "provenance": {
+                    "change_id": change_id,
+                    "commit_sha": None,
+                    "commit_type": parsed["type"] or None,
+                    "commit_scope": parsed["scope"] or None,
+                    "ref": (
+                        parsed["trailers"].get("Refs") or parsed["trailers"].get("Closes") or [""]
+                    )[0],
+                },
+                "recorded_at": now_iso,
+            }
+        )
 
     pe = parsed["trailers"].get("Perf-Evidence", [])
     pd = parsed["trailers"].get("Perf-Delta", [])
     if any_pct:
         if not pe:
-            errors.append("Commit cites performance percentages but lacks a 'Perf-Evidence:' trailer.")
+            errors.append(
+                "Commit cites performance percentages but lacks a 'Perf-Evidence:' trailer."
+            )
         else:
             sm = SHA_RE.search(pe[0])
             if not sm:
                 errors.append("Perf-Evidence trailer must include 'sha256:<8-64 hex chars>'.")
             elif evidence_sha and not evidence_sha.startswith(sm.group(1)):
-                errors.append(f"Perf-Evidence trailer SHA mismatch: expected prefix of {evidence_sha[:12]}.")
+                errors.append(
+                    f"Perf-Evidence trailer SHA mismatch: expected prefix of {evidence_sha[:12]}."
+                )
         if not pd:
-            errors.append("Commit cites performance percentages but lacks at least one 'Perf-Delta:' trailer.")
+            errors.append(
+                "Commit cites performance percentages but lacks at least one 'Perf-Delta:' trailer."
+            )
 
-    footer_breaking = ("BREAKING CHANGE" in parsed["trailers"]) or ("BREAKING-CHANGE" in parsed["trailers"])
+    footer_breaking = ("BREAKING CHANGE" in parsed["trailers"]) or (
+        "BREAKING-CHANGE" in parsed["trailers"]
+    )
     if parsed["breaking"] != footer_breaking:
-        errors.append("Breaking change mismatch: require BOTH '!' in header AND 'BREAKING CHANGE:' trailer.")
+        errors.append(
+            "Breaking change mismatch: require BOTH '!' in header AND 'BREAKING CHANGE:' trailer."
+        )
 
     return parsed, errors
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Validate metrics-driven commits and emit Skill 2 handoff JSON.")
+    """Validate a commit message and optionally emit the Skill 2 handoff.
+
+    Returns
+    -------
+    int
+        Process exit status; argparse exits for invalid command-line inputs.
+    """
+    p = argparse.ArgumentParser(
+        description="Validate metrics-driven commits and emit Skill 2 handoff JSON."
+    )
     p.add_argument("--commit-msg", type=Path, help="Commit message file path (or '-' for stdin).")
-    p.add_argument("--gen-change-id", action="store_true", help="Print a deterministic Change-Id for the staged index.")
-    p.add_argument("--evidence", type=Path, help="Path to .perf-evidence/latest.json from perf_compare.py.")
-    p.add_argument("--emit-handoff", type=Path, help="Write validated commit-handoff.json contract for Skill 2.")
-    p.add_argument("--receipt", type=Path, help="Optional changelog-receipt.json from Skill 2 to cross-check sync.")
+    p.add_argument(
+        "--gen-change-id",
+        action="store_true",
+        help="Print a deterministic Change-Id for the staged index.",
+    )
+    p.add_argument(
+        "--evidence", type=Path, help="Path to .perf-evidence/latest.json from perf_compare.py."
+    )
+    p.add_argument(
+        "--emit-handoff",
+        type=Path,
+        help="Write validated commit-handoff.json contract for Skill 2.",
+    )
+    p.add_argument(
+        "--receipt",
+        type=Path,
+        help="Optional changelog-receipt.json from Skill 2 to cross-check sync.",
+    )
     p.add_argument("--ci-mode", action="store_true")
     p.add_argument("--max-header", type=int, default=72)
     p.add_argument("--max-line", type=int, default=100)
@@ -357,8 +540,14 @@ def main() -> int:
     elif args.evidence:
         errors.append(f"Evidence file not found: {args.evidence}")
 
-    msg = sys.stdin.read() if str(args.commit_msg) == "-" else args.commit_msg.read_text(encoding="utf-8")
-    parsed, msg_errs = parse_and_validate_commit(msg, ev_rows, ev_sha, args.ci_mode, args.max_header, args.max_line)
+    msg = (
+        sys.stdin.read()
+        if str(args.commit_msg) == "-"
+        else args.commit_msg.read_text(encoding="utf-8")
+    )
+    parsed, msg_errs = parse_and_validate_commit(
+        msg, ev_rows, ev_sha, args.ci_mode, args.max_header, args.max_line
+    )
     errors.extend(msg_errs)
 
     if args.receipt and args.receipt.exists():
@@ -371,7 +560,9 @@ def main() -> int:
                 f"Changelog-Sync trailer ({sync_trailers[0]!r}) does not match Skill 2 receipt ({rec['changelog_sync_ref']!r})."
             )
         if rec.get("change_id") and rec["change_id"] != parsed["change_id"]:
-            errors.append(f"Receipt change_id ({rec['change_id']}) != commit Change-Id ({parsed['change_id']}).")
+            errors.append(
+                f"Receipt change_id ({rec['change_id']}) != commit Change-Id ({parsed['change_id']})."
+            )
 
     if errors:
         print("COMMIT VALIDATION FAILED:", file=sys.stderr)
@@ -383,7 +574,7 @@ def main() -> int:
         handoff = {
             "schema_version": 1,
             "producer": "writing-metrics-commits",
-            "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "created_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "repo_head_sha": git_output(["git", "rev-parse", "HEAD"]),
             "staged_tree_sha": git_output(["git", "write-tree"]),
             "change_id": parsed["change_id"],
@@ -398,8 +589,12 @@ def main() -> int:
         }
         handoff["handoff_sha256"] = canonical_digest(handoff["entries"])
         args.emit_handoff.parent.mkdir(parents=True, exist_ok=True)
-        args.emit_handoff.write_text(json.dumps(handoff, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"Handoff contract emitted to {args.emit_handoff} (sha256:{handoff['handoff_sha256'][:8]}).")
+        args.emit_handoff.write_text(
+            json.dumps(handoff, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(
+            f"Handoff contract emitted to {args.emit_handoff} (sha256:{handoff['handoff_sha256'][:8]})."
+        )
 
     print("COMMIT VALIDATION PASSED.")
     return 0

@@ -3,9 +3,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import shutil
 import zipfile
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 LIBRARY = ROOT / "library"
@@ -33,11 +33,17 @@ WEB_ASSETS: list[tuple[Path, str]] = [
         "geosweep-lockup-horizontal-light.svg",
     ),
     (
-        LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-horizontal-mono-dark.svg",
+        LIBRARY
+        / "06-marketing-and-promo"
+        / "graphics"
+        / "geosweep-lockup-horizontal-mono-dark.svg",
         "geosweep-lockup-horizontal-mono-dark.svg",
     ),
     (
-        LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-horizontal-mono-white.svg",
+        LIBRARY
+        / "06-marketing-and-promo"
+        / "graphics"
+        / "geosweep-lockup-horizontal-mono-white.svg",
         "geosweep-lockup-horizontal-mono-white.svg",
     ),
     (
@@ -68,35 +74,116 @@ WEB_ASSETS: list[tuple[Path, str]] = [
 
 ZIP_FILES: list[tuple[Path, str]] = [
     # logos/
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-dark.png", "logos/geosweep-lockup-horizontal-dark.png"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-dark.svg", "logos/geosweep-lockup-horizontal-dark.svg"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-light.png", "logos/geosweep-lockup-horizontal-light.png"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-light.svg", "logos/geosweep-lockup-horizontal-light.svg"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-mono-dark.png", "logos/geosweep-lockup-horizontal-mono-dark.png"),
-    (LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-horizontal-mono-dark.svg", "logos/geosweep-lockup-horizontal-mono-dark.svg"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-mono-white.png", "logos/geosweep-lockup-horizontal-mono-white.png"),
-    (LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-horizontal-mono-white.svg", "logos/geosweep-lockup-horizontal-mono-white.svg"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-stacked-dark.png", "logos/geosweep-lockup-stacked-dark.png"),
-    (LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-stacked-dark.svg", "logos/geosweep-lockup-stacked-dark.svg"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-lockup-stacked-light.png", "logos/geosweep-lockup-stacked-light.png"),
-    (LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-stacked-light.svg", "logos/geosweep-lockup-stacked-light.svg"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-supercell-v2-icon-512x512.png", "logos/geosweep-supercell-v2-icon-512x512.png"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-supercell-v2-icon-512x512.svg", "logos/geosweep-supercell-v2-icon-512x512.svg"),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-dark.png",
+        "logos/geosweep-lockup-horizontal-dark.png",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-dark.svg",
+        "logos/geosweep-lockup-horizontal-dark.svg",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-light.png",
+        "logos/geosweep-lockup-horizontal-light.png",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-light.svg",
+        "logos/geosweep-lockup-horizontal-light.svg",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-mono-dark.png",
+        "logos/geosweep-lockup-horizontal-mono-dark.png",
+    ),
+    (
+        LIBRARY
+        / "06-marketing-and-promo"
+        / "graphics"
+        / "geosweep-lockup-horizontal-mono-dark.svg",
+        "logos/geosweep-lockup-horizontal-mono-dark.svg",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-horizontal-mono-white.png",
+        "logos/geosweep-lockup-horizontal-mono-white.png",
+    ),
+    (
+        LIBRARY
+        / "06-marketing-and-promo"
+        / "graphics"
+        / "geosweep-lockup-horizontal-mono-white.svg",
+        "logos/geosweep-lockup-horizontal-mono-white.svg",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-stacked-dark.png",
+        "logos/geosweep-lockup-stacked-dark.png",
+    ),
+    (
+        LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-stacked-dark.svg",
+        "logos/geosweep-lockup-stacked-dark.svg",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-lockup-stacked-light.png",
+        "logos/geosweep-lockup-stacked-light.png",
+    ),
+    (
+        LIBRARY / "06-marketing-and-promo" / "graphics" / "geosweep-lockup-stacked-light.svg",
+        "logos/geosweep-lockup-stacked-light.svg",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-supercell-v2-icon-512x512.png",
+        "logos/geosweep-supercell-v2-icon-512x512.png",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-supercell-v2-icon-512x512.svg",
+        "logos/geosweep-supercell-v2-icon-512x512.svg",
+    ),
     # animated/
-    (LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-512x512.gif", "animated/geosweep-supercell-v2-animated-512x512.gif"),
-    (LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-512x512.webp", "animated/geosweep-supercell-v2-animated-512x512.webp"),
-    (LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-256x256.gif", "animated/geosweep-supercell-v2-animated-256x256.gif"),
-    (LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-preview-strip.png", "animated/geosweep-supercell-v2-animated-preview-strip.png"),
+    (
+        LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-512x512.gif",
+        "animated/geosweep-supercell-v2-animated-512x512.gif",
+    ),
+    (
+        LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-512x512.webp",
+        "animated/geosweep-supercell-v2-animated-512x512.webp",
+    ),
+    (
+        LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-256x256.gif",
+        "animated/geosweep-supercell-v2-animated-256x256.gif",
+    ),
+    (
+        LIBRARY / "02-animated-logos" / "geosweep-supercell-v2-animated-preview-strip.png",
+        "animated/geosweep-supercell-v2-animated-preview-strip.png",
+    ),
     # social-and-qr/
     (SITE / "og-image-1200x630.png", "social-and-qr/og-image-1200x630.png"),
-    (LIBRARY / "05-launch-seo-and-legal" / "github-social-preview-1280x640.png", "social-and-qr/github-social-preview-1280x640.png"),
-    (LIBRARY / "05-launch-seo-and-legal" / "social-header-banner-1500x500.png", "social-and-qr/social-header-banner-1500x500.png"),
-    (LIBRARY / "06-marketing-and-promo" / "geosweep-qr-code.svg", "social-and-qr/geosweep-qr-code.svg"),
-    (LIBRARY / "06-marketing-and-promo" / "geosweep-qr-code-dark-1024x1024.png", "social-and-qr/geosweep-qr-code-dark-1024x1024.png"),
-    (LIBRARY / "06-marketing-and-promo" / "geosweep-qr-code-light-1024x1024.png", "social-and-qr/geosweep-qr-code-light-1024x1024.png"),
+    (
+        LIBRARY / "05-launch-seo-and-legal" / "github-social-preview-1280x640.png",
+        "social-and-qr/github-social-preview-1280x640.png",
+    ),
+    (
+        LIBRARY / "05-launch-seo-and-legal" / "social-header-banner-1500x500.png",
+        "social-and-qr/social-header-banner-1500x500.png",
+    ),
+    (
+        LIBRARY / "06-marketing-and-promo" / "geosweep-qr-code.svg",
+        "social-and-qr/geosweep-qr-code.svg",
+    ),
+    (
+        LIBRARY / "06-marketing-and-promo" / "geosweep-qr-code-dark-1024x1024.png",
+        "social-and-qr/geosweep-qr-code-dark-1024x1024.png",
+    ),
+    (
+        LIBRARY / "06-marketing-and-promo" / "geosweep-qr-code-light-1024x1024.png",
+        "social-and-qr/geosweep-qr-code-light-1024x1024.png",
+    ),
     # docs/
-    (LIBRARY / "01-brand-and-icons" / "06_BRAND_CLEARSPACE_AND_CMYK_PRINT_SPEC.md", "docs/BRAND_CLEARSPACE_AND_CMYK_PRINT_SPEC.md"),
-    (LIBRARY / "01-brand-and-icons" / "geosweep-brand-clearspace-guide.png", "docs/geosweep-brand-clearspace-guide.png"),
+    (
+        LIBRARY / "01-brand-and-icons" / "06_BRAND_CLEARSPACE_AND_CMYK_PRINT_SPEC.md",
+        "docs/BRAND_CLEARSPACE_AND_CMYK_PRINT_SPEC.md",
+    ),
+    (
+        LIBRARY / "01-brand-and-icons" / "geosweep-brand-clearspace-guide.png",
+        "docs/geosweep-brand-clearspace-guide.png",
+    ),
 ]
 
 FACT_SHEET_MD = """# GeoSweep — Media Fact Sheet & Boilerplates
@@ -150,6 +237,17 @@ Recommended captures (see library/06-marketing-and-promo/08_DEMO_CAPTURE_GUIDE.m
 
 
 def _write_bytes_to_zip(zf: zipfile.ZipFile, arcname: str, data: bytes) -> None:
+    """Add a deflated archive entry with fixed time and permissions.
+
+    Parameters
+    ----------
+    zf : zipfile.ZipFile
+        Open ZIP archive to update.
+    arcname : str
+        Entry name relative to the archive root.
+    data : bytes
+        Uncompressed file contents.
+    """
     info = zipfile.ZipInfo(filename=arcname, date_time=FIXED_ZIP_TIME)
     info.compress_type = zipfile.ZIP_DEFLATED
     info.external_attr = 0o644 << 16
@@ -157,6 +255,13 @@ def _write_bytes_to_zip(zf: zipfile.ZipFile, arcname: str, data: bytes) -> None:
 
 
 def main() -> int:
+    """Copy public assets and rebuild the press archive in stable entry order.
+
+    Returns
+    -------
+    int
+        One if any source is missing or the resulting ZIP exceeds 25 MiB, otherwise zero.
+    """
     SITE_ASSETS.mkdir(parents=True, exist_ok=True)
 
     missing: list[Path] = []
@@ -176,7 +281,9 @@ def main() -> int:
         shutil.copy2(src, dest)
         print(f"Copied asset -> {dest.relative_to(ROOT)} ({dest.stat().st_size} bytes)")
 
-    with zipfile.ZipFile(PRESS_KIT_ZIP, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+    with zipfile.ZipFile(
+        PRESS_KIT_ZIP, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=9
+    ) as zf:
         for src, arcname in sorted(ZIP_FILES, key=lambda item: item[1]):
             _write_bytes_to_zip(zf, arcname, src.read_bytes())
         _write_bytes_to_zip(zf, "docs/FACT_SHEET.md", FACT_SHEET_MD.encode("utf-8"))

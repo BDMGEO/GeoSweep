@@ -1,16 +1,33 @@
 #!/usr/bin/env python3
 """Claude Code PreToolUse (Bash) gate for GeoSweep commit message and changelog validation."""
+
 from __future__ import annotations
 
+from collections.abc import Mapping
 import json
 from pathlib import Path
 import re
 import shlex
 import subprocess
 import sys
+from typing import cast
 
 
 def extract_commit_message(cmd: str, cwd: Path) -> tuple[str | None, str | None, bool]:
+    """Extract a commit message and report whether it reuses the amended message.
+
+    Parameters
+    ----------
+    cmd : str
+        Shell command passed to the Bash hook.
+    cwd : pathlib.Path
+        Working directory used to resolve message files and inspect Git history.
+
+    Returns
+    -------
+    tuple[str | None, str | None, bool]
+        Message text, blocking diagnostic, and the amend-without-edit flag.
+    """
     if re.search(r"\bgit\b.*\bcommit\b.*(--no-verify|\s-n\b)", cmd):
         return None, "Blocked: '--no-verify' / '-n' is prohibited on git commit.", False
     f_match = re.search(r"(?:-F|--file)(?:=|\s+)([^\s;&|]+)", cmd)
@@ -20,13 +37,19 @@ def extract_commit_message(cmd: str, cwd: Path) -> tuple[str | None, str | None,
         if not p.exists():
             return None, f"Blocked: commit message file not found: {p}", False
         return p.read_text(encoding="utf-8"), None, False
-    hd_match = re.search(r"<<-?\s*['\"]?([A-Za-z0-9_]+)['\"]?\s*\n(.*?)\n\1\b", cmd, flags=re.DOTALL)
+    hd_match = re.search(
+        r"<<-?\s*['\"]?([A-Za-z0-9_]+)['\"]?\s*\n(.*?)\n\1\b", cmd, flags=re.DOTALL
+    )
     if hd_match:
         return hd_match.group(2), None, False
     try:
         tokens = shlex.split(cmd)
     except ValueError:
-        return None, "Blocked: shell parse error; pass commit message via `-F .perf-evidence/COMMIT_MSG.txt`.", False
+        return (
+            None,
+            "Blocked: shell parse error; pass commit message via `-F .perf-evidence/COMMIT_MSG.txt`.",
+            False,
+        )
     msgs: list[str] = []
     i = 0
     while i < len(tokens):
@@ -41,20 +64,36 @@ def extract_commit_message(cmd: str, cwd: Path) -> tuple[str | None, str | None,
         return "\n\n".join(msgs), None, False
     if "--amend" in tokens and "--no-edit" in tokens:
         try:
-            head_msg = subprocess.check_output(["git", "log", "-1", "--format=%B"], cwd=cwd, text=True)
+            head_msg = subprocess.check_output(
+                ["git", "log", "-1", "--format=%B"],  # noqa: S607 - Git is a required local executable
+                cwd=cwd,
+                text=True,
+            )
             return head_msg, None, True
         except Exception:
-            return None, "Blocked: could not inspect HEAD commit message for --amend --no-edit.", False
+            return (
+                None,
+                "Blocked: could not inspect HEAD commit message for --amend --no-edit.",
+                False,
+            )
     return None, "Blocked: pass commit message via `-F .perf-evidence/COMMIT_MSG.txt`.", False
 
 
 def main() -> int:
+    """Validate changelog writes and commit commands presented to the hook.
+
+    Returns
+    -------
+    int
+        Hook status: ``0`` to allow the command or ``2`` to block it.
+    """
     try:
-        ev = json.load(sys.stdin)
+        ev: Mapping[str, object] = json.load(sys.stdin)
     except Exception:
         return 0
-    cmd = str(ev.get("tool_input", {}).get("command", ""))
-    cwd = Path(ev.get("cwd") or ".")
+    tool_input = ev.get("tool_input", {})
+    cmd = str(tool_input.get("command", "") if isinstance(tool_input, Mapping) else "")
+    cwd = Path(cast(str, ev.get("cwd") or "."))
 
     # Guard 1: block raw shell overwrites of generated CHANGELOG.md
     if (
@@ -118,7 +157,9 @@ def main() -> int:
                 v_cmd.extend(["--receipt", str(receipt)])
         p2 = subprocess.run(v_cmd, cwd=cwd, text=True, capture_output=True)
         if p2.returncode != 0:
-            print("AUTOMATED CHANGELOG/DRIFT GATE BLOCKED THIS COMMIT:\n" + p2.stderr, file=sys.stderr)
+            print(
+                "AUTOMATED CHANGELOG/DRIFT GATE BLOCKED THIS COMMIT:\n" + p2.stderr, file=sys.stderr
+            )
             return 2
     return 0
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""
-GeoSweep Print Media Pack Generator — Version 2.1 (Avionics HUD + Standalone Web Page)
-======================================================================================
+"""Generate GeoSweep print layouts, previews, web assets, and distribution archives.
+
 Generates the complete, flashy, press-ready print & web-downloadable collateral
 suite for GeoSweep (Android Mobile HUD, Jetpack Glance Widgets, Android Auto).
 
@@ -45,37 +44,119 @@ Usage:
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+import base64
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 import hashlib
 import html
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-from typing import Any
+from typing import NotRequired, Protocol, TypedDict, cast
+import zipfile
 
-import weasyprint
+from PIL import Image
 from reportlab.graphics.barcode import qr as rl_qr
-
+import weasyprint
 
 # ---------------------------------------------------------------------------
 # Brand Tokens (Calibrated Screen HEX & Press CMYK)
 # ---------------------------------------------------------------------------
 BRAND_SWATCHES = [
-    ("SweepNavy950", "#090F1A", "C85 M70 Y50 K75", "Primary Night HUD canvas & dark print background (280% TAC)", "#F8FAFC"),
-    ("SweepSlate900", "#0F172A", "C88 M74 Y46 K65", "Elevated HUD glass cards & daylight primary text", "#F8FAFC"),
-    ("SweepSlate800", "#1E293B", "C82 M65 Y40 K50", "Secondary dark containers & telemetry panels", "#F8FAFC"),
-    ("SweepBorder700", "#334155", "C72 M54 Y36 K30", "1 pt structural hairlines & glass card edges", "#F8FAFC"),
-    ("SweepCyan400", "#38BDF8", "C68 M10 Y0 K0", "Radar sweep beam, WGS84 rings, & dark-mode glow", "#090F1A"),
-    ("SweepBlue600", "#0284C7", "C88 M35 Y0 K0", "Primary action fills, heading chevron, & GPS puck", "#FFFFFF"),
-    ("DayActionBlue", "#0369A1", "C92 M45 Y5 K10", "WCAG AA daylight links, labels, & light badges", "#FFFFFF"),
-    ("StatusLiveGreen", "#10B981", "C76 M0 Y58 K0", "LIVE telemetry indicator & zero-tracker badges", "#090F1A"),
-    ("StatusWarnAmber", "#F59E0B", "C0 M42 Y96 K0", "STALE >=10m badge, HTTP 429 backoff, & Safe-Mode", "#090F1A"),
-    ("Radar Green", "#16A34A", "C82 M10 Y90 K2", "Classic NEXRAD reflectivity (light-moderate dBZ)", "#FFFFFF"),
-    ("Radar Yellow", "#FACC15", "C2 M16 Y95 K0", "Classic NEXRAD reflectivity (moderate-heavy dBZ)", "#090F1A"),
-    ("Radar Orange", "#F97316", "C0 M66 Y95 K0", "Classic NEXRAD reflectivity (heavy dBZ)", "#090F1A"),
-    ("Supercell Red", "#EF4444", "C0 M84 Y76 K0", "Classic NEXRAD supercell core (severe dBZ)", "#FFFFFF"),
+    (
+        "SweepNavy950",
+        "#090F1A",
+        "C85 M70 Y50 K75",
+        "Primary Night HUD canvas & dark print background (280% TAC)",
+        "#F8FAFC",
+    ),
+    (
+        "SweepSlate900",
+        "#0F172A",
+        "C88 M74 Y46 K65",
+        "Elevated HUD glass cards & daylight primary text",
+        "#F8FAFC",
+    ),
+    (
+        "SweepSlate800",
+        "#1E293B",
+        "C82 M65 Y40 K50",
+        "Secondary dark containers & telemetry panels",
+        "#F8FAFC",
+    ),
+    (
+        "SweepBorder700",
+        "#334155",
+        "C72 M54 Y36 K30",
+        "1 pt structural hairlines & glass card edges",
+        "#F8FAFC",
+    ),
+    (
+        "SweepCyan400",
+        "#38BDF8",
+        "C68 M10 Y0 K0",
+        "Radar sweep beam, WGS84 rings, & dark-mode glow",
+        "#090F1A",
+    ),
+    (
+        "SweepBlue600",
+        "#0284C7",
+        "C88 M35 Y0 K0",
+        "Primary action fills, heading chevron, & GPS puck",
+        "#FFFFFF",
+    ),
+    (
+        "DayActionBlue",
+        "#0369A1",
+        "C92 M45 Y5 K10",
+        "WCAG AA daylight links, labels, & light badges",
+        "#FFFFFF",
+    ),
+    (
+        "StatusLiveGreen",
+        "#10B981",
+        "C76 M0 Y58 K0",
+        "LIVE telemetry indicator & zero-tracker badges",
+        "#090F1A",
+    ),
+    (
+        "StatusWarnAmber",
+        "#F59E0B",
+        "C0 M42 Y96 K0",
+        "STALE >=10m badge, HTTP 429 backoff, & Safe-Mode",
+        "#090F1A",
+    ),
+    (
+        "Radar Green",
+        "#16A34A",
+        "C82 M10 Y90 K2",
+        "Classic NEXRAD reflectivity (light-moderate dBZ)",
+        "#FFFFFF",
+    ),
+    (
+        "Radar Yellow",
+        "#FACC15",
+        "C2 M16 Y95 K0",
+        "Classic NEXRAD reflectivity (moderate-heavy dBZ)",
+        "#090F1A",
+    ),
+    (
+        "Radar Orange",
+        "#F97316",
+        "C0 M66 Y95 K0",
+        "Classic NEXRAD reflectivity (heavy dBZ)",
+        "#090F1A",
+    ),
+    (
+        "Supercell Red",
+        "#EF4444",
+        "C0 M84 Y76 K0",
+        "Classic NEXRAD supercell core (severe dBZ)",
+        "#FFFFFF",
+    ),
 ]
 
 CUD_SWATCHES = [
@@ -88,13 +169,224 @@ CUD_SWATCHES = [
 ]
 
 
-def esc(text: Any) -> str:
+# ReportLab populates this matrix dynamically. Its public stubs omit widget.qr.
+class _QrMatrix(Protocol):
+    modules: Sequence[Sequence[bool]]
+
+    def make(self) -> None:
+        """Populate the encoded module matrix."""
+        ...
+
+
+class _QrWidget(Protocol):
+    qr: _QrMatrix
+
+
+class _ZipPart(TypedDict):
+    items: list[zipfile.ZipInfo]
+    sz: int
+
+
+class _Asset(TypedDict):
+    filename: str
+    path: str
+    format: str
+    title: str
+    dimensions: str
+    sizeBytes: int
+    sizeHuman: str
+    sha256: str
+    alt: str
+
+
+class _Manifest(TypedDict):
+    product: str
+    version: str
+    packVersion: str
+    updatedUtc: str
+    license: str
+    assetCount: int
+    assets: list[_Asset]
+    units: NotRequired[str]
+
+
+class _Postcard(TypedDict):
+    eyebrow: str
+    headline: str
+    subheadline: str
+    proof_pills: list[str]
+    back_heading: str
+    back_bullets: list[str]
+    cta_title: str
+    cta_subtitle: str
+    qr_url: str
+    return_address: list[str]
+
+
+class _SlickSheet(TypedDict):
+    eyebrow: str
+    headline: str
+    lead: str
+    metrics: list[dict[str, str]]
+    surfaces: list[dict[str, str]]
+    specs_table: list[list[str]]
+    audiences: list[dict[str, str]]
+    qr_url: str
+
+
+class _PrintOptions(TypedDict, total=False):
+    include_crop_marks: bool
+    bleed_in: float
+    png_dpi: int
+    large_format_png_dpi: int
+    pullup_png_dpi: int
+    units: str
+
+
+class _Theme(TypedDict):
+    id: str
+    slug: str
+    title: str
+    subtitle: str
+    mode: str
+    accent: str
+    artwork: str
+    back_kicker: str
+    back_heading: str
+    card_pills: list[str]
+    clean_crop: list[float]
+
+
+class _ConferencePoster(TypedDict):
+    width_in: float
+    height_in: float
+    bleed_in: float
+    eyebrow: str
+    headline: str
+    lead: str
+    cta_title: str
+    cta_subtitle: str
+    qr_url: str
+    qr_caption: str
+
+
+class _TabletopBanner(TypedDict):
+    width_in: float
+    height_in: float
+    bleed_in: float
+    eyebrow: str
+    headline: str
+    subheadline: str
+    proof_pills: list[str]
+    cta_title: str
+    cta_subtitle: str
+    qr_url: str
+
+
+class _PullupBanner(TypedDict):
+    width_in: float
+    height_in: float
+    bleed_in: float
+    bottom_safe_in: float
+    eyebrow: str
+    headline: str
+    lead: str
+    cta_title: str
+    cta_subtitle: str
+    qr_url: str
+
+
+class _QrStandee(TypedDict):
+    width_in: float
+    height_in: float
+    bleed_in: float
+    kicker: str
+    headline: str
+    subcopy: str
+    qr_url: str
+    pills: list[str]
+
+
+class _TableRunner(TypedDict):
+    width_in: float
+    height_in: float
+    bleed_in: float
+    tagline: str
+    pills: list[str]
+
+
+class _TrifoldBrochure(TypedDict):
+    width_in: float
+    height_in: float
+    bleed_in: float
+    cover_eyebrow: str
+    cover_headline: str
+    cover_sub: str
+    qr_url: str
+
+
+class _Sticker(TypedDict):
+    size_in: float
+    bleed_in: float
+    label: str
+
+
+class _Config(TypedDict):
+    schema_version: str
+    brand: dict[str, str]
+    contact_card: dict[str, str]
+    postcard: _Postcard
+    slick_sheet: _SlickSheet
+    website_integration: dict[str, str]
+    print_options: _PrintOptions
+    graphic_themes: list[_Theme]
+    conference_poster: _ConferencePoster
+    tabletop_banner: _TabletopBanner
+    pullup_banner: _PullupBanner
+    qr_standee: _QrStandee
+    table_runner: _TableRunner
+    trifold_brochure: _TrifoldBrochure
+    sticker: _Sticker
+
+
+def esc(text: object) -> str:
+    """Escape a value for safe inclusion in HTML text or attributes.
+
+    Parameters
+    ----------
+    text : object
+        Text to escape for HTML, including quotation marks.
+
+    Returns
+    -------
+    str
+        Escaped string suitable for quoted HTML attribute values or text.
+    """
     return html.escape(str(text), quote=True)
 
 
-def make_qr_svg(data: str, size_px: int | str = 120, fg: str = "#090F1A", bg: str = "#FFFFFF") -> str:
-    """Generate a crisp, standards-compliant, scannable vector SVG QR code with exact centering."""
-    widget = rl_qr.QrCodeWidget(data, barLevel="M")
+def make_qr_svg(
+    data: str, size_px: int | str = 120, fg: str = "#090F1A", bg: str = "#FFFFFF"
+) -> str:
+    """Render a QR code as a crisp standalone SVG document.
+
+    Parameters
+    ----------
+    data : str
+        Text encoded in the QR modules at error correction level M.
+    size_px : int | str
+        Displayed square size in pixels or a literal CSS length.
+    fg : str
+        SVG fill color for dark QR modules.
+    bg : str
+        SVG background fill behind the modules and quiet zone.
+
+    Returns
+    -------
+    str
+        Standalone SVG markup with a one-module quiet zone.
+    """
+    widget = cast(_QrWidget, rl_qr.QrCodeWidget(data, barLevel="M"))
     widget.qr.make()
     matrix = widget.qr.modules
     n = len(matrix)
@@ -112,13 +404,36 @@ def make_qr_svg(data: str, size_px: int | str = 120, fg: str = "#090F1A", bg: st
         f'width="{dim}" height="{dim}" preserveAspectRatio="xMidYMid meet" '
         f'style="display:block;margin:0 auto;width:{dim};height:{dim};" shape-rendering="crispEdges">'
         f'<rect width="{total}" height="{total}" fill="{bg}"/>'
-        f'{"".join(rects)}</svg>'
+        f"{''.join(rects)}</svg>"
     )
 
 
-def make_qr_group_svg(data: str, x: float, y: float, size: float, fg: str = "#090F1A", bg: str = "#FFFFFF") -> str:
-    """Embeddable <g> QR code for standalone vector SVG documents."""
-    widget = rl_qr.QrCodeWidget(data, barLevel="M")
+def make_qr_group_svg(
+    data: str, x: float, y: float, size: float, fg: str = "#090F1A", bg: str = "#FFFFFF"
+) -> str:
+    """Render a QR code as an embeddable SVG group.
+
+    Parameters
+    ----------
+    data : str
+        Text encoded in the QR modules at error correction level M.
+    x : float
+        Left edge of the QR group in parent SVG units.
+    y : float
+        Top edge of the QR group in parent SVG units.
+    size : float
+        Side length of the entire QR group including its quiet zone.
+    fg : str
+        SVG fill color for dark QR modules.
+    bg : str
+        SVG background fill behind the modules and quiet zone.
+
+    Returns
+    -------
+    str
+        Translated and scaled SVG group with a two-module quiet zone.
+    """
+    widget = cast(_QrWidget, rl_qr.QrCodeWidget(data, barLevel="M"))
     widget.qr.make()
     matrix = widget.qr.modules
     n = len(matrix)
@@ -134,12 +449,27 @@ def make_qr_group_svg(data: str, x: float, y: float, size: float, fg: str = "#09
     return (
         f'<g transform="translate({x:.2f},{y:.2f}) scale({scale:.5f})" shape-rendering="crispEdges">'
         f'<rect width="{total}" height="{total}" fill="{bg}" rx="1.5"/>'
-        f'{"".join(rects)}</g>'
+        f"{''.join(rects)}</g>"
     )
 
 
 def supercell_emblem_svg(size_px: int = 64, uid: str = "gs", rounded: bool = True) -> str:
-    """Official GeoSweep 6-Band Supercell v2 vector emblem."""
+    """Render the official GeoSweep Supercell v2 emblem as SVG.
+
+    Parameters
+    ----------
+    size_px : int
+        Width and height of the emblem in pixels.
+    uid : str
+        Prefix for element identifiers to avoid collisions in a shared document.
+    rounded : bool
+        Clip the background to rounded corners when enabled.
+
+    Returns
+    -------
+    str
+        Square emblem SVG with gradients and a clipped radar illustration.
+    """
     rx = "112" if rounded else "0"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="{size_px}" height="{size_px}" aria-hidden="true">
   <defs>
@@ -173,9 +503,28 @@ def supercell_emblem_svg(size_px: int = 64, uid: str = "gs", rounded: bool = Tru
 </svg>"""
 
 
-def radar_hud_v2_svg(width: int = 235, height: int = 216, uid: str = "hud2", units: str = "imperial") -> str:
+def radar_hud_v2_svg(
+    width: int = 235, height: int = 216, uid: str = "hud2", units: str = "imperial"
+) -> str:
+    """Render a compact GeoSweep radar HUD preview as SVG.
+
+    Parameters
+    ----------
+    width : int
+        SVG viewport width in pixels.
+    height : int
+        SVG viewport height in pixels.
+    uid : str
+        Prefix for element identifiers to avoid collisions in a shared document.
+    units : str
+        Range label system, either imperial or metric.
+
+    Returns
+    -------
+    str
+        Radar illustration with distance labels in the selected unit system.
+    """
     r1, r2, r3 = ("2 km", "5 km", "10 km") if units == "metric" else ("1 mi", "2.5 mi", "5 mi")
-    """Flashy avionics Night HUD preview matching the approved GeoSweep UI layout."""
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 258" width="{width}" height="{height}" aria-hidden="true">
   <defs>
     <radialGradient id="{uid}_map" cx="50%" cy="46%" r="68%">
@@ -285,7 +634,21 @@ BASE_CSS = """
 # ---------------------------------------------------------------------------
 # 1. Postcard v2 (6" x 4" + 0.125" bleed, exact 2 pages)
 # ---------------------------------------------------------------------------
-def build_postcard_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
+def build_postcard_v2_html(cfg: _Config, crop_marks: bool) -> str:
+    """Build the two-sided postcard HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+
+    Returns
+    -------
+    str
+        HTML for the illustrated front and mailing side with QR code.
+    """
     b = cfg["brand"]
     p = cfg["postcard"]
     bleed = cfg["print_options"]["bleed_in"]
@@ -414,7 +777,21 @@ def build_postcard_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
 # ---------------------------------------------------------------------------
 # 2. Slick Sheet / One-Pager v2 (8.5" x 11" US Letter, exact 2 pages)
 # ---------------------------------------------------------------------------
-def build_slick_sheet_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
+def build_slick_sheet_v2_html(cfg: _Config, crop_marks: bool) -> str:
+    """Build the two-page product and technical slick sheet HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+
+    Returns
+    -------
+    str
+        HTML for the executive overview and technical specification pages.
+    """
     b = cfg["brand"]
     s = cfg["slick_sheet"]
     bleed = cfg["print_options"]["bleed_in"]
@@ -625,7 +1002,23 @@ CARD_CSS_V2 = """
 """
 
 
-def _card_pair_html(cfg: dict[str, Any], theme: str, uid: str) -> tuple[str, str]:
+def _card_pair_html(cfg: _Config, theme: str, uid: str) -> tuple[str, str]:
+    """Build the front and back HTML fragments for one contact card theme.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    theme : str
+        Night or daylight color variant for the card pair.
+    uid : str
+        Prefix for element identifiers to avoid collisions in a shared document.
+
+    Returns
+    -------
+    tuple[str, str]
+        Front and back card fragments in print order.
+    """
     b = cfg["brand"]
     c = cfg["contact_card"]
     qr_svg = make_qr_svg(c["qr_url"], size_px="0.80in")
@@ -669,7 +1062,21 @@ def _card_pair_html(cfg: dict[str, Any], theme: str, uid: str) -> tuple[str, str
     return front, back
 
 
-def build_contact_cards_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
+def build_contact_cards_v2_html(cfg: _Config, crop_marks: bool) -> str:
+    """Build the four-page Night and Day contact card HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+
+    Returns
+    -------
+    str
+        Four HTML pages ordered by theme and card side.
+    """
     bleed = cfg["print_options"]["bleed_in"]
     marks_css = "marks: crop;" if crop_marks else ""
     nf, nb = _card_pair_html(cfg, "night", "cc2_n")
@@ -680,12 +1087,28 @@ def build_contact_cards_v2_html(cfg: dict[str, Any], crop_marks: bool) -> str:
 </style></head><body>{nf}{nb}{df}{db}</body></html>"""
 
 
-def build_contact_cards_10up_v2_html(cfg: dict[str, Any]) -> str:
+def build_contact_cards_10up_v2_html(cfg: _Config) -> str:
+    """Build the duplex US Letter sheet with ten contact cards per side.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+
+    Returns
+    -------
+    str
+        Letter-size front and back layouts with cutting guides.
+    """
     nf, nb = _card_pair_html(cfg, "night", "u10_2")
     nf_slot = nf.replace(" page-break", "")
     nb_slot = nb.replace(" page-break", "")
-    rows_f = "".join(f'<tr><td class="slot">{nf_slot}</td><td class="slot">{nf_slot}</td></tr>' for _ in range(5))
-    rows_b = "".join(f'<tr><td class="slot">{nb_slot}</td><td class="slot">{nb_slot}</td></tr>' for _ in range(5))
+    rows_f = "".join(
+        f'<tr><td class="slot">{nf_slot}</td><td class="slot">{nf_slot}</td></tr>' for _ in range(5)
+    )
+    rows_b = "".join(
+        f'<tr><td class="slot">{nb_slot}</td><td class="slot">{nb_slot}</td></tr>' for _ in range(5)
+    )
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><style>
   @page {{ size: 8.5in 11in; margin: 0.45in 0.75in; }}
   {BASE_CSS} {CARD_CSS_V2}
@@ -700,7 +1123,19 @@ def build_contact_cards_10up_v2_html(cfg: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 # 4. Print Brand Guide & Production Specs v2 (US Letter, exact 2 pages)
 # ---------------------------------------------------------------------------
-def build_brand_guide_v2_html(cfg: dict[str, Any]) -> str:
+def build_brand_guide_v2_html(cfg: _Config) -> str:
+    """Build the two-page brand and commercial print guide HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+
+    Returns
+    -------
+    str
+        Printable brand swatches, clear-space guidance, and production specifications.
+    """
     b = cfg["brand"]
     emb_d = supercell_emblem_svg(size_px=58, uid="bg2_d")
     emb_l = supercell_emblem_svg(size_px=58, uid="bg2_l")
@@ -827,7 +1262,21 @@ def build_brand_guide_v2_html(cfg: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 # 5. Standalone Vector SVG Generators
 # ---------------------------------------------------------------------------
-def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
+def build_standalone_svgs(cfg: _Config, svg_dir: Path) -> list[Path]:
+    """Write the standalone emblem, HUD, postcard, and contact card SVG assets.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    svg_dir : Path
+        Directory for generated vector files.
+
+    Returns
+    -------
+    list[Path]
+        Paths of the standalone illustrations and print layouts written to disk.
+    """
     svg_dir.mkdir(parents=True, exist_ok=True)
     b = cfg["brand"]
     c = cfg["contact_card"]
@@ -835,6 +1284,15 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
     written: list[Path] = []
 
     def write_svg(name: str, content: str) -> None:
+        """Save a standalone SVG and record its path for the catalog.
+
+        Parameters
+        ----------
+        name : str
+            Filename relative to the SVG output directory.
+        content : str
+            Complete SVG text to write as UTF-8.
+        """
         path = svg_dir / name
         path.write_text(content, encoding="utf-8")
         written.append(path)
@@ -975,7 +1433,30 @@ def build_standalone_svgs(cfg: dict[str, Any], svg_dir: Path) -> list[Path]:
 # ---------------------------------------------------------------------------
 # 6. High-Resolution 300 DPI PNG Renderer (via pdftoppm)
 # ---------------------------------------------------------------------------
-def render_pngs_from_pdfs(pdf_paths: dict[str, Path], png_dir: Path, dpi: int = 300) -> list[Path]:
+def render_pngs_from_pdfs(
+    pdf_paths: Mapping[str, Path], png_dir: Path, dpi: int = 300
+) -> list[Path]:
+    """Render selected PDF pages as PNG files with pdftoppm.
+
+    Parameters
+    ----------
+    pdf_paths : Mapping[str, Path]
+        Source PDF paths indexed by layout identifier.
+    png_dir : Path
+        Directory for rasterized page previews.
+    dpi : int
+        Output resolution in dots per inch.
+
+    Returns
+    -------
+    list[Path]
+        Renamed page images in layout order, or an empty list without pdftoppm.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        The selected converter exits unsuccessfully.
+    """
     pdftoppm = shutil.which("pdftoppm")
     if not pdftoppm:
         print("WARNING: pdftoppm not found on PATH; skipping PNG generation.")
@@ -1006,7 +1487,21 @@ def render_pngs_from_pdfs(pdf_paths: dict[str, Path], png_dir: Path, dpi: int = 
 # ---------------------------------------------------------------------------
 # 7. Complete Standalone Web Page (site/print-media.html) + Manifest + Copy
 # ---------------------------------------------------------------------------
-def build_standalone_print_media_page(cfg: dict[str, Any], manifest: dict[str, Any]) -> str:
+def build_standalone_print_media_page(cfg: _Config, manifest: _Manifest) -> str:
+    """Build the self-contained print media catalog HTML page.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    manifest : _Manifest
+        Asset records, publication metadata, and file counts for this build.
+
+    Returns
+    -------
+    str
+        HTML catalog with download links and metadata for the supplied manifest.
+    """
     b = cfg["brand"]
     c = cfg["contact_card"]
     w = cfg["website_integration"]
@@ -1744,23 +2239,77 @@ python3 generate_geosweep_print_pack_v2.4.py --no-crop-marks --formats pdf,svg,p
 
 
 def file_metadata(path: Path) -> tuple[int, str]:
+    """Read the file size and SHA-256 digest from the same open stream.
+
+    Parameters
+    ----------
+    path : Path
+        Local asset to measure and hash.
+
+    Returns
+    -------
+    tuple[int, str]
+        Byte count and lowercase hexadecimal SHA-256 digest.
+
+    Raises
+    ------
+    OSError
+        The file cannot be opened, inspected, or read.
+    """
     with path.open("rb") as stream:
         size = os.fstat(stream.fileno()).st_size
         return size, hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def build_web_integration_assets(
-    cfg: dict[str, Any],
+    cfg: _Config,
     out_dir: Path,
-    pdf_paths: dict[str, Path],
-    svg_paths: list[Path],
-    png_paths: list[Path],
+    pdf_paths: Mapping[str, Path],
+    svg_paths: Sequence[Path],
+    png_paths: Sequence[Path],
 ) -> None:
+    """Write the web catalog manifest and standalone page for generated assets.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    out_dir : Path
+        Destination directory for this build.
+    pdf_paths : Mapping[str, Path]
+        Source PDF paths indexed by layout identifier.
+    svg_paths : Sequence[Path]
+        Generated vector assets in catalog order.
+    png_paths : Sequence[Path]
+        Raster preview files in catalog order.
+    """
     b = cfg["brand"]
     w = cfg["website_integration"]
     base_url = w["base_download_path"]
 
-    def file_entry(path: Path, rel_group: str, fmt: str, title: str, dims: str, alt: str) -> dict[str, Any]:
+    def file_entry(path: Path, rel_group: str, fmt: str, title: str, dims: str, alt: str) -> _Asset:
+        """Build an asset entry from file metadata and display labels.
+
+        Parameters
+        ----------
+        path : Path
+            Local asset to measure and hash.
+        rel_group : str
+            Asset subdirectory appended to the download base URL.
+        fmt : str
+            File format label displayed by the catalog.
+        title : str
+            Human-readable asset name.
+        dims : str
+            Print dimensions or preview resolution for the listing.
+        alt : str
+            Asset description truncated to 140 characters.
+
+        Returns
+        -------
+        _Asset
+            Download URL, descriptive fields, file size, and SHA-256 digest.
+        """
         size_bytes, digest = file_metadata(path)
         return {
             "filename": path.name,
@@ -1769,33 +2318,73 @@ def build_web_integration_assets(
             "title": title,
             "dimensions": dims,
             "sizeBytes": size_bytes,
-            "sizeHuman": f"{size_bytes / 1024:.1f} KB" if size_bytes < 1024 * 1024 else f"{size_bytes / (1024 * 1024):.2f} MB",
+            "sizeHuman": f"{size_bytes / 1024:.1f} KB"
+            if size_bytes < 1024 * 1024
+            else f"{size_bytes / (1024 * 1024):.2f} MB",
             "sha256": digest,
             "alt": alt[:140],
         }
 
-    entries: list[dict[str, Any]] = []
+    entries: list[_Asset] = []
     pdf_meta = {
-        "postcard": ("6\" × 4\" Postcard (Print-Ready)", "6.25\" × 4.25\" (w/ 0.125\" bleed)", "GeoSweep Night HUD postcard front and USPS-mailable back with QR code."),
-        "slicksheet": ("Product Slick Sheet / One-Pager", "8.5\" × 11\" US Letter (2 pages)", "GeoSweep two-page product one-pager and technical OGC specification sheet."),
-        "cards": ("Contact Cards (Night & Day Editions)", "3.5\" × 2.0\" (w/ 0.125\" bleed)", "GeoSweep Night HUD and Daylight business contact cards with scannable QR codes."),
-        "cards10up": ("Contact Cards 10-Up Office Sheet", "8.5\" × 11\" US Letter (Duplex)", "GeoSweep 10-up duplex letter sheet of contact cards with hairline cut marks."),
-        "brandguide": ("Print Brand Guide & Color Specs", "8.5\" × 11\" US Letter (2 pages)", "GeoSweep Supercell v2 clear-space rules, HEX/CMYK swatches, and CUD palette."),
+        "postcard": (
+            '6" × 4" Postcard (Print-Ready)',
+            '6.25" × 4.25" (w/ 0.125" bleed)',
+            "GeoSweep Night HUD postcard front and USPS-mailable back with QR code.",
+        ),
+        "slicksheet": (
+            "Product Slick Sheet / One-Pager",
+            '8.5" × 11" US Letter (2 pages)',
+            "GeoSweep two-page product one-pager and technical OGC specification sheet.",
+        ),
+        "cards": (
+            "Contact Cards (Night & Day Editions)",
+            '3.5" × 2.0" (w/ 0.125" bleed)',
+            "GeoSweep Night HUD and Daylight business contact cards with scannable QR codes.",
+        ),
+        "cards10up": (
+            "Contact Cards 10-Up Office Sheet",
+            '8.5" × 11" US Letter (Duplex)',
+            "GeoSweep 10-up duplex letter sheet of contact cards with hairline cut marks.",
+        ),
+        "brandguide": (
+            "Print Brand Guide & Color Specs",
+            '8.5" × 11" US Letter (2 pages)',
+            "GeoSweep Supercell v2 clear-space rules, HEX/CMYK swatches, and CUD palette.",
+        ),
     }
     for k, path in pdf_paths.items():
         if path.exists():
             title, dims, alt = pdf_meta[k]
             entries.append(file_entry(path, "pdf/", "PDF", title, dims, alt))
     for path in svg_paths:
-        entries.append(file_entry(path, "svg/", "SVG", path.stem.replace("_", " "), "Scalable Vector", f"GeoSweep scalable vector graphic: {path.stem.replace('_', ' ')}."))
+        entries.append(
+            file_entry(
+                path,
+                "svg/",
+                "SVG",
+                path.stem.replace("_", " "),
+                "Scalable Vector",
+                f"GeoSweep scalable vector graphic: {path.stem.replace('_', ' ')}.",
+            )
+        )
     for path in png_paths:
-        entries.append(file_entry(path, "png/", "PNG", path.stem.replace("_", " "), f"{cfg['print_options']['png_dpi']} DPI", f"GeoSweep high-resolution preview: {path.stem.replace('_', ' ')}."))
+        entries.append(
+            file_entry(
+                path,
+                "png/",
+                "PNG",
+                path.stem.replace("_", " "),
+                f"{cfg['print_options']['png_dpi']} DPI",
+                f"GeoSweep high-resolution preview: {path.stem.replace('_', ' ')}.",
+            )
+        )
 
-    manifest = {
+    manifest: _Manifest = {
         "product": b["name"],
         "version": b["version"],
         "packVersion": cfg["schema_version"],
-        "updatedUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "updatedUtc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "license": b["license"],
         "assetCount": len(entries),
         "assets": entries,
@@ -1812,6 +2401,20 @@ def build_web_integration_assets(
 
 
 def render_pdf(html_str: str, output_path: Path) -> Path:
+    """Render an HTML document to a PDF file.
+
+    Parameters
+    ----------
+    html_str : str
+        Complete HTML source with print styles and embedded artwork.
+    output_path : Path
+        Destination PDF, including any parent directories to create.
+
+    Returns
+    -------
+    Path
+        Path of the PDF written by WeasyPrint.
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
     weasyprint.HTML(string=html_str).write_pdf(str(output_path))
     print(f"Generated PDF: {output_path} ({output_path.stat().st_size:,} bytes)")
@@ -1819,16 +2422,31 @@ def render_pdf(html_str: str, output_path: Path) -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate GeoSweep Print Media Pack v2.1 (PDF, SVG, PNG, Standalone Web Page).")
-    parser.add_argument("--config", default="print_pack_v2.4_config.json", help="Path to JSON configuration file.")
+    """Parse legacy generator options and write the requested print assets."""
+    parser = argparse.ArgumentParser(
+        description="Generate GeoSweep Print Media Pack v2.1 (PDF, SVG, PNG, Standalone Web Page)."
+    )
+    parser.add_argument(
+        "--config", default="print_pack_v2.4_config.json", help="Path to JSON configuration file."
+    )
     parser.add_argument("--out-dir", default=".", help="Output directory for generated assets.")
-    parser.add_argument("--no-crop-marks", action="store_true", help="Omit printer crop marks on PDFs.")
-    parser.add_argument("--formats", default="pdf,svg,png,web", help="Comma-separated formats: pdf,svg,png,web")
-    parser.add_argument("--dpi", type=int, default=None, help="Override PNG export DPI (default from config: 300).")
+    parser.add_argument(
+        "--no-crop-marks", action="store_true", help="Omit printer crop marks on PDFs."
+    )
+    parser.add_argument(
+        "--formats", default="pdf,svg,png,web", help="Comma-separated formats: pdf,svg,png,web"
+    )
+    parser.add_argument(
+        "--dpi", type=int, default=None, help="Override PNG export DPI (default from config: 300)."
+    )
     args = parser.parse_args()
 
-    cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    crop_marks = False if args.no_crop_marks else bool(cfg.get("print_options", {}).get("include_crop_marks", True))
+    cfg: _Config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    crop_marks = (
+        False
+        if args.no_crop_marks
+        else bool(cfg.get("print_options", {}).get("include_crop_marks", True))
+    )
     dpi = args.dpi or int(cfg.get("print_options", {}).get("png_dpi", 300))
     formats = {f.strip().lower() for f in args.formats.split(",") if f.strip()}
     out_dir = Path(args.out_dir)
@@ -1840,11 +2458,25 @@ def main() -> None:
 
     if "pdf" in formats or "png" in formats:
         pdf_dir = out_dir / "pdf"
-        pdf_paths["postcard"] = render_pdf(build_postcard_v2_html(cfg, crop_marks), pdf_dir / "GeoSweep_Postcard_6x4_PrintReady_v2.pdf")
-        pdf_paths["slicksheet"] = render_pdf(build_slick_sheet_v2_html(cfg, crop_marks), pdf_dir / "GeoSweep_SlickSheet_OnePager_8.5x11_v2.pdf")
-        pdf_paths["cards"] = render_pdf(build_contact_cards_v2_html(cfg, crop_marks), pdf_dir / "GeoSweep_ContactCards_3.5x2_PrintReady_v2.pdf")
-        pdf_paths["cards10up"] = render_pdf(build_contact_cards_10up_v2_html(cfg), pdf_dir / "GeoSweep_ContactCards_10Up_LetterSheet_v2.pdf")
-        pdf_paths["brandguide"] = render_pdf(build_brand_guide_v2_html(cfg), pdf_dir / "GeoSweep_Print_Brand_Guide_and_Specs_v2.pdf")
+        pdf_paths["postcard"] = render_pdf(
+            build_postcard_v2_html(cfg, crop_marks),
+            pdf_dir / "GeoSweep_Postcard_6x4_PrintReady_v2.pdf",
+        )
+        pdf_paths["slicksheet"] = render_pdf(
+            build_slick_sheet_v2_html(cfg, crop_marks),
+            pdf_dir / "GeoSweep_SlickSheet_OnePager_8.5x11_v2.pdf",
+        )
+        pdf_paths["cards"] = render_pdf(
+            build_contact_cards_v2_html(cfg, crop_marks),
+            pdf_dir / "GeoSweep_ContactCards_3.5x2_PrintReady_v2.pdf",
+        )
+        pdf_paths["cards10up"] = render_pdf(
+            build_contact_cards_10up_v2_html(cfg),
+            pdf_dir / "GeoSweep_ContactCards_10Up_LetterSheet_v2.pdf",
+        )
+        pdf_paths["brandguide"] = render_pdf(
+            build_brand_guide_v2_html(cfg), pdf_dir / "GeoSweep_Print_Brand_Guide_and_Specs_v2.pdf"
+        )
 
     if "svg" in formats:
         svg_paths = build_standalone_svgs(cfg, out_dir / "svg")
@@ -1856,27 +2488,50 @@ def main() -> None:
         build_web_integration_assets(cfg, out_dir, pdf_paths, svg_paths, png_paths)
 
 
-
-
 # ---------------------------------------------------------------------------
 # V2.4 COMPLETE PRINT MEDIA, BOOTH, SWAG & STRICT-CSP SITE CATALOG SUITE
 # ---------------------------------------------------------------------------
-import base64
-from io import BytesIO
-from PIL import Image
 
 
 def _apply_units(text: str, units: str) -> str:
+    """Replace imperial distance labels with metric equivalents when requested.
+
+    Parameters
+    ----------
+    text : str
+        Original HTML or copy containing imperial distance labels.
+    units : str
+        Range label system, either imperial or metric.
+
+    Returns
+    -------
+    str
+        Copy with recognized distance phrases replaced for metric output.
+    """
     if units != "metric":
         return text
     return (
         text.replace("1 mi, 2.5 mi, and 5 mi", "2 km, 5 km, and 10 km")
-            .replace("1 / 2.5 / 5 mi", "2 / 5 / 10 km")
-            .replace("1 / 2.5 / 5 mi Rings", "2 / 5 / 10 km Rings")
+        .replace("1 / 2.5 / 5 mi", "2 / 5 / 10 km")
+        .replace("1 / 2.5 / 5 mi Rings", "2 / 5 / 10 km Rings")
     )
 
 
 def _proof_overlay_css(proof_guides: bool, safe_in: float = 0.25) -> str:
+    """Build CSS for optional trim and safe-area proof guides.
+
+    Parameters
+    ----------
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+    safe_in : float
+        Inset of the safe-area guide in inches.
+
+    Returns
+    -------
+    str
+        Guide positioning rules, or an empty string for production output.
+    """
     if not proof_guides:
         return ""
     return f"""
@@ -1892,6 +2547,18 @@ def _proof_overlay_css(proof_guides: bool, safe_in: float = 0.25) -> str:
 
 
 def _proof_overlay_html(proof_guides: bool) -> str:
+    """Build HTML markup for optional trim and safe-area proof guides.
+
+    Parameters
+    ----------
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Trim and safe-area elements, or an empty string for production output.
+    """
     return '<div class="proof-trim"></div><div class="proof-safe"></div>' if proof_guides else ""
 
 
@@ -1900,9 +2567,28 @@ def _artwork_data_uri(
     base_dir: Path,
     max_px: int = 2400,
     quality: int = 88,
-    crop_box: list[float] | None = None,
+    crop_box: Sequence[float] | None = None,
 ) -> str:
-    """Resolve artwork, optionally crop to text-free graphic zone, resize, and encode JPEG data URI."""
+    """Load, crop, resize, and encode artwork as a JPEG data URI.
+
+    Parameters
+    ----------
+    rel_path : str
+        Artwork filename or relative source path.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    max_px : int
+        Maximum dimension of the requested JPEG in pixels.
+    quality : int
+        JPEG encoder quality setting.
+    crop_box : Sequence[float] | None
+        Optional left, top, right, and bottom fractions of image dimensions.
+
+    Returns
+    -------
+    str
+        Base64 JPEG URI for the first existing source or a generated fallback.
+    """
     candidates = [base_dir / rel_path, Path(rel_path), Path("artwork") / Path(rel_path).name]
     for p in candidates:
         if p.exists():
@@ -1926,7 +2612,22 @@ def _artwork_data_uri(
 
 
 def _fallback_artwork_data_uri(rel_path: str, max_px: int = 1875, quality: int = 88) -> str:
-    """Synthesize a crisp 3:2 GeoSweep HUD fallback JPEG data URI when source artwork/*.jpg is absent."""
+    """Create a GeoSweep HUD fallback image as a JPEG data URI.
+
+    Parameters
+    ----------
+    rel_path : str
+        Artwork filename or relative source path.
+    max_px : int
+        Maximum dimension of the requested JPEG in pixels.
+    quality : int
+        JPEG encoder quality setting.
+
+    Returns
+    -------
+    str
+        Base64 JPEG URI for the generated placeholder artwork.
+    """
     from PIL import ImageDraw
 
     w = min(max_px, 1875)
@@ -1934,16 +2635,34 @@ def _fallback_artwork_data_uri(rel_path: str, max_px: int = 1875, quality: int =
     key = Path(rel_path).name.lower()
     if "daylight" in key or "03_" in key:
         bg, grid_col, ring_col, accent, puck = "#F8FAFC", "#E2E8F0", "#94A3B8", "#0369A1", "#0369A1"
-        bands = [(-0.08, 0.03, 0.08, 0.07, "#56B4E9"), (-0.07, 0.03, 0.055, 0.05, "#009E73"), (-0.065, 0.025, 0.035, 0.032, "#E69F00"), (-0.06, 0.02, 0.02, 0.018, "#D55E00")]
+        bands = [
+            (-0.08, 0.03, 0.08, 0.07, "#56B4E9"),
+            (-0.07, 0.03, 0.055, 0.05, "#009E73"),
+            (-0.065, 0.025, 0.035, 0.032, "#E69F00"),
+            (-0.06, 0.02, 0.02, 0.018, "#D55E00"),
+        ]
     elif "swiss" in key or "02_" in key:
         bg, grid_col, ring_col, accent, puck = "#0B1324", "#1E293B", "#38BDF8", "#38BDF8", "#0284C7"
-        bands = [(-0.07, -0.03, 0.07, 0.065, "#0284C7"), (-0.065, -0.025, 0.045, 0.042, "#10B981"), (-0.06, -0.02, 0.025, 0.022, "#38BDF8")]
+        bands = [
+            (-0.07, -0.03, 0.07, 0.065, "#0284C7"),
+            (-0.065, -0.025, 0.045, 0.042, "#10B981"),
+            (-0.06, -0.02, 0.025, 0.022, "#38BDF8"),
+        ]
     elif "automotive" in key or "04_" in key:
         bg, grid_col, ring_col, accent, puck = "#090F1A", "#1E293B", "#1E40AF", "#10B981", "#0284C7"
-        bands = [(-0.075, 0.02, 0.08, 0.07, "#10B981"), (-0.068, 0.018, 0.05, 0.045, "#38BDF8"), (-0.06, 0.015, 0.028, 0.025, "#F59E0B")]
+        bands = [
+            (-0.075, 0.02, 0.08, 0.07, "#10B981"),
+            (-0.068, 0.018, 0.05, 0.045, "#38BDF8"),
+            (-0.06, 0.015, 0.028, 0.025, "#F59E0B"),
+        ]
     else:
         bg, grid_col, ring_col, accent, puck = "#090F1A", None, "#1E3A5F", "#38BDF8", "#0284C7"
-        bands = [(-0.08, 0.03, 0.08, 0.075, "#16A34A"), (-0.075, 0.028, 0.056, 0.052, "#FACC15"), (-0.07, 0.025, 0.038, 0.035, "#F97316"), (-0.065, 0.022, 0.022, 0.02, "#EF4444")]
+        bands = [
+            (-0.08, 0.03, 0.08, 0.075, "#16A34A"),
+            (-0.075, 0.028, 0.056, 0.052, "#FACC15"),
+            (-0.07, 0.025, 0.038, 0.035, "#F97316"),
+            (-0.065, 0.022, 0.022, 0.02, "#EF4444"),
+        ]
 
     im = Image.new("RGB", (w, h), bg)
     draw = ImageDraw.Draw(im)
@@ -1962,9 +2681,15 @@ def _fallback_artwork_data_uri(rel_path: str, max_px: int = 1875, quality: int =
         bx, by, brx, bry = cx + int(w * dx), cy + int(h * dy), int(w * rx), int(h * ry)
         draw.ellipse((bx - brx, by - bry, bx + brx, by + bry), fill=col)
     r_max = int(min(w, h) * 0.32)
-    draw.line((cx, cy, cx + int(r_max * 0.91), cy - int(r_max * 0.41)), fill=accent, width=max(3, w // 320))
+    draw.line(
+        (cx, cy, cx + int(r_max * 0.91), cy - int(r_max * 0.41)),
+        fill=accent,
+        width=max(3, w // 320),
+    )
     pr = max(8, w // 110)
-    draw.ellipse((cx - pr, cy - pr, cx + pr, cy + pr), fill=puck, outline="#FFFFFF", width=max(2, w // 400))
+    draw.ellipse(
+        (cx - pr, cy - pr, cx + pr, cy + pr), fill=puck, outline="#FFFFFF", width=max(2, w // 400)
+    )
 
     buf = BytesIO()
     im.save(buf, format="JPEG", quality=quality, optimize=True)
@@ -1972,7 +2697,29 @@ def _fallback_artwork_data_uri(rel_path: str, max_px: int = 1875, quality: int =
     return f"data:image/jpeg;base64,{b64}"
 
 
-def build_graphic_postcard_html(cfg: dict[str, Any], theme: dict[str, Any], crop_marks: bool, base_dir: Path, proof_guides: bool = False) -> str:
+def build_graphic_postcard_html(
+    cfg: _Config, theme: _Theme, crop_marks: bool, base_dir: Path, proof_guides: bool = False
+) -> str:
+    """Build the artwork-based postcard HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    theme : _Theme
+        Artwork, accent, and copy for the selected postcard variant.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Printable front artwork and reverse copy for the chosen theme.
+    """
     b = cfg["brand"]
     p = cfg["postcard"]
     bleed = cfg["print_options"]["bleed_in"]
@@ -2012,7 +2759,7 @@ def build_graphic_postcard_html(cfg: dict[str, Any], theme: dict[str, Any], crop
   .qr-url {{ font-size: 6.4pt; font-weight: 700; color: #38BDF8; margin-top: 3pt; }}
   .addr-line {{ border-bottom: 0.75pt solid #CBD5E1; height: 0.24in; }}
 </style></head><body>
-<div class="pc-art-front page-break"><img class="full-bleed-img" src="{img_uri}" alt="{esc(theme['title'])}" />{_proof_overlay_html(proof_guides)}</div>
+<div class="pc-art-front page-break"><img class="full-bleed-img" src="{img_uri}" alt="{esc(theme["title"])}" />{_proof_overlay_html(proof_guides)}</div>
 <div class="pc-back page-break">
   <div class="back-accent"></div>
   <table class="back-table"><tr>
@@ -2031,7 +2778,27 @@ def build_graphic_postcard_html(cfg: dict[str, Any], theme: dict[str, Any], crop
 </div></body></html>"""
 
 
-def build_graphic_contact_cards_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, proof_guides: bool = False) -> str:
+def build_graphic_contact_cards_html(
+    cfg: _Config, crop_marks: bool, base_dir: Path, proof_guides: bool = False
+) -> str:
+    """Build artwork-based front and back contact card pages.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Contact card pages for the configured graphic themes.
+    """
     b = cfg["brand"]
     c = cfg["contact_card"]
     bleed = cfg["print_options"]["bleed_in"]
@@ -2039,7 +2806,9 @@ def build_graphic_contact_cards_html(cfg: dict[str, Any], crop_marks: bool, base
     qr_svg = make_qr_svg(c["qr_url"], size_px="0.80in")
     pages: list[str] = []
     for idx, theme in enumerate(cfg.get("graphic_themes", [])):
-        img_uri = _artwork_data_uri(theme["artwork"], base_dir, max_px=1300, quality=88, crop_box=theme.get("clean_crop"))
+        img_uri = _artwork_data_uri(
+            theme["artwork"], base_dir, max_px=1300, quality=88, crop_box=theme.get("clean_crop")
+        )
         emb = supercell_emblem_svg(size_px=30, uid=f"gcc_{idx}")
         is_light = theme.get("mode") == "light"
         panel_bg = "rgba(255, 255, 255, 0.94)" if is_light else "rgba(9, 15, 26, 0.91)"
@@ -2047,7 +2816,7 @@ def build_graphic_contact_cards_html(cfg: dict[str, Any], crop_marks: bool, base
         txt_main = "#0F172A" if is_light else "#FFFFFF"
         txt_sub = "#334155" if is_light else "#E2E8F0"
         lbl_col = "#0369A1" if is_light else "#38BDF8"
-        pills = "".join(f'<span>{esc(pl)}</span>' for pl in theme.get("card_pills", []))
+        pills = "".join(f"<span>{esc(pl)}</span>" for pl in theme.get("card_pills", []))
         pages.append(f"""<div class="gcard page-break">
   <img class="gcard-bg" src="{img_uri}" alt="" />
   <div class="gcard-panel" style="background:{panel_bg};border-color:{panel_border};color:{txt_main};">
@@ -2099,22 +2868,91 @@ def build_graphic_contact_cards_html(cfg: dict[str, Any], crop_marks: bool, base
 </style></head><body>{"".join(pages)}</body></html>"""
 
 
-def build_graphic_slick_sheet_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, proof_guides: bool = False) -> str:
+def build_graphic_slick_sheet_html(
+    cfg: _Config, crop_marks: bool, base_dir: Path, proof_guides: bool = False
+) -> str:
+    """Build the artwork-based two-page product slick sheet.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Two-page HTML layout with artwork, product details, and technical copy.
+    """
     b = cfg["brand"]
     s = cfg["slick_sheet"]
     bleed = cfg["print_options"]["bleed_in"]
     marks_css = "marks: crop;" if crop_marks else ""
     themes = cfg.get("graphic_themes", [])
-    art_hero = _artwork_data_uri(themes[0]["artwork"], base_dir, max_px=1900, quality=88, crop_box=themes[0].get("clean_crop")) if len(themes) > 0 else ""
-    art_swiss = _artwork_data_uri(themes[1]["artwork"], base_dir, max_px=1600, quality=86, crop_box=themes[1].get("clean_crop")) if len(themes) > 1 else ""
-    art_day = _artwork_data_uri(themes[2]["artwork"], base_dir, max_px=1200, quality=85, crop_box=themes[2].get("clean_crop")) if len(themes) > 2 else ""
-    art_auto = _artwork_data_uri(themes[3]["artwork"], base_dir, max_px=1600, quality=86, crop_box=themes[3].get("clean_crop")) if len(themes) > 3 else ""
+    art_hero = (
+        _artwork_data_uri(
+            themes[0]["artwork"],
+            base_dir,
+            max_px=1900,
+            quality=88,
+            crop_box=themes[0].get("clean_crop"),
+        )
+        if len(themes) > 0
+        else ""
+    )
+    art_swiss = (
+        _artwork_data_uri(
+            themes[1]["artwork"],
+            base_dir,
+            max_px=1600,
+            quality=86,
+            crop_box=themes[1].get("clean_crop"),
+        )
+        if len(themes) > 1
+        else ""
+    )
+    art_day = (
+        _artwork_data_uri(
+            themes[2]["artwork"],
+            base_dir,
+            max_px=1200,
+            quality=85,
+            crop_box=themes[2].get("clean_crop"),
+        )
+        if len(themes) > 2
+        else ""
+    )
+    art_auto = (
+        _artwork_data_uri(
+            themes[3]["artwork"],
+            base_dir,
+            max_px=1600,
+            quality=86,
+            crop_box=themes[3].get("clean_crop"),
+        )
+        if len(themes) > 3
+        else ""
+    )
     emb_lg = supercell_emblem_svg(size_px=44, uid="gss_h")
     emb_sm = supercell_emblem_svg(size_px=28, uid="gss_p2")
     qr_svg = make_qr_svg(s["qr_url"], size_px="0.94in")
-    metrics_html = "".join(f'<div class="gm-card"><div class="gm-val mono">{esc(m["value"])}</div><div class="gm-lbl">{esc(m["label"])}</div></div>' for m in s["metrics"])
-    surfaces_html = "".join(f'<div class="gb-card"><div class="gb-badge mono">{esc(sf["badge"])}</div><h3>{esc(sf["name"])}</h3><p>{esc(sf["desc"])}</p></div>' for sf in s["surfaces"])
-    specs_rows = "".join(f'<tr><td class="gs-k">{esc(k)}</td><td class="gs-v">{esc(v)}</td></tr>' for k, v in s["specs_table"])
+    metrics_html = "".join(
+        f'<div class="gm-card"><div class="gm-val mono">{esc(m["value"])}</div><div class="gm-lbl">{esc(m["label"])}</div></div>'
+        for m in s["metrics"]
+    )
+    surfaces_html = "".join(
+        f'<div class="gb-card"><div class="gb-badge mono">{esc(sf["badge"])}</div><h3>{esc(sf["name"])}</h3><p>{esc(sf["desc"])}</p></div>'
+        for sf in s["surfaces"]
+    )
+    specs_rows = "".join(
+        f'<tr><td class="gs-k">{esc(k)}</td><td class="gs-v">{esc(v)}</td></tr>'
+        for k, v in s["specs_table"]
+    )
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><style>
   @page {{ size: 8.5in 11in; bleed: {bleed}in; margin: 0; {marks_css} }}
   {BASE_CSS} {_proof_overlay_css(proof_guides, 0.25)}
@@ -2222,8 +3060,34 @@ def build_graphic_slick_sheet_html(cfg: dict[str, Any], crop_marks: bool, base_d
   <div class="gfoot"><span>Situational awareness only; not for life-safety or aviation navigation. &copy; 2026 GeoSweep</span><span class="mono">{esc(b["website_display"])} &bull; Page 2 of 2</span></div>{_proof_overlay_html(proof_guides)}
 </div></body></html>"""
 
-def build_conference_poster_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, units: str = "imperial", proof_guides: bool = False) -> str:
-    """Print-Ready 18" x 24" (+0.125" bleed) Night HUD Conference Poster."""
+
+def build_conference_poster_html(
+    cfg: _Config,
+    crop_marks: bool,
+    base_dir: Path,
+    units: str = "imperial",
+    proof_guides: bool = False,
+) -> str:
+    """Build the Night HUD conference poster HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    units : str
+        Range label system, either imperial or metric.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Night poster layout with embedded imagery and QR destination.
+    """
     b = cfg["brand"]
     s = cfg["slick_sheet"]
     c = cfg["contact_card"]
@@ -2234,10 +3098,50 @@ def build_conference_poster_html(cfg: dict[str, Any], crop_marks: bool, base_dir
     marks_css = "marks: crop;" if crop_marks else ""
 
     themes = cfg.get("graphic_themes", [])
-    art_hero = _artwork_data_uri(themes[0]["artwork"], base_dir, max_px=3000, quality=88, crop_box=themes[0].get("clean_crop")) if len(themes) > 0 else ""
-    art_swiss = _artwork_data_uri(themes[1]["artwork"], base_dir, max_px=1800, quality=86, crop_box=themes[1].get("clean_crop")) if len(themes) > 1 else ""
-    art_day = _artwork_data_uri(themes[2]["artwork"], base_dir, max_px=1600, quality=86, crop_box=themes[2].get("clean_crop")) if len(themes) > 2 else ""
-    art_auto = _artwork_data_uri(themes[3]["artwork"], base_dir, max_px=2200, quality=88, crop_box=themes[3].get("clean_crop")) if len(themes) > 3 else ""
+    art_hero = (
+        _artwork_data_uri(
+            themes[0]["artwork"],
+            base_dir,
+            max_px=3000,
+            quality=88,
+            crop_box=themes[0].get("clean_crop"),
+        )
+        if len(themes) > 0
+        else ""
+    )
+    art_swiss = (
+        _artwork_data_uri(
+            themes[1]["artwork"],
+            base_dir,
+            max_px=1800,
+            quality=86,
+            crop_box=themes[1].get("clean_crop"),
+        )
+        if len(themes) > 1
+        else ""
+    )
+    art_day = (
+        _artwork_data_uri(
+            themes[2]["artwork"],
+            base_dir,
+            max_px=1600,
+            quality=86,
+            crop_box=themes[2].get("clean_crop"),
+        )
+        if len(themes) > 2
+        else ""
+    )
+    art_auto = (
+        _artwork_data_uri(
+            themes[3]["artwork"],
+            base_dir,
+            max_px=2200,
+            quality=88,
+            crop_box=themes[3].get("clean_crop"),
+        )
+        if len(themes) > 3
+        else ""
+    )
 
     emb_xl = supercell_emblem_svg(size_px=96, uid="cp_emb")
     hud_xl = radar_hud_v2_svg(width=550, height=506, uid="cp_hud", units=units)
@@ -2363,8 +3267,33 @@ def build_conference_poster_html(cfg: dict[str, Any], crop_marks: bool, base_dir
 </div></body></html>"""
 
 
-def build_conference_poster_daylight_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, units: str = "imperial", proof_guides: bool = False) -> str:
-    """Print-Ready 18" x 24" (+0.125" bleed) Daylight / High-Contrast White-Background Conference Poster."""
+def build_conference_poster_daylight_html(
+    cfg: _Config,
+    crop_marks: bool,
+    base_dir: Path,
+    units: str = "imperial",
+    proof_guides: bool = False,
+) -> str:
+    """Build the Daylight conference poster HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    units : str
+        Range label system, either imperial or metric.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Light poster layout sized from the conference poster settings.
+    """
     b = cfg["brand"]
     s = cfg["slick_sheet"]
     c = cfg["contact_card"]
@@ -2375,7 +3304,17 @@ def build_conference_poster_daylight_html(cfg: dict[str, Any], crop_marks: bool,
     marks_css = "marks: crop;" if crop_marks else ""
 
     themes = cfg.get("graphic_themes", [])
-    art_day = _artwork_data_uri(themes[2]["artwork"], base_dir, max_px=3000, quality=88, crop_box=themes[2].get("clean_crop")) if len(themes) > 2 else ""
+    art_day = (
+        _artwork_data_uri(
+            themes[2]["artwork"],
+            base_dir,
+            max_px=3000,
+            quality=88,
+            crop_box=themes[2].get("clean_crop"),
+        )
+        if len(themes) > 2
+        else ""
+    )
     emb_xl = supercell_emblem_svg(size_px=94, uid="cpd_emb")
     hud_xl = radar_hud_v2_svg(width=530, height=488, uid="cpd_hud", units=units)
     qr_xl = make_qr_svg(cp["qr_url"], size_px="2.52in")
@@ -2474,8 +3413,33 @@ def build_conference_poster_daylight_html(cfg: dict[str, Any], crop_marks: bool,
 </div></body></html>"""
 
 
-def build_tabletop_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, units: str = "imperial", proof_guides: bool = False) -> str:
-    """Print-Ready 16:9 Tabletop Banner (32" x 18" + 0.125" bleed)."""
+def build_tabletop_banner_html(
+    cfg: _Config,
+    crop_marks: bool,
+    base_dir: Path,
+    units: str = "imperial",
+    proof_guides: bool = False,
+) -> str:
+    """Build the wide tabletop banner HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    units : str
+        Range label system, either imperial or metric.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Wide banner layout with proof labels and a QR call to action.
+    """
     b = cfg["brand"]
     c = cfg["contact_card"]
     tb = cfg["tabletop_banner"]
@@ -2485,15 +3449,57 @@ def build_tabletop_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: 
     marks_css = "marks: crop;" if crop_marks else ""
 
     themes = cfg.get("graphic_themes", [])
-    art_hero = _artwork_data_uri(themes[0]["artwork"], base_dir, max_px=3200, quality=88, crop_box=themes[0].get("clean_crop")) if len(themes) > 0 else ""
-    art_swiss = _artwork_data_uri(themes[1]["artwork"], base_dir, max_px=1400, quality=85, crop_box=themes[1].get("clean_crop")) if len(themes) > 1 else ""
-    art_day = _artwork_data_uri(themes[2]["artwork"], base_dir, max_px=1400, quality=85, crop_box=themes[2].get("clean_crop")) if len(themes) > 2 else ""
-    art_auto = _artwork_data_uri(themes[3]["artwork"], base_dir, max_px=1400, quality=85, crop_box=themes[3].get("clean_crop")) if len(themes) > 3 else ""
+    art_hero = (
+        _artwork_data_uri(
+            themes[0]["artwork"],
+            base_dir,
+            max_px=3200,
+            quality=88,
+            crop_box=themes[0].get("clean_crop"),
+        )
+        if len(themes) > 0
+        else ""
+    )
+    art_swiss = (
+        _artwork_data_uri(
+            themes[1]["artwork"],
+            base_dir,
+            max_px=1400,
+            quality=85,
+            crop_box=themes[1].get("clean_crop"),
+        )
+        if len(themes) > 1
+        else ""
+    )
+    art_day = (
+        _artwork_data_uri(
+            themes[2]["artwork"],
+            base_dir,
+            max_px=1400,
+            quality=85,
+            crop_box=themes[2].get("clean_crop"),
+        )
+        if len(themes) > 2
+        else ""
+    )
+    art_auto = (
+        _artwork_data_uri(
+            themes[3]["artwork"],
+            base_dir,
+            max_px=1400,
+            quality=85,
+            crop_box=themes[3].get("clean_crop"),
+        )
+        if len(themes) > 3
+        else ""
+    )
 
     emb_tb = supercell_emblem_svg(size_px=116, uid="tb_emb")
     hud_tb = radar_hud_v2_svg(width=760, height=700, uid="tb_hud", units=units)
     qr_tb = make_qr_svg(tb["qr_url"], size_px="4.12in")
-    pills_html = "".join(f'<span>{esc(_apply_units(pl, units))}</span>' for pl in tb.get("proof_pills", []))
+    pills_html = "".join(
+        f"<span>{esc(_apply_units(pl, units))}</span>" for pl in tb.get("proof_pills", [])
+    )
 
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><style>
   @page {{ size: {w_in:.2f}in {h_in:.2f}in; bleed: {bleed}in; margin: 0; {marks_css} }}
@@ -2563,8 +3569,33 @@ def build_tabletop_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: 
 </div></body></html>"""
 
 
-def build_pullup_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, units: str = "imperial", proof_guides: bool = False) -> str:
-    """Print-Ready 33.5" x 80.0" (+0.125" bleed) Vertical Retractable Pull-Up Standee Banner (with 6" bottom roller safe zone)."""
+def build_pullup_banner_html(
+    cfg: _Config,
+    crop_marks: bool,
+    base_dir: Path,
+    units: str = "imperial",
+    proof_guides: bool = False,
+) -> str:
+    """Build the vertical retractable banner HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    units : str
+        Range label system, either imperial or metric.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Portrait banner layout accounting for the retractable base.
+    """
     b = cfg["brand"]
     s = cfg["slick_sheet"]
     pu = cfg["pullup_banner"]
@@ -2574,10 +3605,50 @@ def build_pullup_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Pa
     marks_css = "marks: crop;" if crop_marks else ""
 
     themes = cfg.get("graphic_themes", [])
-    art_hero = _artwork_data_uri(themes[0]["artwork"], base_dir, max_px=3000, quality=86, crop_box=themes[0].get("clean_crop")) if len(themes) > 0 else ""
-    art_swiss = _artwork_data_uri(themes[1]["artwork"], base_dir, max_px=1600, quality=85, crop_box=themes[1].get("clean_crop")) if len(themes) > 1 else ""
-    art_day = _artwork_data_uri(themes[2]["artwork"], base_dir, max_px=1600, quality=85, crop_box=themes[2].get("clean_crop")) if len(themes) > 2 else ""
-    art_auto = _artwork_data_uri(themes[3]["artwork"], base_dir, max_px=1600, quality=85, crop_box=themes[3].get("clean_crop")) if len(themes) > 3 else ""
+    art_hero = (
+        _artwork_data_uri(
+            themes[0]["artwork"],
+            base_dir,
+            max_px=3000,
+            quality=86,
+            crop_box=themes[0].get("clean_crop"),
+        )
+        if len(themes) > 0
+        else ""
+    )
+    art_swiss = (
+        _artwork_data_uri(
+            themes[1]["artwork"],
+            base_dir,
+            max_px=1600,
+            quality=85,
+            crop_box=themes[1].get("clean_crop"),
+        )
+        if len(themes) > 1
+        else ""
+    )
+    art_day = (
+        _artwork_data_uri(
+            themes[2]["artwork"],
+            base_dir,
+            max_px=1600,
+            quality=85,
+            crop_box=themes[2].get("clean_crop"),
+        )
+        if len(themes) > 2
+        else ""
+    )
+    art_auto = (
+        _artwork_data_uri(
+            themes[3]["artwork"],
+            base_dir,
+            max_px=1600,
+            quality=85,
+            crop_box=themes[3].get("clean_crop"),
+        )
+        if len(themes) > 3
+        else ""
+    )
 
     emb = supercell_emblem_svg(size_px=240, uid="pu_emb")
     hud = radar_hud_v2_svg(width=1760, height=1620, uid="pu_hud", units=units)
@@ -2645,8 +3716,33 @@ def build_pullup_banner_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Pa
 </div></body></html>"""
 
 
-def build_qr_standee_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, units: str = "imperial", proof_guides: bool = False) -> str:
-    """Print-Ready 5" x 7" (+0.125" bleed) Portrait Tabletop QR Counter Standee (2 pages: Night HUD + Daylight)."""
+def build_qr_standee_html(
+    cfg: _Config,
+    crop_marks: bool,
+    base_dir: Path,
+    units: str = "imperial",
+    proof_guides: bool = False,
+) -> str:
+    """Build the two-sided tabletop QR standee HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    units : str
+        Range label system, either imperial or metric.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Standee layout with the configured headline and scannable code.
+    """
     b = cfg["brand"]
     qs = cfg["qr_standee"]
     w_in = float(qs.get("width_in", 5.0))
@@ -2656,7 +3752,7 @@ def build_qr_standee_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path,
     emb_n = supercell_emblem_svg(size_px=62, uid="qsn_e")
     emb_d = supercell_emblem_svg(size_px=62, uid="qsd_e")
     qr_svg = make_qr_svg(qs["qr_url"], size_px="2.45in")
-    pills = "".join(f'<span>{esc(p)}</span>' for p in qs.get("pills", []))
+    pills = "".join(f"<span>{esc(p)}</span>" for p in qs.get("pills", []))
 
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><style>
   @page {{ size: {w_in:.2f}in {h_in:.2f}in; bleed: {bleed}in; margin: 0; {marks_css} }}
@@ -2664,9 +3760,9 @@ def build_qr_standee_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path,
   .st {{ width: {w_in:.2f}in; height: {h_in:.2f}in; position: relative; overflow: visible; text-align: center; padding: 0.42in 0.40in; }}
   .st-night {{ background: #090F1A; color: #F8FAFC; }}
   .st-night {{ background: #090F1A; color: #F8FAFC; }}
-  .st-night-bg {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {h_in + 2*bleed:.3f}in; background-color: #090F1A; background-image: radial-gradient(circle at 50% 24%, rgba(56,189,248,0.22) 0%, #090F1A 65%); }}
+  .st-night-bg {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2 * bleed:.3f}in; height: {h_in + 2 * bleed:.3f}in; background-color: #090F1A; background-image: radial-gradient(circle at 50% 24%, rgba(56,189,248,0.22) 0%, #090F1A 65%); }}
   .st-day {{ background: #FFFFFF; color: #0F172A; }}
-  .st-bar {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {0.10 + bleed:.3f}in; background: linear-gradient(90deg, #0284C7 0%, #38BDF8 50%, #10B981 100%); }}
+  .st-bar {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2 * bleed:.3f}in; height: {0.10 + bleed:.3f}in; background: linear-gradient(90deg, #0284C7 0%, #38BDF8 50%, #10B981 100%); }}
   .st-inner {{ position: relative; }}
   .st-brand {{ margin-bottom: 0.16in; }}
   .st-name {{ font-size: 24pt; font-weight: 700; margin-top: 6pt; }}
@@ -2701,8 +3797,23 @@ def build_qr_standee_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path,
 </div></body></html>"""
 
 
-def build_sticker_diecut_html(cfg: dict[str, Any], crop_marks: bool, proof_guides: bool = False) -> str:
-    """Print-Ready 3" x 3" Die-Cut Supercell v2 Vinyl Sticker (Page 1: Single + CutContour; Page 2: 6-Up Letter Sheet)."""
+def build_sticker_diecut_html(cfg: _Config, crop_marks: bool, proof_guides: bool = False) -> str:
+    """Build the die-cut sticker and sheet artwork as printable HTML.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Sticker artwork with cutting and optional proof guides.
+    """
     bleed = float(cfg["sticker"].get("bleed_in", 0.125))
     marks_css = "marks: crop;" if crop_marks else ""
     emb_single = supercell_emblem_svg(size_px=244, uid="stk1", rounded=True)
@@ -2733,8 +3844,23 @@ def build_sticker_diecut_html(cfg: dict[str, Any], crop_marks: bool, proof_guide
 </div></body></html>"""
 
 
-def build_table_runner_html(cfg: dict[str, Any], crop_marks: bool, proof_guides: bool = False) -> str:
-    """Print-Ready 30" x 24" (+0.125" bleed) Booth Table Runner Front Panel."""
+def build_table_runner_html(cfg: _Config, crop_marks: bool, proof_guides: bool = False) -> str:
+    """Build the conference table runner HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Table runner layout with brand text and feature labels.
+    """
     b = cfg["brand"]
     tr = cfg["table_runner"]
     w_in = float(tr.get("width_in", 30.0))
@@ -2742,15 +3868,15 @@ def build_table_runner_html(cfg: dict[str, Any], crop_marks: bool, proof_guides:
     bleed = float(tr.get("bleed_in", cfg["print_options"]["bleed_in"]))
     marks_css = "marks: crop;" if crop_marks else ""
     emb = supercell_emblem_svg(size_px=420, uid="tr_emb")
-    pills = "".join(f'<span>{esc(p)}</span>' for p in tr.get("pills", []))
+    pills = "".join(f"<span>{esc(p)}</span>" for p in tr.get("pills", []))
 
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><style>
   @page {{ size: {w_in:.2f}in {h_in:.2f}in; bleed: {bleed}in; margin: 0; {marks_css} }}
   {BASE_CSS} {_proof_overlay_css(proof_guides, 1.0)}
   .runner {{ width: {w_in:.2f}in; height: {h_in:.2f}in; position: relative; overflow: visible; background: #090F1A; color: #FFFFFF; text-align: center; }}
-  .r-bg {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {h_in + 2*bleed:.3f}in; background: radial-gradient(circle at 50% 44%, rgba(56,189,248,0.22) 0%, #090F1A 66%); }}
-  .r-top {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {0.36 + bleed:.3f}in; background: linear-gradient(90deg, #0284C7 0%, #38BDF8 50%, #10B981 100%); }}
-  .r-bot {{ position: absolute; bottom: -{bleed}in; left: -{bleed}in; width: {w_in + 2*bleed:.3f}in; height: {0.36 + bleed:.3f}in; background: linear-gradient(90deg, #10B981 0%, #38BDF8 50%, #0284C7 100%); }}
+  .r-bg {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2 * bleed:.3f}in; height: {h_in + 2 * bleed:.3f}in; background: radial-gradient(circle at 50% 44%, rgba(56,189,248,0.22) 0%, #090F1A 66%); }}
+  .r-top {{ position: absolute; top: -{bleed}in; left: -{bleed}in; width: {w_in + 2 * bleed:.3f}in; height: {0.36 + bleed:.3f}in; background: linear-gradient(90deg, #0284C7 0%, #38BDF8 50%, #10B981 100%); }}
+  .r-bot {{ position: absolute; bottom: -{bleed}in; left: -{bleed}in; width: {w_in + 2 * bleed:.3f}in; height: {0.36 + bleed:.3f}in; background: linear-gradient(90deg, #10B981 0%, #38BDF8 50%, #0284C7 100%); }}
   .r-tbl {{ position: relative; width: 100%; height: {h_in:.2f}in; border-collapse: collapse; }}
   .r-tbl td {{ vertical-align: middle; text-align: center; padding: 1.4in; }}
   .r-name {{ font-size: 118pt; font-weight: 700; letter-spacing: -0.025em; color: #FFFFFF; margin-top: 0.45in; line-height: 1.0; }}
@@ -2771,8 +3897,33 @@ def build_table_runner_html(cfg: dict[str, Any], crop_marks: bool, proof_guides:
 </div></body></html>"""
 
 
-def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir: Path, units: str = "imperial", proof_guides: bool = False) -> str:
-    """Print-Ready 11.0" x 8.5" (+0.125" bleed) 6-Panel Tri-Fold Brochure (Page 1 Outside + Page 2 Inside)."""
+def build_trifold_brochure_html(
+    cfg: _Config,
+    crop_marks: bool,
+    base_dir: Path,
+    units: str = "imperial",
+    proof_guides: bool = False,
+) -> str:
+    """Build the six-panel tri-fold brochure HTML document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    crop_marks : bool
+        Include printer crop marks in the page style when enabled.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    units : str
+        Range label system, either imperial or metric.
+    proof_guides : bool
+        Overlay trim and safe-area guides on proofs when enabled.
+
+    Returns
+    -------
+    str
+        Outside and inside HTML panels in folding order.
+    """
     b = cfg["brand"]
     s = cfg["slick_sheet"]
     c = cfg["contact_card"]
@@ -2781,7 +3932,17 @@ def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir:
     marks_css = "marks: crop;" if crop_marks else ""
 
     themes = cfg.get("graphic_themes", [])
-    art_hero = _artwork_data_uri(themes[0]["artwork"], base_dir, max_px=1800, quality=86, crop_box=themes[0].get("clean_crop")) if len(themes) > 0 else ""
+    art_hero = (
+        _artwork_data_uri(
+            themes[0]["artwork"],
+            base_dir,
+            max_px=1800,
+            quality=86,
+            crop_box=themes[0].get("clean_crop"),
+        )
+        if len(themes) > 0
+        else ""
+    )
     emb = supercell_emblem_svg(size_px=52, uid="tf_emb")
     hud = radar_hud_v2_svg(width=260, height=239, uid="tf_hud", units=units)
     qr = make_qr_svg(tf["qr_url"], size_px="1.35in")
@@ -2908,8 +4069,23 @@ def build_trifold_brochure_html(cfg: dict[str, Any], crop_marks: bool, base_dir:
 </div></body></html>"""
 
 
-def build_v24_extra_svgs(cfg: dict[str, Any], svg_dir: Path, units: str = "imperial") -> list[Path]:
-    """Generate standalone vector SVGs for Die-Cut Sticker (with CutContour), QR Standee, and Table Runner."""
+def build_v24_extra_svgs(cfg: _Config, svg_dir: Path, units: str = "imperial") -> list[Path]:
+    """Write SVG assets for the sticker, QR standee, and table runner.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    svg_dir : Path
+        Directory for generated vector files.
+    units : str
+        Range label system, either imperial or metric.
+
+    Returns
+    -------
+    list[Path]
+        Paths to the additional booth graphics written to the SVG directory.
+    """
     svg_dir.mkdir(parents=True, exist_ok=True)
     b = cfg["brand"]
     qs = cfg["qr_standee"]
@@ -2917,6 +4093,15 @@ def build_v24_extra_svgs(cfg: dict[str, Any], svg_dir: Path, units: str = "imper
     extra: list[Path] = []
 
     def write_svg(name: str, content: str) -> None:
+        """Save a standalone SVG and record its path for the catalog.
+
+        Parameters
+        ----------
+        name : str
+            Filename relative to the SVG output directory.
+        content : str
+            Complete SVG text to write as UTF-8.
+        """
         path = svg_dir / name
         path.write_text(content, encoding="utf-8")
         extra.append(path)
@@ -2979,8 +4164,15 @@ def build_v24_extra_svgs(cfg: dict[str, Any], svg_dir: Path, units: str = "imper
     )
     return extra
 
+
 def build_print_media_js() -> str:
-    """External JS for site/print-media.html (strict CSP compliant, zero inline scripts)."""
+    """Return the external JavaScript for the print media catalog.
+
+    Returns
+    -------
+    str
+        JavaScript source for theme selection and catalog interactions.
+    """
     return """(function () {
   "use strict";
   var root = document.documentElement;
@@ -3052,7 +4244,25 @@ def build_print_media_js() -> str:
 """
 
 
-def build_press_kit_snippet(cfg: dict[str, Any], pdf_count: int, svg_count: int, png_count: int) -> str:
+def build_press_kit_snippet(cfg: _Config, pdf_count: int, svg_count: int, png_count: int) -> str:
+    """Build the print media callout snippet for the press kit.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    pdf_count : int
+        Number of PDF downloads listed for the build.
+    svg_count : int
+        Number of vector downloads listed for the build.
+    png_count : int
+        Number of raster previews listed for the build.
+
+    Returns
+    -------
+    str
+        HTML section linking the catalog and its downloadable manifest.
+    """
     w = cfg["website_integration"]
     base_url = w["base_download_path"]
     return f"""<!-- Drop-in Print & Trade-Show Media Callout for site/press-kit.html -->
@@ -3074,13 +4284,32 @@ def build_press_kit_snippet(cfg: dict[str, Any], pdf_count: int, svg_count: int,
 
 
 def build_v24_site_page(
-    cfg: dict[str, Any],
-    manifest: dict[str, Any],
+    cfg: _Config,
+    manifest: _Manifest,
     pdf_count: int,
     svg_count: int,
     png_count: int,
 ) -> str:
-    """Build strict-CSP site/print-media.html with live PNG thumbnails, booth showcase, and updated v2.4 catalog."""
+    """Build the current print media page with v2.4 assets and booth collateral.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    manifest : _Manifest
+        Asset records, publication metadata, and file counts for this build.
+    pdf_count : int
+        Number of PDF downloads listed for the build.
+    svg_count : int
+        Number of vector downloads listed for the build.
+    png_count : int
+        Number of raster previews listed for the build.
+
+    Returns
+    -------
+    str
+        Catalog HTML with updated asset counts and graphic theme previews.
+    """
     base_url = cfg["website_integration"]["base_download_path"]
     page = build_standalone_print_media_page(cfg, manifest)
 
@@ -3092,37 +4321,124 @@ def build_v24_site_page(
     inline_start = page.find("  <script>\n    (function () {")
     inline_end = page.find("  </script>\n  <!-- Cloudflare Web Analytics -->")
     if inline_start != -1 and inline_end != -1:
-        page = page[:inline_start] + '  <script src="./print-media.js" defer></script>\n' + page[inline_end + len("  </script>\n"):]
+        page = (
+            page[:inline_start]
+            + '  <script src="./print-media.js" defer></script>\n'
+            + page[inline_end + len("  </script>\n") :]
+        )
 
     # 2. Fix all v2 -> v2.4 links & hero metrics
     page = page.replace("GeoSweep_Print_Media_Pack_v2.zip", "GeoSweep_Print_Media_Pack_v2.4.zip")
-    page = page.replace("GeoSweep_Postcard_6x4_PrintReady_v2.pdf", "pdf/GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf")
-    page = page.replace("GeoSweep_SlickSheet_OnePager_8.5x11_v2.pdf", "pdf/GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf")
-    page = page.replace("GeoSweep_ContactCards_3.5x2_PrintReady_v2.pdf", "pdf/GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf")
-    page = page.replace("GeoSweep_ContactCards_10Up_LetterSheet_v2.pdf", "pdf/GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf")
-    page = page.replace("GeoSweep_Print_Brand_Guide_and_Specs_v2.pdf", "pdf/GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf")
-    page = page.replace('<div class="metric-val tnum">5</div><div class="metric-lbl">Press-Ready PDFs</div>', f'<div class="metric-val tnum">{pdf_count}</div><div class="metric-lbl">Press-Ready PDFs</div>')
-    page = page.replace('<div class="metric-val tnum">7</div><div class="metric-lbl">Vector SVGs</div>', f'<div class="metric-val tnum">{svg_count}</div><div class="metric-lbl">Vector SVGs</div>')
-    page = page.replace('<div class="metric-val tnum">10</div><div class="metric-lbl">300 DPI PNGs</div>', f'<div class="metric-val tnum">{png_count}</div><div class="metric-lbl">High-Res PNGs</div>')
+    page = page.replace(
+        "GeoSweep_Postcard_6x4_PrintReady_v2.pdf", "pdf/GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf"
+    )
+    page = page.replace(
+        "GeoSweep_SlickSheet_OnePager_8.5x11_v2.pdf",
+        "pdf/GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf",
+    )
+    page = page.replace(
+        "GeoSweep_ContactCards_3.5x2_PrintReady_v2.pdf",
+        "pdf/GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf",
+    )
+    page = page.replace(
+        "GeoSweep_ContactCards_10Up_LetterSheet_v2.pdf",
+        "pdf/GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf",
+    )
+    page = page.replace(
+        "GeoSweep_Print_Brand_Guide_and_Specs_v2.pdf",
+        "pdf/GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf",
+    )
+    page = page.replace(
+        '<div class="metric-val tnum">5</div><div class="metric-lbl">Press-Ready PDFs</div>',
+        f'<div class="metric-val tnum">{pdf_count}</div><div class="metric-lbl">Press-Ready PDFs</div>',
+    )
+    page = page.replace(
+        '<div class="metric-val tnum">7</div><div class="metric-lbl">Vector SVGs</div>',
+        f'<div class="metric-val tnum">{svg_count}</div><div class="metric-lbl">Vector SVGs</div>',
+    )
+    page = page.replace(
+        '<div class="metric-val tnum">10</div><div class="metric-lbl">300 DPI PNGs</div>',
+        f'<div class="metric-val tnum">{png_count}</div><div class="metric-lbl">High-Res PNGs</div>',
+    )
     page = page.replace("Print PDFs (5)", f"Print PDFs ({pdf_count})")
     page = page.replace("Vector SVGs (7)", f"Vector SVGs ({svg_count})")
     page = page.replace("300 DPI PNGs (10)", f"High-Res PNGs ({png_count})")
 
     # 3. Inject Trade-Show Booth, Swag & Visual Editions showcase right before Calibrated Brand Palette
     booth_cards = [
-        ("18&Prime; &times; 24&Prime; Portrait", "Night HUD Conference Poster", "Full-bleed avionics trade-show poster with vector Night HUD instrument, KPI strip, OGC endpoints, and 2.76&Prime; GitHub Releases QR plate.", "png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png", "GeoSweep_Conference_Poster_18x24_v2.4.pdf", None),
-        ("18&Prime; &times; 24&Prime; Daylight", "Daylight &amp; CUD Conference Poster", "High-contrast white-background poster featuring GeoSweep&apos;s Daylight palette and Okabe-Ito Colorblind-Safe reflectivity ramp for bright halls and low-ink plotting.", "png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png", "GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf", None),
-        ("32&Prime; &times; 18&Prime; (16:9)", "16:9 Tabletop Booth Banner", "Widescreen 3-column booth banner with vector Night HUD, clean-crop mode strip, and distance-scannable 4.56&Prime; QR card. Scales to 48&Prime;&times;27&Prime;.", "png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png", "GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf", None),
-        ("33.5&Prime; &times; 80&Prime; Floor", "Retractable Pull-Up Standee", "Full-height floor standee with eye-level radar instrument, 3 surface blocks, giant chest-height QR plate, and a 6&Prime; roller-safe bottom leader.", "png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png", "GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf", None),
-        ("11&Prime; &times; 8.5&Prime; (6-Panel)", "Tri-Fold Operator Brochure", "Double-sided letter-fold leave-behind covering Phone HUD, Glance Widgets, Android Auto coexistence, self-hosting pygeoapi over Tailscale, and offline quotas.", "png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png", "GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf", None),
-        ("5&Prime; &times; 7&Prime; Counter Card", "Tabletop QR Standee (Night &amp; Day)", "Two-sided counter tent / acrylic frame insert focused on instant GitHub Releases APK download QR scanning.", "png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png", "GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf", "svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg"),
-        ("3&Prime; &times; 3&Prime; + 6-Up Sheet", "Die-Cut Supercell v2 Vinyl Sticker", "Weatherproof matte vinyl sticker with magenta CutContour vector die-line plus a 6-up US Letter kiss-cut sheet.", "png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png", "GeoSweep_Sticker_DieCut_3x3_v2.4.pdf", "svg/GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg"),
-        ("30&Prime; &times; 24&Prime; Drape", "Booth Table Runner Front Panel", "Centered Supercell v2 emblem, wordmark, proof pills, and geosweep.app URL for 6 ft or 8 ft conference table drapes.", "png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png", "GeoSweep_Table_Runner_30x24_v2.4.pdf", "svg/GeoSweep_Table_Runner_Front_v2.4.svg"),
+        (
+            "18&Prime; &times; 24&Prime; Portrait",
+            "Night HUD Conference Poster",
+            "Full-bleed avionics trade-show poster with vector Night HUD instrument, KPI strip, OGC endpoints, and 2.76&Prime; GitHub Releases QR plate.",
+            "png/GeoSweep_Conference_Poster_18x24_150dpi_v2.4.png",
+            "GeoSweep_Conference_Poster_18x24_v2.4.pdf",
+            None,
+        ),
+        (
+            "18&Prime; &times; 24&Prime; Daylight",
+            "Daylight &amp; CUD Conference Poster",
+            "High-contrast white-background poster featuring GeoSweep&apos;s Daylight palette and Okabe-Ito Colorblind-Safe reflectivity ramp for bright halls and low-ink plotting.",
+            "png/GeoSweep_Conference_Poster_Daylight_18x24_150dpi_v2.4.png",
+            "GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf",
+            None,
+        ),
+        (
+            "32&Prime; &times; 18&Prime; (16:9)",
+            "16:9 Tabletop Booth Banner",
+            "Widescreen 3-column booth banner with vector Night HUD, clean-crop mode strip, and distance-scannable 4.56&Prime; QR card. Scales to 48&Prime;&times;27&Prime;.",
+            "png/GeoSweep_Tabletop_Banner_16x9_32x18_150dpi_v2.4.png",
+            "GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf",
+            None,
+        ),
+        (
+            "33.5&Prime; &times; 80&Prime; Floor",
+            "Retractable Pull-Up Standee",
+            "Full-height floor standee with eye-level radar instrument, 3 surface blocks, giant chest-height QR plate, and a 6&Prime; roller-safe bottom leader.",
+            "png/GeoSweep_PullUp_Banner_33.5x80_72dpi_v2.4.png",
+            "GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf",
+            None,
+        ),
+        (
+            "11&Prime; &times; 8.5&Prime; (6-Panel)",
+            "Tri-Fold Operator Brochure",
+            "Double-sided letter-fold leave-behind covering Phone HUD, Glance Widgets, Android Auto coexistence, self-hosting pygeoapi over Tailscale, and offline quotas.",
+            "png/GeoSweep_Trifold_Brochure_Outside_300dpi_v2.4.png",
+            "GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf",
+            None,
+        ),
+        (
+            "5&Prime; &times; 7&Prime; Counter Card",
+            "Tabletop QR Standee (Night &amp; Day)",
+            "Two-sided counter tent / acrylic frame insert focused on instant GitHub Releases APK download QR scanning.",
+            "png/GeoSweep_Tabletop_QR_Standee_Night_300dpi_v2.4.png",
+            "GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf",
+            "svg/GeoSweep_Tabletop_QR_Standee_5x7_v2.4.svg",
+        ),
+        (
+            "3&Prime; &times; 3&Prime; + 6-Up Sheet",
+            "Die-Cut Supercell v2 Vinyl Sticker",
+            "Weatherproof matte vinyl sticker with magenta CutContour vector die-line plus a 6-up US Letter kiss-cut sheet.",
+            "png/GeoSweep_Sticker_DieCut_3x3_300dpi_v2.4.png",
+            "GeoSweep_Sticker_DieCut_3x3_v2.4.pdf",
+            "svg/GeoSweep_Sticker_DieCut_3x3_CutContour_v2.4.svg",
+        ),
+        (
+            "30&Prime; &times; 24&Prime; Drape",
+            "Booth Table Runner Front Panel",
+            "Centered Supercell v2 emblem, wordmark, proof pills, and geosweep.app URL for 6 ft or 8 ft conference table drapes.",
+            "png/GeoSweep_Table_Runner_30x24_150dpi_v2.4.png",
+            "GeoSweep_Table_Runner_30x24_v2.4.pdf",
+            "svg/GeoSweep_Table_Runner_Front_v2.4.svg",
+        ),
     ]
 
     booth_html = []
     for pill, title, desc, img_rel, pdf_name, svg_rel in booth_cards:
-        svg_btn = f'<a class="btn btn-secondary btn-sm" href="{esc(base_url)}{esc(svg_rel)}" download>Vector SVG</a>' if svg_rel else ""
+        svg_btn = (
+            f'<a class="btn btn-secondary btn-sm" href="{esc(base_url)}{esc(svg_rel)}" download>Vector SVG</a>'
+            if svg_rel
+            else ""
+        )
         booth_html.append(
             f'<article class="deliv-card" style="padding:0;overflow:hidden;">'
             f'<div style="background:#090F1A;border-bottom:1px solid var(--border);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;">'
@@ -3132,9 +4448,9 @@ def build_v24_site_page(
             f'<h3 style="margin-top:8px;">{title}</h3><p style="margin-top:6px;">{desc}</p></div>'
             f'<div class="deliv-actions">'
             f'<a class="btn btn-primary btn-sm" href="{esc(base_url)}pdf/{esc(pdf_name)}" download>Print PDF</a>'
-            f'{svg_btn}'
+            f"{svg_btn}"
             f'<a class="btn btn-secondary btn-sm" href="{esc(base_url)}{esc(img_rel)}" download>Preview PNG</a>'
-            f'</div></div></article>'
+            f"</div></div></article>"
         )
 
     gallery_cards = []
@@ -3146,12 +4462,12 @@ def build_v24_site_page(
             f'<img src="{esc(base_url)}artwork/{esc(art_file)}" alt="{esc(theme["title"])} — {esc(theme["subtitle"])}" style="width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-bottom:1px solid var(--border);" loading="lazy" />'
             f'<div style="padding:18px;display:flex;flex-direction:column;gap:10px;">'
             f'<div class="deliv-top"><span class="spec-pill tnum">6&Prime; &times; 4&Prime; Full Bleed</span><span class="fmt-list tnum">PDF &bull; 300+ DPI JPG</span></div>'
-            f'<h3>{esc(theme["title"])}</h3>'
-            f'<p>{esc(theme["subtitle"])}</p>'
+            f"<h3>{esc(theme['title'])}</h3>"
+            f"<p>{esc(theme['subtitle'])}</p>"
             f'<div class="deliv-actions">'
             f'<a class="btn btn-primary btn-sm" href="{esc(base_url)}pdf/{esc(pdf_file)}" download>Postcard PDF</a>'
             f'<a class="btn btn-secondary btn-sm" href="{esc(base_url)}artwork/{esc(art_file)}" download>Full-Res Artwork</a>'
-            f'</div></div></article>'
+            f"</div></div></article>"
         )
 
     extra_sections = f"""
@@ -3189,11 +4505,17 @@ def build_v24_site_page(
       </div>
     </section>
 """
-    page = page.replace("<!-- CALIBRATED BRAND PALETTE -->", extra_sections + "\n    <!-- CALIBRATED BRAND PALETTE -->", 1)
+    page = page.replace(
+        "<!-- CALIBRATED BRAND PALETTE -->",
+        extra_sections + "\n    <!-- CALIBRATED BRAND PALETTE -->",
+        1,
+    )
 
     # 4. Expand HTML Print Specifications Table with all 7 new large-format / booth deliverables
     old_specs_tail = '<tr><td><strong>10-Up Office Sheet (Duplex)</strong></td><td class="tnum">8.5&Prime; &times; 11.0&Prime;</td><td class="tnum">No bleed (cut marks)</td><td class="tnum">0.45&Prime; / 0.75&Prime;</td><td>80–110 lb White Cardstock, 100% Actual Size, Flip on Long Edge duplexing.</td></tr>'
-    new_specs_tail = old_specs_tail + """
+    new_specs_tail = (
+        old_specs_tail
+        + """
               <tr><td><strong>Tri-Fold Brochure (6-Panel)</strong></td><td class="tnum">11.0&Prime; &times; 8.5&Prime;</td><td class="tnum">11.25&Prime; &times; 8.75&Prime;</td><td class="tnum">10.5&Prime; &times; 8.0&Prime;</td><td>100 lb Matte/Gloss Text; standard letter C-fold (3.67&Prime; panels).</td></tr>
               <tr><td><strong>QR Counter Standee (Night &amp; Day)</strong></td><td class="tnum">5.0&Prime; &times; 7.0&Prime;</td><td class="tnum">5.25&Prime; &times; 7.25&Prime;</td><td class="tnum">4.5&Prime; &times; 6.5&Prime;</td><td>16 pt Matte Cover or 5&Prime;&times;7&Prime; acrylic counter frame.</td></tr>
               <tr><td><strong>Die-Cut Vinyl Sticker (+ 6-Up)</strong></td><td class="tnum">3.0&Prime; &times; 3.0&Prime;</td><td class="tnum">3.25&Prime; &times; 3.25&Prime;</td><td class="tnum">2.65&Prime; &times; 2.65&Prime;</td><td>Weatherproof matte vinyl with spot <code>CutContour</code> vector die-line.</td></tr>
@@ -3201,33 +4523,322 @@ def build_v24_site_page(
               <tr><td><strong>Tabletop Banner (16:9 Widescreen)</strong></td><td class="tnum">32.0&Prime; &times; 18.0&Prime;</td><td class="tnum">32.25&Prime; &times; 18.25&Prime;</td><td class="tnum">30.5&Prime; &times; 16.5&Prime;</td><td>13 oz Matte Curl-Free Vinyl or Tension Fabric; scales to 48&Prime;&times;27&Prime;.</td></tr>
               <tr><td><strong>Retractable Pull-Up Standee</strong></td><td class="tnum">33.5&Prime; &times; 80.0&Prime;</td><td class="tnum">33.75&Prime; &times; 80.25&Prime;</td><td class="tnum">6&Prime; bottom leader</td><td>13 oz No-Curl Grey-Back Vinyl; bottom 6&Prime; reserved for roller clamp.</td></tr>
               <tr><td><strong>Booth Table Runner Front Panel</strong></td><td class="tnum">30.0&Prime; &times; 24.0&Prime;</td><td class="tnum">30.25&Prime; &times; 24.25&Prime;</td><td class="tnum">28.0&Prime; &times; 22.0&Prime;</td><td>Polyester twill dye-sublimation drape for 6 ft or 8 ft tables.</td></tr>"""
+    )
     page = page.replace(old_specs_tail, new_specs_tail, 1)
 
     return page
 
 
-
 # ---------------------------------------------------------------------------
 # V2.4.1 ALL-IN-ONE CAPABILITIES: DOCS (.MD), --INIT-CONFIG, --ZIP, --CMYK
 # ---------------------------------------------------------------------------
-import zipfile
 
-DEFAULT_CONFIG_V24: dict[str, Any] = {'schema_version': '2.4.0', 'brand': {'name': 'GeoSweep', 'tagline': 'Live weather radar and storm distance rings—on your phone, home screen, and car dash.', 'short_tagline': 'Instrument-grade live radar & open OGC maps.', 'version': 'v1.0.1', 'app_id': 'app.geosweep', 'license': 'PolyForm Noncommercial 1.0.0', 'website': 'https://geosweep.app', 'website_display': 'geosweep.app', 'beta_url': 'https://geosweep.app/beta.html', 'press_kit_url': 'https://geosweep.app/press-kit.html', 'print_media_url': 'https://geosweep.app/print-media.html', 'github_url': 'https://github.com/BDMGEO/GeoSweep', 'support_email': 'support@geosweep.app', 'security_email': 'security@geosweep.app', 'attribution': 'Map data © OpenStreetMap contributors • NEXRAD & GOES-East via IEM'}, 'contact_card': {'name': 'Bradley D. Macpherson', 'title': 'Creator & Geospatial Engineer', 'organization': 'GeoSweep', 'email': 'support@geosweep.app', 'website': 'geosweep.app', 'github': 'github.com/BDMGEO/GeoSweep', 'location': 'Delaware, USA', 'qr_url': 'https://geosweep.app/beta.html', 'qr_label': 'Scan for APK & Docs'}, 'postcard': {'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live weather radar and storm distance rings.', 'subheadline': 'Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings, and zero ad trackers—built on MapLibre Native and open OGC standards.', 'proof_pills': ['Zero Ad SDKs', '6-Hour Playback', 'OGC Open Standards'], 'back_heading': 'Built for Storm Trackers, Commuters, and GIS Operators', 'back_bullets': ['Three Unified Surfaces: Native Android Night/Daylight HUD, responsive Jetpack Glance widgets (110×110 to 250×220 dp), and passive Android Auto coexistence alongside Google Maps or Waze.', 'Open Geospatial Standards: Stream NOAA/IEM NEXRAD, GOES-East IR, or self-hosted OGC API - Tiles and OGC API - EDR servers over HTTPS or Tailscale MagicDNS.', 'Field & Offline Resilient: Persistent offline vector basemaps (up to 8 regions / 256 MiB / 20,000 tiles), Colorblind-Safe (CUD) palette, and 3-strike Safe-Mode Recovery.', 'Local-First Privacy: Zero ad or analytics SDKs, on-device GPS, Android Keystore AES-GCM credentials, and opt-in local RFC 8142 .geojsonl tracks.'], 'cta_title': 'Download GeoSweep v1.0.1', 'cta_subtitle': 'Scan for GitHub Releases APK downloads, SHA-256 verification, and operator docs.', 'qr_url': 'https://geosweep.app/beta.html', 'return_address': ['Bradley D. Macpherson • GeoSweep', 'geosweep.app', 'support@geosweep.app']}, 'slick_sheet': {'eyebrow': 'NATIVE ANDROID • JETPACK GLANCE WIDGET • ANDROID AUTO', 'headline': 'Instrument-Grade Live Radar & Open OGC Mapping', 'lead': 'GeoSweep replaces ad-heavy consumer weather silos with a calm, local-first geospatial HUD built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 distance rings—without sacrificing turn-by-turn navigation or privacy.', 'metrics': [{'value': '3', 'label': 'Unified Surfaces'}, {'value': '6 hr', 'label': 'IEM N0Q Playback'}, {'value': '0', 'label': 'Ad / Tracker SDKs'}, {'value': '1 / 2.5 / 5 mi', 'label': 'WGS84 Range Rings'}], 'surfaces': [{'name': 'Android Mobile HUD', 'badge': 'MapLibre Native 13.8.1', 'desc': 'Full-bleed Night HUD and Daylight modes, 6-hour temporal scrubber with >= 10 min STALE alerts, explicit-only OGC API - EDR point identify, and Colorblind-Safe (Okabe-Ito CUD) reflectivity palettes.'}, {'name': 'Android Auto Coexistence', 'badge': 'Car App Library 1.7.0', 'desc': 'Passive WEATHER category (MapWithContentTemplate) runs side-by-side in Coolwalk without cancelling turn-by-turn routes in Google Maps or Waze. Dual flavors: sideload (continuous loop) and play source flavor (park-gated >= 0.5 m/s).'}, {'name': 'Jetpack Glance Widgets', 'badge': 'SizeMode.Responsive', 'desc': 'Full-bleed home-screen radar snapshots (110×110 to 250×220 dp) with interactive LIVE / PAUSED / STALE status pill, preview-map config, and offline fallback.'}], 'specs_table': [['Tile Protocol', 'OGC API - Tiles (WebMercatorQuad {z}/{y}/{x}) and IEM WMS-T 5-min UTC radar'], ['Telemetry Protocol', 'OGC API - EDR Point Identify (CRS84 POINT(lon lat), f=json / CoverageJSON)'], ['Starter Basemaps', 'OpenFreeMap vector primary with automatic VersaTiles failover'], ['Offline Basemaps', 'Up to 8 saved regions, 256 MiB / 20,000 tiles cap, isolated from ephemeral radar cache'], ['Security & Privacy', 'Zero ad/analytics SDKs, Android Keystore AES-GCM auth, Ed25519 signed starter catalogs'], ['Field Resilience', 'HTTP 429/502/503 Fair-Use Backoff, redacted diagnostic logs, 3-strike Safe-Mode Recovery'], ['Distribution Tracks', 'GitHub Releases signed APK (sideload flavor, continuous radar); play source flavor (park-gated)'], ['Platform & License', 'Android 8.0+ (API 26–36) • Open-standards, source-available (PolyForm Noncommercial 1.0.0)']], 'audiences': [{'title': 'Meteorologists & Storm Trackers', 'body': 'Scientific NEXRAD reflectivity and GOES-East IR imagery, exact UTC timestamps with STALE alerts, and antimeridian-safe WGS84 range rings.'}, {'title': 'GIS Engineers & Self-Hosters', 'body': 'Connect directly to self-hosted pygeoapi or GeoServer over HTTPS or Tailscale MagicDNS with Keystore-encrypted Bearer tokens and portable JSON/QR configuration.'}, {'title': 'Android Auto Commuters', 'body': 'Keep live radar visible on the vehicle dash while Google Maps or Waze guides your route, backed by persistent offline vector basemaps for rural dead zones.'}], 'qr_url': 'https://geosweep.app'}, 'website_integration': {'base_download_path': './assets/print-media/', 'canonical_url': 'https://geosweep.app/print-media.html', 'cloudflare_beacon_token': 'b8aab094006b4e148442457b24854258', 'section_eyebrow': 'PRINT & PRESS COLLATERAL', 'section_title': 'Print-Ready Brand & Marketing Media Pack', 'section_lead': 'Press-calibrated postcards, two-page product slick sheets, Night HUD and Daylight contact cards, and brand identity guides for conferences, GIS meetups, press coverage, and community handouts—available as 300 DPI print-ready PDFs, scalable vector SVGs, and high-resolution PNGs.'}, 'print_options': {'include_crop_marks': True, 'bleed_in': 0.125, 'png_dpi': 300, 'large_format_png_dpi': 150, 'pullup_png_dpi': 72, 'units': 'imperial'}, 'graphic_themes': [{'id': '01_avionics_radar', 'slug': '01_Avionics_Radar', 'title': 'Avionics Radar Sweep', 'subtitle': 'Night HUD • 6-Band NEXRAD Supercell', 'mode': 'dark', 'accent': '#38BDF8', 'artwork': 'artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg', 'back_kicker': 'GeoSweep • Avionics Night HUD', 'back_heading': 'Live Weather Radar & True Geodesic Storm Rings', 'card_pills': ['6-Hour Playback', '1 / 2.5 / 5 mi Rings', 'Zero Ad SDKs'], 'clean_crop': [0.41, 0.03, 0.99, 0.87]}, {'id': '02_swiss_topographic', 'slug': '02_Swiss_Topographic', 'title': 'Swiss Technical Topographic', 'subtitle': 'OGC API - Tiles & OGC API - EDR', 'mode': 'dark', 'accent': '#10B981', 'artwork': 'artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg', 'back_kicker': 'GeoSweep • Open Geospatial Standards', 'back_heading': 'Built for GIS Engineers, Storm Trackers, and Self-Hosters', 'card_pills': ['OGC API - Tiles', 'OGC API - EDR', 'Self-Host Ready'], 'clean_crop': [0.0, 0.0, 1.0, 0.68]}, {'id': '03_daylight_cud', 'slug': '03_Daylight_CUD', 'title': 'Daylight Cartographic CUD', 'subtitle': 'Colorblind-Safe (Okabe-Ito) • High-Contrast Print', 'mode': 'light', 'accent': '#0369A1', 'artwork': 'artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg', 'back_kicker': 'GeoSweep • Accessible Field Cartography', 'back_heading': 'Colorblind-Safe Palettes & Persistent Offline Basemaps', 'card_pills': ['Colorblind CUD', 'Offline Basemaps', 'Zero Trackers'], 'clean_crop': [0.0, 0.0, 1.0, 0.74]}, {'id': '04_automotive_horizon', 'slug': '04_Automotive_Horizon', 'title': 'Automotive Horizon HUD', 'subtitle': 'Phone • Glance Widget • Android Auto', 'mode': 'dark', 'accent': '#38BDF8', 'artwork': 'artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg', 'back_kicker': 'GeoSweep • Three Unified Surfaces', 'back_heading': 'Passive Android Auto Coexistence Alongside Navigation', 'card_pills': ['Phone HUD', 'Glance Widget', 'Android Auto'], 'clean_crop': [0.0, 0.24, 1.0, 1.0]}], 'conference_poster': {'width_in': 18.0, 'height_in': 24.0, 'bleed_in': 0.125, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Geodesic Storm Rings.', 'lead': 'Calm, instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 range rings—with zero ad trackers.', 'cta_title': 'Scan to Download GeoSweep v1.0.1', 'cta_subtitle': 'Explore operator docs, live OGC starter feeds, self-hosting recipes for pygeoapi over Tailscale, and signed GitHub Releases APK downloads.', 'qr_url': 'https://geosweep.app/beta.html', 'qr_caption': 'geosweep.app/beta.html'}, 'tabletop_banner': {'width_in': 32.0, 'height_in': 18.0, 'bleed_in': 0.125, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Open OGC Mapping.', 'subheadline': '6-hour NEXRAD playback, true 1 mi, 2.5 mi, and 5 mi WGS84 storm rings, persistent offline vector basemaps, and passive Android Auto coexistence—zero ad SDKs.', 'proof_pills': ['Zero Ad SDKs', '6-Hour Playback', '1 / 2.5 / 5 mi Rings', 'Colorblind-Safe CUD'], 'cta_title': 'Download GeoSweep v1.0.1', 'cta_subtitle': 'Scan for docs, public OGC feeds, and signed GitHub Releases APK downloads.', 'qr_url': 'https://geosweep.app/beta.html'}, 'pullup_banner': {'width_in': 33.5, 'height_in': 80.0, 'bleed_in': 0.125, 'bottom_safe_in': 6.0, 'eyebrow': 'ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO', 'headline': 'Live Weather Radar & Open OGC Mapping.', 'lead': 'Instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR—with zero ad trackers.', 'cta_title': 'Scan to Download GeoSweep v1.0.1', 'cta_subtitle': 'Docs, live OGC starter feeds, pygeoapi self-hosting recipes, and signed GitHub Releases APK downloads.', 'qr_url': 'https://geosweep.app/beta.html'}, 'qr_standee': {'width_in': 5.0, 'height_in': 7.0, 'bleed_in': 0.125, 'kicker': 'GITHUB RELEASES • v1.0.1', 'headline': 'Scan to Install GeoSweep', 'subcopy': 'Live 6-hour NEXRAD radar, true 1 / 2.5 / 5 mi storm rings, offline vector maps, and passive Android Auto coexistence.', 'qr_url': 'https://geosweep.app/beta.html', 'pills': ['Zero Ad SDKs', 'OGC Open Standards', 'Android 8.0+']}, 'table_runner': {'width_in': 30.0, 'height_in': 24.0, 'bleed_in': 0.125, 'tagline': 'Live Weather Radar & Open OGC Mapping', 'pills': ['Android Phone', 'Glance Widget', 'Android Auto', 'Zero Ad SDKs']}, 'trifold_brochure': {'width_in': 11.0, 'height_in': 8.5, 'bleed_in': 0.125, 'cover_eyebrow': 'OPEN GEOSPATIAL RADAR', 'cover_headline': 'Live Weather Radar & Storm Distance Rings.', 'cover_sub': 'Instrument-grade situational awareness across your Android phone, home-screen widget, and car dash—with zero ad SDKs.', 'qr_url': 'https://geosweep.app/beta.html'}, 'sticker': {'size_in': 3.0, 'bleed_in': 0.125, 'label': 'GeoSweep Supercell v2 Die-Cut Vinyl Sticker'}}
+DEFAULT_CONFIG_V24: _Config = {
+    "schema_version": "2.4.0",
+    "brand": {
+        "name": "GeoSweep",
+        "tagline": "Live weather radar and storm distance rings—on your phone, home screen, and car dash.",
+        "short_tagline": "Instrument-grade live radar & open OGC maps.",
+        "version": "v1.0.1",
+        "app_id": "app.geosweep",
+        "license": "PolyForm Noncommercial 1.0.0",
+        "website": "https://geosweep.app",
+        "website_display": "geosweep.app",
+        "beta_url": "https://geosweep.app/beta.html",
+        "press_kit_url": "https://geosweep.app/press-kit.html",
+        "print_media_url": "https://geosweep.app/print-media.html",
+        "github_url": "https://github.com/BDMGEO/GeoSweep",
+        "support_email": "support@geosweep.app",
+        "security_email": "security@geosweep.app",
+        "attribution": "Map data © OpenStreetMap contributors • NEXRAD & GOES-East via IEM",
+    },
+    "contact_card": {
+        "name": "Bradley D. Macpherson",
+        "title": "Creator & Geospatial Engineer",
+        "organization": "GeoSweep",
+        "email": "support@geosweep.app",
+        "website": "geosweep.app",
+        "github": "github.com/BDMGEO/GeoSweep",
+        "location": "Delaware, USA",
+        "qr_url": "https://geosweep.app/beta.html",
+        "qr_label": "Scan for APK & Docs",
+    },
+    "postcard": {
+        "eyebrow": "ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO",
+        "headline": "Live weather radar and storm distance rings.",
+        "subheadline": "Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi geodesic range rings, and zero ad trackers—built on MapLibre Native and open OGC standards.",
+        "proof_pills": ["Zero Ad SDKs", "6-Hour Playback", "OGC Open Standards"],
+        "back_heading": "Built for Storm Trackers, Commuters, and GIS Operators",
+        "back_bullets": [
+            "Three Unified Surfaces: Native Android Night/Daylight HUD, responsive Jetpack Glance widgets (110×110 to 250×220 dp), and passive Android Auto coexistence alongside Google Maps or Waze.",
+            "Open Geospatial Standards: Stream NOAA/IEM NEXRAD, GOES-East IR, or self-hosted OGC API - Tiles and OGC API - EDR servers over HTTPS or Tailscale MagicDNS.",
+            "Field & Offline Resilient: Persistent offline vector basemaps (up to 8 regions / 256 MiB / 20,000 tiles), Colorblind-Safe (CUD) palette, and 3-strike Safe-Mode Recovery.",
+            "Local-First Privacy: Zero ad or analytics SDKs, on-device GPS, Android Keystore AES-GCM credentials, and opt-in local RFC 8142 .geojsonl tracks.",
+        ],
+        "cta_title": "Download GeoSweep v1.0.1",
+        "cta_subtitle": "Scan for GitHub Releases APK downloads, SHA-256 verification, and operator docs.",
+        "qr_url": "https://geosweep.app/beta.html",
+        "return_address": [
+            "Bradley D. Macpherson • GeoSweep",
+            "geosweep.app",
+            "support@geosweep.app",
+        ],
+    },
+    "slick_sheet": {
+        "eyebrow": "NATIVE ANDROID • JETPACK GLANCE WIDGET • ANDROID AUTO",
+        "headline": "Instrument-Grade Live Radar & Open OGC Mapping",
+        "lead": "GeoSweep replaces ad-heavy consumer weather silos with a calm, local-first geospatial HUD built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 distance rings—without sacrificing turn-by-turn navigation or privacy.",
+        "metrics": [
+            {"value": "3", "label": "Unified Surfaces"},
+            {"value": "6 hr", "label": "IEM N0Q Playback"},
+            {"value": "0", "label": "Ad / Tracker SDKs"},
+            {"value": "1 / 2.5 / 5 mi", "label": "WGS84 Range Rings"},
+        ],
+        "surfaces": [
+            {
+                "name": "Android Mobile HUD",
+                "badge": "MapLibre Native 13.8.1",
+                "desc": "Full-bleed Night HUD and Daylight modes, 6-hour temporal scrubber with >= 10 min STALE alerts, explicit-only OGC API - EDR point identify, and Colorblind-Safe (Okabe-Ito CUD) reflectivity palettes.",
+            },
+            {
+                "name": "Android Auto Coexistence",
+                "badge": "Car App Library 1.7.0",
+                "desc": "Passive WEATHER category (MapWithContentTemplate) runs side-by-side in Coolwalk without cancelling turn-by-turn routes in Google Maps or Waze. Dual flavors: sideload (continuous loop) and play source flavor (park-gated >= 0.5 m/s).",
+            },
+            {
+                "name": "Jetpack Glance Widgets",
+                "badge": "SizeMode.Responsive",
+                "desc": "Full-bleed home-screen radar snapshots (110×110 to 250×220 dp) with interactive LIVE / PAUSED / STALE status pill, preview-map config, and offline fallback.",
+            },
+        ],
+        "specs_table": [
+            [
+                "Tile Protocol",
+                "OGC API - Tiles (WebMercatorQuad {z}/{y}/{x}) and IEM WMS-T 5-min UTC radar",
+            ],
+            [
+                "Telemetry Protocol",
+                "OGC API - EDR Point Identify (CRS84 POINT(lon lat), f=json / CoverageJSON)",
+            ],
+            ["Starter Basemaps", "OpenFreeMap vector primary with automatic VersaTiles failover"],
+            [
+                "Offline Basemaps",
+                "Up to 8 saved regions, 256 MiB / 20,000 tiles cap, isolated from ephemeral radar cache",
+            ],
+            [
+                "Security & Privacy",
+                "Zero ad/analytics SDKs, Android Keystore AES-GCM auth, Ed25519 signed starter catalogs",
+            ],
+            [
+                "Field Resilience",
+                "HTTP 429/502/503 Fair-Use Backoff, redacted diagnostic logs, 3-strike Safe-Mode Recovery",
+            ],
+            [
+                "Distribution Tracks",
+                "GitHub Releases signed APK (sideload flavor, continuous radar); play source flavor (park-gated)",
+            ],
+            [
+                "Platform & License",
+                "Android 8.0+ (API 26–36) • Open-standards, source-available (PolyForm Noncommercial 1.0.0)",
+            ],
+        ],
+        "audiences": [
+            {
+                "title": "Meteorologists & Storm Trackers",
+                "body": "Scientific NEXRAD reflectivity and GOES-East IR imagery, exact UTC timestamps with STALE alerts, and antimeridian-safe WGS84 range rings.",
+            },
+            {
+                "title": "GIS Engineers & Self-Hosters",
+                "body": "Connect directly to self-hosted pygeoapi or GeoServer over HTTPS or Tailscale MagicDNS with Keystore-encrypted Bearer tokens and portable JSON/QR configuration.",
+            },
+            {
+                "title": "Android Auto Commuters",
+                "body": "Keep live radar visible on the vehicle dash while Google Maps or Waze guides your route, backed by persistent offline vector basemaps for rural dead zones.",
+            },
+        ],
+        "qr_url": "https://geosweep.app",
+    },
+    "website_integration": {
+        "base_download_path": "./assets/print-media/",
+        "canonical_url": "https://geosweep.app/print-media.html",
+        "cloudflare_beacon_token": "b8aab094006b4e148442457b24854258",
+        "section_eyebrow": "PRINT & PRESS COLLATERAL",
+        "section_title": "Print-Ready Brand & Marketing Media Pack",
+        "section_lead": "Press-calibrated postcards, two-page product slick sheets, Night HUD and Daylight contact cards, and brand identity guides for conferences, GIS meetups, press coverage, and community handouts—available as 300 DPI print-ready PDFs, scalable vector SVGs, and high-resolution PNGs.",
+    },
+    "print_options": {
+        "include_crop_marks": True,
+        "bleed_in": 0.125,
+        "png_dpi": 300,
+        "large_format_png_dpi": 150,
+        "pullup_png_dpi": 72,
+        "units": "imperial",
+    },
+    "graphic_themes": [
+        {
+            "id": "01_avionics_radar",
+            "slug": "01_Avionics_Radar",
+            "title": "Avionics Radar Sweep",
+            "subtitle": "Night HUD • 6-Band NEXRAD Supercell",
+            "mode": "dark",
+            "accent": "#38BDF8",
+            "artwork": "artwork/GeoSweep_Graphic_01_Avionics_Radar_Sweep_3x2.jpg",
+            "back_kicker": "GeoSweep • Avionics Night HUD",
+            "back_heading": "Live Weather Radar & True Geodesic Storm Rings",
+            "card_pills": ["6-Hour Playback", "1 / 2.5 / 5 mi Rings", "Zero Ad SDKs"],
+            "clean_crop": [0.41, 0.03, 0.99, 0.87],
+        },
+        {
+            "id": "02_swiss_topographic",
+            "slug": "02_Swiss_Topographic",
+            "title": "Swiss Technical Topographic",
+            "subtitle": "OGC API - Tiles & OGC API - EDR",
+            "mode": "dark",
+            "accent": "#10B981",
+            "artwork": "artwork/GeoSweep_Graphic_02_Swiss_Topographic_OGC_3x2.jpg",
+            "back_kicker": "GeoSweep • Open Geospatial Standards",
+            "back_heading": "Built for GIS Engineers, Storm Trackers, and Self-Hosters",
+            "card_pills": ["OGC API - Tiles", "OGC API - EDR", "Self-Host Ready"],
+            "clean_crop": [0.0, 0.0, 1.0, 0.68],
+        },
+        {
+            "id": "03_daylight_cud",
+            "slug": "03_Daylight_CUD",
+            "title": "Daylight Cartographic CUD",
+            "subtitle": "Colorblind-Safe (Okabe-Ito) • High-Contrast Print",
+            "mode": "light",
+            "accent": "#0369A1",
+            "artwork": "artwork/GeoSweep_Graphic_03_Daylight_CUD_Cartographic_3x2.jpg",
+            "back_kicker": "GeoSweep • Accessible Field Cartography",
+            "back_heading": "Colorblind-Safe Palettes & Persistent Offline Basemaps",
+            "card_pills": ["Colorblind CUD", "Offline Basemaps", "Zero Trackers"],
+            "clean_crop": [0.0, 0.0, 1.0, 0.74],
+        },
+        {
+            "id": "04_automotive_horizon",
+            "slug": "04_Automotive_Horizon",
+            "title": "Automotive Horizon HUD",
+            "subtitle": "Phone • Glance Widget • Android Auto",
+            "mode": "dark",
+            "accent": "#38BDF8",
+            "artwork": "artwork/GeoSweep_Graphic_04_Automotive_Horizon_HUD_3x2.jpg",
+            "back_kicker": "GeoSweep • Three Unified Surfaces",
+            "back_heading": "Passive Android Auto Coexistence Alongside Navigation",
+            "card_pills": ["Phone HUD", "Glance Widget", "Android Auto"],
+            "clean_crop": [0.0, 0.24, 1.0, 1.0],
+        },
+    ],
+    "conference_poster": {
+        "width_in": 18.0,
+        "height_in": 24.0,
+        "bleed_in": 0.125,
+        "eyebrow": "ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO",
+        "headline": "Live Weather Radar & Geodesic Storm Rings.",
+        "lead": "Calm, instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR. Track approaching storms with 6-hour playback and true 1 mi, 2.5 mi, and 5 mi WGS84 range rings—with zero ad trackers.",
+        "cta_title": "Scan to Download GeoSweep v1.0.1",
+        "cta_subtitle": "Explore operator docs, live OGC starter feeds, self-hosting recipes for pygeoapi over Tailscale, and signed GitHub Releases APK downloads.",
+        "qr_url": "https://geosweep.app/beta.html",
+        "qr_caption": "geosweep.app/beta.html",
+    },
+    "tabletop_banner": {
+        "width_in": 32.0,
+        "height_in": 18.0,
+        "bleed_in": 0.125,
+        "eyebrow": "ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO",
+        "headline": "Live Weather Radar & Open OGC Mapping.",
+        "subheadline": "6-hour NEXRAD playback, true 1 mi, 2.5 mi, and 5 mi WGS84 storm rings, persistent offline vector basemaps, and passive Android Auto coexistence—zero ad SDKs.",
+        "proof_pills": [
+            "Zero Ad SDKs",
+            "6-Hour Playback",
+            "1 / 2.5 / 5 mi Rings",
+            "Colorblind-Safe CUD",
+        ],
+        "cta_title": "Download GeoSweep v1.0.1",
+        "cta_subtitle": "Scan for docs, public OGC feeds, and signed GitHub Releases APK downloads.",
+        "qr_url": "https://geosweep.app/beta.html",
+    },
+    "pullup_banner": {
+        "width_in": 33.5,
+        "height_in": 80.0,
+        "bleed_in": 0.125,
+        "bottom_safe_in": 6.0,
+        "eyebrow": "ANDROID PHONE • GLANCE WIDGET • ANDROID AUTO",
+        "headline": "Live Weather Radar & Open OGC Mapping.",
+        "lead": "Instrument-grade situational awareness built on MapLibre Native 13.8.1, OGC API - Tiles, and OGC API - EDR—with zero ad trackers.",
+        "cta_title": "Scan to Download GeoSweep v1.0.1",
+        "cta_subtitle": "Docs, live OGC starter feeds, pygeoapi self-hosting recipes, and signed GitHub Releases APK downloads.",
+        "qr_url": "https://geosweep.app/beta.html",
+    },
+    "qr_standee": {
+        "width_in": 5.0,
+        "height_in": 7.0,
+        "bleed_in": 0.125,
+        "kicker": "GITHUB RELEASES • v1.0.1",
+        "headline": "Scan to Install GeoSweep",
+        "subcopy": "Live 6-hour NEXRAD radar, true 1 / 2.5 / 5 mi storm rings, offline vector maps, and passive Android Auto coexistence.",
+        "qr_url": "https://geosweep.app/beta.html",
+        "pills": ["Zero Ad SDKs", "OGC Open Standards", "Android 8.0+"],
+    },
+    "table_runner": {
+        "width_in": 30.0,
+        "height_in": 24.0,
+        "bleed_in": 0.125,
+        "tagline": "Live Weather Radar & Open OGC Mapping",
+        "pills": ["Android Phone", "Glance Widget", "Android Auto", "Zero Ad SDKs"],
+    },
+    "trifold_brochure": {
+        "width_in": 11.0,
+        "height_in": 8.5,
+        "bleed_in": 0.125,
+        "cover_eyebrow": "OPEN GEOSPATIAL RADAR",
+        "cover_headline": "Live Weather Radar & Storm Distance Rings.",
+        "cover_sub": "Instrument-grade situational awareness across your Android phone, home-screen widget, and car dash—with zero ad SDKs.",
+        "qr_url": "https://geosweep.app/beta.html",
+    },
+    "sticker": {
+        "size_in": 3.0,
+        "bleed_in": 0.125,
+        "label": "GeoSweep Supercell v2 Die-Cut Vinyl Sticker",
+    },
+}
 
 
 def build_pack_guide_md(
-    cfg: dict[str, Any],
-    manifest: dict[str, Any],
+    cfg: _Config,
+    manifest: _Manifest,
     pdf_count: int,
     svg_count: int,
     png_count: int,
     art_count: int,
 ) -> str:
-    """Generate PRINT_MEDIA_PACK_v2.4_GUIDE.md dynamically from active config and build counts."""
+    """Build the Markdown guide for the generated print media pack.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    manifest : _Manifest
+        Asset records, publication metadata, and file counts for this build.
+    pdf_count : int
+        Number of PDF downloads listed for the build.
+    svg_count : int
+        Number of vector downloads listed for the build.
+    png_count : int
+        Number of raster previews listed for the build.
+    art_count : int
+        Number of original artwork files included in the pack.
+
+    Returns
+    -------
+    str
+        Markdown inventory and production instructions for this pack.
+    """
     b = cfg["brand"]
     units = manifest.get("units", "imperial")
     ring_desc = "2 km, 5 km, and 10 km" if units == "metric" else "1 mi, 2.5 mi, and 5 mi"
-    cf_tok = cfg["website_integration"].get("cloudflare_beacon_token", "b8aab094006b4e148442457b24854258")
+    cf_tok = cfg["website_integration"].get(
+        "cloudflare_beacon_token", "b8aab094006b4e148442457b24854258"
+    )
     return f"""# GeoSweep Print Media, Trade-Show & Website Catalog Pack (v2.4)
 
 Complete, reproducible print collateral, booth display, swag, and strict-CSP website catalog suite for **{b["name"]}** (`{b["app_id"]}`, `{b["version"]}`)—generated from a single Python script (`generate_geosweep_print_pack_v2.4.py`) and JSON configuration (`print_pack_v2.4_config.json`).
@@ -3277,8 +4888,19 @@ Includes `GeoSweep_Emblem_Supercell_v2.svg`, `GeoSweep_HUD_Radar_Instrument_v2.s
 """
 
 
-def build_capabilities_and_instructions_md(cfg: dict[str, Any]) -> str:
-    """Generate PRINT_GENERATOR_CAPABILITIES_AND_INSTRUCTIONS.md detailing all script capabilities & usage."""
+def build_capabilities_and_instructions_md(cfg: _Config) -> str:
+    """Build the generator capabilities and operator instructions document.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+
+    Returns
+    -------
+    str
+        Markdown reference for configuration, CLI usage, and output formats.
+    """
     b = cfg["brand"]
     return f"""# GeoSweep Print Pack Generator — Capabilities & Operator Instructions (`generate_geosweep_print_pack_v2.4.py`)
 
@@ -3391,9 +5013,32 @@ Edit `print_pack_v2.4_config.json` without touching Python code:
 """
 
 
-def build_agent_integration_prompt_md(cfg: dict[str, Any], pdf_count: int, svg_count: int, png_count: int, art_count: int) -> str:
-    """Generate 00_SITE_AGENT_INTEGRATION_PROMPT.md dynamically."""
-    cf_token = cfg["website_integration"].get("cloudflare_beacon_token", "b8aab094006b4e148442457b24854258")
+def build_agent_integration_prompt_md(
+    cfg: _Config, pdf_count: int, svg_count: int, png_count: int, art_count: int
+) -> str:
+    """Build the site integration handoff prompt for generated assets.
+
+    Parameters
+    ----------
+    cfg : _Config
+        Print pack configuration with brand text, links, and layout settings.
+    pdf_count : int
+        Number of PDF downloads listed for the build.
+    svg_count : int
+        Number of vector downloads listed for the build.
+    png_count : int
+        Number of raster previews listed for the build.
+    art_count : int
+        Number of original artwork files included in the pack.
+
+    Returns
+    -------
+    str
+        Markdown instructions for integrating the assets into the website.
+    """
+    cf_token = cfg["website_integration"].get(
+        "cloudflare_beacon_token", "b8aab094006b4e148442457b24854258"
+    )
     return f"""# Coding Agent Prompt — Integrate GeoSweep Print Media Pack v2.4 into `site/`
 
 Unzip `GeoSweep_Print_Media_Pack_v2.4.zip` into a temporary folder (e.g., `./_staging_print_v2.4/`), then copy and paste the prompt below directly into Cursor, Claude Code, Windsurf, or Gemini CLI.
@@ -3445,8 +5090,26 @@ python tools/validate_site.py
 """
 
 
-def convert_pdfs_to_cmyk(pdf_paths: dict[str, Path], cmyk_dir: Path) -> list[Path]:
-    """Optional Ghostscript CMYK conversion pass for commercial offset presses."""
+def convert_pdfs_to_cmyk(pdf_paths: Mapping[str, Path], cmyk_dir: Path) -> list[Path]:
+    """Convert existing PDFs to CMYK when Ghostscript is available.
+
+    Parameters
+    ----------
+    pdf_paths : Mapping[str, Path]
+        Source PDF paths indexed by layout identifier.
+    cmyk_dir : Path
+        Directory for color-converted PDF copies.
+
+    Returns
+    -------
+    list[Path]
+        Converted PDF paths, or an empty list if Ghostscript is unavailable.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        The selected converter exits unsuccessfully.
+    """
     gs = shutil.which("gs")
     if not gs:
         print("WARNING: Ghostscript (gs) not found on PATH; skipping --cmyk conversion.")
@@ -3459,7 +5122,11 @@ def convert_pdfs_to_cmyk(pdf_paths: dict[str, Path], cmyk_dir: Path) -> list[Pat
         dst = cmyk_dir / path.name.replace(".pdf", "_CMYK.pdf")
         subprocess.run(
             [
-                gs, "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dNOCACHE",
+                gs,
+                "-dSAFER",
+                "-dBATCH",
+                "-dNOPAUSE",
+                "-dNOCACHE",
                 "-sDEVICE=pdfwrite",
                 "-sColorConversionStrategy=CMYK",
                 "-dProcessColorModel=/DeviceCMYK",
@@ -3479,22 +5146,63 @@ def package_v24_zips(
     out_dir: Path,
     cfg_path: Path,
     base_dir: Path,
-    pdf_paths: dict[str, Path],
-    svg_paths: list[Path],
-    png_paths: list[Path],
-    doc_paths: list[Path],
-    web_paths: list[Path],
+    pdf_paths: Mapping[str, Path],
+    svg_paths: Sequence[Path],
+    png_paths: Sequence[Path],
+    doc_paths: Sequence[Path],
+    web_paths: Sequence[Path],
     split_mb: float | None = None,
 ) -> list[Path]:
-    """Build complete GeoSweep_Print_Media_Pack_v2.4.zip and optional size-capped split ZIPs."""
+    """Package generated assets into a master ZIP and optional split archives.
+
+    Parameters
+    ----------
+    out_dir : Path
+        Destination directory for this build.
+    cfg_path : Path
+        Configuration file to include at the archive root.
+    base_dir : Path
+        Directory used to locate the configured source artwork.
+    pdf_paths : Mapping[str, Path]
+        Source PDF paths indexed by layout identifier.
+    svg_paths : Sequence[Path]
+        Generated vector assets in catalog order.
+    png_paths : Sequence[Path]
+        Raster preview files in catalog order.
+    doc_paths : Sequence[Path]
+        Operator documents to add at the archive root.
+    web_paths : Sequence[Path]
+        Catalog and integration files to add at the archive root.
+    split_mb : float | None
+        Target compressed payload size per additional ZIP in MiB. A single file may
+        exceed it.
+
+    Returns
+    -------
+    list[Path]
+        Master archive path followed by any requested split volumes.
+    """
     root_prefix = "GeoSweep_Print_Media_Pack_v2.4"
     script_self = Path(__file__).resolve()
-    art_candidates = sorted((base_dir / "artwork").glob("*.jpg")) if (base_dir / "artwork").exists() else sorted(Path("artwork").glob("*.jpg"))
+    art_candidates = (
+        sorted((base_dir / "artwork").glob("*.jpg"))
+        if (base_dir / "artwork").exists()
+        else sorted(Path("artwork").glob("*.jpg"))
+    )
 
     bundle_pairs: list[tuple[Path, str]] = []
     seen_arcs: set[str] = set()
 
     def add_pair(src: Path, arc: str) -> None:
+        """Queue an existing file once per destination name in the archive.
+
+        Parameters
+        ----------
+        src : Path
+            Local file to include if it exists.
+        arc : str
+            Path to reserve inside the ZIP file.
+        """
         if src.exists() and arc not in seen_arcs:
             seen_arcs.add(arc)
             bundle_pairs.append((src, arc))
@@ -3520,13 +5228,15 @@ def package_v24_zips(
         for src, arc in bundle_pairs:
             zf.write(src, arcname=arc)
     created.append(master_zip)
-    print(f"Generated Master ZIP: {master_zip} ({master_zip.stat().st_size / (1024 * 1024):.2f} MB, {len(bundle_pairs)} files)")
+    print(
+        f"Generated Master ZIP: {master_zip} ({master_zip.stat().st_size / (1024 * 1024):.2f} MB, {len(bundle_pairs)} files)"
+    )
 
     if split_mb and split_mb > 0:
         max_bytes = int(split_mb * 1024 * 1024)
         with zipfile.ZipFile(master_zip, "r") as zf:
             infos = sorted(zf.infolist(), key=lambda x: x.compress_size, reverse=True)
-            bins: list[dict[str, Any]] = []
+            bins: list[_ZipPart] = []
             for info in infos:
                 placed = False
                 for b_item in bins:
@@ -3538,31 +5248,72 @@ def package_v24_zips(
                 if not placed:
                     bins.append({"items": [info], "sz": info.compress_size})
             for idx_b, b_item in enumerate(bins, start=1):
-                part_path = out_dir / f"GeoSweep_Print_Media_Pack_v2.4_SplitPart{idx_b}_of_{len(bins)}.zip"
+                part_path = (
+                    out_dir / f"GeoSweep_Print_Media_Pack_v2.4_SplitPart{idx_b}_of_{len(bins)}.zip"
+                )
                 with zipfile.ZipFile(part_path, "w", zipfile.ZIP_DEFLATED) as pzf:
                     for info in b_item["items"]:
                         pzf.writestr(info.filename, zf.read(info.filename))
                 created.append(part_path)
-                print(f"Generated Split ZIP: {part_path} ({part_path.stat().st_size / (1024 * 1024):.2f} MB, {len(b_item['items'])} files)")
+                print(
+                    f"Generated Split ZIP: {part_path} ({part_path.stat().st_size / (1024 * 1024):.2f} MB, {len(b_item['items'])} files)"
+                )
 
     return created
 
 
 def main_v24() -> None:
+    """Parse CLI options and generate the configured v2.4 print media pack."""
     parser = argparse.ArgumentParser(
         description="Generate the complete GeoSweep Print Media Pack v2.4 (PDFs, SVGs, PNGs, Strict-CSP Web Catalog, Markdown Docs, and ZIP)."
     )
-    parser.add_argument("--config", default="print_pack_v2.4_config.json", help="Path to JSON configuration file.")
-    parser.add_argument("--init-config", action="store_true", help="Write a default print_pack_v2.4_config.json and exit.")
+    parser.add_argument(
+        "--config", default="print_pack_v2.4_config.json", help="Path to JSON configuration file."
+    )
+    parser.add_argument(
+        "--init-config",
+        action="store_true",
+        help="Write a default print_pack_v2.4_config.json and exit.",
+    )
     parser.add_argument("--out-dir", default=".", help="Output directory for generated assets.")
-    parser.add_argument("--no-crop-marks", action="store_true", help="Omit printer crop marks on PDFs.")
-    parser.add_argument("--proof-guides", action="store_true", help="Overlay magenta trim & cyan safe-area QA guides on PDFs.")
-    parser.add_argument("--units", choices=["imperial", "metric"], default=None, help="Range ring units: imperial (1/2.5/5 mi) or metric (2/5/10 km).")
-    parser.add_argument("--formats", default="pdf,svg,png,web,docs", help="Comma-separated formats: pdf,svg,png,web,docs,zip")
-    parser.add_argument("--dpi", type=int, default=None, help="Override standard PNG export DPI (default: 300).")
-    parser.add_argument("--zip", action="store_true", help="Build the complete GeoSweep_Print_Media_Pack_v2.4.zip archive in --out-dir.")
-    parser.add_argument("--split-zip-mb", type=float, default=None, help="Also emit size-capped split ZIP parts (e.g. 6.0 for 6 MB max per part).")
-    parser.add_argument("--cmyk", action="store_true", help="Convert generated PDFs to CMYK in <out-dir>/cmyk/ using Ghostscript (gs).")
+    parser.add_argument(
+        "--no-crop-marks", action="store_true", help="Omit printer crop marks on PDFs."
+    )
+    parser.add_argument(
+        "--proof-guides",
+        action="store_true",
+        help="Overlay magenta trim & cyan safe-area QA guides on PDFs.",
+    )
+    parser.add_argument(
+        "--units",
+        choices=["imperial", "metric"],
+        default=None,
+        help="Range ring units: imperial (1/2.5/5 mi) or metric (2/5/10 km).",
+    )
+    parser.add_argument(
+        "--formats",
+        default="pdf,svg,png,web,docs",
+        help="Comma-separated formats: pdf,svg,png,web,docs,zip",
+    )
+    parser.add_argument(
+        "--dpi", type=int, default=None, help="Override standard PNG export DPI (default: 300)."
+    )
+    parser.add_argument(
+        "--zip",
+        action="store_true",
+        help="Build the complete GeoSweep_Print_Media_Pack_v2.4.zip archive in --out-dir.",
+    )
+    parser.add_argument(
+        "--split-zip-mb",
+        type=float,
+        default=None,
+        help="Also emit size-capped split ZIP parts (e.g. 6.0 for 6 MB max per part).",
+    )
+    parser.add_argument(
+        "--cmyk",
+        action="store_true",
+        help="Convert generated PDFs to CMYK in <out-dir>/cmyk/ using Ghostscript (gs).",
+    )
     args = parser.parse_args()
 
     cfg_path = Path(args.config)
@@ -3577,9 +5328,9 @@ def main_v24() -> None:
         cfg_path.parent.mkdir(parents=True, exist_ok=True)
         cfg_path.write_text(json.dumps(DEFAULT_CONFIG_V24, indent=2) + "\n", encoding="utf-8")
 
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg: _Config = json.loads(cfg_path.read_text(encoding="utf-8"))
     base_dir = cfg_path.resolve().parent
-    opts = cfg.get("print_options", {})
+    opts: _PrintOptions = cfg.get("print_options", {})
     crop_marks = False if args.no_crop_marks else bool(opts.get("include_crop_marks", True))
     dpi = args.dpi or int(opts.get("png_dpi", 300))
     lf_dpi = int(opts.get("large_format_png_dpi", 150))
@@ -3596,12 +5347,12 @@ def main_v24() -> None:
     png_paths: list[Path] = []
     web_paths: list[Path] = []
     doc_paths: list[Path] = []
-    manifest: dict[str, Any] = {
+    manifest: _Manifest = {
         "product": cfg["brand"]["name"],
         "version": cfg["brand"]["version"],
         "packVersion": cfg["schema_version"],
         "units": units,
-        "updatedUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "updatedUtc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "license": cfg["brand"]["license"],
         "assetCount": 0,
         "assets": [],
@@ -3609,11 +5360,26 @@ def main_v24() -> None:
 
     if "pdf" in formats or "png" in formats:
         pdf_dir = out_dir / "pdf"
-        pdf_paths["postcard"] = render_pdf(build_postcard_v2_html(cfg, crop_marks), pdf_dir / "GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf")
-        pdf_paths["slicksheet"] = render_pdf(build_slick_sheet_v2_html(cfg, crop_marks), pdf_dir / "GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf")
-        pdf_paths["cards"] = render_pdf(build_contact_cards_v2_html(cfg, crop_marks), pdf_dir / "GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf")
-        pdf_paths["cards10up"] = render_pdf(build_contact_cards_10up_v2_html(cfg), pdf_dir / "GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf")
-        pdf_paths["brandguide"] = render_pdf(build_brand_guide_v2_html(cfg), pdf_dir / "GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf")
+        pdf_paths["postcard"] = render_pdf(
+            build_postcard_v2_html(cfg, crop_marks),
+            pdf_dir / "GeoSweep_Postcard_6x4_PrintReady_v2.4.pdf",
+        )
+        pdf_paths["slicksheet"] = render_pdf(
+            build_slick_sheet_v2_html(cfg, crop_marks),
+            pdf_dir / "GeoSweep_SlickSheet_OnePager_8.5x11_v2.4.pdf",
+        )
+        pdf_paths["cards"] = render_pdf(
+            build_contact_cards_v2_html(cfg, crop_marks),
+            pdf_dir / "GeoSweep_ContactCards_3.5x2_PrintReady_v2.4.pdf",
+        )
+        pdf_paths["cards10up"] = render_pdf(
+            build_contact_cards_10up_v2_html(cfg),
+            pdf_dir / "GeoSweep_ContactCards_10Up_LetterSheet_v2.4.pdf",
+        )
+        pdf_paths["brandguide"] = render_pdf(
+            build_brand_guide_v2_html(cfg),
+            pdf_dir / "GeoSweep_Print_Brand_Guide_and_Specs_v2.4.pdf",
+        )
 
         for theme in cfg.get("graphic_themes", []):
             key = f"gpostcard_{theme['id']}"
@@ -3622,16 +5388,50 @@ def main_v24() -> None:
                 pdf_dir / f"GeoSweep_Postcard_{theme['slug']}_6x4_v2.4.pdf",
             )
 
-        pdf_paths["gcards"] = render_pdf(build_graphic_contact_cards_html(cfg, crop_marks, base_dir, proof_guides=proof), pdf_dir / "GeoSweep_ContactCards_GraphicsEditions_3.5x2_v2.4.pdf")
-        pdf_paths["gslicksheet"] = render_pdf(build_graphic_slick_sheet_html(cfg, crop_marks, base_dir, proof_guides=proof), pdf_dir / "GeoSweep_SlickSheet_GraphicsEdition_8.5x11_v2.4.pdf")
-        pdf_paths["poster_night"] = render_pdf(build_conference_poster_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof), pdf_dir / "GeoSweep_Conference_Poster_18x24_v2.4.pdf")
-        pdf_paths["poster_day"] = render_pdf(build_conference_poster_daylight_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof), pdf_dir / "GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf")
-        pdf_paths["banner"] = render_pdf(build_tabletop_banner_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof), pdf_dir / "GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf")
-        pdf_paths["pullup"] = render_pdf(build_pullup_banner_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof), pdf_dir / "GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf")
-        pdf_paths["qrstandee"] = render_pdf(build_qr_standee_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof), pdf_dir / "GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf")
-        pdf_paths["sticker"] = render_pdf(build_sticker_diecut_html(cfg, crop_marks, proof_guides=proof), pdf_dir / "GeoSweep_Sticker_DieCut_3x3_v2.4.pdf")
-        pdf_paths["runner"] = render_pdf(build_table_runner_html(cfg, crop_marks, proof_guides=proof), pdf_dir / "GeoSweep_Table_Runner_30x24_v2.4.pdf")
-        pdf_paths["trifold"] = render_pdf(build_trifold_brochure_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof), pdf_dir / "GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf")
+        pdf_paths["gcards"] = render_pdf(
+            build_graphic_contact_cards_html(cfg, crop_marks, base_dir, proof_guides=proof),
+            pdf_dir / "GeoSweep_ContactCards_GraphicsEditions_3.5x2_v2.4.pdf",
+        )
+        pdf_paths["gslicksheet"] = render_pdf(
+            build_graphic_slick_sheet_html(cfg, crop_marks, base_dir, proof_guides=proof),
+            pdf_dir / "GeoSweep_SlickSheet_GraphicsEdition_8.5x11_v2.4.pdf",
+        )
+        pdf_paths["poster_night"] = render_pdf(
+            build_conference_poster_html(
+                cfg, crop_marks, base_dir, units=units, proof_guides=proof
+            ),
+            pdf_dir / "GeoSweep_Conference_Poster_18x24_v2.4.pdf",
+        )
+        pdf_paths["poster_day"] = render_pdf(
+            build_conference_poster_daylight_html(
+                cfg, crop_marks, base_dir, units=units, proof_guides=proof
+            ),
+            pdf_dir / "GeoSweep_Conference_Poster_Daylight_18x24_v2.4.pdf",
+        )
+        pdf_paths["banner"] = render_pdf(
+            build_tabletop_banner_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof),
+            pdf_dir / "GeoSweep_Tabletop_Banner_16x9_32x18_v2.4.pdf",
+        )
+        pdf_paths["pullup"] = render_pdf(
+            build_pullup_banner_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof),
+            pdf_dir / "GeoSweep_PullUp_Banner_33.5x80_v2.4.pdf",
+        )
+        pdf_paths["qrstandee"] = render_pdf(
+            build_qr_standee_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof),
+            pdf_dir / "GeoSweep_Tabletop_QR_Standee_5x7_v2.4.pdf",
+        )
+        pdf_paths["sticker"] = render_pdf(
+            build_sticker_diecut_html(cfg, crop_marks, proof_guides=proof),
+            pdf_dir / "GeoSweep_Sticker_DieCut_3x3_v2.4.pdf",
+        )
+        pdf_paths["runner"] = render_pdf(
+            build_table_runner_html(cfg, crop_marks, proof_guides=proof),
+            pdf_dir / "GeoSweep_Table_Runner_30x24_v2.4.pdf",
+        )
+        pdf_paths["trifold"] = render_pdf(
+            build_trifold_brochure_html(cfg, crop_marks, base_dir, units=units, proof_guides=proof),
+            pdf_dir / "GeoSweep_Trifold_Brochure_8.5x11_v2.4.pdf",
+        )
 
         if args.cmyk:
             convert_pdfs_to_cmyk(pdf_paths, out_dir / "cmyk")
@@ -3646,20 +5446,59 @@ def main_v24() -> None:
         if pdftoppm:
             png_dir = out_dir / "png"
             extra_renders = [
-                ("gslicksheet", dpi, ["GeoSweep_SlickSheet_Graphics_Page1_300dpi_v2.4.png", "GeoSweep_SlickSheet_Graphics_Page2_300dpi_v2.4.png"]),
-                ("poster_night", lf_dpi, [f"GeoSweep_Conference_Poster_18x24_{lf_dpi}dpi_v2.4.png"]),
-                ("poster_day", lf_dpi, [f"GeoSweep_Conference_Poster_Daylight_18x24_{lf_dpi}dpi_v2.4.png"]),
+                (
+                    "gslicksheet",
+                    dpi,
+                    [
+                        "GeoSweep_SlickSheet_Graphics_Page1_300dpi_v2.4.png",
+                        "GeoSweep_SlickSheet_Graphics_Page2_300dpi_v2.4.png",
+                    ],
+                ),
+                (
+                    "poster_night",
+                    lf_dpi,
+                    [f"GeoSweep_Conference_Poster_18x24_{lf_dpi}dpi_v2.4.png"],
+                ),
+                (
+                    "poster_day",
+                    lf_dpi,
+                    [f"GeoSweep_Conference_Poster_Daylight_18x24_{lf_dpi}dpi_v2.4.png"],
+                ),
                 ("banner", lf_dpi, [f"GeoSweep_Tabletop_Banner_16x9_32x18_{lf_dpi}dpi_v2.4.png"]),
                 ("pullup", pu_dpi, [f"GeoSweep_PullUp_Banner_33.5x80_{pu_dpi}dpi_v2.4.png"]),
-                ("qrstandee", dpi, [f"GeoSweep_Tabletop_QR_Standee_Night_{dpi}dpi_v2.4.png", f"GeoSweep_Tabletop_QR_Standee_Daylight_{dpi}dpi_v2.4.png"]),
-                ("sticker", dpi, [f"GeoSweep_Sticker_DieCut_3x3_{dpi}dpi_v2.4.png", f"GeoSweep_Sticker_6Up_Sheet_{dpi}dpi_v2.4.png"]),
+                (
+                    "qrstandee",
+                    dpi,
+                    [
+                        f"GeoSweep_Tabletop_QR_Standee_Night_{dpi}dpi_v2.4.png",
+                        f"GeoSweep_Tabletop_QR_Standee_Daylight_{dpi}dpi_v2.4.png",
+                    ],
+                ),
+                (
+                    "sticker",
+                    dpi,
+                    [
+                        f"GeoSweep_Sticker_DieCut_3x3_{dpi}dpi_v2.4.png",
+                        f"GeoSweep_Sticker_6Up_Sheet_{dpi}dpi_v2.4.png",
+                    ],
+                ),
                 ("runner", lf_dpi, [f"GeoSweep_Table_Runner_30x24_{lf_dpi}dpi_v2.4.png"]),
-                ("trifold", dpi, [f"GeoSweep_Trifold_Brochure_Outside_{dpi}dpi_v2.4.png", f"GeoSweep_Trifold_Brochure_Inside_{dpi}dpi_v2.4.png"]),
+                (
+                    "trifold",
+                    dpi,
+                    [
+                        f"GeoSweep_Trifold_Brochure_Outside_{dpi}dpi_v2.4.png",
+                        f"GeoSweep_Trifold_Brochure_Inside_{dpi}dpi_v2.4.png",
+                    ],
+                ),
             ]
             for key, r_dpi, names in extra_renders:
                 if pdf_paths.get(key):
                     tmp_p = png_dir / f"_tmp_{key}"
-                    subprocess.run([pdftoppm, "-png", "-r", str(r_dpi), str(pdf_paths[key]), str(tmp_p)], check=True)
+                    subprocess.run(
+                        [pdftoppm, "-png", "-r", str(r_dpi), str(pdf_paths[key]), str(tmp_p)],
+                        check=True,
+                    )
                     for idx_r, raw in enumerate(sorted(png_dir.glob(f"_tmp_{key}-*.png"))):
                         if idx_r < len(names):
                             target = png_dir / names[idx_r]
@@ -3670,7 +5509,7 @@ def main_v24() -> None:
                             raw.unlink()
 
     if "web" in formats:
-        b = cfg["brand"]
+        b = cfg["brand"]  # noqa: F841 - retain the existing required-key lookup
         w = cfg["website_integration"]
         base_url = w["base_download_path"]
         dim_map = {
@@ -3685,48 +5524,64 @@ def main_v24() -> None:
             "cards10up": '8.5" × 11" US Letter Duplex',
             "brandguide": '8.5" × 11" US Letter (2 pp)',
         }
-        entries: list[dict[str, Any]] = []
+        entries: list[_Asset] = []
         for k, path in pdf_paths.items():
             if path.exists():
                 sz, digest = file_metadata(path)
-                entries.append({
-                    "filename": path.name,
-                    "path": f"{base_url}pdf/{path.name}",
-                    "format": "PDF",
-                    "title": path.stem.replace("_", " "),
-                    "dimensions": dim_map.get(k, 'Press-Ready PDF (0.125" bleed)'),
-                    "sizeBytes": sz,
-                    "sizeHuman": f"{sz / 1024:.1f} KB" if sz < 1024 * 1024 else f"{sz / (1024 * 1024):.2f} MB",
-                    "sha256": digest,
-                    "alt": f"GeoSweep print-ready PDF: {path.stem.replace('_', ' ')}.",
-                })
+                entries.append(
+                    {
+                        "filename": path.name,
+                        "path": f"{base_url}pdf/{path.name}",
+                        "format": "PDF",
+                        "title": path.stem.replace("_", " "),
+                        "dimensions": dim_map.get(k, 'Press-Ready PDF (0.125" bleed)'),
+                        "sizeBytes": sz,
+                        "sizeHuman": f"{sz / 1024:.1f} KB"
+                        if sz < 1024 * 1024
+                        else f"{sz / (1024 * 1024):.2f} MB",
+                        "sha256": digest,
+                        "alt": f"GeoSweep print-ready PDF: {path.stem.replace('_', ' ')}.",
+                    }
+                )
         for path in svg_paths:
             sz, digest = file_metadata(path)
-            entries.append({
-                "filename": path.name,
-                "path": f"{base_url}svg/{path.name}",
-                "format": "SVG",
-                "title": path.stem.replace("_", " "),
-                "dimensions": "Scalable Vector",
-                "sizeBytes": sz,
-                "sizeHuman": f"{sz / 1024:.1f} KB",
-                "sha256": digest,
-                "alt": f"GeoSweep scalable vector graphic: {path.stem.replace('_', ' ')}.",
-            })
+            entries.append(
+                {
+                    "filename": path.name,
+                    "path": f"{base_url}svg/{path.name}",
+                    "format": "SVG",
+                    "title": path.stem.replace("_", " "),
+                    "dimensions": "Scalable Vector",
+                    "sizeBytes": sz,
+                    "sizeHuman": f"{sz / 1024:.1f} KB",
+                    "sha256": digest,
+                    "alt": f"GeoSweep scalable vector graphic: {path.stem.replace('_', ' ')}.",
+                }
+            )
         for path in png_paths:
             sz, digest = file_metadata(path)
-            p_dpi = pu_dpi if "PullUp" in path.name else (lf_dpi if any(t in path.name for t in ("Poster", "Banner", "Runner")) else dpi)
-            entries.append({
-                "filename": path.name,
-                "path": f"{base_url}png/{path.name}",
-                "format": "PNG",
-                "title": path.stem.replace("_", " "),
-                "dimensions": f"{p_dpi} DPI",
-                "sizeBytes": sz,
-                "sizeHuman": f"{sz / 1024:.1f} KB" if sz < 1024 * 1024 else f"{sz / (1024 * 1024):.2f} MB",
-                "sha256": digest,
-                "alt": f"GeoSweep {p_dpi} DPI preview: {path.stem.replace('_', ' ')}.",
-            })
+            p_dpi = (
+                pu_dpi
+                if "PullUp" in path.name
+                else (
+                    lf_dpi if any(t in path.name for t in ("Poster", "Banner", "Runner")) else dpi
+                )
+            )
+            entries.append(
+                {
+                    "filename": path.name,
+                    "path": f"{base_url}png/{path.name}",
+                    "format": "PNG",
+                    "title": path.stem.replace("_", " "),
+                    "dimensions": f"{p_dpi} DPI",
+                    "sizeBytes": sz,
+                    "sizeHuman": f"{sz / 1024:.1f} KB"
+                    if sz < 1024 * 1024
+                    else f"{sz / (1024 * 1024):.2f} MB",
+                    "sha256": digest,
+                    "alt": f"GeoSweep {p_dpi} DPI preview: {path.stem.replace('_', ' ')}.",
+                }
+            )
 
         manifest["assetCount"] = len(entries)
         manifest["assets"] = entries
@@ -3741,21 +5596,35 @@ def main_v24() -> None:
         web_paths.append(js_path)
         print(f"Generated External JS: {js_path}")
 
-        html_out = build_v24_site_page(cfg, manifest, len(pdf_paths), len(svg_paths), len(png_paths))
+        html_out = build_v24_site_page(
+            cfg, manifest, len(pdf_paths), len(svg_paths), len(png_paths)
+        )
         h_path = out_dir / "print-media.html"
         h_path.write_text(html_out, encoding="utf-8")
         web_paths.append(h_path)
         print(f"Generated Strict-CSP Page: {h_path} ({len(html_out):,} bytes)")
 
         sn_path = out_dir / "press-kit-print-section-snippet.html"
-        sn_path.write_text(build_press_kit_snippet(cfg, len(pdf_paths), len(svg_paths), len(png_paths)), encoding="utf-8")
+        sn_path.write_text(
+            build_press_kit_snippet(cfg, len(pdf_paths), len(svg_paths), len(png_paths)),
+            encoding="utf-8",
+        )
         web_paths.append(sn_path)
         print(f"Generated Press-Kit Snippet: {sn_path}")
 
     if "docs" in formats:
-        art_cnt = len(list((base_dir / "artwork").glob("*.jpg"))) if (base_dir / "artwork").exists() else 4
+        art_cnt = (
+            len(list((base_dir / "artwork").glob("*.jpg")))
+            if (base_dir / "artwork").exists()
+            else 4
+        )
         guide_p = out_dir / "PRINT_MEDIA_PACK_v2.4_GUIDE.md"
-        guide_p.write_text(build_pack_guide_md(cfg, manifest, len(pdf_paths), len(svg_paths), len(png_paths), art_cnt), encoding="utf-8")
+        guide_p.write_text(
+            build_pack_guide_md(
+                cfg, manifest, len(pdf_paths), len(svg_paths), len(png_paths), art_cnt
+            ),
+            encoding="utf-8",
+        )
         doc_paths.append(guide_p)
         print(f"Generated Guide MD: {guide_p} ({guide_p.stat().st_size:,} bytes)")
 
@@ -3765,7 +5634,12 @@ def main_v24() -> None:
         print(f"Generated Capabilities MD: {cap_p} ({cap_p.stat().st_size:,} bytes)")
 
         prompt_p = out_dir / "00_SITE_AGENT_INTEGRATION_PROMPT.md"
-        prompt_p.write_text(build_agent_integration_prompt_md(cfg, len(pdf_paths), len(svg_paths), len(png_paths), art_cnt), encoding="utf-8")
+        prompt_p.write_text(
+            build_agent_integration_prompt_md(
+                cfg, len(pdf_paths), len(svg_paths), len(png_paths), art_cnt
+            ),
+            encoding="utf-8",
+        )
         doc_paths.append(prompt_p)
         print(f"Generated Agent Prompt MD: {prompt_p} ({prompt_p.stat().st_size:,} bytes)")
 

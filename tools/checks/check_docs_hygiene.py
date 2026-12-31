@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stdlib Markdown linter for GeoSweep documentation hygiene.
+"""Check GeoSweep Markdown structure and whitespace using the standard library.
 
 Checks:
 - Single H1 heading (# ) at top of document (handling CHANGELOG.md generated
@@ -74,7 +74,20 @@ def _first_heading_line(rel: str, name: str, lines: list[str]) -> int:
 
 
 def check_markdown_file(path: Path, *, repo_root: Path) -> list[str]:
-    """Return a list of lint violation strings for a single Markdown file."""
+    """Check headings, lists, fenced blocks, and whitespace in one document.
+
+    Parameters
+    ----------
+    path : Path
+        UTF-8 Markdown file to inspect, with or without a byte order mark.
+    repo_root : Path
+        Root used for relative diagnostics and heading exemptions.
+
+    Returns
+    -------
+    list[str]
+        Violations in scan order, including line numbers where applicable.
+    """
     errors: list[str] = []
     raw = path.read_text(encoding="utf-8-sig")
     rel = path.relative_to(repo_root).as_posix()
@@ -148,7 +161,20 @@ def _is_ignored_rel(rel: str) -> bool:
 
 
 def collect_markdown_files(paths: list[Path], repo_root: Path) -> list[Path]:
-    """Resolve target Markdown files, respecting ignored directories."""
+    """Collect unique Markdown paths while skipping excluded subtrees.
+
+    Parameters
+    ----------
+    paths : list[Path]
+        Individual files and directories. An empty list scans the repository root.
+    repo_root : Path
+        Base directory for relative targets and exclusion rules.
+
+    Returns
+    -------
+    list[Path]
+        Sorted, deduplicated paths to Markdown documents.
+    """
     targets: list[Path] = []
     if not paths:
         paths = [repo_root]
@@ -183,6 +209,18 @@ def collect_markdown_files(paths: list[Path], repo_root: Path) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Scan the requested Markdown targets and print a violation summary.
+
+    Parameters
+    ----------
+    argv : list[str] | None
+        Command-line options and paths, or None for process arguments.
+
+    Returns
+    -------
+    int
+        One if any document fails validation, otherwise zero, including an empty scan.
+    """
     parser = argparse.ArgumentParser(
         description="Validate Markdown files against GeoSweep documentation hygiene rules."
     )

@@ -8,6 +8,42 @@ emulator/DHU/hardware helpers, release/signing scripts, and Python tests for
 > Brand, social, and print asset generators live alongside their asset suites
 > under `library/` (see [Related tools outside `tools/`](#related-tools-outside-tools)).
 
+## Python Quality Checks
+
+Use Python 3.11 or later. Install the pinned development tools in a local
+environment and activate it before committing. In PowerShell, run
+
+~~~powershell
+python -m venv .cache/quality
+.\.cache\quality\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+pre-commit install
+~~~
+
+If Git already uses the repository's [.githooks](../.githooks/) directory,
+keep that configuration and skip the install command. On Linux, activate
+the environment with `source .cache/quality/bin/activate`.
+
+Ruff fixes safe lint findings and formats staged Python files. Review the
+changes and stage them again before retrying the commit. The contract check
+compares tracked files against Ruff discovery, validates NumPy docstrings,
+and runs strict mypy across the project, including hidden automation scripts.
+CI runs the following read-only checks.
+
+~~~shell
+ruff check .
+ruff format --check .
+python tools/checks/check_python_contracts.py
+python tools/run_checks.py
+~~~
+
+Use typed parameters and return values, including for private functions.
+Document public APIs with an imperative summary and NumPy sections for
+parameters, attributes, returned or yielded values, and raised exceptions
+as applicable. Review the meaning of those descriptions against callers and tests.
+The type stubs support static checks. Running asset generators still requires
+their runtime dependencies and source assets.
+
 ## Directory Layout
 
 | Path | Contents |
@@ -47,7 +83,8 @@ Status legend:
 | [`checks/check_live_headers.py`](checks/check_live_headers.py) | Manual / conditional | Referenced by `checks/validate_site.py` warning output | Sends HTTP `HEAD` to `https://geosweep.app/` (or custom URL arg) to verify live security headers (not run in offline CI) |
 | [`checks/check_docs_hygiene.py`](checks/check_docs_hygiene.py) | Manual / conditional | `docs/README.md`, `tools/automation/run-ci-local.ps1` | Validates Markdown structure, heading hierarchy, and repository documentation hygiene |
 | [`checks/check_web_hygiene.py`](checks/check_web_hygiene.py) | Manual / conditional | `tools/automation/run-ci-local.ps1` | Checks `site/` HTML/CSS/asset hygiene rules beyond core `validate_site.py` checks |
-| [`checks/check_changes.py`](checks/check_changes.py) | Manual / conditional | Local pre-commit / PR triage | Inspects changed files and summarizes affected validation gates and repo areas |
+| [`checks/check_changes.py`](checks/check_changes.py) | Manual / conditional | Local pre-commit / PR triage | Reports newly added files over the configured size limit |
+| [`checks/check_python_contracts.py`](checks/check_python_contracts.py) | Active (CI) | Pre-commit and Android CI | Checks Python file discovery, public API documentation, and strict typing |
 | [`checks/check_icons.mjs`](checks/check_icons.mjs) | Manual / conditional | `docs/checklists/media-pipeline.md` | Validates SVG icon cleanliness, metadata stripping, and safe inline markup via Node.js |
 | [`checks/verify_16kb_elf_alignment.py`](checks/verify_16kb_elf_alignment.py) | Active (CI) | Executed by `android-ci.yml` and `release.yml`; imported by `tests/test_16kb_alignment.py` and `tests/test_tooling_properties.py`; called by `android/verify_hardware_and_dhu.ps1` and `release/publish_github_release.ps1` | Verifies strict 16 KB (`0x4000`) ELF64 `PT_LOAD`, `PT_GNU_RELRO`, and APK `ZIP_STORED` offsets inside `.apk` / `.aab` artifacts |
 

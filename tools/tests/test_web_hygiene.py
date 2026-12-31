@@ -21,7 +21,10 @@ from check_web_hygiene import (  # noqa: E402
 
 
 class WebHygieneTests(unittest.TestCase):
+    """Check HTML, asset, and GeoJSON web hygiene rules."""
+
     def test_valid_html_with_same_origin_beacon_and_jsonld_passes(self) -> None:
+        """Verify valid html with same origin beacon and jsonld passes."""
         html = (
             "<!doctype html><html><head>"
             '<link rel="stylesheet" href="styles.css">'
@@ -33,6 +36,7 @@ class WebHygieneTests(unittest.TestCase):
         self.assertEqual(check_html_content(html, "site/index.html"), [])
 
     def test_catches_insecure_resource_and_missing_sri(self) -> None:
+        """Verify catches insecure resource and missing sri."""
         html = (
             "<html><head>"
             '<link rel="stylesheet" href="http://cdn.example.com/a.css">'
@@ -46,11 +50,13 @@ class WebHygieneTests(unittest.TestCase):
         self.assertIn("insecure src value", joined)
 
     def test_accepts_external_script_with_valid_sri_and_crossorigin(self) -> None:
+        """Verify accepts external script with valid sri and crossorigin."""
         sri = "sha384-" + ("A" * 64)
         html = f'<script src="https://cdn.example.com/lib.js" integrity="{sri}" crossorigin="anonymous"></script>'
         self.assertEqual(check_html_content(html, "site/sri.html"), [])
 
     def test_catches_invalid_jsonld_and_wrong_context(self) -> None:
+        """Verify catches invalid jsonld and wrong context."""
         bad_json = '<script type="application/ld+json">{broken</script>'
         self.assertIn("invalid JSON-LD", "\n".join(check_html_content(bad_json, "site/a.html")))
 
@@ -58,6 +64,7 @@ class WebHygieneTests(unittest.TestCase):
         self.assertIn("@context", "\n".join(check_html_content(wrong_ctx, "site/b.html")))
 
     def test_catches_forbidden_raw_asset_extension(self) -> None:
+        """Verify catches forbidden raw asset extension."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             assets = root / "site" / "assets"
@@ -69,6 +76,7 @@ class WebHygieneTests(unittest.TestCase):
             self.assertIn(".dng", errors[0])
 
     def test_geojson_validation_bounds_and_closed_ring(self) -> None:
+        """Verify geojson validation bounds and closed ring."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             good = root / "good.geojson"
