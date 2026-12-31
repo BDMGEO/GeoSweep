@@ -19,6 +19,7 @@ Specialist prose modules remain in `.agents/` **only** for judgment calls that c
 - Web security & GEO judgment: [`.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md`](.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md)
 - QA & anti-fabrication: [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md)
 - Documentation maintenance workflow (skill): [`.agents/skills/geosweep-docs-maintenance/SKILL.md`](.agents/skills/geosweep-docs-maintenance/SKILL.md) (use when auditing, moving, or updating root/`docs/` Markdown; see [docs/AGENTS.md](docs/AGENTS.md))
+- Branch promotion & release workflow (skill): [`.agents/skills/promoting-develop-to-main/SKILL.md`](.agents/skills/promoting-develop-to-main/SKILL.md) (use when promoting `develop` to `main`, compacting `changelog.d/` pre-PR, squash-merging under `Protect main`, realigning `develop`, or tagging `v*` releases)
 
 ## Irreducible Non-Negotiables
 
