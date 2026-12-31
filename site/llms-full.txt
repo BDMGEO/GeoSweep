@@ -1364,7 +1364,7 @@ Security & Trust
 
 # GeoSweep Security Architecture
 
-Last updated: December 23, 2026 • Canonical Security Policy: [https://geosweep.app/security.html](https://geosweep.app/security.html) • RFC 9116: [/.well-known/security.txt](https://geosweep.app/.well-known/security.txt) • Contact: [support@geosweep.app](mailto:support@geosweep.app) (alias: [security@geosweep.app](mailto:security@geosweep.app))
+Last updated: December 30, 2026 • Canonical Security Policy: [https://geosweep.app/security.html](https://geosweep.app/security.html) • RFC 9116: [/.well-known/security.txt](https://geosweep.app/.well-known/security.txt) • Contact: [support@geosweep.app](mailto:support@geosweep.app) (alias: [security@geosweep.app](mailto:security@geosweep.app))
 
 GeoSweep handles GPS coordinates and optional credentials for private self-hosted OGC servers. Its security architecture minimizes attack surface by running local-first with zero third-party advertising or analytics SDKs.
 
@@ -1394,7 +1394,13 @@ Both `backup_rules.xml` and `data_extraction_rules.xml` explicitly exclude Keyst
 
 ## 5. Responsible Vulnerability Disclosure
 
-If you discover a security vulnerability in the GeoSweep Android app, Android Auto integration, or `geosweep.app`, please report it privately to [support@geosweep.app](mailto:support@geosweep.app) (or [security@geosweep.app](mailto:security@geosweep.app)) before public disclosure. Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.
+If you discover a security vulnerability in the GeoSweep Android app, Android Auto integration, or `geosweep.app`, please report it privately before public disclosure using either channel:
+
+- GitHub Private Vulnerability Reporting (Preferred): Open a private draft advisory at [https://github.com/BDMGEO/GeoSweep/security/advisories/new](https://github.com/BDMGEO/GeoSweep/security/advisories/new).
+
+- Email: Send details to [support@geosweep.app](mailto:support@geosweep.app) (or [security@geosweep.app](mailto:security@geosweep.app)).
+
+Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.
 
 ## 6. Email Authentication & Deliverability Runbook
 
