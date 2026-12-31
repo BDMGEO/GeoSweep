@@ -228,14 +228,23 @@ class CoreClientsAndCacheEdgeCasesTest {
     @Test
     fun edrExecuteCancellableCancelsCallAndPropagatesCancellation() = kotlinx.coroutines.runBlocking {
         val started = CountDownLatch(1)
+        val finished = CountDownLatch(1)
         val release = CountDownLatch(1)
         val wasCanceled = AtomicBoolean(false)
         val httpClient = OkHttpClient.Builder()
             .addInterceptor { chain ->
-                started.countDown()
-                release.await(5, TimeUnit.SECONDS)
-                wasCanceled.set(chain.call().isCanceled())
-                throw IOException("canceled")
+                try {
+                    val call = chain.call()
+                    started.countDown()
+                    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                    while (!call.isCanceled() && System.nanoTime() < deadline && release.count > 0) {
+                        Thread.sleep(10)
+                    }
+                    wasCanceled.set(call.isCanceled())
+                    throw IOException("canceled")
+                } finally {
+                    finished.countDown()
+                }
             }
             .build()
         val client = OgcEdrClient(httpClient, "https://edr.example.test")
@@ -248,11 +257,17 @@ class CoreClientsAndCacheEdgeCasesTest {
                 caughtCancellation.complete(true)
             }
         }
-        assertTrue(started.await(3, TimeUnit.SECONDS))
-        job.cancel()
-        release.countDown()
-        assertTrue(caughtCancellation.await())
-        assertTrue(wasCanceled.get())
+        try {
+            assertTrue("interceptor did not start", started.await(5, TimeUnit.SECONDS))
+            job.cancel()
+            job.join()
+            assertTrue("interceptor did not finish", finished.await(10, TimeUnit.SECONDS))
+            assertTrue("expected CancellationException", caughtCancellation.await())
+            assertTrue("expected OkHttp call to be canceled", wasCanceled.get())
+        } finally {
+            job.cancel()
+            release.countDown()
+        }
     }
 
     // endregion
