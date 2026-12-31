@@ -1,6 +1,7 @@
 import { rings } from "./rings.js";
 import { scanTime, scanLabel } from "./radar.js";
-import { radarTile } from "./tiles.js";
+import { bootGuard, recoveryReport } from "./safe-mode.js";
+import { clearHistory, radarTile } from "./tiles.js";
 import { recolor } from "./palette.js";
 import { frames, frameLabel, FramePool, rollingEnd } from "./playback.js";
 
@@ -10,6 +11,10 @@ const day = () => document.documentElement.dataset.theme === "day";
 const style = () => "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
 const controls = ["zoom-in", "zoom-out", "radar", "rings", "units", "playback"];
 const statusCopy = document.querySelector(".status-copy");
+let storage;
+try { storage = window.sessionStorage; } catch { /* Use memory only. */ }
+const guard = bootGuard(storage);
+let gpuFailure = false;
 const scrub = el("scrub");
 const archive = el("archive");
 const ringIds = ["rings-0", "rings-1", "rings-2"];
@@ -155,6 +160,7 @@ function loadLayers() {
   show(selected);
   status();
   checkScan();
+  guard.healthy();
   polling = setInterval(checkScan, 60000);
 }
 
@@ -170,10 +176,63 @@ function loading() {
   controls.forEach(id => { el(id).disabled = true; });
 }
 
-function failed() {
+function recover(gpu) {
+  gpuFailure = gpu;
+  el("launch-title").textContent = "Safe Mode";
+  el("launch-note").textContent = gpu
+    ? "WebGL could not start. Check browser graphics support before restarting."
+    : "Repeated map starts failed. Map loading is paused.";
+  el("start").hidden = true;
+  el("map-launch").hidden = false;
+  el("recovery").hidden = false;
+  statusCopy.textContent = "Safe mode";
+  el("clear-history").focus();
+}
+
+el("clear-history").onclick = () => {
+  clearHistory();
+  el("recovery-result").textContent = "Cached radar frames cleared.";
+};
+el("reset-display").onclick = () => {
+  el("window").value = "30";
+  el("speed").value = "1";
+  archive.value = "";
+  selected = null;
+  follow = true;
+  metric = false;
+  document.querySelector(".unit-value").textContent = "mi";
+  for (const id of ["radar", "rings", "palette"]) {
+    el(id).setAttribute("aria-pressed", String(id !== "palette"));
+  }
+  setWindow(liveEnd());
+  el("recovery-result").textContent = "Default radar and range settings restored.";
+};
+el("export-report").onclick = () => {
+  const report = new Blob([recoveryReport(guard, gpuFailure)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(report);
+  link.download = "geosweep-startup.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+el("restart").onclick = () => {
+  guard.clear();
+  el("recovery").hidden = true;
+  el("recovery-result").textContent = "";
+  el("start").hidden = false;
+  el("launch-note").textContent = "Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.";
+  el("start").click();
+};
+
+function failed(error) {
   loading();
   map?.remove();
   map = null;
+  const gpu = /webgl|gpuinitialization/i.test(error?.message ?? "");
+  if (guard.failed() || gpu) {
+    recover(gpu);
+    return;
+  }
   statusCopy.textContent = "Map unavailable. Check your connection and WebGL 2.";
   el("launch-title").textContent = "Map unavailable";
   el("start").textContent = "Try Again";
@@ -185,6 +244,10 @@ loading();
 setWindow(liveEnd());
 statusCopy.textContent = "Map preview";
 el("start").addEventListener("click", async () => {
+  if (!guard.begin()) {
+    recover(false);
+    return;
+  }
   el("map-launch").hidden = true;
   loading();
   try {
@@ -202,14 +265,14 @@ el("start").addEventListener("click", async () => {
     map.on("move", () => { if (pool) updateCenter(); });
     map.on("error", event => {
       if (event.sourceId?.startsWith("radar-")) return;
-      if (!pool) failed();
+      if (!pool) failed(event.error);
       else {
         mapError = true;
         status();
       }
     });
-  } catch {
-    failed();
+  } catch (error) {
+    failed(error);
   }
 });
 

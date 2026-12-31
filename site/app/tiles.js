@@ -140,6 +140,11 @@ const MAX_BYTES = 24 * 1024 * 1024;
 const MAX_TILES = 2048;
 let historyBytes = 0;
 
+export function clearHistory() {
+  history.clear();
+  historyBytes = 0;
+}
+
 function remember(key, data) {
   if (data.byteLength > MAX_BYTES || history.has(key)) return;
   while (history.size >= MAX_TILES || historyBytes + data.byteLength > MAX_BYTES) {

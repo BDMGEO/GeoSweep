@@ -39,8 +39,15 @@
     <section id="map-launch" class="launch-card" aria-labelledby="launch-title">
       <span class="launch-kicker">GeoSweep Radar</span>
       <h1 id="launch-title">Explore Radar</h1>
-      <p>Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.</p>
+      <p id="launch-note">Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.</p>
       <button id="start" class="launch-button" type="button">Start Map</button>
+      <div id="recovery" hidden>
+        <button id="clear-history" type="button">Clear Ephemeral Tile Cache</button>
+        <button id="reset-display" type="button">Reset Map Controls</button>
+        <button id="export-report" type="button">Export Crash Diagnostics</button>
+        <button id="restart" type="button">Restart GeoSweep</button>
+        <p id="recovery-result" role="status"></p>
+      </div>
     </section>
 
     <header class="hud-top" aria-label="Map controls">

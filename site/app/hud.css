@@ -190,6 +190,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #7dd3fc; outline-offs
 .launch-card h1 { margin: 10px 0 8px; font-size: 22px; letter-spacing: -.035em; }
 .launch-card p { margin: 0; color: var(--hud-muted); font-size: 13px; line-height: 1.55; }
 .launch-button { min-height: 48px; margin-top: 20px; padding: 0 22px; border: 1px solid #7dd3fc; border-radius: 11px; background: #0369a1; color: #fff; font-size: 13px; font-weight: 750; cursor: pointer; }
+#recovery:not([hidden]) { display: grid; gap: 6px; margin-top: 12px; }
+#recovery button { min-height: 48px; padding: 6px; color: var(--hud-ink); border: 1px solid var(--hud-line); border-radius: 10px; background: var(--hud-panel-soft); cursor: pointer; }
+#recovery #restart { background: #075985; color: white; }
 .launch-button:hover { background: #075985; }
 .launch-button:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
 

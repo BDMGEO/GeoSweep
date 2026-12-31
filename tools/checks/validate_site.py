@@ -55,6 +55,7 @@ REQUIRED_SITE_FILES = (
     "app/hud.css",
     "app/radar.js",
     "app/playback.js",
+    "app/safe-mode.js",
     "app/palette.js",
     "app/rings.js",
     "app/tiles.js",
