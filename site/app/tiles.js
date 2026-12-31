@@ -1,4 +1,8 @@
 const IEM_TILE_TEMPLATE = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913";
+const IEM_WMS_ENDPOINT = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi";
+const WEB_MERCATOR_HALF_WORLD = 20037508.342789244;
+const RADAR_CADENCE_MS = 5 * 60 * 1000;
+const RADAR_ARCHIVE_START_MS = Date.UTC(2012, 0, 1);
 const MAX_CONCURRENT = 4;
 const STARTS_PER_SECOND = 4;
 const START_WINDOW_MS = 1000;
@@ -21,11 +25,36 @@ function parseTileUrl(value) {
   } catch {
     throw new TypeError("Invalid IEM tile URL");
   }
-  const match = /^\/(\d+)\/(\d+)\.png$/.exec(parsed.pathname);
-  if (parsed.protocol !== "iem:" || parsed.username || parsed.password || parsed.search || parsed.hash ||
-      !/^\d+$/.test(parsed.hostname) || !match || parsed.port) {
-    throw new TypeError("Expected iem://{z}/{x}/{y}.png");
+  if (parsed.protocol !== "iem:" || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.port) {
+    throw new TypeError("Expected an IEM tile URL");
   }
+  const frameMatch = parsed.hostname === "frame" && /^\/(\d+)\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(parsed.pathname);
+  if (frameMatch) {
+    const timestamp = Number(frameMatch[1]);
+    const z = Number(frameMatch[2]);
+    const x = Number(frameMatch[3]);
+    const y = Number(frameMatch[4]);
+    if (![timestamp, z, x, y].every(Number.isSafeInteger)) throw new RangeError("IEM frame URL contains unsafe integers");
+    if (timestamp < RADAR_ARCHIVE_START_MS || timestamp % RADAR_CADENCE_MS !== 0 || timestamp > Date.now()) {
+      throw new RangeError("IEM frame timestamp must be a five-minute UTC frame since 2012 and not in the future");
+    }
+    if (z > 30 || x >= 2 ** z || y >= 2 ** z) throw new RangeError("IEM tile coordinates are outside the XYZ matrix");
+    const span = (2 * WEB_MERCATOR_HALF_WORLD) / (2 ** z);
+    const minX = -WEB_MERCATOR_HALF_WORLD + x * span;
+    const maxX = minX + span;
+    const maxY = WEB_MERCATOR_HALF_WORLD - y * span;
+    const minY = maxY - span;
+    const request = new URL(IEM_WMS_ENDPOINT);
+    for (const [key, value] of Object.entries({
+      SERVICE: "WMS", VERSION: "1.1.1", REQUEST: "GetMap", FORMAT: "image/png",
+      TRANSPARENT: "true", LAYERS: "nexrad-n0q-wmst", SRS: "EPSG:3857",
+      BBOX: `${minX},${minY},${maxX},${maxY}`, WIDTH: "256", HEIGHT: "256",
+      TIME: new Date(timestamp).toISOString().replace(".000Z", "Z")
+    })) request.searchParams.set(key, value);
+    return request.toString();
+  }
+  const match = /^\/(\d+)\/(\d+)\.png$/.exec(parsed.pathname);
+  if (!/^\d+$/.test(parsed.hostname) || !match) throw new TypeError("Expected iem://{z}/{x}/{y}.png or iem://frame/{epochMilliseconds}/{z}/{x}/{y}.png");
   const z = Number(parsed.hostname);
   const x = Number(match[1]);
   const y = Number(match[2]);
@@ -33,6 +62,18 @@ function parseTileUrl(value) {
     throw new RangeError("IEM tile coordinates are outside the XYZ matrix");
   }
   return `${IEM_TILE_TEMPLATE}/${z}/${x}/${y}.png`;
+}
+
+async function readImage(response) {
+  const contentType = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+  if (contentType !== "image/png") throw new Error("IEM tile response was not a PNG image");
+  const data = await response.arrayBuffer();
+  const bytes = new Uint8Array(data);
+  const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (bytes.length < 8 || !pngSignature.every((byte, index) => bytes[index] === byte)) {
+    throw new Error("IEM tile response did not contain a PNG image");
+  }
+  return data;
 }
 
 function schedulePump(delay) {
@@ -92,9 +133,35 @@ function cooldownFrom(response) {
   cooldownUntil = Math.max(cooldownUntil, Date.now() + delay);
 }
 
+// Reuse only timestamped imagery during this tab's playback session.
+// MapLibre may transfer (detach) a returned buffer, so retain a separate copy.
+const history = new Map();
+const MAX_BYTES = 24 * 1024 * 1024;
+const MAX_TILES = 2048;
+let historyBytes = 0;
+
+function remember(key, data) {
+  if (data.byteLength > MAX_BYTES || history.has(key)) return;
+  while (history.size >= MAX_TILES || historyBytes + data.byteLength > MAX_BYTES) {
+    const oldest = history.keys().next().value;
+    historyBytes -= history.get(oldest).byteLength;
+    history.delete(oldest);
+  }
+  history.set(key, data.slice(0));
+  historyBytes += data.byteLength;
+}
+
 export async function radarTile({ url }, abortController) {
   const requestUrl = parseTileUrl(url);
   const signal = abortController?.signal;
+  signal?.throwIfAborted();
+  const historical = url.startsWith("iem://frame/");
+  if (historical && history.has(url)) {
+    const saved = history.get(url);
+    history.delete(url);
+    history.set(url, saved);
+    return { data: saved.slice(0) };
+  }
   const release = await acquire(signal);
   const timeout = setTimeout(() => abortController?.abort(), 15000);
   try {
@@ -105,7 +172,11 @@ export async function radarTile({ url }, abortController) {
     });
     if (response.status === 429) cooldownFrom(response);
     if (!response.ok) throw new Error(`IEM tile request failed (${response.status})`);
-    return { data: await response.arrayBuffer() };
+    const data = await readImage(response);
+    if (historical && !/no-store|private/i.test(response.headers.get("cache-control") ?? "")) {
+      remember(url, data);
+    }
+    return { data };
   } finally {
     clearTimeout(timeout);
     release();
