@@ -111,7 +111,7 @@ When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo
 
 The manually dispatched release workflow runs unit tests, release lint, builds the Play bundle and release APKs, and assembles the sideload APK. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
 
-Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable.
+Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.0.1 remains the current public app; v1.1.0 is unreleased.
 
 See [Coverage & Testing](./coverage-and-testing.html), [Install & Releases](../beta.html), and [Changelog & Roadmap](../changelog.html).
 
@@ -139,7 +139,7 @@ This page does not state a current percentage. The badge is generated data and c
 
 Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.
 
-Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles remain development work until a later release proves otherwise. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).
+Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are v1.1.0 development and remain unreleased. Runtime evidence and final release verification are pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).
 
 
 ---
@@ -310,7 +310,7 @@ and colorblind-safe radar palettes on Android 8.0+ (API 26–36).
 Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
 
 Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.1 shipping capabilities
-from current development proposals; not part of published v1.0.1. Check the [Capability Matrix](../features.html#capability-matrix)
+from v1.1.0 development and later proposals. v1.1.0 is unreleased. Check the [Capability Matrix](../features.html#capability-matrix)
 or [Changelog & Roadmap](../changelog.html) for current release status.
 
 ## User & Operator Guides
@@ -802,6 +802,8 @@ Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi
 and zero ad trackers. Built on MapLibre Native, OGC API - Tiles, and
 OGC API - EDR so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
 
+Release status: v1.0.1 remains the latest public download. v1.1.0 is unreleased development; see the [development changelog](./changelog.html#v1.1.0-unreleased).
+
 [Install Guide (v1.0.1)](./beta.html)
 [Connect an OGC Server](./docs/ogc-setup.html)
 
@@ -983,6 +985,8 @@ GeoSweep targets Android 8.0+ (API 26–36) on top of MapLibre Native 13.8.1, OG
 and OGC API - Environmental Data Retrieval (EDR). Below is a technical breakdown of each surface,
 geospatial calculation, resilience guard, and shipping vs. roadmap scope.
 
+Release status: v1.0.1 remains the latest public APK. v1.1.0 is unreleased development; capability rows marked v1.1.0 do not describe the downloadable v1.0.1 app.
+
 Protocol & Capability Matrix
 [Operator Documentation](./docs/)
 [Changelog & Roadmap](./changelog.html)
@@ -1114,7 +1118,7 @@ ETag caching and a 512 KiB cap, failing closed to the bundled schema-v2 catalog 
 
 ## Protocol & Capability Matrix
 
-Transparent separation of v1.0 shipping capabilities and current development proposals; not part of published v1.0.1. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
+Separates published v1.0.1 capabilities from v1.1.0 development and later proposals. v1.1.0 is not released. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
 
 | Protocol / Capability | Release Track | Details & Operational Scope |
 | --- | --- | --- |
@@ -1126,10 +1130,13 @@ Transparent separation of v1.0 shipping capabilities and current development pro
 | Glance Home-Screen WidgetSizeMode.Responsive | v1.0 Supported | Full-bleed radar snapshot (`110×110`–`250×220 dp`) with per-widget `appWidgetId` state isolation, interactive `LIVE / PAUSED / STALE` status pill, preview-map setup activity, offline fallback, and tap-to-open map launch. |
 | Android Auto CoexistenceWEATHER / MapWithContentTemplate | v1.0 Supported | Dual-flavor source architecture (`sideload` distributed via GitHub Releases; `play` source-only), `CarMotionPlaybackGateTest`, `CarAccessibilityTest`, Coolwalk `stableArea` insets, Day/Night basemaps, and release host allowlist pass unit/lint checks; undergoing real-vehicle DHU and field validation. |
 | Safe Mode, 429 Backoff, .geojsonl & Keystore AES-GCM | v1.0 Supported | 3-strike crash recovery, per-host `Retry-After` cooldowns, opt-in local drive tracks in Settings & About, and Keystore-encrypted credentials excluded from cloud backups. |
-| PMTiles Direct Archive Reader (Development) | Development (not in v1.0.1) | Development proposal: pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0–5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based. |
-| GeoJSON / OGC API - Features Ingestion | Development (not in v1.0.1) | Planned user-imported vector overlays and local hazard polygon geofencing. |
-| STAC API, COG / TiTiler & FlatGeobuf | Development (not in v1.0.1) | Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers. |
-| GeoRecipe Deep Links & EDR Corridor / 4D | Development (not in v1.0.1) | Planned shareable multi-layer recipe links, heading-projected `LINESTRING` corridor queries, and vertical `z`-level selectors. |
+| Native Platform Location & GNSS Diagnostics | v1.1.0 Development — Unreleased | Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Requires device and battery/runtime verification before release. |
+| NOAA/NWS-Only Default Point Identify | v1.1.0 Development — Unreleased | Planned default routing is bounded to the supported US boundary; outside it, show a local unsupported-region result unless the user selected a custom OGC API - EDR collection. Open-Meteo removal and custom failure handling are not in the published v1.0.1 behavior. |
+| Basemap Sources & Recovery | v1.1.0 Development — Unreleased | OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0–5, then a simple canvas. Offline Maps remains separate and does not download PMTiles. |
+| PMTiles Direct Archive Reader | v1.1.0 Development — Unreleased | Development proposal: pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0–5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based. |
+| GeoJSON / OGC API - Features Ingestion | Future Proposal (not in v1.1.0) | Planned user-imported vector overlays and local hazard polygon geofencing. |
+| STAC API, COG / TiTiler & FlatGeobuf | Future Proposal (not in v1.1.0) | Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers. |
+| GeoRecipe Deep Links & EDR Corridor / 4D | Future Proposal (not in v1.1.0) | Planned shareable multi-layer recipe links, heading-projected `LINESTRING` corridor queries, and vertical `z`-level selectors. |
 
 
 ---
@@ -1187,7 +1194,7 @@ NOAA GOES-East • IEM
 
 Published v1.0.1
 
-The published v1.0.1 app routes default point Identify requests to NOAA / NWS in supported US regions, with the legacy Open-Meteo path documented in that release's privacy notes. Current development removes that fallback: future default requests use NOAA / NWS only in its supported boundary, and custom OGC API - EDR requests remain explicit. No new routing behavior is represented as shipped until a release is published.
+The published v1.0.1 app routes default point Identify requests to NOAA / NWS in supported US regions, with the legacy Open-Meteo path documented in that release's privacy notes. In the unreleased v1.1.0 development work, that fallback is removed: future default requests use NOAA / NWS only in its supported boundary, and custom OGC API - EDR requests remain explicit. No v1.1.0 routing behavior is shipped until a release is published.
 
 ```text
 https://api.weather.gov/points/{lat},{lon}
@@ -1270,6 +1277,7 @@ Verify SHA-256 & apksigner
 [Report an Issue](https://github.com/BDMGEO/GeoSweep/issues/new/choose)
 [View Release Notes](./changelog.html)
 
+v1.1.0 is unreleased: Work is in progress and no v1.1.0 APK is available. The signed v1.0.1 APK linked above remains the current public download. See the [unreleased development record](./changelog.html#v1.1.0-unreleased).
 v1.0.1 Published: Download `geosweep-v1.0.1-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.1)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1), then verify the SHA-256 checksum and signature below before installing. Subscribe to the [Atom Release Feed](./changelog.xml) for future updates.
 
 Testing Outside CONUS? US NEXRAD (IEM N0Q) covers North America; international testers can validate GOES-East IR, ECCC MSC GeoMet, and self-hosted `pygeoapi` endpoints in the [Public Feeds Directory](./catalog.html).
@@ -1371,6 +1379,8 @@ Effective Date: December 23, 2026 • Canonical Privacy URL: [https://geosweep.a
 GeoSweep ("the App", package ID `app.geosweep`) is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. GeoSweep is designed to keep your location and configuration under your control—with zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles.
 
 Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates are used locally for map positioning. Point coordinates are sent to OGC API - Environmental Data Retrieval (EDR) endpoints only on an explicit Point Identify request. Tile requests may reveal the viewed map area.
+
+Version scope: v1.0.1 is the currently published app and the provider behavior below describes that release. The unreleased v1.1.0 development plan removes Open-Meteo from default Identify routing and adds on-demand platform GNSS diagnostics and optional PMTiles basemap sources. Those changes are not effective app behavior until v1.1.0 is released. See the [development changelog](./changelog.html#v1.1.0-unreleased).
 
 ## 1. Information the App Accesses
 
@@ -1474,6 +1484,8 @@ Important Safety Notice: Never interact with your smartphone while driving. Weat
 
 Independent Application & Non-Affiliation Disclaimer: GeoSweep is an independent geospatial visualization app and is not affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS), NASA, OpenStreetMap, or any government agency.
 
+Version scope: the available download is v1.0.1. v1.1.0 appears on the roadmap as unreleased development and does not change these terms or describe an available build. Check [Install & Releases](./beta.html) for the current APK and [the development record](./changelog.html#v1.1.0-unreleased) for pending work.
+
 ## 1. Driving Safety
 
 - Never configure OGC servers, manage layers, download offline maps, or interact with GeoSweep on your smartphone while operating a vehicle.
@@ -1533,6 +1545,8 @@ Notice Scope: Individual third-party open-source library licenses listed below a
 | Checker Framework qualifiers | `org.checkerframework:checker-qual:3.12.0` | MIT | Type annotations used by dependencies. |
 | Kotlin Coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
 | Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` | Apache License 2.0 | Kotlin standard runtime compiled into `sideloadReleaseRuntimeClasspath` (no third-party QR or analytics SDKs). |
+
+Release scope: the dependency and feed notices above describe the published v1.0.1 APK and currently used public feeds. v1.1.0 is unreleased. Its development work includes a bundled low-zoom boundaries PMTiles asset derived from GeoSweep's bundled boundary data; confirm the source-specific attribution and generated asset provenance in the release notices before distributing v1.1.0. No additional third-party service is being presented as a v1.1.0 runtime default here.
 
 ## 2. Open Geospatial Standards
 

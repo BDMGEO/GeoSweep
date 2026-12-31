@@ -158,6 +158,9 @@ internal class GeoCarMapRendererBridge(
                 edrBaseUrl = configSnapshot.edrBaseUrl,
                 edrCollectionId = configSnapshot.edrCollectionId,
                 point = point,
+                catalogEndpoint = com.geoauto.app.data.LiveGeoRepository.selectedEdrPreset(
+                    configSnapshot.edrBaseUrl, configSnapshot.edrCollectionId,
+                ),
             )
             val outcome = service.identify(resolved)
             val stale = outcome is IdentifyState.Succeeded && !EdrTelemetryMapper.isFresh(

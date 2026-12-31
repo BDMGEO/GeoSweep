@@ -18,6 +18,6 @@ When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo
 
 The manually dispatched release workflow runs unit tests, release lint, builds the Play bundle and release APKs, and assembles the sideload APK. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
 
-Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable.
+Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.0.1 remains the current public app; v1.1.0 is unreleased.
 
 See [Coverage & Testing](./coverage-and-testing.html), [Install & Releases](../beta.html), and [Changelog & Roadmap](../changelog.html).

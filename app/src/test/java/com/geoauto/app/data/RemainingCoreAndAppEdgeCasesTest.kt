@@ -617,9 +617,9 @@ class RemainingCoreAndAppEdgeCasesTest {
         assertFalse(EdrEndpointResolverAndFallback.isLegacyBrokenDefault("http://edr.geosweep.app/"))
         assertFalse(EdrEndpointResolverAndFallback.isLegacyBrokenDefault("https://custom.edr.test/collections/obs"))
 
-        assertEquals("0.00", EdrEndpointResolverAndFallback.formatGridCoord(-0.0001))
+        assertTrue(EdrEndpointResolverAndFallback.isLegacyBrokenDefault("https://api.open-meteo.com/v1/forecast"))
         assertThrows(IllegalArgumentException::class.java) {
-            EdrEndpointResolverAndFallback.buildOpenMeteoForecastUrl(200.0, 0.0)
+            EdrEndpointResolverAndFallback.formatCrs84PointWkt(200.0, 0.0)
         }
         assertThrows(IllegalArgumentException::class.java) {
             EdrEndpointResolverAndFallback.formatCrs84PointWkt(0.0, 95.0)

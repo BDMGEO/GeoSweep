@@ -56,7 +56,7 @@ internal class NwsPointTelemetryClient(
                         EdrResult.UpstreamError(
                             httpCode = pointsFetch.code,
                             message = pointsFetch.message,
-                            retryable = pointsFetch.code == 408
+                            retryable = pointsFetch.code == 408 || pointsFetch.code in 500..599
                         ),
                         NWS_ATTRIBUTION
                     )

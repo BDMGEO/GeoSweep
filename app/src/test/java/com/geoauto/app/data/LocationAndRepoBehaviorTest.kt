@@ -280,7 +280,11 @@ class LocationAndRepoBehaviorTest {
             }
             jsonResponse(
                 chain,
-                """{"current":{"time":"2026-12-29T18:00","temperature_2m":18.5,"relative_humidity_2m":55}}""",
+                if (chain.request().url.encodedPath.startsWith("/points/")) {
+                    """{"properties":{"forecastHourly":"https://api.weather.gov/gridpoints/BOU/1,1/forecast/hourly"}}"""
+                } else {
+                    """{"properties":{"periods":[{"startTime":"2026-12-29T18:00:00Z","temperature":18.5,"temperatureUnit":"C"}]}}"""
+                },
             )
         }).build()
 
@@ -305,7 +309,7 @@ class LocationAndRepoBehaviorTest {
         assertTrue("Expected Succeeded but got $finalState", finalState is IdentifyState.Succeeded)
         assertEquals(req2, finalState.requestId)
         assertNotNull(LiveGeoRepository.state.value.lastIdentifyCoverage)
-        assertEquals(NwsPointTelemetryClient.NWS_ATTRIBUTION, LiveGeoRepository.state.value.identifyAttribution)
+        assertTrue(LiveGeoRepository.state.value.identifyAttribution.orEmpty().startsWith("NOAA / NWS Grid Forecast"))
     }
 
     @Test
@@ -320,14 +324,14 @@ class LocationAndRepoBehaviorTest {
             identifyService = PointIdentifyService(http, NoOgcCredentialProvider),
         )
         LiveGeoRepository.initializePersistence(app)
-        LiveGeoRepository.processFixForState(48.8566, 2.3522, speedMps = 3f, elapsedRealtimeMs = 1_000L)
+        LiveGeoRepository.processFixForState(40.0, -105.0, speedMps = 3f, elapsedRealtimeMs = 1_000L)
         LiveGeoRepository.identifyCurrentPosition()
 
         val reqId = LiveGeoRepository.state.value.identifyRequestId
         val outcome = awaitIdentifyDone(reqId)
         assertTrue("Expected Offline but got $outcome", outcome is IdentifyState.Offline)
 
-        LiveGeoRepository.identifyExplicitlyAt(2.3522, 48.8566)
+        LiveGeoRepository.identifyExplicitlyAt(-104.0, 39.0)
         val reqId2 = LiveGeoRepository.state.value.identifyRequestId
         assertTrue(reqId2 > reqId)
         assertTrue(awaitIdentifyDone(reqId2) is IdentifyState.Offline)

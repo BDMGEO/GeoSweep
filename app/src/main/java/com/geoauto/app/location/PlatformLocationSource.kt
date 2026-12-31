@@ -102,13 +102,15 @@ class PlatformLocationSource(context: Context) {
     companion object {
         private const val SIGNIFICANT_TIME_DELTA_NS = 20_000_000_000L
         fun isBetterLocation(candidate: Location, currentBest: Location?): Boolean {
+            if (candidate.elapsedRealtimeNanos <= 0L) return false
             if (currentBest == null) return true
             val dt = candidate.elapsedRealtimeNanos - currentBest.elapsedRealtimeNanos
             if (dt > SIGNIFICANT_TIME_DELTA_NS) return true
-            if (dt < -SIGNIFICANT_TIME_DELTA_NS) return false
+            if (dt < 0L) return false
             val accuracyDelta = (if (candidate.hasAccuracy()) candidate.accuracy else Float.MAX_VALUE) -
                 (if (currentBest.hasAccuracy()) currentBest.accuracy else Float.MAX_VALUE)
-            return accuracyDelta < 0f || (dt > 0L && accuracyDelta <= 0f)
+            return accuracyDelta < 0f || (dt > 0L && (accuracyDelta <= 0f ||
+                (candidate.provider == currentBest.provider && accuracyDelta <= 100f)))
         }
     }
 }

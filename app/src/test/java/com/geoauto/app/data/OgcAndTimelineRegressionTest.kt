@@ -248,24 +248,7 @@ class OgcAndTimelineRegressionTest {
     }
 
     @Test
-    fun nwsClientFallsBackToOpenMeteoDirectlyOn404And5xx() = runBlocking {
-        val openMeteoJson = """
-            {
-              "current_units": {
-                "temperature_2m": "°C",
-                "relative_humidity_2m": "%",
-                "surface_pressure": "hPa",
-                "wind_speed_10m": "m/s"
-              },
-              "current": {
-                "time": "2026-12-13T18:00",
-                "temperature_2m": 8.4,
-                "relative_humidity_2m": 72,
-                "surface_pressure": 1015.2,
-                "wind_speed_10m": 4.2
-              }
-            }
-        """.trimIndent()
+    fun nwsClientNeverChangesHostOn404() = runBlocking {
         val seenUrls = mutableListOf<String>()
         val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
             val url = chain.request().url.toString()

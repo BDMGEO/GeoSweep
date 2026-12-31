@@ -487,7 +487,7 @@ class NavAndSheetsBehaviorTest {
         composeRule.onNodeWithText("Safe-Mode Recovery").assertIsDisplayed()
         composeRule.onNodeWithText("Reset Catalog to Defaults").performScrollTo().performClick()
         composeRule.onNodeWithText("Catalog Restored").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Bundled NOAA/NWS, IEM, and Open-Meteo presets restored")
+        composeRule.onNodeWithText("Bundled NOAA/NWS and IEM presets restored")
             .performScrollTo()
             .assertIsDisplayed()
 

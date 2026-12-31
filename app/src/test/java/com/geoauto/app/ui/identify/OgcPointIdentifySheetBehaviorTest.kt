@@ -172,7 +172,7 @@ class OgcPointIdentifySheetBehaviorTest {
                                 IdentifyTelemetryReading("Humidity", "74 %"),
                                 IdentifyTelemetryReading("Rain Rate", "3.2 mm/hr"),
                             ),
-                            attribution = "Open-Meteo",
+                            attribution = "Regional observations",
                             isLive = false,
                             isStale = false,
                         ),
@@ -358,7 +358,7 @@ class OgcPointIdentifySheetBehaviorTest {
         }
         composeRule.mainClock.advanceTimeBy(1_200L)
 
-        composeRule.onNodeWithText("NOAA / NWS & Open-Meteo").assertIsDisplayed()
+        composeRule.onNodeWithText("NOAA / NWS").assertIsDisplayed()
         composeRule.onNodeWithText("CACHED").assertIsDisplayed()
     }
 

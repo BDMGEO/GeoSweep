@@ -519,30 +519,30 @@ internal class CarMapRenderer(
             if (closed || mapGeneration != generation || mapView !== view || requestGeneration != styleRequestGeneration) return@launch
             styleLoadRetries = choice.step
             loadedMap.setStyle(choice.builder()) { style ->
-            if (
-                closed ||
-                mapGeneration != generation ||
-                mapView !== view ||
-                requestGeneration != styleRequestGeneration
-            ) return@setStyle
-            styleRetryJob?.cancel()
-            styleRetryJob = null
-            activeStyle = style
-            ogcLayerStyleController.reset()
-            locationOverlayManager.installLayers(style)
-            ogcLayerStyleController.apply(style, state.ogcLayers)
-            updateLocationOverlay(style, state)
-            startTemporalPlayback(style, view)
-            if (resetCamera) {
-                val validCoords = isValidLatLon(state.latitude, state.longitude)
-                val targetLat = if (validCoords) state.latitude else DEFAULT_LATITUDE
-                val targetLon = if (validCoords) state.longitude else DEFAULT_LONGITUDE
-                loadedMap.cameraPosition = CameraPosition.Builder()
-                    .target(LatLng(targetLat, targetLon))
-                    .zoom(carRingsFitZoom(targetLat))
-                    .build()
-            }
-            applyStableArea()
+                if (
+                    closed ||
+                    mapGeneration != generation ||
+                    mapView !== view ||
+                    requestGeneration != styleRequestGeneration
+                ) return@setStyle
+                styleRetryJob?.cancel()
+                styleRetryJob = null
+                activeStyle = style
+                ogcLayerStyleController.reset()
+                locationOverlayManager.installLayers(style)
+                ogcLayerStyleController.apply(style, state.ogcLayers)
+                updateLocationOverlay(style, state)
+                startTemporalPlayback(style, view)
+                if (resetCamera) {
+                    val validCoords = isValidLatLon(state.latitude, state.longitude)
+                    val targetLat = if (validCoords) state.latitude else DEFAULT_LATITUDE
+                    val targetLon = if (validCoords) state.longitude else DEFAULT_LONGITUDE
+                    loadedMap.cameraPosition = CameraPosition.Builder()
+                        .target(LatLng(targetLat, targetLon))
+                        .zoom(carRingsFitZoom(targetLat))
+                        .build()
+                }
+                applyStableArea()
             }
         }
     }

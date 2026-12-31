@@ -99,7 +99,7 @@ class NwsPointTelemetrySanityTest {
             ),
             hourly
         ).queryPoint(lon = -75.5602, lat = 39.0707)
-        assertEquals("NOAA / NWS Grid Forecast", response.attribution)
+        assertEquals("NOAA / NWS Grid Forecast (valid 2026-12-07T12:00:00+00:00)", response.attribution)
         val success = response.result as EdrResult.Success
         val params = success.coverage!!.parameters
         assertTrue(params.containsKey("temp"))

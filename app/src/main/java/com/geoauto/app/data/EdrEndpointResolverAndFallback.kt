@@ -31,7 +31,7 @@ object EdrEndpointResolverAndFallback {
             (parsed.host == "demo.pygeoapi.io" && path == "/master/collections/icoads-sst") ||
             (parsed.host == "api.weather.gc.ca" && (path.equals("/collections/weather:rdpa:10km:24f", true) ||
                 path.equals("/collections/weather%3Ardpa%3A10km%3A24f", true))) ||
-            (parsed.host == "api.open-meteo.com" && path.startsWith("/v1/forecast"))
+            (parsed.host == "api.open-meteo.com" && (path.isEmpty() || path == "/v1/forecast"))
     }
 
     fun isWithinUsNwsBounds(lat: Double, lon: Double): Boolean = UsIdentifyBoundary.contains(lat, lon)
@@ -54,7 +54,7 @@ object EdrEndpointResolverAndFallback {
         val custom = !configured.isNullOrBlank() && !isLegacyBrokenDefault(configured) &&
             !configured.equals(NOAA_NWS_BASE_URL.trimEnd('/'), true)
         if (custom && spatialExtentContains(spatialExtent, lon, lat)) {
-            return ResolvedIdentifyPlan(IdentifyStrategy.CUSTOM_OGC_EDR, buildPositionQueryUrl(configured!!, lon, lat), normalizedCoordsWkt = wkt)
+            return ResolvedIdentifyPlan(IdentifyStrategy.CUSTOM_OGC_EDR, buildPositionQueryUrl(configured, lon, lat), normalizedCoordsWkt = wkt)
         }
         if (!isBoundaryAvailable() || !isWithinUsNwsBounds(lat, lon)) return unsupported(wkt)
         return ResolvedIdentifyPlan(IdentifyStrategy.NWS_ONLY, String.format(Locale.US, "%s/points/%.4f,%.4f", NOAA_NWS_BASE_URL, lat, lon), normalizedCoordsWkt = wkt)

@@ -207,7 +207,14 @@ object LiveGeoRepository {
 
     fun identifyAt(lon: Double, lat: Double): Long = identifyAt(GeoPoint(lat, lon))
 
-    fun identifyAt(point: GeoPoint): Long = identifyAt(point, activeCatalogEdrEndpoint)
+    internal fun selectedEdrPreset(baseUrl: String, collectionId: String) = synchronized(lock) {
+        activeCatalogEdrEndpoint?.takeIf { it.baseCollectionUrl == baseUrl && it.id == collectionId }
+    }
+
+    fun identifyAt(point: GeoPoint): Long = synchronized(lock) {
+        val config = configStoreRef.state.value
+        identifyAt(point, selectedEdrPreset(config.edrBaseUrl, config.edrCollectionId))
+    }
 
     private fun identifyAt(point: GeoPoint, catalogEndpoint: CatalogEdrEndpoint?): Long = synchronized(lock) {
         val config = configStoreRef.state.value

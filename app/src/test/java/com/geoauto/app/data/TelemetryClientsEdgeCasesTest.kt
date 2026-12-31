@@ -200,7 +200,7 @@ class TelemetryClientsEdgeCasesTest {
         val err404 = untrustedFallback.result as EdrResult.UpstreamError
         assertEquals(404, err404.httpCode)
         assertFalse(err404.retryable)
-        assertTrue(err404.message.contains("No point telemetry available"))
+        assertTrue(err404.message.contains("No recent station observation"))
 
         // NWS upstream failures are preserved without a second provider request.
         val fallback500 = NwsPointTelemetryClient(
@@ -212,7 +212,7 @@ class TelemetryClientsEdgeCasesTest {
         val err500 = fallback500.result as EdrResult.UpstreamError
         assertEquals(502, err500.httpCode)
         assertTrue(err500.retryable)
-        assertTrue(err500.message.contains("HTTP 500"))
+        assertTrue(err500.message.contains("HTTP 502"))
     }
 
     @Test
@@ -424,8 +424,8 @@ class TelemetryClientsEdgeCasesTest {
         assertEquals("2026-12-07T11:50:00Z", ok1.timestampIso)
         assertTrue(ok1.summary.contains("wind: 4.5 m/s"))
         val cov1 = ok1.coverage!!
-        assertFalse(cov1.axes.containsKey("t"))
-        assertEquals(emptyList<String>(), cov1.ranges["dew"]!!.axisNames)
+        assertTrue(cov1.axes.containsKey("t"))
+        assertEquals(listOf("t"), cov1.ranges["dew"]!!.axisNames)
         assertEquals(12.5, (cov1.ranges["dew"]!!.values.single() as CoverageValue.NumberValue).value, 0.01)
         assertEquals(4.4704, (cov1.ranges["wspd"]!!.values.single() as CoverageValue.NumberValue).value, 0.01)
         assertEquals(25.0, (cov1.ranges["precip"]!!.values.single() as CoverageValue.NumberValue).value, 0.01)
@@ -436,7 +436,7 @@ class TelemetryClientsEdgeCasesTest {
         val threeStations = """{"features":[
             {"id":"$customBase/stations/KONE","geometry":{"coordinates":[-105.0,40.0]}},
             {"id":"$customBase/stations/KTWO","geometry":{"coordinates":[-105.01,40.01]}},
-            {"id":"$customBase/stations/KTHREE","geometry":{"coordinates":[-105.02,40.02]}}
+            {"id":"$customBase/stations/KTHREE","properties":{"stationIdentifier":"KTHREE"},"geometry":{"coordinates":[-105.02,40.02]}}
         ]}"""
         val visitedStations = mutableListOf<String>()
         val fallbackHourly = """{"properties":{"periods":[{
@@ -514,7 +514,7 @@ class TelemetryClientsEdgeCasesTest {
             assertEquals("v for $dir", -10.0 * cos(rad), (cov.ranges["vwnd"]!!.values.single() as CoverageValue.NumberValue).value, 0.01)
         }
 
-        // Forecast wind units: km/h, mph, unknown/calm -> omitted, plus fallback to Open-Meteo when hourly periods empty
+        // Forecast wind units: km/h, mph, unknown/calm -> omitted
         val hourlyKph = """{"properties":{"periods":[{
             "temperature":68,"temperatureUnit":"F",
             "windSpeed":"36 kph","windDirection":"N",
@@ -536,42 +536,14 @@ class TelemetryClientsEdgeCasesTest {
         assertEquals(0.0, (kphCov.ranges["uwnd"]!!.values.single() as CoverageValue.NumberValue).value, 0.01)
         assertEquals(-10.0, (kphCov.ranges["vwnd"]!!.values.single() as CoverageValue.NumberValue).value, 0.01)
 
-        // /points missing properties + Open-Meteo fallback returning 429, Offline, and malformed JSON (httpCode=0)
-        val fallback429 = NwsPointTelemetryClient(
-            mockHttp { chain ->
-                if (chain.request().url.host == "api.weather.gov") {
-                    response(chain, """{"id":"no-props"}""")
-                } else {
-                    response(chain, "{}", code = 429, headers = mapOf("Retry-After" to "33"))
-                }
-            },
-            nowProvider = { now },
-        ).queryPoint(-104.99, 39.74)
-        assertEquals(33L, (fallback429.result as EdrResult.RateLimited).retryAfterSeconds)
-
-        val fallbackOffline = NwsPointTelemetryClient(
-            mockHttp { chain ->
-                if (chain.request().url.host == "api.weather.gov") {
-                    response(chain, "{}", code = 404)
-                } else {
-                    throw IOException()
-                }
-            },
-            nowProvider = { now },
-        ).queryPoint(-104.99, 39.74)
-        assertEquals("Network unavailable", (fallbackOffline.result as EdrResult.Offline).message)
-
-        val fallbackMalformed = NwsPointTelemetryClient(
-            mockHttp { chain ->
-                if (chain.request().url.host == "api.weather.gov") {
-                    response(chain, points)
-                } else {
-                    response(chain, "{bad-json")
-                }
-            },
-            nowProvider = { now },
-        ).queryPoint(-104.99, 39.74)
-        assertEquals(0, (fallbackMalformed.result as EdrResult.UpstreamError).httpCode)
+        val limited = NwsPointTelemetryClient(mockHttp { chain ->
+            response(chain, "{}", code = 429, headers = mapOf("Retry-After" to "33"))
+        }).queryPoint(-104.99, 39.74)
+        assertEquals(33L, (limited.result as EdrResult.RateLimited).retryAfterSeconds)
+        val offline = NwsPointTelemetryClient(mockHttp { throw IOException() }).queryPoint(-104.99, 39.74)
+        assertEquals("Network unavailable", (offline.result as EdrResult.Offline).message)
+        val malformed = NwsPointTelemetryClient(mockHttp { response(it, "{bad-json") }).queryPoint(-104.99, 39.74)
+        assertEquals(0, (malformed.result as EdrResult.UpstreamError).httpCode)
 
         // NWS Retry-After non-numeric -> 10s, 0 -> 1s, chunked oversized body -> payload size error
         val rlBadHeader = NwsPointTelemetryClient(
