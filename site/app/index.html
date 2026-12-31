@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, follow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <title>GeoSweep Radar Map</title>
+  <meta name="description" content="Interactive GeoSweep radar map with weather overlays and distance rings." />
+  <link rel="canonical" href="https://geosweep.app/app/" />
+  <link rel="alternate" hreflang="en" href="https://geosweep.app/app/" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="GeoSweep Radar Map" />
+  <meta property="og:description" content="Interactive GeoSweep radar map with weather overlays and distance rings." />
+  <meta property="og:url" content="https://geosweep.app/app/" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep radar map interface." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GeoSweep Radar Map" />
+  <meta name="twitter:description" content="Interactive GeoSweep radar map with weather overlays and distance rings." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep radar map interface." />
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="./hud.css" />
+</head>
+<body class="radar-hud">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content" class="map-shell">
+    <div id="map" class="map-canvas" role="region" aria-label="Interactive weather radar map"></div>
+    <div class="map-reticle" aria-hidden="true"><span></span></div>
+    <section id="map-launch" class="launch-card" aria-labelledby="launch-title">
+      <span class="launch-kicker">GeoSweep Radar</span>
+      <h1 id="launch-title">Explore Radar</h1>
+      <p>Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.</p>
+      <button id="start" class="launch-button" type="button">Start Map</button>
+    </section>
+
+    <header class="hud-top" aria-label="Map controls">
+      <a class="hud-brand" href="../" aria-label="GeoSweep home">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg>
+        <span class="brand-name">GeoSweep</span>
+      </a>
+      <div id="status" class="status-pill" role="status" aria-live="polite"><span class="status-indicator" aria-hidden="true"></span><span class="status-copy">Map not started</span></div>
+      <div class="top-actions">
+        <button id="theme-toggle" class="hud-button theme-button" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme"><span class="theme-glyph" aria-hidden="true">◐</span><span id="theme-toggle-label">Day</span></button>
+      </div>
+    </header>
+
+    <nav class="zoom-control" aria-label="Map zoom controls">
+      <button id="zoom-in" class="zoom-button" type="button" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
+      <span class="zoom-divider" aria-hidden="true"></span>
+      <button id="zoom-out" class="zoom-button" type="button" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
+    </nav>
+
+    <div class="hud-stack">
+    <section class="hud-bottom" aria-label="Radar display controls">
+      <div class="control-dock">
+        <div class="dock-controls">
+          <button id="radar" class="dock-toggle" type="button" aria-pressed="true"><span class="radar-glyph" aria-hidden="true"><i></i></span><span>Radar</span></button>
+          <span class="dock-separator" aria-hidden="true"></span>
+          <button id="rings" class="dock-toggle" type="button" aria-pressed="true"><span class="rings-glyph" aria-hidden="true"><i></i><i></i><i></i></span><span>Distance Rings</span></button>
+          <span class="dock-separator units-separator" aria-hidden="true"></span>
+          <button id="units" class="units-button" type="button" aria-label="Distance units"><span class="unit-value">mi</span><span class="unit-chevron" aria-hidden="true">⌄</span></button>
+        </div>
+        <div id="distances" class="distance-labels" aria-label="Distance ring labels"></div>
+      </div>
+      <div class="coordinate-readout"><span class="readout-label">CENTER</span><span id="coords" class="mono coords-value">—</span></div>
+    </section>
+
+    <footer class="map-credits">
+      <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a></span>
+      <span>Radar imagery © <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener noreferrer">IEM</a> · Weather data © <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a>/<a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">NWS</a></span>
+      <span class="safety-note">Use official warnings for safety. <a href="../legal.html">Legal</a></span>
+    </footer>
+    </div>
+  </main>
+  <script src="../app.js" defer></script>
+  <script src="./main.js" type="module"></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

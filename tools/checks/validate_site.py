@@ -50,6 +50,16 @@ REQUIRED_SITE_FILES = (
     "privacy/index.html",
     "terms/index.html",
     "open/index.html",
+    "app/index.html",
+    "app/main.js",
+    "app/hud.css",
+    "app/radar.js",
+    "app/rings.js",
+    "app/tiles.js",
+    "app/vendor/maplibre-gl.mjs",
+    "app/vendor/maplibre-gl-worker.mjs",
+    "app/vendor/maplibre-gl.css",
+    "app/vendor/LICENSE.txt",
     "open/open-intent-deeplink.js",
     "assets/icons.svg",
     "og-docs-1200x630.png",
@@ -714,8 +724,11 @@ def check_html_files(
             hrefs = {
                 val for tag, attr, val in parser.links if tag == "a" and attr == "href" and val
             }
-            if "./legal.html" not in hrefs:
-                errors.append(f"site/{rel_html}: footer missing ./legal.html disambiguation link")
+            prefix = "../" * rel_html.count("/") or "./"
+            if f"{prefix}legal.html" not in hrefs:
+                errors.append(
+                    f"site/{rel_html}: footer missing {prefix}legal.html disambiguation link"
+                )
 
         for idx, block in enumerate(parser.ld_json_blocks, start=1):
             stripped_block = block.strip()
