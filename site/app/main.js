@@ -1,3 +1,5 @@
+import { setupOffline } from "./offline-panel.js";
+import { offlineTile, regionStyle } from "./offline.js";
 import { layers, discoverCollections } from "./catalog.js";
 import { identify } from "./identify.js";
 import { decodeSettings, encodeSettings } from "./portable-config.js";
@@ -11,8 +13,10 @@ import { frames, frameLabel, FramePool, rollingEnd } from "./playback.js";
 const el = id => document.getElementById(id);
 const enabled = id => el(id).getAttribute("aria-pressed") === "true";
 const day = () => document.documentElement.dataset.theme === "day";
-const style = () => "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
-const controls = ["zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
+let savedRegion = null;
+const weatherAvailable = () => !savedRegion && navigator.onLine;
+const style = () => savedRegion ? regionStyle(savedRegion, day()) : "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
+const controls = ["regions", "zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
 const statusCopy = document.querySelector(".status-copy");
 let storage;
 try { storage = window.sessionStorage; } catch { /* Use memory only. */ }
@@ -36,6 +40,13 @@ let mapError = false;
 
 function status() {
   if (!pool) return;
+  if (!weatherAvailable()) {
+    statusCopy.textContent = savedRegion ? "Offline · " + savedRegion.name : "Offline · Weather paused";
+    if (mapError) statusCopy.textContent = "Offline map incomplete";
+    el("status").dataset.state = "stale";
+    el("frame-time").textContent = "Offline";
+    return;
+  }
   const shown = pool.current?.time;
   const label = !enabled("radar") ? "Weather off"
     : radarError ? "Frame unavailable"
@@ -71,7 +82,7 @@ function pause() {
 }
 
 function show(time, force = false) {
-  if (!pool || !enabled("radar")) return;
+  if (!weatherAvailable() || !pool || !enabled("radar")) return;
   radarError = false;
   if (satellite()) lastSatelliteRequest = Date.now();
   pool.show(satellite() ? null : time, !satellite() && enabled("palette"),
@@ -109,7 +120,7 @@ function liveEnd() {
 }
 
 async function checkScan() {
-  if (!pool || !follow || !enabled("radar") || document.hidden || request) return;
+  if (!weatherAvailable() || !pool || !follow || !enabled("radar") || document.hidden || request) return;
   if (satellite()) {
     if (!pool.pending && (radarError || Date.now() - lastSatelliteRequest >= 600000)) show(null, true);
     return;
@@ -170,12 +181,28 @@ function loadLayers() {
   updateCenter();
   pool = new FramePool(map, displayed, unavailable);
   controls.forEach(id => { el(id).disabled = false; });
-  syncLayer();
-  show(selected);
-  status();
-  checkScan();
+  syncConnection();
   guard.healthy();
-  polling = setInterval(checkScan, 60000);
+}
+
+function syncConnection() {
+  if (!pool) return;
+  const available = weatherAvailable();
+  pause();
+  clearInterval(polling);
+  stopScan();
+  for (const id of ["radar", "layers", "identify"]) el(id).disabled = !available;
+  syncLayer();
+  if (available) {
+    show(selected);
+    checkScan();
+    polling = setInterval(checkScan, 60000);
+  } else {
+    pool.clear();
+    el("playback").disabled = true;
+    for (const id of ["identify-sheet", "layer-sheet"]) el(id).close();
+  }
+  status();
 }
 
 function loading() {
@@ -233,6 +260,8 @@ el("export-report").onclick = () => {
 };
 el("restart").onclick = () => {
   guard.clear();
+  savedRegion = null;
+  el("main-content").removeAttribute("data-offline");
   el("recovery").hidden = true;
   el("recovery-result").textContent = "";
   el("start").hidden = false;
@@ -259,7 +288,34 @@ function failed(error) {
 loading();
 setWindow(liveEnd());
 statusCopy.textContent = "Map preview";
-el("start").addEventListener("click", async () => {
+el("start").addEventListener("click", () => selectMap(null));
+setupOffline(() => map, () => savedRegion, selectMap);
+window.addEventListener("online", syncConnection);
+window.addEventListener("offline", syncConnection);
+
+function selectMap(region) {
+  if (!region && !navigator.onLine) {
+    statusCopy.textContent = "Open a saved map while offline.";
+    return;
+  }
+  savedRegion = region;
+  el("main-content").toggleAttribute("data-offline", !!region);
+  if (!map) {
+    launch();
+    return;
+  }
+  loading();
+  map.setMinZoom(0);
+  map.setMaxZoom(22);
+  if (region) {
+    map.jumpTo({ center: region.center, zoom: region.zoom, bearing: 0, pitch: 0 });
+    map.setMinZoom(region.minZoom);
+    map.setMaxZoom(region.maxZoom + 2);
+  }
+  map.setStyle(style(), { diff: false });
+}
+
+async function launch() {
   if (!guard.begin()) {
     recover(false);
     return;
@@ -268,6 +324,7 @@ el("start").addEventListener("click", async () => {
   loading();
   try {
     const gl = await import("./vendor/maplibre-gl.mjs");
+    gl.addProtocol("geosweep-offline", offlineTile);
     gl.addProtocol("iem", radarTile);
     gl.addProtocol("goes", radarTile);
     gl.addProtocol("assist", async ({ url }, controller) => {
@@ -275,7 +332,9 @@ el("start").addEventListener("click", async () => {
       return { data: await recolor(data) };
     });
     map = new gl.Map({
-      container: "map", style: style(), center: [-98.5795, 39.8283], zoom: 4.5,
+      container: "map", style: style(),
+      center: savedRegion?.center ?? [-98.5795, 39.8283], zoom: savedRegion?.zoom ?? 4.5,
+      minZoom: savedRegion?.minZoom ?? 0, maxZoom: savedRegion ? savedRegion.maxZoom + 2 : 22,
       attributionControl: false
     });
     map.on("style.load", loadLayers);
@@ -291,7 +350,7 @@ el("start").addEventListener("click", async () => {
   } catch (error) {
     failed(error);
   }
-});
+}
 
 window.addEventListener("geosweep:theme-change", () => {
   if (!map) return;
@@ -393,7 +452,7 @@ setInterval(tick, 15000);
 
 function syncLayer() {
   const active = enabled("radar");
-  el("playback").disabled = !active || satellite();
+  el("playback").disabled = !weatherAvailable() || !active || satellite();
   el("playback").hidden = satellite();
   el("overlay-label").textContent = satellite() ? "Infrared" : "Radar";
   el("opacity").disabled = !active;

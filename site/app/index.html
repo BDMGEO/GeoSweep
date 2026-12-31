@@ -13,7 +13,7 @@
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
   <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
-  <link rel="manifest" href="../site.webmanifest" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="GeoSweep Radar Map" />
@@ -41,6 +41,7 @@
       <h1 id="launch-title">Explore Radar</h1>
       <p id="launch-note">Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.</p>
       <button id="start" class="launch-button" type="button">Start Map</button>
+      <button id="saved" class="launch-button" type="button" aria-haspopup="dialog">Offline Maps</button>
       <div id="recovery" hidden>
         <button id="clear-history" type="button">Clear Ephemeral Tile Cache</button>
         <button id="reset-display" type="button">Reset Map Controls</button>
@@ -57,6 +58,9 @@
       </a>
       <div id="status" class="status-pill" role="status" aria-live="polite"><span class="status-indicator" aria-hidden="true"></span><span class="status-copy">Map not started</span></div>
       <div class="top-actions">
+        <button id="regions" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Offline maps" title="Offline maps" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        </button>
         <button id="theme-toggle" class="hud-button theme-button" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme"><span class="theme-glyph" aria-hidden="true">◐</span><span id="theme-toggle-label">Day</span></button>
       </div>
     </header>
@@ -75,6 +79,41 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v6 M12 17v6 M1 12h6 M17 12h6"/><circle cx="12" cy="12" r="1"/></svg>
       </button>
     </nav>
+
+    <dialog id="area-preview" class="sheet" aria-label="Selected map area">
+      <form method="dialog" class="sheet-heading"><strong>Download Area</strong><button>Back</button></form>
+    </dialog>
+    <dialog id="offline-sheet" class="sheet" aria-labelledby="offline-title">
+      <form method="dialog" class="sheet-heading"><h2 id="offline-title">Offline Maps</h2><button>Done</button></form>
+      <p id="offline-ready" role="status">Checking offline launch support...</p>
+      <button id="return-online" type="button" hidden>Return to Online Map</button>
+      <section id="new-region" hidden>
+        <h3>Save Current View</h3>
+        <p id="area" class="mono"></p>
+        <p>The download covers the current viewport. Close this panel and move or zoom the map to change the area.</p>
+        <button id="preview-area" type="button">Preview Area</button>
+        <label for="region-name">Region name</label>
+        <input id="region-name" type="text" maxlength="48" autocomplete="off">
+        <div class="zoom-range">
+          <label>Min zoom<input id="min-zoom" type="number" min="0" max="14" required></label>
+          <label>Max zoom<input id="max-zoom" type="number" min="0" max="14" required></label>
+        </div>
+        <p id="estimate" role="status"></p>
+        <button type="button" id="download" disabled>Download Basemap</button>
+      </section>
+      <p id="download-note" role="status"></p>
+      <progress id="download-progress" hidden aria-label="Basemap tiles saved"></progress>
+      <button type="button" id="pause-download" hidden>Pause Download</button>
+      <h3>Saved Regions</h3>
+      <div id="region-list"></div>
+      <p>Save up to 8 regions, 20,000 tiles, and 256 MiB in this browser. Downloads reserve 150 MiB of free space. Radar and forecasts require a connection.</p>
+      <details class="transfer">
+        <summary>Keep Maps on This Device</summary>
+        <p>Browsers can remove stored maps. On iPhone or iPad, add GeoSweep to the Home Screen and save regions from there.</p>
+        <button id="persist" type="button">Request Persistent Storage</button>
+        <p id="persistence" role="status"></p>
+      </details>
+    </dialog>
 
     <dialog id="layer-sheet" class="sheet" aria-labelledby="layer-title">
       <form method="dialog" class="sheet-heading"><h2 id="layer-title">Weather Layers</h2><button>Done</button></form>
@@ -184,7 +223,7 @@
     </section>
 
     <footer class="map-credits">
-      <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a></span>
+      <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> / <a href="https://openmaptiles.org/" rel="noopener noreferrer" target="_blank">OpenMapTiles</a></span>
       <span>Weather imagery © <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener noreferrer">IEM</a> · Weather data © <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a>/<a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">NWS</a></span>
       <span class="safety-note">Use official warnings for safety. <a href="../legal.html">Legal</a></span>
     </footer>
