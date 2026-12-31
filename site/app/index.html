@@ -61,6 +61,45 @@
     </nav>
 
     <div class="hud-stack">
+    <fieldset id="playback" class="timeline-panel" disabled aria-label="Radar playback controls">
+      <div class="timeline-head">
+        <button id="play" class="timeline-play" type="button">Play</button>
+        <output id="frame-time" class="timeline-time mono" aria-live="off">Latest</output>
+        <button id="latest" class="timeline-latest" type="button">Latest</button>
+      </div>
+      <label class="scrub-label" for="scrub">Radar frame</label>
+      <input id="scrub" class="timeline-scrub" type="range" min="0" max="5" value="5" dir="ltr" aria-label="Radar frame">
+      <div class="timeline-options">
+        <label class="timeline-select-label" for="window"><span>Window</span>
+          <select id="window" aria-label="Radar window" class="timeline-select">
+            <option value="30" selected>30 min</option>
+            <option value="60">60 min</option>
+            <option value="120">2 hr</option>
+            <option value="180">3 hr</option>
+            <option value="240">4 hr</option>
+            <option value="300">5 hr</option>
+            <option value="360">6 hr</option>
+          </select>
+        </label>
+        <label class="timeline-select-label" for="speed"><span>Speed</span>
+          <select id="speed" aria-label="Playback speed" class="timeline-select">
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+        <button id="palette" class="timeline-palette" type="button" aria-pressed="false">Color assist</button>
+        <details class="archive-details">
+          <summary>Archive</summary>
+          <div class="archive-popover">
+            <label for="archive">Archive End Time (UTC)</label>
+            <input id="archive" type="datetime-local" step="300" min="2012-01-01T00:00" aria-describedby="archive-hint">
+            <span id="archive-hint" class="archive-hint">Use five-minute intervals.</span>
+            <button id="apply-archive" class="timeline-latest" type="button">Load Archive</button>
+          </div>
+        </details>
+      </div>
+    </fieldset>
     <section class="hud-bottom" aria-label="Radar display controls">
       <div class="control-dock">
         <div class="dock-controls">

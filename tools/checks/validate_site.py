@@ -54,6 +54,8 @@ REQUIRED_SITE_FILES = (
     "app/main.js",
     "app/hud.css",
     "app/radar.js",
+    "app/playback.js",
+    "app/palette.js",
     "app/rings.js",
     "app/tiles.js",
     "app/vendor/maplibre-gl.mjs",

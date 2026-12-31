@@ -1,49 +1,117 @@
 import { rings } from "./rings.js";
 import { scanTime, scanLabel } from "./radar.js";
 import { radarTile } from "./tiles.js";
+import { recolor } from "./palette.js";
+import { frames, frameLabel, FramePool, rollingEnd } from "./playback.js";
 
 const el = id => document.getElementById(id);
 const enabled = id => el(id).getAttribute("aria-pressed") === "true";
 const day = () => document.documentElement.dataset.theme === "day";
 const style = () => "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
-const controls = ["zoom-in", "zoom-out", "radar", "rings", "units"];
-let map;
-let metric = false;
-let lastScan;
-let scanUnavailable = false;
-let mapError = false;
+const controls = ["zoom-in", "zoom-out", "radar", "rings", "units", "playback"];
 const statusCopy = document.querySelector(".status-copy");
-let polling;
-let request;
+const scrub = el("scrub");
+const archive = el("archive");
+const ringIds = ["rings-0", "rings-1", "rings-2"];
+let map, pool, polling, request, lastScan, timeline, seekTimer;
+let metric = false;
+let playing = false;
+let follow = true;
+let selected = null;
+let scanUnavailable = false;
 let radarError = false;
-let styleReady = false;
+let mapError = false;
 
 function status() {
-  if (!styleReady) return;
-  statusCopy.textContent = mapError ? "Map incomplete"
-    : !enabled("radar") ? "Radar off"
-    : radarError ? "Radar incomplete"
-    : scanUnavailable ? "Scan time unavailable"
-    : lastScan ? scanLabel(lastScan) : "Checking radar...";
-  el("status").dataset.state = statusCopy.textContent.includes("STALE") ? "stale" : "";
+  if (!pool) return;
+  const shown = pool.current?.time;
+  const label = !enabled("radar") ? "Radar off"
+    : radarError ? "Frame unavailable"
+    : pool.pending && !playing ? "Loading radar…"
+    : shown != null ? "Historical radar"
+    : scanUnavailable && !lastScan ? "Scan time unavailable"
+    : lastScan ? scanLabel(lastScan) + (scanUnavailable ? " · Last known" : "")
+    : "Checking radar…";
+  statusCopy.textContent = mapError ? "Basemap incomplete · " + label : label;
+  el("status").dataset.state = label.includes("STALE") || radarError ? "stale" : "";
+  el("frame-time").textContent = !enabled("radar") ? "Radar off"
+    : pool.current ? frameLabel(shown) : "No frame";
+}
+
+function setWindow(end) {
+  timeline = frames(end, Number(el("window").value));
+  scrub.max = timeline.length - 1;
+  el("play").disabled = timeline.length < 2;
+  syncScrub();
+}
+
+function syncScrub() {
+  scrub.value = selected === null ? scrub.max : timeline.indexOf(selected);
+  scrub.setAttribute("aria-valuetext", frameLabel(selected));
+}
+
+function pause() {
+  clearTimeout(seekTimer);
+  playing = false;
+  el("play").textContent = "Play";
+  pool?.cancel();
+}
+
+function show(time, force = false) {
+  if (!pool || !enabled("radar")) return;
+  radarError = false;
+  pool.show(time, enabled("palette"), playing ? 400 / Number(el("speed").value) : 0, force);
+  status();
+}
+
+function advance() {
+  const next = (Number(scrub.value) + 1) % timeline.length;
+  show(timeline[next]);
+}
+
+function displayed(time) {
+  selected = time;
+  syncScrub();
+  status();
+  if (playing) advance();
+}
+
+function unavailable() {
+  pause();
+  radarError = true;
+  selected = pool.current?.time ?? null;
+  if (selected !== null && !timeline.includes(selected)) setWindow(selected);
+  if (pool.current && pool.current.assist !== enabled("palette")) {
+    el("palette").setAttribute("aria-pressed", String(pool.current.assist));
+    updatePatterns();
+  }
+  syncScrub();
+  status();
+}
+
+function liveEnd() {
+  return lastScan ?? rollingEnd(Date.now());
 }
 
 async function checkScan() {
-  if (!styleReady || !enabled("radar") || document.hidden || request) return;
+  if (!pool || !follow || !enabled("radar") || document.hidden || request) return;
   const controller = new AbortController();
   request = controller;
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const scan = await scanTime(controller.signal);
-    if (controller !== request) return;
-    if ((lastScan && scan !== lastScan) || radarError || scanUnavailable) {
-      radarError = false;
-      map.refreshTiles("radar");
-    }
-    scanUnavailable = false;
+    if (controller !== request || !follow) return;
+    const refresh = (lastScan && scan !== lastScan) || scanUnavailable || radarError;
     lastScan = scan;
+    scanUnavailable = false;
+    setWindow(scan);
+    if (refresh && !pool.pending) show(null, true);
   } catch {
-    if (controller === request) scanUnavailable = true;
+    if (controller === request && follow) {
+      scanUnavailable = true;
+      setWindow(liveEnd());
+      if (radarError && !pool.pending) show(null, true);
+    }
   } finally {
     clearTimeout(timeout);
     if (controller === request) request = null;
@@ -51,8 +119,7 @@ async function checkScan() {
   }
 }
 
-function stopPolling() {
-  clearInterval(polling);
+function stopScan() {
   request?.abort();
   request = null;
 }
@@ -66,32 +133,37 @@ function updateCenter() {
   map.getSource("rings")?.setData(data);
 }
 
+function ringPattern(i) {
+  return enabled("palette") ? [[1, 0], [5, 3], [1, 3]][i] : [1, 0];
+}
+
+function updatePatterns() {
+  ringIds.forEach((key, i) => map.setPaintProperty(key, "line-dasharray", ringPattern(i)));
+}
+
 function loadLayers() {
-  map.addSource("radar", {
-    type: "raster", tiles: ["iem://{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 10
-  });
-  map.addLayer({
-    id: "radar", source: "radar", type: "raster",
-    layout: { visibility: enabled("radar") ? "visible" : "none" },
-    paint: { "raster-opacity": 0.72 }
-  });
   map.addSource("rings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer({
-    id: "rings", source: "rings", type: "line",
+  ringIds.forEach((id, i) => map.addLayer({
+    id, source: "rings", type: "line", filter: ["==", ["get", "index"], i],
     layout: { visibility: enabled("rings") ? "visible" : "none" },
-    paint: { "line-color": day() ? "#0369a1" : "#38bdf8", "line-width": 2 }
-  });
+    paint: { "line-color": day() ? "#0369a1" : "#38bdf8", "line-width": 2, "line-dasharray": ringPattern(i) }
+  }));
   updateCenter();
-  styleReady = true;
+  pool = new FramePool(map, displayed, unavailable);
   controls.forEach(id => { el(id).disabled = false; });
+  el("playback").disabled = !enabled("radar");
+  show(selected);
   status();
   checkScan();
   polling = setInterval(checkScan, 60000);
 }
 
 function loading() {
-  stopPolling();
-  styleReady = false;
+  pause();
+  clearInterval(polling);
+  stopScan();
+  pool?.dispose();
+  pool = null;
   mapError = false;
   radarError = false;
   statusCopy.textContent = "Loading map…";
@@ -99,7 +171,7 @@ function loading() {
 }
 
 function failed() {
-  stopPolling();
+  loading();
   map?.remove();
   map = null;
   statusCopy.textContent = "Map unavailable. Check your connection and WebGL 2.";
@@ -110,6 +182,7 @@ function failed() {
 }
 
 loading();
+setWindow(liveEnd());
 statusCopy.textContent = "Map preview";
 el("start").addEventListener("click", async () => {
   el("map-launch").hidden = true;
@@ -117,18 +190,20 @@ el("start").addEventListener("click", async () => {
   try {
     const gl = await import("./vendor/maplibre-gl.mjs");
     gl.addProtocol("iem", radarTile);
+    gl.addProtocol("assist", async ({ url }, controller) => {
+      const { data } = await radarTile({ url: url.replace(/^assist:/, "iem:") }, controller);
+      return { data: await recolor(data) };
+    });
     map = new gl.Map({
       container: "map", style: style(), center: [-98.5795, 39.8283], zoom: 4.5,
       attributionControl: false
     });
     map.on("style.load", loadLayers);
-    map.on("move", () => { if (styleReady) updateCenter(); });
+    map.on("move", () => { if (pool) updateCenter(); });
     map.on("error", event => {
-      if (!styleReady) failed();
-      else if (event.sourceId === "radar") {
-        radarError = true;
-        status();
-      } else {
+      if (event.sourceId?.startsWith("radar-")) return;
+      if (!pool) failed();
+      else {
         mapError = true;
         status();
       }
@@ -143,7 +218,13 @@ window.addEventListener("geosweep:theme-change", () => {
   loading();
   map.setStyle(style(), { diff: false });
 });
-document.addEventListener("visibilitychange", checkScan);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && playing) {
+    pause();
+    status();
+  }
+  else if (!document.hidden) checkScan();
+});
 el("zoom-in").onclick = () => map.zoomIn();
 el("zoom-out").onclick = () => map.zoomOut();
 el("units").onclick = () => {
@@ -151,18 +232,81 @@ el("units").onclick = () => {
   document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
   updateCenter();
 };
-for (const id of ["radar", "rings"]) {
+for (const id of ["radar", "rings", "palette"]) {
   el(id).onclick = () => {
     el(id).setAttribute("aria-pressed", String(!enabled(id)));
-    map.setLayoutProperty(id, "visibility", enabled(id) ? "visible" : "none");
-    if (id === "radar") {
-      if (enabled(id)) checkScan();
-      else {
-        request?.abort();
-        request = null;
-      }
+    if (id === "rings") {
+      ringIds.forEach(key => map.setLayoutProperty(key, "visibility", enabled(id) ? "visible" : "none"));
+      updateCenter();
+      return;
     }
-    updateCenter();
+    pause();
+    if (id === "palette") {
+      updatePatterns();
+    }
+    el("playback").disabled = !enabled("radar");
+    if (enabled("radar")) {
+      show(selected);
+      checkScan();
+    } else {
+      stopScan();
+      pool.clear();
+    }
     status();
   };
 }
+
+el("play").onclick = () => {
+  if (playing) {
+    pause();
+    syncScrub();
+    status();
+    return;
+  }
+  pause();
+  follow = false;
+  stopScan();
+  playing = true;
+  el("play").textContent = "Pause";
+  advance();
+};
+scrub.oninput = () => {
+  pause();
+  follow = false;
+  stopScan();
+  const time = timeline[Number(scrub.value)];
+  scrub.setAttribute("aria-valuetext", frameLabel(time));
+  seekTimer = setTimeout(() => show(time), 100);
+};
+el("window").onchange = () => {
+  pause();
+  const end = follow ? liveEnd() : timeline.at(-1);
+  setWindow(end);
+  if (!follow && !timeline.includes(selected)) show(timeline[0]);
+  else show(selected);
+};
+el("latest").onclick = () => {
+  pause();
+  follow = true;
+  selected = null;
+  setWindow(liveEnd());
+  show(null, true);
+  checkScan();
+};
+archive.required = true;
+el("apply-archive").onclick = () => {
+  if (!archive.reportValidity()) return;
+  pause();
+  stopScan();
+  follow = false;
+  setWindow(Date.parse(archive.value + "Z"));
+  archive.closest("details").open = false;
+  show(timeline.at(-1));
+};
+function tick() {
+  archive.max = new Date(rollingEnd(Date.now())).toISOString().slice(0, 16);
+  if (follow && !lastScan) setWindow(liveEnd());
+  status();
+}
+tick();
+setInterval(tick, 15000);
