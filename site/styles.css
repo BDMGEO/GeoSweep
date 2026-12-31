@@ -171,6 +171,11 @@ body {
 }
 
 a { color: var(--link-color); text-decoration: none; }
+main p a:not(.btn),
+main td a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 @media (hover: hover) {
   a:hover { color: var(--link-hover); text-decoration: underline; }
 }
@@ -2143,14 +2148,20 @@ textarea[aria-invalid="true"],
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-hud-inner);
-  opacity: 0.72;
-  transition: border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .cud-swatch-preview[data-active-palette="classic"] .cud-swatch-row[data-palette-row="classic"],
 .cud-swatch-preview[data-active-palette="cud"] .cud-swatch-row[data-palette-row="cud"] {
-  opacity: 1;
   border-color: var(--accent-sweep);
   box-shadow: 0 0 0 1px var(--accent-sweep);
+}
+.cud-swatch-row .cud-swatch-bar {
+  opacity: 0.72;
+  transition: opacity 0.16s ease;
+}
+.cud-swatch-preview[data-active-palette="classic"] .cud-swatch-row[data-palette-row="classic"] .cud-swatch-bar,
+.cud-swatch-preview[data-active-palette="cud"] .cud-swatch-row[data-palette-row="cud"] .cud-swatch-bar {
+  opacity: 1;
 }
 .cud-swatch-meta {
   display: flex;

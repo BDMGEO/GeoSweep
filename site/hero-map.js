@@ -117,7 +117,11 @@
 
   function syncUnitLabels() {
     if (ringsReadout) ringsReadout.textContent = currentUnit === "metric" ? "Rings: 1.6 / 4.0 / 8.0 km" : "Rings: 1 / 2.5 / 5 mi";
-    if (unitToggle) unitToggle.textContent = currentUnit === "metric" ? "Metric (km)" : "Imperial (mi)";
+    if (unitToggle) {
+      var unitLabel = currentUnit === "metric" ? "Metric (km)" : "Imperial (mi)";
+      unitToggle.textContent = unitLabel;
+      unitToggle.setAttribute("aria-label", unitLabel + " — toggle distance units");
+    }
     if (mapInstance && mapInstance.getSource("range-rings")) mapInstance.getSource("range-rings").setData(buildRingsData(currentUnit));
   }
 

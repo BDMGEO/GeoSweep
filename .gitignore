@@ -44,5 +44,6 @@ __pycache__/
 .kotlin/sessions/*.salive
 .perf-evidence/
 .mypy_cache/
+node_modules/
 
 all/*

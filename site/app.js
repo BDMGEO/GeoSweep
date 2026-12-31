@@ -480,6 +480,7 @@
     if (pre.id === "ogc-code-output") return;
     if (pre.parentElement && pre.parentElement.classList.contains("code-block-wrap")) return;
     pre.classList.add("has-copy-btn");
+    if (!pre.hasAttribute("tabindex")) pre.setAttribute("tabindex", "0");
     var wrap = document.createElement("div");
     wrap.className = "code-block-wrap";
     if (pre.hidden) wrap.hidden = true;
