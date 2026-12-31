@@ -1,3 +1,4 @@
+import { recordEvent, setupDiagnostics } from "./diagnostics.js";
 import { setupOffline } from "./offline-panel.js";
 import { offlineTile, regionStyle } from "./offline.js";
 import { layers, discoverCollections } from "./catalog.js";
@@ -103,6 +104,7 @@ function displayed(time) {
 }
 
 function unavailable() {
+  recordEvent("frame");
   pause();
   radarError = true;
   selected = pool.current?.time ?? null;
@@ -138,6 +140,7 @@ async function checkScan() {
     if (refresh && !pool.pending) show(null, true);
   } catch {
     if (controller === request && follow) {
+      recordEvent("scan");
       scanUnavailable = true;
       setWindow(liveEnd());
       if (radarError && !pool.pending) show(null, true);
@@ -270,6 +273,7 @@ el("restart").onclick = () => {
 };
 
 function failed(error) {
+  recordEvent("startup");
   loading();
   map?.remove();
   map = null;
@@ -290,8 +294,23 @@ setWindow(liveEnd());
 statusCopy.textContent = "Map preview";
 el("start").addEventListener("click", () => selectMap(null));
 setupOffline(() => map, () => savedRegion, selectMap);
-window.addEventListener("online", syncConnection);
-window.addEventListener("offline", syncConnection);
+setupDiagnostics(() => ({
+  online: navigator.onLine,
+  saved: !!savedRegion,
+  active: enabled("radar") && weatherAvailable() && !!pool,
+  satellite: satellite(),
+  scan: lastScan,
+  historical: !follow,
+  minutes: Number(el("window").value),
+  mounted: Number(!!pool?.current) + Number(!!pool?.pending),
+  pending: !!pool?.pending
+}));
+for (const type of ["online", "offline"]) {
+  window.addEventListener(type, () => {
+    recordEvent(type);
+    syncConnection();
+  });
+}
 
 function selectMap(region) {
   if (!region && !navigator.onLine) {
@@ -343,6 +362,7 @@ async function launch() {
       if (event.sourceId?.startsWith("radar-")) return;
       if (!pool) failed(event.error);
       else {
+        recordEvent("map");
         mapError = true;
         status();
       }

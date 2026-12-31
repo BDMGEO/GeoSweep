@@ -10,6 +10,10 @@ const DEFAULT_429_COOLDOWN_MS = 30_000;
 
 let active = 0;
 let cooldownUntil = 0;
+const layerStats = {
+  radar: { requests: 0, successes: 0, failures: 0, aborts: 0, hits: 0, bytes: 0, lastStatus: null, durationMs: 0 },
+  satellite: { requests: 0, successes: 0, failures: 0, aborts: 0, hits: 0, bytes: 0, lastStatus: null, durationMs: 0 }
+};
 const starts = [];
 const queue = [];
 let pumpTimer;
@@ -146,6 +150,28 @@ export function clearHistory() {
   historyBytes = 0;
 }
 
+export function tileStats() {
+  const snapshot = stats => ({
+    requests: stats.requests,
+    successes: stats.successes,
+    failures: stats.failures,
+    aborts: stats.aborts,
+    hits: stats.hits,
+    bytes: stats.bytes,
+    lastStatus: stats.lastStatus,
+    meanMs: stats.successes ? stats.durationMs / stats.successes : null
+  });
+  return {
+    active,
+    queued: queue.length,
+    cooldownUntil,
+    historyBytes,
+    historyTiles: history.size,
+    radar: snapshot(layerStats.radar),
+    satellite: snapshot(layerStats.satellite)
+  };
+}
+
 function remember(key, data) {
   if (data.byteLength > MAX_BYTES || history.has(key)) return;
   while (history.size >= MAX_TILES || historyBytes + data.byteLength > MAX_BYTES) {
@@ -159,30 +185,51 @@ function remember(key, data) {
 
 export async function radarTile({ url }, abortController) {
   const requestUrl = parseTileUrl(url);
+  const stats = url.startsWith("goes:") ? layerStats.satellite : layerStats.radar;
   const signal = abortController?.signal;
-  signal?.throwIfAborted();
+  if (signal?.aborted) {
+    stats.aborts++;
+    throw abortError();
+  }
   const historical = url.startsWith("iem://frame/");
   if (historical && history.has(url)) {
+    stats.hits++;
     const saved = history.get(url);
     history.delete(url);
     history.set(url, saved);
     return { data: saved.slice(0) };
   }
-  const release = await acquire(signal);
+  let release;
+  try {
+    release = await acquire(signal);
+  } catch (error) {
+    if (error?.name === "AbortError") stats.aborts++;
+    throw error;
+  }
   const timeout = setTimeout(() => abortController?.abort(), 15000);
+  const startedAt = Date.now();
+  stats.requests++;
   try {
     const response = await fetch(requestUrl, {
       cache: "no-store",
       credentials: "omit",
       signal
     });
+    stats.lastStatus = response.status;
     if (response.status === 429) cooldownFrom(response);
     if (!response.ok) throw new Error(`IEM tile request failed (${response.status})`);
     const data = await readImage(response);
+    stats.successes++;
+    stats.bytes += data.byteLength;
+    stats.durationMs += Date.now() - startedAt;
     if (historical && !/no-store|private/i.test(response.headers.get("cache-control") ?? "")) {
       remember(url, data);
     }
     return { data };
+  } catch (error) {
+    if (error?.name === "AbortError") stats.aborts++;
+    else stats.failures++;
+    throw error;
   } finally {
     clearTimeout(timeout);
     release();

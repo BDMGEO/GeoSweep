@@ -56,7 +56,7 @@
         <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg>
         <span class="brand-name">GeoSweep</span>
       </a>
-      <div id="status" class="status-pill" role="status" aria-live="polite"><span class="status-indicator" aria-hidden="true"></span><span class="status-copy">Map not started</span></div>
+      <button id="status" class="status-pill" type="button" title="Network and cache diagnostics" aria-haspopup="dialog"><span class="status-indicator" aria-hidden="true"></span><span class="status-copy" aria-live="polite">Map not started</span><span class="status-more">Details</span></button>
       <div class="top-actions">
         <button id="regions" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Offline maps" title="Offline maps" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
@@ -80,6 +80,20 @@
       </button>
     </nav>
 
+    <dialog id="diagnostic-sheet" class="sheet" aria-labelledby="diagnostic-title">
+      <form method="dialog" class="sheet-heading"><h2 id="diagnostic-title">Network and Cache</h2><button>Close</button></form>
+      <p>Weather tile statistics for this tab. Reports exclude coordinates, region names, and request URLs.</p>
+      <div id="diagnostic-cards"></div>
+      <div class="diagnostic-actions">
+        <button id="clear-radar" type="button">Clear Radar History</button>
+        <button id="clear-events" type="button">Dismiss Events</button>
+      </div>
+      <p id="diagnostic-note" role="status"></p>
+      <div class="diagnostic-actions">
+        <button id="copy-diagnostics" type="button">Copy Report</button>
+        <button id="save-diagnostics" type="button">Download Report</button>
+      </div>
+    </dialog>
     <dialog id="area-preview" class="sheet" aria-label="Selected map area">
       <form method="dialog" class="sheet-heading"><strong>Download Area</strong><button>Back</button></form>
     </dialog>

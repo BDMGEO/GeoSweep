@@ -52,6 +52,7 @@ REQUIRED_SITE_FILES = (
     "open/index.html",
     "app/index.html",
     "app/main.js",
+    "app/diagnostics.js",
     "app/manifest.webmanifest",
     "app/sw.js",
     "app/offline.js",

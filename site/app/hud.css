@@ -282,3 +282,13 @@ button:disabled { cursor: wait; opacity: .65; }
 #area-preview { margin: auto auto max(12px, env(safe-area-inset-bottom)); width: min(370px, 96vw); padding: 10px 14px; border-radius: 16px; }
 #area-preview::backdrop { background: transparent; }
 .map-shell:has(#area-preview[open]) :is(.hud-top, .hud-stack, .zoom-control, .map-tools, .map-reticle) { visibility: hidden; }
+
+.status-pill { cursor: pointer; min-height: 48px; }
+.status-more { color: var(--hud-accent); border-left: 1px solid var(--hud-line); padding-left: 9px; }
+#diagnostic-cards section { border-top: 1px solid var(--hud-line); }
+#diagnostic-cards dl { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; font-size: .84rem; line-height: 1.5; }
+#diagnostic-cards dt { color: var(--hud-muted); }
+#diagnostic-cards dd { text-align: right; margin: 0; font-variant-numeric: tabular-nums; }
+.diagnostic-actions { display: flex; gap: 8px; }
+.diagnostic-actions button { flex: 1; font-size: .875rem; }
+#diagnostic-sheet .diagnostic-actions:first-of-type button, #diagnostic-sheet #clear-radar, #diagnostic-sheet #clear-events { color: var(--hud-ink); background: var(--hud-panel-soft); }

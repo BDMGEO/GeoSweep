@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { radarTile } from "../../../site/app/tiles.js";
+import { radarTile, tileStats } from "../../../site/app/tiles.js";
 
 const tile = "iem://4/4/6.png";
 
@@ -137,6 +137,49 @@ test("replays a historical tile after buffer transfer and never reuses live tile
     await radarTile({ url: tile });
     await radarTile({ url: tile });
     assert.equal(count, 3);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("reports in-memory network aggregates by radar and satellite layer", async () => {
+  const originalFetch = globalThis.fetch;
+  const before = tileStats();
+  globalThis.fetch = async () => {
+    await new Promise(resolve => setTimeout(resolve, 12));
+    return mockResponse(200, new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]));
+  };
+  try {
+    await radarTile({ url: "iem://4/7/6.png" });
+    await radarTile({ url: "goes://4/7/6.png" });
+    const stats = tileStats();
+    assert.deepEqual(Object.keys(stats), ["active", "queued", "cooldownUntil", "historyBytes", "historyTiles", "radar", "satellite"]);
+    assert.equal(stats.active, 0);
+    assert.equal(stats.queued, 0);
+    for (const layer of ["radar", "satellite"]) {
+      assert.equal(stats[layer].requests - before[layer].requests, 1);
+      assert.equal(stats[layer].successes - before[layer].successes, 1);
+      assert.equal(stats[layer].failures - before[layer].failures, 0);
+      assert.equal(stats[layer].bytes - before[layer].bytes, 8);
+      assert.equal(stats[layer].lastStatus, 200);
+      assert.ok(stats[layer].meanMs >= 0);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("counts failed weather network responses without changing successful duration", async () => {
+  const originalFetch = globalThis.fetch;
+  const before = tileStats();
+  globalThis.fetch = async () => mockResponse(503, new Uint8Array());
+  try {
+    await assert.rejects(radarTile({ url: "goes://4/8/6.png" }), /503/);
+    const stats = tileStats().satellite;
+    assert.equal(stats.requests - before.satellite.requests, 1);
+    assert.equal(stats.failures - before.satellite.failures, 1);
+    assert.equal(stats.lastStatus, 503);
+    assert.equal(stats.meanMs, before.satellite.meanMs);
   } finally {
     globalThis.fetch = originalFetch;
   }
