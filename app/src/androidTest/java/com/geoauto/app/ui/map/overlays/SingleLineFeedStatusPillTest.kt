@@ -67,11 +67,13 @@ class SingleLineFeedStatusPillTest {
         }
 
         alerts.forEachIndexed { index, alert ->
-            composeRule.runOnIdle {
-                lastLayout = null
-                currentIndex = index
+            if (index > 0) {
+                composeRule.runOnIdle {
+                    lastLayout = null
+                    currentIndex = index
+                }
             }
-            composeRule.waitForIdle()
+            composeRule.waitUntil(timeoutMillis = 5_000) { lastLayout != null }
             assertNotNull("Expected TextLayoutResult for ${alert.type}", lastLayout)
             assertEquals(
                 "Alert ${alert.type} wrapped onto multiple lines at 320dp / 2.0x font scale",
