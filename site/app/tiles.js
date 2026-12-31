@@ -1,3 +1,4 @@
+import { radarNow } from "./radar.js";
 import { layers } from "./catalog.js";
 const IEM_WMS_ENDPOINT = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi";
 const WEB_MERCATOR_HALF_WORLD = 20037508.342789244;
@@ -40,7 +41,7 @@ function parseTileUrl(value) {
     const x = Number(frameMatch[3]);
     const y = Number(frameMatch[4]);
     if (![timestamp, z, x, y].every(Number.isSafeInteger)) throw new RangeError("IEM frame URL contains unsafe integers");
-    if (timestamp < RADAR_ARCHIVE_START_MS || timestamp % RADAR_CADENCE_MS !== 0 || timestamp > Date.now()) {
+    if (timestamp < RADAR_ARCHIVE_START_MS || timestamp % RADAR_CADENCE_MS !== 0 || timestamp > radarNow()) {
       throw new RangeError("IEM frame timestamp must be a five-minute UTC frame since 2012 and not in the future");
     }
     if (z > 30 || x >= 2 ** z || y >= 2 ** z) throw new RangeError("IEM tile coordinates are outside the XYZ matrix");

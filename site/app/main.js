@@ -1,3 +1,6 @@
+import { setupServices } from "./custom-services.js";
+import { customTile, showCustom, clearCustom, setCustomOpacity } from "./custom-tiles.js";
+import { parseWebDeepLink } from "./deep-links.js";
 import { readPreferences, writePreferences } from "./preferences.js";
 import { setupLocation } from "./location-panel.js";
 import { recordEvent, setupDiagnostics } from "./diagnostics.js";
@@ -8,7 +11,7 @@ import { layers as bundled, discoverCollections } from "./catalog.js";
 import { identify } from "./identify.js";
 import { decodeSettings, encodeSettings } from "./portable-config.js";
 import { rings } from "./rings.js";
-import { scanTime, scanLabel } from "./radar.js";
+import { scanTime, scanLabel, radarNow, syncClock, clockOffset } from "./radar.js";
 import { bootGuard, recoveryReport } from "./safe-mode.js";
 import { clearHistory, radarTile } from "./tiles.js";
 import { recolor } from "./palette.js";
@@ -28,7 +31,7 @@ simple.hidden = mode === "full";
 if (mode === "widget") el("simple-latest").textContent = "Refresh";
 const weatherAvailable = () => !savedRegion && navigator.onLine;
 const style = () => savedRegion ? regionStyle(savedRegion, day()) : "https://tiles.openfreemap.org/styles/" + (day() ? "liberty" : "dark");
-const controls = ["location", "regions", "zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
+const controls = ["settings", "location", "regions", "zoom-in", "zoom-out", "radar", "rings", "units", "playback", "layers", "identify"];
 const statusCopy = document.querySelector(".status-copy");
 let storage;
 try { storage = window.sessionStorage; } catch { /* Use memory only. */ }
@@ -46,7 +49,23 @@ document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
 function saveDisplay() {
   writePreferences({ minutes: Number(el("window").value), assist: enabled("palette"), metric });
 }
-let overlay = 0;
+// Only parse this page's query. The same static app can run on a project subpath.
+const linkTarget = parseWebDeepLink("https://geosweep.app/app/" + location.search);
+const linkedCenter = linkTarget?.latitude != null ? [linkTarget.longitude, linkTarget.latitude] : null;
+const linkedLayer = bundled.findIndex(layer => layer.id === linkTarget?.presetId);
+let overlay = Math.max(linkedLayer, 0);
+if (linkTarget) {
+  const hint = [linkedCenter?.slice().reverse().join(", "), bundled[linkedLayer]?.title].filter(Boolean);
+  if (hint.length) el("launch-note").textContent += " Open " + hint.join(" with ") + ".";
+}
+let customLayer = null;
+const custom = setupServices(layer => {
+  switchLayer(-1);
+  showCustom(map, layer);
+  customLayer = layer;
+  syncLayer();
+  status();
+});
 let layers = bundled;
 let services = [];
 let opacity = layers.map(layer => layer.opacity);
@@ -72,7 +91,7 @@ function status() {
     return;
   }
   const shown = pool.current?.time;
-  const label = !enabled("radar") ? "Weather off"
+  const label = customLayer ? customLayer.title : !enabled("radar") ? "Weather off"
     : radarError ? "Frame unavailable"
     : satellite() ? (pool.pending ? "Loading satellite…" : "GOES-East · Time unknown")
     : pool.pending && !playing ? "Loading radar…"
@@ -81,13 +100,19 @@ function status() {
     : lastScan ? scanLabel(lastScan) + (scanUnavailable ? " · Last known" : "")
     : "Checking radar…";
   statusCopy.textContent = mapError ? "Basemap incomplete · " + label : label;
-  el("status").dataset.state = label.includes("STALE") || radarError ? "stale" : "";
+  const live = !customLayer && label.startsWith("Scan ") && !scanUnavailable && !mapError && !label.includes("STALE");
+  if (live) statusCopy.textContent = label.replace("Scan ", "LIVE ");
+  el("status").dataset.state = label.includes("STALE") || radarError ? "stale" : live ? "live" : "";
   el("frame-time").textContent = !enabled("radar") ? "Weather off"
     : pool.current ? frameLabel(shown) : "No frame";
 }
 
 function setWindow(end) {
-  timeline = frames(end, Number(el("window").value));
+  const minutes = Number(el("window").value);
+  timeline = frames(end, minutes);
+  document.querySelectorAll(".time-scale span").forEach((item, i) => {
+    item.textContent = "-" + Math.round(minutes * (3 - i) / 3) + "m";
+  });
   scrub.max = timeline.length - 1;
   el("play").disabled = timeline.length < 2;
   syncScrub();
@@ -102,6 +127,7 @@ function pause() {
   clearTimeout(seekTimer);
   playing = false;
   el("play").textContent = "Play";
+  el("play").setAttribute("aria-label", "Play");
   pool?.cancel();
 }
 
@@ -142,7 +168,7 @@ function unavailable() {
 }
 
 function liveEnd() {
-  return lastScan ?? rollingEnd(Date.now());
+  return lastScan ?? rollingEnd(radarNow());
 }
 
 async function checkScan() {
@@ -188,6 +214,21 @@ function updateCenter() {
   el("distances").textContent = enabled("rings")
     ? data.features.map(f => f.properties.label).join(" · ") : "Rings off";
   map.getSource("rings")?.setData(data);
+  const center = map.getCenter();
+  const origin = map.project(center);
+  const labels = el("ring-labels").children;
+  data.features.forEach((feature, i) => {
+    const label = labels[i];
+    const [x, y] = feature.geometry.coordinates[0][0];
+    const point = map.project([x + 360 * Math.round((center.lng - x) / 360), y]);
+    const radius = Math.hypot(point.x - origin.x, point.y - origin.y);
+    label.hidden = !enabled("rings") || radius < 32 || radius > Math.min(innerHeight, innerWidth) * 0.62;
+    if (!label.hidden) {
+      label.textContent = feature.properties.label;
+      label.style.transform = "translate(" + Math.round(origin.x - radius * 0.68) + "px," +
+        Math.round(origin.y - radius * 0.74) + "px) translate(-50%,-50%)";
+    }
+  });
 }
 
 function ringPattern(i) {
@@ -198,7 +239,23 @@ function updatePatterns() {
   ringIds.forEach((key, i) => map.setPaintProperty(key, "line-dasharray", ringPattern(i)));
 }
 
+function syncBasemap() {
+  const visible = enabled("basemap-toggle");
+  const amount = visible ? Number(el("basemap-opacity").value) : 0;
+  el("basemap-opacity").disabled = !visible;
+  el("base-value").textContent = visible ? amount + "%" : "Off";
+  if (map?.getLayer("basemap-dimmer")) map.setPaintProperty("basemap-dimmer", "background-opacity", 1 - amount / 100);
+}
+el("basemap-toggle").onclick = () => {
+  el("basemap-toggle").setAttribute("aria-pressed", String(!enabled("basemap-toggle")));
+  syncBasemap();
+};
+el("basemap-opacity").oninput = syncBasemap;
 function loadLayers() {
+  map.addLayer({ id: "basemap-dimmer", type: "background", paint: {
+    "background-color": day() ? "#f8fafc" : "#090f1a", "background-opacity": 0
+  } });
+  syncBasemap();
   map.addSource("rings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   ringIds.forEach((id, i) => map.addLayer({
     id, source: "rings", type: "line", filter: ["==", ["get", "index"], i],
@@ -222,10 +279,12 @@ function syncConnection() {
   for (const id of ["radar", "layers", "identify"]) el(id).disabled = !available;
   syncLayer();
   if (available) {
+    if (customLayer && !map.getLayer("custom-ogc-" + customLayer.id)) showCustom(map, customLayer);
     show(selected);
     checkScan();
     if (mode !== "widget") polling = setInterval(checkScan, 60000);
   } else {
+    clearCustom(map);
     pool.clear();
     el("playback").disabled = true;
     for (const id of ["identify-sheet", "layer-sheet"]) el(id).close();
@@ -324,6 +383,8 @@ setupLocation(() => map);
 setupOffline(() => map, () => savedRegion, selectMap);
 setupDiagnostics(() => ({
   online: navigator.onLine,
+  offset: clockOffset(),
+  custom: !!customLayer && weatherAvailable(),
   saved: !!savedRegion,
   active: enabled("radar") && weatherAvailable() && !!pool,
   satellite: satellite(),
@@ -370,6 +431,7 @@ async function launch() {
   el("map-launch").hidden = true;
   loading();
   try {
+    if (!savedRegion) syncClock().then(tick);
     const [gl, catalog] = await Promise.all([
       import("./vendor/maplibre-gl.mjs"),
       savedRegion ? null : loadCatalog()
@@ -384,6 +446,7 @@ async function launch() {
       el("catalog-status").textContent = "Using bundled catalog. Update unavailable or unverified.";
     }
     gl.addProtocol("geosweep-offline", offlineTile);
+    gl.addProtocol("customogc", customTile);
     gl.addProtocol("iem", radarTile);
     gl.addProtocol("goes", radarTile);
     gl.addProtocol("assist", async ({ url }, controller) => {
@@ -392,13 +455,18 @@ async function launch() {
     });
     map = new gl.Map({
       container: "map", style: style(),
-      center: savedRegion?.center ?? [-98.5795, 39.8283], zoom: savedRegion?.zoom ?? 4.5,
+      center: savedRegion?.center ?? linkedCenter ?? [-98.5795, 39.8283], zoom: savedRegion?.zoom ?? linkTarget?.zoom ?? (linkedCenter ? 10 : 4.5),
       minZoom: savedRegion?.minZoom ?? 0, maxZoom: savedRegion ? savedRegion.maxZoom + 2 : 22,
       attributionControl: false
     });
     map.on("style.load", loadLayers);
+    map.on("resize", () => { if (pool) updateCenter(); });
     map.on("move", () => { if (pool) updateCenter(); });
     map.on("error", event => {
+      if (event.sourceId?.startsWith("custom-ogc-")) {
+        el("custom-note").textContent = "Tiles unavailable. Check CORS, the template and the source format.";
+        return;
+      }
       if (event.sourceId?.startsWith("radar-")) return;
       if (!pool) failed(event.error);
       else {
@@ -434,6 +502,7 @@ el("units").onclick = () => {
 };
 for (const id of ["radar", "rings", "palette"]) {
   el(id).onclick = () => {
+    if (id === "radar" && customLayer) return switchLayer(-1);
     el(id).setAttribute("aria-pressed", String(!enabled(id)));
     if (id === "rings") {
       ringIds.forEach(key => map.setLayoutProperty(key, "visibility", enabled(id) ? "visible" : "none"));
@@ -469,6 +538,7 @@ el("play").onclick = () => {
   stopScan();
   playing = true;
   el("play").textContent = "Pause";
+  el("play").setAttribute("aria-label", "Pause");
   advance();
 };
 scrub.oninput = () => {
@@ -503,10 +573,11 @@ el("apply-archive").onclick = () => {
   follow = false;
   setWindow(Date.parse(archive.value + "Z"));
   archive.closest("details").open = false;
+  el("settings-sheet").close();
   show(timeline.at(-1));
 };
 function tick() {
-  archive.max = new Date(rollingEnd(Date.now())).toISOString().slice(0, 16);
+  archive.max = new Date(rollingEnd(radarNow())).toISOString().slice(0, 16);
   if (follow && !lastScan) setWindow(liveEnd());
   status();
 }
@@ -516,7 +587,9 @@ setInterval(tick, 15000);
 function syncLayer() {
   const active = enabled("radar");
   el("playback").disabled = !weatherAvailable() || !active || satellite();
-  el("playback").hidden = satellite();
+  el("playback").hidden = satellite() || !!customLayer;
+  el("apply-archive").disabled = el("playback").disabled;
+  el("window").disabled = el("playback").disabled;
   el("overlay-label").textContent = satellite() ? "Infrared" : "Radar";
   el("opacity").disabled = !active;
   el("opacity").value = Math.round(opacity[overlay] * 100);
@@ -529,10 +602,23 @@ function syncLayer() {
   for (const input of el("sources").querySelectorAll("input")) {
     input.checked = Number(input.value) === (active ? overlay : -1);
   }
+  el("tile-active").hidden = !customLayer;
+  el("custom-credit").hidden = !customLayer || !weatherAvailable();
+  if (customLayer) {
+    for (const input of el("sources").querySelectorAll("input")) input.checked = false;
+    el("tile-active").textContent = "Active layer · " + customLayer.title;
+    el("custom-credit").textContent = el("source-info").textContent = customLayer.attribution;
+    el("overlay-label").textContent = "Remove Custom Tiles";
+    el("opacity").disabled = false;
+    el("opacity").value = Math.round(customLayer.opacity * 100);
+    el("opacity-value").textContent = el("opacity").value + "%";
+  }
   pool.setOpacity(opacity[overlay]);
 }
 
 function switchLayer(index) {
+  clearCustom(map);
+  customLayer = null;
   pause();
   stopScan();
   pool.clear();
@@ -549,16 +635,28 @@ function switchLayer(index) {
 
 el("sources").onchange = event => switchLayer(Number(event.target.value));
 el("opacity").oninput = () => {
-  opacity[overlay] = Number(el("opacity").value) / 100;
+  if (customLayer) {
+    customLayer.opacity = Number(el("opacity").value) / 100;
+    setCustomOpacity(map, customLayer.opacity);
+  } else opacity[overlay] = Number(el("opacity").value) / 100;
   syncLayer();
 };
+el("settings").onclick = () => el("settings-sheet").showModal();
+el("settings-theme").onclick = () => el("theme-toggle").click();
+for (const [button, target] of [["settings-offline", "regions"], ["layer-offline", "regions"],
+  ["settings-location", "location"], ["settings-diagnostics", "status"]]) {
+  el(button).onclick = () => {
+    el(button).closest("dialog").close();
+    el(target).click();
+  };
+}
 el("layers").onclick = () => {
   syncLayer();
   el("layer-sheet").showModal();
 };
-el("identify").onclick = () => identify(map.getCenter().wrap(), services, metric);
+el("identify").onclick = () => identify(map.getCenter().wrap(), [...services, ...custom.services()], metric);
 
-const currentConfig = () => encodeSettings(enabled("radar") ? overlay : -1, opacity, metric);
+const currentConfig = () => encodeSettings(enabled("radar") ? overlay : -1, opacity, metric, custom.endpoints());
 el("export-config").onclick = () => {
   const json = currentConfig();
   const link = document.createElement("a");
@@ -580,12 +678,16 @@ function resetPreview() {
 function previewConfig(text) {
   try {
     preview = decodeSettings(text);
+    preview.endpoints = custom.normalize(preview.endpoints ?? []);
     const title = layers[preview.active]?.title ?? "Basemap only";
     el("config-note").textContent = title + " · " + (preview.metric ? "Metric" : "Imperial") +
       " · Opacity " + preview.opacity.map(value => Math.round(value * 100) + "%").join(" / ");
+    el("config-note").textContent += " · Replace collections with " +
+      (preview.endpoints.map(item => item.name + " (" + item.url + "/collections/" + item.collectionId + ")").join(", ") || "none");
     el("apply-config").hidden = false;
   } catch {
-    el("config-note").textContent = "Use PortableConfig v1 JSON up to 64 KiB with both built-in presets and no endpoints.";
+    preview = null;
+    el("config-note").textContent = "Use PortableConfig v1 up to 64 KiB with both built-in presets and up to 16 public HTTPS collections.";
   }
 }
 pasted.oninput = () => { file.value = ""; resetPreview(); };
@@ -622,17 +724,24 @@ file.onchange = async () => {
     if (revision === id) el("config-note").textContent = "Choose a readable file up to 64 KiB.";
   }
 };
-el("layer-sheet").addEventListener("close", () => {
+el("settings-sheet").addEventListener("close", () => {
   resetPreview();
   pasted.value = file.value = "";
 });
-el("apply-config").onclick = () => {
-  if (!preview) return;
-  ({ metric, opacity } = preview);
+el("apply-config").onclick = async () => {
+  if (!preview || !pool) return;
+  const applied = preview;
+  el("apply-config").disabled = true;
+  try { await custom.importEndpoints(applied.endpoints); }
+  catch {
+    el("config-note").textContent = "Could not clear previous credentials. Check storage and try again.";
+    return;
+  } finally { el("apply-config").disabled = false; }
+  ({ metric, opacity } = applied);
   saveDisplay();
   document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
   updateCenter();
-  switchLayer(preview.active);
+  if (pool) switchLayer(applied.active);
   pasted.value = file.value = "";
   resetPreview();
   el("config-note").textContent = "Settings applied.";
@@ -689,13 +798,19 @@ el("recenter").onclick = () => map.jumpTo({
 
 let wakeLock;
 const wake = el("wake");
-wake.hidden = !navigator.wakeLock;
+const settingsWake = el("settings-wake");
+settingsWake.hidden = wake.hidden = !navigator.wakeLock;
+function wakeState(active) {
+  for (const button of [wake, settingsWake]) button.setAttribute("aria-pressed", String(active));
+  settingsWake.textContent = active ? "Release Screen Wake Lock" : "Keep Screen Awake";
+}
+settingsWake.onclick = () => wake.click();
 async function keepAwake() {
-  if (wakeLock || wake.disabled || document.hidden || mode !== "car") return;
+  if (wakeLock || wake.disabled || document.hidden || mode === "widget") return;
   wake.disabled = true;
   try {
     const lock = await navigator.wakeLock.request("screen");
-    if (mode !== "car" || !enabled("wake")) {
+    if (document.hidden || !enabled("wake")) {
       await lock.release();
       return;
     }
@@ -705,17 +820,17 @@ async function keepAwake() {
       if (wakeLock !== lock) return;
       wakeLock = null;
       wake.textContent = "Stay Awake";
-      if (!document.hidden) wake.setAttribute("aria-pressed", "false");
+      if (!document.hidden) wakeState(false);
     });
   } catch {
-    wake.setAttribute("aria-pressed", "false");
+    wakeState(false);
     wake.textContent = "Retry Wake";
   } finally {
     wake.disabled = false;
   }
 }
 wake.onclick = () => {
-  wake.setAttribute("aria-pressed", String(!enabled("wake")));
+  wakeState(!enabled("wake"));
   if (enabled("wake")) keepAwake();
   else wakeLock?.release();
 };
@@ -726,7 +841,7 @@ document.addEventListener("visibilitychange", () => {
 el("expand").onclick = () => {
   const wasWidget = mode === "widget";
   mode = "full";
-  wake.setAttribute("aria-pressed", "false");
+  wakeState(false);
   wakeLock?.release();
   simple.hidden = true;
   el("main-content").dataset.mode = mode;

@@ -1,10 +1,11 @@
+import { credentialVault } from "./credential-vault.js";
 import { boundedJson } from "./bounded-json.js";
 
 function validateCollectionUrl(value) {
   let url;
   try { url = new URL(value); } catch { throw new TypeError("Collection URL is invalid"); }
-  const collection = /^(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*\/collections\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*\/?$/;
-  if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.port || url.search || url.hash || !collection.test(url.pathname)) {
+  const collection = /^(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*\/collections\/[A-Za-z0-9_~-][A-Za-z0-9._:~-]*\/?$/;
+  if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.search || url.hash || !collection.test(url.pathname)) {
     throw new TypeError("Collection URL must be an HTTPS OGC collection URL");
   }
   if (url.pathname.endsWith("/")) url.pathname = url.pathname.slice(0, -1);
@@ -81,14 +82,16 @@ export function parseCoverageResults(document) {
   throw new Error("Coverage service returned an unsupported document");
 }
 
-export async function queryCoverage(collectionUrl, lon, lat, signal) {
+export async function queryCoverage(collectionUrl, lon, lat, signal, authenticated = false) {
   const url = coveragePositionUrl(collectionUrl, lon, lat);
   signal?.throwIfAborted();
   let response;
   try {
+    const headers = authenticated ? await credentialVault.authorizationHeaders(collectionUrl, url) : null;
+    signal?.throwIfAborted();
     response = await fetch(url, {
       method: "GET", mode: "cors", redirect: "error", credentials: "omit", cache: "no-store", signal,
-      headers: { Accept: "application/prs.coverage+json, application/json" }
+      headers: { ...headers, Accept: "application/prs.coverage+json, application/json" }
     });
   } catch (error) {
     if (error?.name === "AbortError") throw error;

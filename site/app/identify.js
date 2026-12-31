@@ -66,7 +66,7 @@ query.onclick = async () => {
     if (service.value) {
       const endpoint = options[service.value];
       note.textContent = "Requesting point data...";
-      const rows = await queryCoverage(endpoint.url, lng, lat, current.signal);
+      const rows = await queryCoverage(endpoint.url, lng, lat, current.signal, endpoint.custom);
       current.signal.throwIfAborted();
       readings.replaceChildren();
       for (const row of rows) {
@@ -91,9 +91,12 @@ query.onclick = async () => {
     const c = result.temperatureC;
     el("place").textContent = result.location;
     el("temperature").textContent = c === null ? "Temperature unavailable"
-      : Math.round(c * 1.8 + 32) + " °F · " + c.toFixed(1) + " °C";
+      : formatReading(c, "degC", metric);
     el("conditions").textContent = result.summary;
-    el("wind").textContent = result.wind ? "Wind " + result.wind : "Wind unavailable";
+    const wind = metric && result.wind?.includes("mph")
+      ? result.wind.replace(/[0-9]+(?:\.[0-9]+)?/g, n => String(Math.round(Number(n) * 1.609344))).replace("mph", "km/h")
+      : result.wind;
+    el("wind").textContent = wind ? "Wind " + wind : "Wind unavailable";
     el("valid").textContent = "From " + result.time.slice(0, 16).replace("T", " ") + " UTC";
     note.textContent = "NWS hourly forecast";
     el("forecast").hidden = false;

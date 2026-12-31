@@ -1,3 +1,30 @@
+let offset = 0;
+export const radarNow = () => Date.now() + offset;
+export const clockOffset = () => offset;
+
+export function estimateOffset(header, start, end) {
+  const server = Date.parse(header);
+  const delta = server - Math.round((start + end) / 2);
+  if (!Number.isFinite(delta) || Math.abs(delta) > 86400000 || end < start || end - start > 5000) return 0;
+  return Math.abs(delta) < 2000 ? 0 : delta;
+}
+
+// The shell worker intentionally ignores this HEAD probe. No third-party clock inputs.
+export async function syncClock() {
+  const start = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch("./index.html", {
+      method: "HEAD", cache: "no-store", credentials: "omit", redirect: "error", signal: controller.signal
+    });
+    if (response.ok && !Number(response.headers.get("age"))) {
+      offset = estimateOffset(response.headers.get("date"), start, Date.now());
+    }
+  } catch { /* Continue using the device clock offline. */ }
+  finally { clearTimeout(timeout); }
+}
+
 const METADATA_URL = "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json";
 const ARCHIVE_START_MS = Date.UTC(2012, 0, 1);
 const STALE_AFTER_MS = 10 * 60 * 1000;
@@ -20,7 +47,7 @@ export async function scanTime(signal) {
   }
 
   const timestamp = Date.parse(meta.valid);
-  if (!Number.isFinite(timestamp) || timestamp < ARCHIVE_START_MS || timestamp > Date.now() ||
+  if (!Number.isFinite(timestamp) || timestamp < ARCHIVE_START_MS || timestamp > radarNow() ||
       timestamp % (5 * 60 * 1000) !== 0) {
     throw new Error("IEM radar scan time is invalid");
   }
@@ -28,7 +55,7 @@ export async function scanTime(signal) {
 }
 
 /** Format an acquisition time in UTC and mark scans ten minutes old or older. */
-export function scanLabel(ms, now = Date.now()) {
+export function scanLabel(ms, now = radarNow()) {
   if (!Number.isFinite(ms) || !Number.isFinite(now)) throw new RangeError("Invalid radar scan time");
   const time = new Date(ms);
   if (!Number.isFinite(time.getTime())) throw new RangeError("Invalid radar scan time");

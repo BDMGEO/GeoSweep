@@ -11,6 +11,7 @@ on:
       - 'tools/checks/validate_repo_policy.py'
       - 'tools/checks/validate_site.py'
       - 'tools/tests/test_*.py'
+      - 'tools/tests/webapp/**'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -28,6 +29,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Node for web app tests
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Check web app behavior
+        run: node --test tools/tests/webapp/*.test.mjs
       - name: Run Python validation checks and regression tests
         run: python3 tools/run_checks.py
       - name: Check generated docs mirrors and llms-full.txt are up to date
@@ -49,6 +56,27 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Pin the optional catalog verification key in the Pages artifact
+        env:
+          CATALOG_PUBLIC_KEY: ${{ vars.GEOSWEEP_CATALOG_PUBKEY_HEX }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          key = os.environ["CATALOG_PUBLIC_KEY"].strip()
+          if key:
+              if not re.fullmatch(r"[a-fA-F0-9]{64}", key):
+                  raise SystemExit("Expected a 32-byte Ed25519 public key in hex")
+              repo = Path("site/app/catalog-repo.js")
+              source = repo.read_text()
+              marker = 'const PUBLIC_KEY_HEX = "";'
+              if source.count(marker) != 1:
+                  raise SystemExit("Missing catalog public key marker")
+              repo.write_text(source.replace(marker, f'const PUBLIC_KEY_HEX = "{key}";'))
+              # A key rotation must invalidate previously precached shell modules.
+              worker = Path("site/app/sw.js")
+              worker.write_text(worker.read_text().replace("${CACHE_PREFIX}v", "${CACHE_PREFIX}" + key + "-v"))
+          PY
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - name: Upload Pages artifact

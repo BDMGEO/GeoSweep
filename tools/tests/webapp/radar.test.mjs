@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { scanLabel, scanTime } from "../../../site/app/radar.js";
+import { scanLabel, scanTime, estimateOffset } from "../../../site/app/radar.js";
 
 const endpoint = "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json";
 
@@ -51,4 +51,13 @@ test("scanLabel uses UTC and marks exactly ten minutes as stale without LIVE wor
   assert.equal(scanLabel(scan, scan + 9 * 60_000), "Scan 23:55 UTC");
   assert.equal(scanLabel(scan, scan + 10 * 60_000), "Scan 23:55 UTC · STALE");
   assert.equal(scanLabel(scan, scan + 10 * 60_000).includes("LIVE"), false);
+});
+
+test("clock estimate uses midpoint and rejects stale, delayed or implausible probes", () => {
+  const now = Date.UTC(2026, 0, 1);
+  const header = new Date(now + 30000).toUTCString();
+  assert.equal(estimateOffset(header, now, now + 200), 29900);
+  assert.equal(estimateOffset(null, now, now), 0);
+  assert.equal(estimateOffset(header, now, now + 6000), 0);
+  assert.equal(estimateOffset(header, now - 86400000, now - 86400000), 0);
 });

@@ -45,7 +45,7 @@ export function report(state, stats, stored) {
   const wait = Math.max(0, Math.ceil((number(stats.cooldownUntil) - Date.now()) / 1000));
   const cards = [
     ["Weather Frames", [
-      ["Overlay", state.saved ? "Offline map" : !state.active ? "Off" : state.satellite ? "GOES-East" : "NEXRAD"],
+      ["Overlay", state.saved ? "Offline map" : state.custom ? "Custom tiles" : !state.active ? "Off" : state.satellite ? "GOES-East" : "NEXRAD"],
       ["Radar window", number(state.minutes) + " min"],
       ["Frame slots in use", number(state.mounted)],
       ["Loading replacement", state.pending ? "Yes" : "No"],
@@ -53,6 +53,7 @@ export function report(state, stats, stored) {
       ["Radar timeline source", state.historical ? "Selected window" : state.scan ? "IEM metadata" : "Device clock estimate"]
     ]],
     ["Weather Network", [
+      ["Clock adjustment", Number.isFinite(state.offset) && state.offset ? Math.round(state.offset / 1000) + " s" : "Device clock"],
       ["Browser connection", state.online ? "Online" : "Offline"],
       ["Active tile requests", number(stats.active)],
       ["Queued", number(stats.queued)],

@@ -89,5 +89,8 @@ test("location permission stays scoped to the app on hosts supporting _headers",
   assert.equal(policies.length, 2);
   assert.ok(policies[0].startsWith("/*\n") || policies[0].startsWith("/*\r\n"));
   assert.ok(policies[0].includes("geolocation=(), microphone=(), camera=(), payment=(), usb=()"));
-  assert.match(policies[1], /^\/app\/\*\s+! Permissions-Policy\s+Permissions-Policy: geolocation=\(self\), microphone=\(\), camera=\(\), payment=\(\), usb=\(\)/);
+  assert.ok(policies[1].startsWith("/app/*"));
+  assert.ok(policies[1].includes("connect-src 'self' https://cloudflareinsights.com https:;"));
+  assert.ok(!policies[0].includes(" https:;"));
+  assert.match(policies[1], /! Permissions-Policy\s+Permissions-Policy: geolocation=\(self\), microphone=\(\), camera=\(\), payment=\(\), usb=\(\)/);
 });
