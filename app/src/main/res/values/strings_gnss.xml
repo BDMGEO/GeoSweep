@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="gnss_title">GNSS &amp; location engine</string>
     <string name="gnss_provider_none">No active provider</string>
     <string name="gnss_fine_required">Precise location permission is needed to inspect satellite telemetry. Coarse or manual map browsing remains available.</string>
@@ -10,6 +10,6 @@
     <string name="gnss_accuracy">Accuracy</string>
     <string name="gnss_signal">Average signal</string>
     <string name="gnss_ttff">Time to first fix</string>
-    <string name="gnss_satellite_counts">%1$s: %2$d used, %3$d visible</string>
+    <string name="gnss_satellite_counts" tools:ignore="PluralsCandidate">%1$s: %2$d used, %3$d visible</string>
     <string name="gnss_na">Unavailable</string>
 </resources>

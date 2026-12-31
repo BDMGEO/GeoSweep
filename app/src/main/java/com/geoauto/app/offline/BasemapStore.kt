@@ -2,6 +2,8 @@ package com.geoauto.app.offline
 
 import android.content.Context
 import android.net.Uri
+import android.os.storage.StorageManager
+import androidx.core.content.edit
 import com.geoauto.app.data.DefaultEndpoints
 import com.geoauto.app.networking.NetworkTransport
 import com.geoauto.app.networking.SharedOkHttpFactory
@@ -36,9 +38,11 @@ internal data class BasemapChoice(
     fun builder() = if (uri != null) Style.Builder().fromUri(uri) else Style.Builder().fromJson(requireNotNull(json))
 }
 
-internal class BasemapStore(private val context: Context, private val client: OkHttpClient) {
-    private val prefs = context.getSharedPreferences("basemap_selection", Context.MODE_PRIVATE)
-    private val folder = File(context.noBackupFilesDir, "pmtiles")
+internal class BasemapStore(context: Context, private val client: OkHttpClient) {
+    private val prefs = context.applicationContext.getSharedPreferences("basemap_selection", Context.MODE_PRIVATE)
+    private val folder = File(context.applicationContext.noBackupFilesDir, "pmtiles")
+    private val contentResolver = context.applicationContext.contentResolver
+    private val storageManager = context.applicationContext.getSystemService(StorageManager::class.java)
     private val mutex = Mutex()
     private val selected = MutableStateFlow(restore())
     val options = selected.asStateFlow()
@@ -60,11 +64,13 @@ internal class BasemapStore(private val context: Context, private val client: Ok
 
     private fun save(next: BasemapOptions) {
         val local = next.archive.takeIf { it.startsWith("file:") }?.substringAfterLast('/')
-        check(prefs.edit().putString("archive", local ?: next.archive)
-            .putBoolean("raster", next.metadata?.raster == true)
-            .putString("layers", org.json.JSONArray(next.metadata?.layers.orEmpty()).toString())
-            .putString("credit", next.metadata?.attribution)
-            .putString("fallback", next.fallback).commit())
+        prefs.edit(commit = true) {
+            putString("archive", local ?: next.archive)
+            putBoolean("raster", next.metadata?.raster == true)
+            putString("layers", org.json.JSONArray(next.metadata?.layers.orEmpty()).toString())
+            putString("credit", next.metadata?.attribution)
+            putString("fallback", next.fallback)
+        }
         selected.value = next
         folder.listFiles()?.filter { it.name != local && it.extension == "pmtiles" }?.forEach { it.delete() }
     }
@@ -92,9 +98,13 @@ internal class BasemapStore(private val context: Context, private val client: Ok
             check(folder.isDirectory || folder.mkdirs())
             val file = File(folder, java.util.UUID.randomUUID().toString() + ".pmtiles")
             try {
-                val limit = minOf(MAX_ARCHIVE_BYTES, folder.usableSpace - MIN_FREE_SPACE_BYTES)
+                val availableBytes = runCatching {
+                    val manager = requireNotNull(storageManager)
+                    manager.getAllocatableBytes(manager.getUuidForPath(folder))
+                }.getOrElse { folder.usableSpace }
+                val limit = minOf(MAX_ARCHIVE_BYTES, availableBytes - MIN_FREE_SPACE_BYTES)
                 require(limit > 0)
-                requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                requireNotNull(contentResolver.openInputStream(uri)).use { input ->
                     file.outputStream().buffered().use { out ->
                         val buffer = ByteArray(COPY_BUFFER_BYTES)
                         var total = 0L
