@@ -9,8 +9,8 @@ plugins {
 // Merge source lines from the independently instrumented variants instead.
 tasks.register<Exec>("jacocoMergedReport") {
     group = "verification"
-    dependsOn(":core:jacocoTestReport", ":app:createPlayDebugUnitTestCoverageReport",
-        ":app:createSideloadDebugUnitTestCoverageReport")
+    dependsOn(":core:jacocoTestReport", ":app:jacocoPlayDebugReport",
+        ":app:jacocoSideloadDebugReport")
     val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
     commandLine(python, "gradle/merge_coverage.py")
 }

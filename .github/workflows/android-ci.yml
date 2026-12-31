@@ -132,14 +132,14 @@ jobs:
           --json-out build/reports/coverage-badge/coverage.json
           --summary-out "$GITHUB_STEP_SUMMARY"
 
-      - name: Enforce 33% floor and limit drops to one percentage point
+      - name: Enforce 80% floor and limit drops to one percentage point
         run: |
           python3 - <<'PY'
           import json
           import subprocess
           from pathlib import Path
           result = json.loads(Path("build/reports/coverage-badge/coverage.json").read_text())
-          minimum = 33
+          minimum = 80
           badge = "refs/remotes/origin/badges"
           if subprocess.run(["git", "show-ref", "--verify", "--quiet", badge]).returncode == 0:
               previous = json.loads(subprocess.check_output(["git", "show", badge + ":coverage.json"]))
@@ -171,7 +171,7 @@ jobs:
             app/build/reports/tests/testPlayDebugUnitTest
             app/build/reports/tests/testSideloadDebugUnitTest
             core/build/reports/jacoco/test
-            app/build/reports/coverage/test
+            app/build/reports/jacoco/jacoco*DebugReport
             build/reports/jacoco/jacocoMergedReport
           retention-days: 7
 

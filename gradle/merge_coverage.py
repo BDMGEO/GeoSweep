@@ -20,7 +20,8 @@ def main():
     core = read_lines("core/build/reports/jacoco/test/jacocoTestReport.xml")
     app = {}
     for flavor in ("play", "sideload"):
-        lines = read_lines(f"app/build/reports/coverage/test/{flavor}/debug/report.xml")
+        cap = flavor.capitalize()
+        lines = read_lines(f"app/build/reports/jacoco/jacoco{cap}DebugReport/jacoco{cap}DebugReport.xml")
         print(f"{flavor}: {sum(lines.values())}/{len(lines)} lines")
         for key, hit in lines.items():
             app[key] = hit or app.get(key, False)

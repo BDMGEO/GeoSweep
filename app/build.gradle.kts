@@ -17,6 +17,7 @@ buildscript {
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    jacoco
 }
 
 val visualTests = providers.gradleProperty("visualTests").orNull == "true"
@@ -224,7 +225,55 @@ dependencies {
 // multiplies cold JVM/OkHttp/JCE init overhead and saturates CPU across variants.
 // OfflineStyleFileServer tests use OS-assigned ephemeral ports (port = 0), so no mustRunAfter is needed.
 tasks.withType<Test>().configureEach {
-    if (visualTests) filter.includeTestsMatching("com.geoauto.app.ui.map.MainMapHudVisualTest")
+    if (visualTests) {
+        filter.includeTestsMatching("com.geoauto.app.ui.map.MainMapHudVisualTest")
+        extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
+            isEnabled = false
+        }
+    } else {
+        extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
+            isIncludeNoLocationClasses = true
+            excludes = listOf("jdk.internal.*")
+        }
+    }
     jvmArgs("-XX:TieredStopAtLevel=1")
     maxParallelForks = 1
+}
+
+val jacocoClassExcludes = listOf(
+    "**/R.class",
+    "**/R$*.class",
+    "**/BuildConfig.*",
+    "**/Manifest*.*",
+    "**/*Test*.*",
+)
+
+listOf("Play", "Sideload").forEach { flavor ->
+    val flavorLower = flavor.lowercase()
+    val testTaskName = "test${flavor}DebugUnitTest"
+    tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacoco${flavor}DebugReport") {
+        group = "verification"
+        description = "Generates JaCoCo XML and HTML unit-test coverage for ${flavorLower}Debug."
+        mustRunAfter(testTaskName)
+
+        executionData.from(
+            layout.buildDirectory.file("outputs/unit_test_code_coverage/${flavorLower}DebugUnitTest/$testTaskName.exec")
+        )
+        sourceDirectories.from(files("src/main/java"))
+        classDirectories.from(
+            fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/${flavorLower}Debug/compile${flavor}DebugKotlin/classes")) {
+                exclude(jacocoClassExcludes)
+            },
+            fileTree(layout.buildDirectory.dir("intermediates/javac/${flavorLower}Debug/compile${flavor}DebugJavaWithJavac/classes")) {
+                exclude(jacocoClassExcludes)
+            },
+        )
+        reports {
+            xml.required.set(true)
+            xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/jacoco${flavor}DebugReport/jacoco${flavor}DebugReport.xml"))
+            html.required.set(true)
+            html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/jacoco${flavor}DebugReport/html"))
+            csv.required.set(false)
+        }
+    }
 }
