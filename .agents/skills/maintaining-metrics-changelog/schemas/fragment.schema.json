@@ -1,0 +1,444 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.repo/schemas/fragment.schema.json",
+  "title": "Solo Worktree/Branch Changelog Fragment (changelog.d/*.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fragment_id",
+    "change_id",
+    "created_at",
+    "entries"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "fragment_id": {
+      "type": "string",
+      "pattern": "^[0-9]{8}-[0-9a-z-]+$"
+    },
+    "change_id": {
+      "type": "string",
+      "pattern": "^chg_[0-9a-f]{12,40}$"
+    },
+    "branch": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "perf_evidence_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8,64}$"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "metricRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "location",
+        "metric",
+        "before",
+        "after",
+        "unit",
+        "direction",
+        "pct_change",
+        "factor",
+        "statistical_status",
+        "samples",
+        "tool"
+      ],
+      "properties": {
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "lower_is_better",
+            "higher_is_better"
+          ]
+        },
+        "pct_change": {
+          "type": "number"
+        },
+        "factor": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "statistical_status": {
+          "type": "string",
+          "enum": [
+            "SIGNIFICANT",
+            "DETERMINISTIC",
+            "NOISE"
+          ]
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "p_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "welch_p_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cliffs_delta": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -1,
+          "maximum": 1
+        },
+        "cv_before_pct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "statistical_status": {
+                "const": "SIGNIFICANT"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "p_value"
+            ],
+            "properties": {
+              "samples": {
+                "type": "integer",
+                "minimum": 3
+              },
+              "p_value": {
+                "type": "number",
+                "exclusiveMaximum": 0.05
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "statistical_status": {
+                "const": "DETERMINISTIC"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "p_value": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "measured",
+            "within_noise",
+            "na"
+          ]
+        },
+        "na_reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "evidence_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{8,64}$"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metricRecord"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "na"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "na_reason"
+            ],
+            "properties": {
+              "metrics": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "measured"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "metrics",
+              "evidence_sha256"
+            ],
+            "properties": {
+              "evidence_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8,64}$"
+              },
+              "metrics": {
+                "minItems": 1,
+                "contains": {
+                  "properties": {
+                    "statistical_status": {
+                      "enum": [
+                        "SIGNIFICANT",
+                        "DETERMINISTIC"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "within_noise"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "metrics",
+              "evidence_sha256"
+            ],
+            "properties": {
+              "evidence_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8,64}$"
+              },
+              "metrics": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "change_id"
+      ],
+      "properties": {
+        "change_id": {
+          "type": "string",
+          "pattern": "^chg_[0-9a-f]{12,40}$"
+        },
+        "commit_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "commit_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "feat",
+            "fix",
+            "perf",
+            "refactor",
+            "docs",
+            "style",
+            "test",
+            "build",
+            "ci",
+            "chore",
+            "revert",
+            null
+          ]
+        },
+        "commit_scope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "ref": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "section",
+        "kac_section",
+        "breaking",
+        "heading",
+        "description",
+        "locations",
+        "performance",
+        "provenance",
+        "recorded_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^chg_[0-9a-f]{12,40}-[0-9]{2,3}$"
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "Fixes",
+            "Changes",
+            "Improvements",
+            "Security",
+            "Breaking Changes"
+          ]
+        },
+        "kac_section": {
+          "type": "string",
+          "enum": [
+            "Added",
+            "Changed",
+            "Deprecated",
+            "Removed",
+            "Fixed",
+            "Security"
+          ]
+        },
+        "breaking": {
+          "type": "boolean"
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[^:\\n]+[^:.\\n]$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 1200
+        },
+        "locations": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "performance": {
+          "$ref": "#/$defs/performance"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        }
+      }
+    }
+  }
+}

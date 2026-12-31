@@ -40,5 +40,6 @@ __pycache__/
 *.pyc
 .cache/
 .kotlin/sessions/*.salive
+.perf-evidence/
 
 all/*

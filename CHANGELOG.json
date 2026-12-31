@@ -1,0 +1,758 @@
+{
+  "$schema": "./.agents/skills/maintaining-metrics-changelog/schemas/changelog.schema.json",
+  "schema_version": "1.0.0",
+  "project": {
+    "name": "GeoSweep",
+    "repository_url": "https://github.com/BDMGEO/GeoSweep",
+    "versioning": "semver",
+    "default_profile": "fci",
+    "tag_prefix": "v"
+  },
+  "unreleased": {
+    "entries": [
+      {
+        "id": "chg_601803178495-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Synchronize Radar Playback With Rendering",
+        "description": "Wait for MapLibre rendering before advancing radar playback, preserve the visible frame while upcoming tiles load, pause after a 30-second rendering timeout, prioritize radar metadata without bypassing shared rate limits, preserve failed tile diagnostics until retries succeed, and isolate widget cache misses from radar health reporting.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/temporal/TemporalPlaybackController.kt",
+          "app/src/main/java/com/geoauto/app/widget/WidgetSnapshotWorker.kt"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Historical commit without .perf-evidence benchmark artifact."
+        },
+        "provenance": {
+          "change_id": "chg_601803178495",
+          "commit_sha": "e045988",
+          "commit_type": "fix",
+          "commit_scope": "tiles"
+        },
+        "recorded_at": "2026-12-29T22:50:20-05:00"
+      },
+      {
+        "id": "chg_2cbb9fa887fb-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Prioritize Latest Radar and Prevent Startup Bursts",
+        "description": "Resolve live NEXRAD timestamps from published IEM metadata, enforce shared request pacing and concurrency limits, prioritize recent imagery over queued historical requests, respect HTTP 429 cooldowns while preserving cached tiles, and align OGC requests with source-specific temporal metadata.",
+        "locations": [
+          "core/src/main/java/com/geoauto/app/temporal/",
+          "app/src/main/java/com/geoauto/app/network/"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Historical commit without .perf-evidence benchmark artifact."
+        },
+        "provenance": {
+          "change_id": "chg_2cbb9fa887fb",
+          "commit_sha": "7ae3bbe",
+          "commit_type": "fix",
+          "commit_scope": "network"
+        },
+        "recorded_at": "2026-12-29T22:33:07-05:00"
+      },
+      {
+        "id": "chg_07e3f6792ac8-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Limit Viewport Tile Requests and Reuse Cache",
+        "description": "Prevent redundant zoom, overlay, and playback tile requests, coordinate concurrent downloads while honoring service cache rules, serve eligible cached tiles during rate-limit cooldowns, and expand Diagnostics traffic counters.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/network/TileReuseInterceptor.kt",
+          "app/src/main/java/com/geoauto/app/ui/diagnostics/"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Historical commit without .perf-evidence benchmark artifact."
+        },
+        "provenance": {
+          "change_id": "chg_07e3f6792ac8",
+          "commit_sha": "9a7ab68",
+          "commit_type": "fix",
+          "commit_scope": "tiles"
+        },
+        "recorded_at": "2026-12-29T20:17:15-05:00"
+      },
+      {
+        "id": "chg_1e2d72937f7b-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Persist Historical Radar Tiles Across Restarts",
+        "description": "Disable lower-zoom prefetching and unnecessary timeline probes, limit paused rendering to the selected scan, coordinate duplicate tile downloads across phone and Android Auto, reuse eligible historical radar tiles across app restarts, and preserve cached tile access during rate-limit cooldowns.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/network/",
+          "app/src/main/java/com/geoauto/app/temporal/"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Historical commit without .perf-evidence benchmark artifact."
+        },
+        "provenance": {
+          "change_id": "chg_1e2d72937f7b",
+          "commit_sha": "989eec0",
+          "commit_type": "fix",
+          "commit_scope": "tiles"
+        },
+        "recorded_at": "2026-12-28T22:32:48-05:00"
+      },
+      {
+        "id": "chg_4ffb0ef77763-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Point Telemetry Routing and Open-Meteo Fallback",
+        "description": "Match legacy EDR endpoints by exact HTTPS origin and path, route NWS 5xx responses to Open-Meteo with hardened telemetry parsing, use Census-derived boundaries for default provider selection, expose built-in telemetry sources in catalog presets, and update privacy disclosures.",
+        "locations": [
+          "core/src/main/java/com/geoauto/app/data/",
+          "workers/edr-bridge/edr-bridge-worker.js"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Historical commit without .perf-evidence benchmark artifact."
+        },
+        "provenance": {
+          "change_id": "chg_4ffb0ef77763",
+          "commit_sha": "b984787",
+          "commit_type": "fix",
+          "commit_scope": "telemetry"
+        },
+        "recorded_at": "2026-12-29T21:54:40-05:00"
+      },
+      {
+        "id": "chg_32e7ce91b19c-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Require Service Setup Before Endpoint Checks",
+        "description": "Display a muted Set Up Service button when no custom OGC service is configured, open Custom OGC Server settings when tapped, and enable Run Check only after service configuration.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/ui/diagnostics/",
+          "app/src/main/java/com/geoauto/app/ui/ogc/CustomOgcServerScreen.kt"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "UI state guard outside benchmarked hot path."
+        },
+        "provenance": {
+          "change_id": "chg_32e7ce91b19c",
+          "commit_sha": "2212a15",
+          "commit_type": "fix",
+          "commit_scope": "diagnostics"
+        },
+        "recorded_at": "2026-12-29T22:23:02-05:00"
+      },
+      {
+        "id": "chg_49ce22d5ad84-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Stabilize Async Android Tests and Coverage Runs",
+        "description": "Stabilize asynchronous assertions in LocationAndRangeOverlayManager and TemporalPlaybackController behavior tests and synchronize the EDR cancellation assertion in CoreClientsAndCacheEdgeCasesTest so coverage badge runs pass reliably.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/map/LocationAndRangeOverlayManager.kt",
+          "app/src/main/java/com/geoauto/app/temporal/TemporalPlaybackController.kt",
+          "core/src/test/java/com/geoauto/app/data/CoreClientsAndCacheEdgeCasesTest.kt"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Test synchronization and async stabilization."
+        },
+        "provenance": {
+          "change_id": "chg_49ce22d5ad84",
+          "commit_sha": "e49ae5d",
+          "commit_type": "test",
+          "commit_scope": null
+        },
+        "recorded_at": "2026-12-30T19:35:41-05:00"
+      },
+      {
+        "id": "chg_df2e03029e71-01",
+        "section": "Improvements",
+        "kac_section": "Added",
+        "breaking": false,
+        "heading": "Modernize Cache & Storage Diagnostics Card",
+        "description": "Redesign the Cache & Storage diagnostics card with clearer visual cache breakdowns, storage status cues, and updated layout styling.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/ui/diagnostics/"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "UI presentation enhancement with no runtime benchmark."
+        },
+        "provenance": {
+          "change_id": "chg_df2e03029e71",
+          "commit_sha": "328f97c",
+          "commit_type": "feat",
+          "commit_scope": "ui"
+        },
+        "recorded_at": "2026-12-29T22:08:23-05:00"
+      },
+      {
+        "id": "chg_7035abefb8ce-01",
+        "section": "Improvements",
+        "kac_section": "Added",
+        "breaking": false,
+        "heading": "Expand Test Suite Coverage and Self-Hosted Badge",
+        "description": "Add 40+ unit and behavior test suites across :core and :app (raising measured coverage at commit time), fix 4 bugs in GeoWeatherCarScreen, MainActivity, CustomOgcServerScreen, and DriveTrackExporter, and add tools/builders/build_coverage_badge.py with CI badge publishing.",
+        "locations": [
+          "app/src/test/",
+          "core/src/test/",
+          "tools/builders/build_coverage_badge.py"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Test expansion and CI badge tooling."
+        },
+        "provenance": {
+          "change_id": "chg_7035abefb8ce",
+          "commit_sha": "d95c016",
+          "commit_type": "test",
+          "commit_scope": null
+        },
+        "recorded_at": "2026-12-30T19:03:29-05:00"
+      },
+      {
+        "id": "chg_f82cf67d334b-01",
+        "section": "Improvements",
+        "kac_section": "Added",
+        "breaking": false,
+        "heading": "Expand Android CI, Verification, and Monitoring",
+        "description": "Align Android CI, CodeQL, and release workflows with compile SDK 37.2; run both flavor unit tests, full release lint, and unsigned release APK builds on PRs; add API 35 instrumentation plus nightly API 26, API 36, and 16 KB emulator jobs; add Roborazzi HUD screenshots, Spotless, Detekt, Dependency Guard, CycloneDX SBOMs, Macrobenchmark schedules, 64 MiB APK size budget, and 33% combined line-coverage floor; and resolve 32 full-lint errors per flavor. Local run recorded 2,128 unit tests passed and 33.26% combined line coverage.",
+        "locations": [
+          ".github/workflows/android-ci.yml",
+          ".github/workflows/codeql.yml",
+          ".github/workflows/release.yml",
+          "app/build.gradle.kts"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "CI pipeline and lint remediation without perf_compare artifact."
+        },
+        "provenance": {
+          "change_id": "chg_f82cf67d334b",
+          "commit_sha": "0ce6bc0",
+          "commit_type": "ci",
+          "commit_scope": "android"
+        },
+        "recorded_at": "2026-12-30T20:04:02-05:00"
+      },
+      {
+        "id": "chg_31271667c6c4-01",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Replace Boolean Flags With Sealed State Machines",
+        "description": "Eliminate invalid flag combinations across GeoSweepFtueGate (FtueStep/NotificationPrompt/FtueEffect), LiveGeoRepository (LocationState/IdentifyState), TemporalPlaybackController (PlaybackPhase/RefreshDecision), OfflineCacheManager (OfflineRegionPhase), DiagnosticsSheet (typed status sealed types), and HeadingFusionState (MotionMode).",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/ui/ftue/",
+          "app/src/main/java/com/geoauto/app/data/",
+          "app/src/main/java/com/geoauto/app/temporal/",
+          "app/src/main/java/com/geoauto/app/offline/",
+          "app/src/main/java/com/geoauto/app/ui/diagnostics/"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Architectural refactor without runtime benchmark."
+        },
+        "provenance": {
+          "change_id": "chg_31271667c6c4",
+          "commit_sha": "36f46e7",
+          "commit_type": "refactor",
+          "commit_scope": null
+        },
+        "recorded_at": "2026-12-28T23:07:07-05:00"
+      },
+      {
+        "id": "chg_a585703a7cca-01",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Extract Cohesive Modules and Add Property Tests",
+        "description": "Split LiveGeoRepository, TemporalPlaybackController, CatalogRepository, CarMapRenderer, OfflineCacheManager, OgcEdrClient, HeadingSensorFusion, and MainActivity into focused modules; add KeystoreAesGcmBox; cache Open-Meteo lookups in Cloudflare edge cache (180 s TTL) with optional RATE_LIMITER; recover orphaned keepPausedAfterLoad widget state; and add 9 mock-free property tests in StateMachineAndSyncPropertyTest.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/",
+          "core/src/main/java/com/geoauto/app/",
+          "workers/edr-bridge/edr-bridge-worker.js"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Modular extraction and reliability hardening without perf_compare artifact."
+        },
+        "provenance": {
+          "change_id": "chg_a585703a7cca",
+          "commit_sha": "6c1ac31",
+          "commit_type": "refactor",
+          "commit_scope": null
+        },
+        "recorded_at": "2026-12-28T23:36:25-05:00"
+      },
+      {
+        "id": "chg_f734724b3cf1-01",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Extract Shared Core/UI/Widget Modules",
+        "description": "Add DefaultEndpoints, WebMercator, and Formatters to :core; split WidgetSnapshotWorker, CarMapRenderer, TemporalPlaybackController, MainActivity, DiagnosticsSheet, OfflineBasemapsScreen, CustomOgcServerScreen, and SettingsAboutScreen; move URL SHA-256 hashing out of TileTraffic.record lock; and add a fast-path check in SlidingRasterFramePool before allocations.",
+        "locations": [
+          "core/src/main/java/com/geoauto/app/",
+          "app/src/main/java/com/geoauto/app/"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Refactor and hot-path cleanup without .perf-evidence artifact."
+        },
+        "provenance": {
+          "change_id": "chg_f734724b3cf1",
+          "commit_sha": "63db363",
+          "commit_type": "refactor",
+          "commit_scope": null
+        },
+        "recorded_at": "2026-12-28T23:56:53-05:00"
+      },
+      {
+        "id": "chg_0dd9d7fdfb51-01",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Extract Temporal, Offline, and Widget Policies",
+        "description": "Add focused planning, metadata, and publication modules across temporal playback, offline regions, and widget snapshots, while tightening network and validation helpers.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/temporal/",
+          "app/src/main/java/com/geoauto/app/offline/",
+          "app/src/main/java/com/geoauto/app/widget/"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Architectural refactor without runtime benchmark."
+        },
+        "provenance": {
+          "change_id": "chg_0dd9d7fdfb51",
+          "commit_sha": "de8526a",
+          "commit_type": "refactor",
+          "commit_scope": null
+        },
+        "recorded_at": "2026-12-29T19:45:42-05:00"
+      },
+      {
+        "id": "chg_2240d4bf961e-01",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Consolidate Networking Helpers and NWS Edge Cache",
+        "description": "Extract Response.isPureCacheHit(), HttpUrl.hasSameOrigin(), and SixHourImageryCachePolicy helpers; reuse MAX_TILE_RESPONSE_BYTES in OkHttpTemporalFramePreloader; skip CacheStatsTracker for local cooldown responses; add Cloudflare edge caching for NWS station observations; and tighten CI artifact retention.",
+        "locations": [
+          "app/src/main/java/com/geoauto/app/network/",
+          "workers/edr-bridge/edr-bridge-worker.js",
+          ".github/workflows/android-ci.yml"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Consolidation and edge-cache wiring without perf_compare artifact."
+        },
+        "provenance": {
+          "change_id": "chg_2240d4bf961e",
+          "commit_sha": "01bc2bd",
+          "commit_type": "refactor",
+          "commit_scope": null
+        },
+        "recorded_at": "2026-12-28T22:51:37-05:00"
+      },
+      {
+        "id": "chg_f6f22011f53f-01",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Reorganize Scripts, Tools, and Docs Layout",
+        "description": "Reorganize tools/ scripts into checks/, builders/, android/, release/, and tests/ subfolders (with hardened hardware/release scripts and BOM cleanup); group docs/ into guides/, operations/, and play-track/ with updated links; align generators and print pack with v1.0.1; remove obsolete website prototypes; regenerate site/docs mirrors and llms-full.txt; and document active GitHub rulesets (Protect main 30951114, Protect release tags 30951115) and the production-release reviewer.",
+        "locations": [
+          "tools/README.md",
+          "docs/README.md",
+          "docs/operations/release-signing-runbook.md",
+          "AGENTS.md"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "Tooling, repository layout, and documentation updates."
+        },
+        "provenance": {
+          "change_id": "chg_f6f22011f53f",
+          "commit_sha": "c2dda9f",
+          "commit_type": "refactor",
+          "commit_scope": "tools"
+        },
+        "recorded_at": "2026-12-29T21:25:13-05:00"
+      }
+    ]
+  },
+  "releases": [
+    {
+      "version": "1.0.1",
+      "date": "2026-12-28",
+      "summary": "Widget freshness and rendering fixes, smoother temporal playback, Diagnostics upgrades, Android Auto listing compliance, :core extraction, dependency updates, and 8 audit rounds of security/reliability hardening.",
+      "compare_url": "https://github.com/BDMGEO/GeoSweep/compare/v1.0.0...v1.0.1",
+      "entries": [
+        {
+          "id": "chg_c552608c9829-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Widget Freshness, Rendering, and Config UX",
+          "description": "Align the Glance widget LIVE timestamp with upstream tile headers and enforce the 10-minute STALE threshold; refine widget UI with drop-in configuration and status-pill bandwidth control; fix overlay z-order, drop bottom pills, add a preview map, improve raster basemap tiles and latest NEXRAD fallback, and bump widget User-Agent to GeoSweep/1.0.1.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/widget/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release summary compiled from git history without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_c552608c9829",
+            "commit_sha": "772038d",
+            "commit_type": "fix",
+            "commit_scope": "widget"
+          },
+          "recorded_at": "2026-12-28T00:01:29-05:00"
+        },
+        {
+          "id": "chg_962369648720-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Temporal Playback Sync and Frame-Swap Stability",
+          "description": "Sync newly available frames into the pool, load the latest frame before starting backfill to avoid rate limits, eliminate frame-swap flash and preload activation race conditions, refresh timelines immediately on history-window changes, anchor live progress to real time with 15 s HUD clock ticks, and clear Kotlin/M3 warnings.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/temporal/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release summary compiled from git history without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_962369648720",
+            "commit_sha": "01b4296",
+            "commit_type": "fix",
+            "commit_scope": "temporal"
+          },
+          "recorded_at": "2026-12-28T13:31:52-05:00"
+        },
+        {
+          "id": "chg_58c925c0d6ed-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Diagnostics Crash Fix, Alerts, and Export Upgrades",
+          "description": "Prevent a crash when opening Diagnostics and add all-pages render smoke tests; add the Radar Time-Slice Health card, dismissible failure/rate-limit banners, DiagnosticsMessageCenter, and Clear Cache action; standardize readable labels (replacing n=); and enrich redacted exports with UTC timestamps, backoff hosts, hints, and system share.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/ui/diagnostics/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release summary compiled from git history without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_58c925c0d6ed",
+            "commit_sha": "2baab42",
+            "commit_type": "fix",
+            "commit_scope": "diagnostics"
+          },
+          "recorded_at": "2026-12-27T23:51:26-05:00"
+        },
+        {
+          "id": "chg_d6270f274614-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Android Auto Listing and Content Template Compliance",
+          "description": "Add the required content template, guard native map initialization, surface a location notice, add a POI fallback category so Android Auto lists GeoSweep, and add the Developer Mode and Unknown sources guide.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/car/",
+            "docs/guides/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release summary compiled from git history without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_d6270f274614",
+            "commit_sha": "a39f702",
+            "commit_type": "fix",
+            "commit_scope": "car"
+          },
+          "recorded_at": "2026-12-24T11:55:17-05:00"
+        },
+        {
+          "id": "chg_e2ad52ff8aa1-01",
+          "section": "Security",
+          "kac_section": "Security",
+          "breaking": false,
+          "heading": "Audit Remediations Across 8 Rounds",
+          "description": "Harden domain, security, temporal, retry, and concurrency invariants across implicit state machines and eight audit rounds; remediate web, worker, CI, and Android audit findings; and add deterministic property tests plus executable repo policy guardrails.",
+          "locations": [
+            "core/src/main/java/com/geoauto/app/",
+            "app/src/main/java/com/geoauto/app/",
+            "tools/checks/validate_repo_policy.py"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Security and reliability hardening without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_e2ad52ff8aa1",
+            "commit_sha": "fd5baa9",
+            "commit_type": "fix",
+            "commit_scope": null
+          },
+          "recorded_at": "2026-12-27T23:24:41-05:00"
+        },
+        {
+          "id": "chg_d0a5a8bedf76-01",
+          "section": "Improvements",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Extract Pure-JVM Core Module and Speed Up Builds",
+          "description": "Extract the pure-JVM :core module, remove dead code and unused resources, optimize Gradle builds, validation tooling, CI, web, worker, and app hot paths, enforce battery-friendly WorkManager constraints with exponential backoff, and reduce Compose recompositions and draw-phase allocations.",
+          "locations": [
+            "core/",
+            "app/",
+            "build.gradle.kts"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Historical commit without .perf-evidence benchmark artifact."
+          },
+          "provenance": {
+            "change_id": "chg_d0a5a8bedf76",
+            "commit_sha": "33f8c60",
+            "commit_type": "perf",
+            "commit_scope": null
+          },
+          "recorded_at": "2026-12-27T23:43:08-05:00"
+        },
+        {
+          "id": "chg_5998e1cebf0c-01",
+          "section": "Improvements",
+          "kac_section": "Added",
+          "breaking": false,
+          "heading": "Single-Line Feed Pill, Layer Sync, and Offline UI",
+          "description": "Replace stacked radar alert banners with a single-line feed status pill; enforce a single active catalog layer with wired temporal presets; hide the MapLibre logo and compass rose on phone and Android Auto maps; add offline region boundary previews and selected-row highlighting; and replace Default History toggle with a slider.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/ui/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "UI improvement outside benchmarked hot path."
+          },
+          "provenance": {
+            "change_id": "chg_5998e1cebf0c",
+            "commit_sha": "42561f7",
+            "commit_type": "feat",
+            "commit_scope": "hud"
+          },
+          "recorded_at": "2026-12-27T15:49:44-05:00"
+        },
+        {
+          "id": "chg_c276007942bf-01",
+          "section": "Changes",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Upgrade Toolchain, SDK 37.2, and Dependencies",
+          "description": "Align Gradle 9.6.0 / 9.9.4, AGP 9.5.3, Kotlin 2.4.21 (pinned for CodeQL), MapLibre 13.8.1, OkHttp 5.5.1, Compose BOM 2026.12.00, Coroutines 1.11.0, WorkManager 2.12.0, Location 21.4.0, org.json 20261213, and compileSdk 37.2; switch Dependabot to monthly grouped updates; and upgrade GitHub Actions to Node.js 24 versions.",
+          "locations": [
+            "gradle/libs.versions.toml",
+            "app/build.gradle.kts",
+            ".github/workflows/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Dependency and toolchain upgrade."
+          },
+          "provenance": {
+            "change_id": "chg_c276007942bf",
+            "commit_sha": "655057c",
+            "commit_type": "chore",
+            "commit_scope": "deps"
+          },
+          "recorded_at": "2026-12-28T12:06:30-05:00"
+        },
+        {
+          "id": "chg_383eb1e8266c-01",
+          "section": "Changes",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Release v1.0.1 Metadata, Site, and Docs Refresh",
+          "description": "Bump version to 1.0.1 (versionCode 10001), fix release build memory limits, register ComponentActivity for release Robolectric smoke tests, refresh Dover, DE app screenshots and gallery copy, update privacy/security docs, OGC form, maskable icon, and LLM corpus, and publish v1.0.1 release notes and Atom feed.",
+          "locations": [
+            "app/build.gradle.kts",
+            "site/changelog.html",
+            "site/changelog.xml"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release packaging and documentation update."
+          },
+          "provenance": {
+            "change_id": "chg_383eb1e8266c",
+            "commit_sha": "1a2a06d",
+            "commit_type": "chore",
+            "commit_scope": "release"
+          },
+          "recorded_at": "2026-12-28T00:15:00-05:00"
+        }
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "summary": "Initial public signed release of GeoSweep (app.geosweep) for Android 16 (API 36), featuring 6-hour radar persistence, OGC API - EDR routing, Glance home-screen widget, 16 KB ELF verification, and geosweep.app compliance.",
+      "compare_url": "https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0",
+      "entries": [
+        {
+          "id": "chg_5b3881300a29-01",
+          "section": "Improvements",
+          "kac_section": "Added",
+          "breaking": false,
+          "heading": "Persistent 6-Hour Radar and Imagery Tile Retention",
+          "description": "Add SixHourImageryCachePolicy and FileTemporalFrameCacheIndex to retain downloaded radar and active imagery tiles in the 250 MiB ogc_shared_http_cache across app restarts within the rolling 6-hour window, persist active layer visibility/opacity/playback mode, and add Probed Scans (6h) to DiagnosticsSheet.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/network/",
+            "app/src/main/java/com/geoauto/app/ui/diagnostics/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release summary compiled from git history without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_5b3881300a29",
+            "commit_sha": "3620f90",
+            "commit_type": "feat",
+            "commit_scope": null
+          },
+          "recorded_at": "2026-12-13T21:10:49-05:00"
+        },
+        {
+          "id": "chg_adcfc9eac0d1-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "OGC API - EDR Routing and Bridge Worker Hardening",
+          "description": "Route US coordinates directly to NOAA/NWS (api.weather.gov) via EdrEndpointResolverAndFallback, prepare the Cloudflare Worker EDR bridge (edr-bridge-worker.js) with split US coverage boxes and NWS wind-unit conversion, add VersaTiles Eclipse/Colorful failover basemaps, update GOES-East Band 13 to goes_east_conus_ch13, and normalize sentinel CoverageJSON values.",
+          "locations": [
+            "core/src/main/java/com/geoauto/app/data/",
+            "workers/edr-bridge/edr-bridge-worker.js"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release summary compiled from git history without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_adcfc9eac0d1",
+            "commit_sha": "9999c0c",
+            "commit_type": "fix",
+            "commit_scope": "geosweep"
+          },
+          "recorded_at": "2026-12-13T19:15:31-05:00"
+        },
+        {
+          "id": "chg_b534f049b797-01",
+          "section": "Improvements",
+          "kac_section": "Added",
+          "breaking": false,
+          "heading": "API 36 Support, Last-Location Seed, and Widget",
+          "description": "Eliminate cold-start white flash via Night HUD windowBackground, persist last-known location (>= 250 m throttle, backup-excluded) and seed cold starts from lastLocation, enable predictive back and resizeableActivity on MainActivity, add driving-speed hysteresis (2.2 / 1.2 m/s), force LTR scrubber progression under RTL, and wire WidgetResponsiveSizeBucketsAdapter with updatePeriodMillis=0.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/data/",
+            "app/src/main/AndroidManifest.xml",
+            "app/src/main/java/com/geoauto/app/widget/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release summary compiled from git history without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_b534f049b797",
+            "commit_sha": "af80545",
+            "commit_type": "feat",
+            "commit_scope": "location"
+          },
+          "recorded_at": "2026-12-13T23:37:34-05:00"
+        },
+        {
+          "id": "chg_3ff003baaebc-01",
+          "section": "Security",
+          "kac_section": "Security",
+          "breaking": false,
+          "heading": "Security, Privacy, and Offline Recovery Hardening",
+          "description": "Remediate P0-P3 and Round 2 audit findings across network security, SSRF/payload caps, credential isolation, location privacy, deep-link validation, LocalNetworkGuard, backup exclusions, loopback style server restarts, and offline recovery; resolve MapLibre and memory-pressure deprecations.",
+          "locations": [
+            "app/src/main/java/com/geoauto/app/",
+            "app/src/main/res/xml/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Security and reliability remediation without perf_compare artifact."
+          },
+          "provenance": {
+            "change_id": "chg_3ff003baaebc",
+            "commit_sha": "241060e",
+            "commit_type": "fix",
+            "commit_scope": null
+          },
+          "recorded_at": "2026-12-23T20:05:40-05:00"
+        },
+        {
+          "id": "chg_c7d456a6a436-01",
+          "section": "Security",
+          "kac_section": "Security",
+          "breaking": false,
+          "heading": "geosweep.app CSP, Legal Disambiguation, and GEO",
+          "description": "Publish legal.html naming disambiguation, enforce zero 'unsafe-inline' CSP and HTTP security headers across _headers and all HTML pages, eliminate innerHTML from app.js and status.js, add OpenFreeMap to VersaTiles failover and antimeridian ring splitting to hero-map.js, add live probes on status.html, and sync PolyForm Noncommercial 1.0.0 notices and docs.",
+          "locations": [
+            "site/",
+            "tools/checks/validate_site.py"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Website security, accessibility, and compliance updates."
+          },
+          "provenance": {
+            "change_id": "chg_c7d456a6a436",
+            "commit_sha": "33bdc18",
+            "commit_type": "fix",
+            "commit_scope": "site"
+          },
+          "recorded_at": "2026-12-23T19:34:22-05:00"
+        },
+        {
+          "id": "chg_962f640a2a1f-01",
+          "section": "Improvements",
+          "kac_section": "Added",
+          "breaking": false,
+          "heading": "16 KB Alignment Verification and Release Automation",
+          "description": "Upgrade the 16 KB ELF verifier for strict PT_LOAD 0x4000 alignment, congruence, PT_GNU_RELRO, and ZIP_STORED APK offsets; standardize sideload release naming (geosweep-v1.0.0-sideload-release.apk and SHA256SUMS.txt); verify tag matches versionName and auto-publish signed GitHub Releases; and upgrade actions/checkout to v6.",
+          "locations": [
+            ".github/workflows/release.yml",
+            "tools/"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "Release verification and CI automation."
+          },
+          "provenance": {
+            "change_id": "chg_962f640a2a1f",
+            "commit_sha": "c97e57b",
+            "commit_type": "ci",
+            "commit_scope": "release"
+          },
+          "recorded_at": "2026-12-23T21:20:27-05:00"
+        }
+      ]
+    }
+  ]
+}
