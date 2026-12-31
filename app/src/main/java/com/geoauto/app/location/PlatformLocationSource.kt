@@ -17,9 +17,12 @@ import kotlinx.coroutines.flow.callbackFlow
 
 /** Location request cadence retained from the shipping session manager. */
 enum class LocationPowerProfile(val intervalMs: Long, val minDistanceMeters: Float) {
-    ACTIVE_HUD(2_000L, 0f),
-    BALANCED(10_000L, 0f),
+    ACTIVE_HUD(ACTIVE_HUD_INTERVAL_MS, 0f),
+    BALANCED(BALANCED_INTERVAL_MS, 0f),
 }
+
+private const val ACTIVE_HUD_INTERVAL_MS = 2_000L
+private const val BALANCED_INTERVAL_MS = 10_000L
 
 class PlatformLocationSource(context: Context) {
     private val appContext = context.applicationContext
@@ -28,7 +31,8 @@ class PlatformLocationSource(context: Context) {
     fun hasFinePermission(): Boolean = permitted(Manifest.permission.ACCESS_FINE_LOCATION)
     fun hasCoarsePermission(): Boolean = hasFinePermission() || permitted(Manifest.permission.ACCESS_COARSE_LOCATION)
 
-    private fun permitted(permission: String) = ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
+    private fun permitted(permission: String) =
+        ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
     fun getBestLastKnownLocation(): Location? {
@@ -54,10 +58,15 @@ class PlatformLocationSource(context: Context) {
             close(IllegalStateException("No enabled permitted location provider"))
             return@callbackFlow
         }
+        val quality = if (hasFinePermission()) {
+            LocationRequestCompat.QUALITY_HIGH_ACCURACY
+        } else {
+            LocationRequestCompat.QUALITY_LOW_POWER
+        }
         val request = LocationRequestCompat.Builder(profile.intervalMs)
             .setMinUpdateIntervalMillis(profile.intervalMs / 2)
             .setMinUpdateDistanceMeters(profile.minDistanceMeters)
-            .setQuality(if (hasFinePermission()) LocationRequestCompat.QUALITY_HIGH_ACCURACY else LocationRequestCompat.QUALITY_LOW_POWER)
+            .setQuality(quality)
             .build()
         val fineAtRegistration = hasFinePermission()
         var best: Location? = null
@@ -72,7 +81,13 @@ class PlatformLocationSource(context: Context) {
         val registered = mutableListOf<String>()
         for (provider in providers) {
             val ok = runCatching {
-                LocationManagerCompat.requestLocationUpdates(manager, provider, request, ContextCompat.getMainExecutor(appContext), listener)
+                LocationManagerCompat.requestLocationUpdates(
+                    manager,
+                    provider,
+                    request,
+                    ContextCompat.getMainExecutor(appContext),
+                    listener,
+                )
             }.isSuccess
             if (ok) registered += provider
         }
@@ -84,7 +99,9 @@ class PlatformLocationSource(context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun selectedProviderNames(): List<String> = availableProviders().filter { it != LocationManager.GPS_PROVIDER || hasFinePermission() }
+    fun selectedProviderNames(): List<String> = availableProviders().filter {
+        it != LocationManager.GPS_PROVIDER || hasFinePermission()
+    }
 
     private fun availableProviders(): List<String> {
         val candidates = buildList {
@@ -101,16 +118,23 @@ class PlatformLocationSource(context: Context) {
 
     companion object {
         private const val SIGNIFICANT_TIME_DELTA_NS = 20_000_000_000L
+        private const val SIGNIFICANTLY_LESS_ACCURATE_METERS = 100f
         fun isBetterLocation(candidate: Location, currentBest: Location?): Boolean {
             if (candidate.elapsedRealtimeNanos <= 0L) return false
             if (currentBest == null) return true
             val dt = candidate.elapsedRealtimeNanos - currentBest.elapsedRealtimeNanos
-            if (dt > SIGNIFICANT_TIME_DELTA_NS) return true
-            if (dt < 0L) return false
-            val accuracyDelta = (if (candidate.hasAccuracy()) candidate.accuracy else Float.MAX_VALUE) -
-                (if (currentBest.hasAccuracy()) currentBest.accuracy else Float.MAX_VALUE)
-            return accuracyDelta < 0f || (dt > 0L && (accuracyDelta <= 0f ||
-                (candidate.provider == currentBest.provider && accuracyDelta <= 100f)))
+            val candidateAcc = if (candidate.hasAccuracy()) candidate.accuracy else Float.MAX_VALUE
+            val currentAcc = if (currentBest.hasAccuracy()) currentBest.accuracy else Float.MAX_VALUE
+            val accuracyDelta = candidateAcc - currentAcc
+            val isSameProvider = candidate.provider == currentBest.provider
+            return when {
+                dt > SIGNIFICANT_TIME_DELTA_NS -> true
+                dt < 0L -> false
+                accuracyDelta < 0f -> true
+                dt > 0L && accuracyDelta <= 0f -> true
+                dt > 0L && isSameProvider && accuracyDelta <= SIGNIFICANTLY_LESS_ACCURATE_METERS -> true
+                else -> false
+            }
         }
     }
 }

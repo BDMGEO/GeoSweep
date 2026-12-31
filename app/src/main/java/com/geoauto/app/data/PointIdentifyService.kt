@@ -62,15 +62,18 @@ class PointIdentifyService(
     }
 
     private fun splitCollectionUrl(collectionUrl: String, fallbackId: String): Pair<String, String> {
-        val parsed = collectionUrl.toHttpUrlOrNull() ?: return collectionUrl to fallbackId
-        val segments = parsed.pathSegments
+        val parsed = collectionUrl.toHttpUrlOrNull()
+        val segments = parsed?.pathSegments.orEmpty()
         val collectionsIndex = segments.indexOfLast { it.equals("collections", ignoreCase = true) }
-        if (collectionsIndex < 0 || collectionsIndex != segments.lastIndex - 1) return collectionUrl to fallbackId
-        val collectionId = segments.last()
-        val base = parsed.newBuilder().encodedPath(
-            "/" + segments.take(collectionsIndex).joinToString("/")
-        ).query(null).fragment(null).build().toString().trimEnd('/')
-        return base to collectionId
+        return if (parsed != null && collectionsIndex >= 0 && collectionsIndex == segments.lastIndex - 1) {
+            val collectionId = segments.last()
+            val base = parsed.newBuilder().encodedPath(
+                "/" + segments.take(collectionsIndex).joinToString("/"),
+            ).query(null).fragment(null).build().toString().trimEnd('/')
+            base to collectionId
+        } else {
+            collectionUrl to fallbackId
+        }
     }
 
     suspend fun identify(resolved: ResolvedPlan, requestId: Long = 0L): IdentifyState {
@@ -84,7 +87,12 @@ class PointIdentifyService(
                     response.result to response.attribution
                 }
                 EdrEndpointResolverAndFallback.IdentifyStrategy.UNSUPPORTED_REGION ->
-                    EdrResult.UpstreamError(404, "No supported Identify source covers this point. Add a custom OGC API - EDR server in Map Layers.", retryable = false) to null
+                    EdrResult.UpstreamError(
+                        httpCode = java.net.HttpURLConnection.HTTP_NOT_FOUND,
+                        message = "No supported Identify source covers this point. " +
+                            "Add a custom OGC API - EDR server in Map Layers.",
+                        retryable = false,
+                    ) to null
                 EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR -> {
                     val parsedBase = resolved.edrBaseUrl.toHttpUrlOrNull()
                     if (parsedBase == null || !parsedBase.isHttps ||

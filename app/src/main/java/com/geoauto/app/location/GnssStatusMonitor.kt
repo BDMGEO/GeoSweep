@@ -16,7 +16,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 enum class GnssConstellation(val label: String) {
-    GPS("GPS"), GALILEO("Galileo"), GLONASS("GLONASS"), BEIDOU("BeiDou"), QZSS("QZSS"), SBAS("SBAS"), NAVIC("NavIC"), OTHER("Other");
+    GPS("GPS"),
+    GALILEO("Galileo"),
+    GLONASS("GLONASS"),
+    BEIDOU("BeiDou"),
+    QZSS("QZSS"),
+    SBAS("SBAS"),
+    NAVIC("NavIC"),
+    OTHER("Other"),
+    ;
     companion object {
         fun fromCompat(type: Int) = when (type) {
             GnssStatusCompat.CONSTELLATION_GPS -> GPS
@@ -39,20 +47,42 @@ sealed interface GnssMonitorState {
     data object LocationDisabled : GnssMonitorState
     data object Standby : GnssMonitorState
     data object CallbackFailed : GnssMonitorState
-    data class Active(val visibleTotal: Int, val usedInFixTotal: Int, val ttffMillis: Int?, val meanUsedCn0DbHz: Float?, val constellations: List<ConstellationStats>, val updatedAtRealtimeMs: Long) : GnssMonitorState
+    data class Active(
+        val visibleTotal: Int,
+        val usedInFixTotal: Int,
+        val ttffMillis: Int?,
+        val meanUsedCn0DbHz: Float?,
+        val constellations: List<ConstellationStats>,
+        val updatedAtRealtimeMs: Long,
+    ) : GnssMonitorState
 }
 
 class GnssStatusMonitor(context: Context) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private val handler = Handler(Looper.getMainLooper())
-    fun hasFinePermission() = ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    fun hasFinePermission() = ContextCompat.checkSelfPermission(
+        appContext,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
     fun observeGnssStatus(): Flow<GnssMonitorState> = callbackFlow {
-        if (!hasFinePermission()) { trySend(GnssMonitorState.FinePermissionRequired); close(); return@callbackFlow }
-        if (!LocationManagerCompat.hasProvider(manager, LocationManager.GPS_PROVIDER)) { trySend(GnssMonitorState.HardwareUnavailable); close(); return@callbackFlow }
-        if (!runCatching { manager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)) { trySend(GnssMonitorState.LocationDisabled); close(); return@callbackFlow }
+        if (!hasFinePermission()) {
+            trySend(GnssMonitorState.FinePermissionRequired)
+            close()
+            return@callbackFlow
+        }
+        if (!LocationManagerCompat.hasProvider(manager, LocationManager.GPS_PROVIDER)) {
+            trySend(GnssMonitorState.HardwareUnavailable)
+            close()
+            return@callbackFlow
+        }
+        if (!runCatching { manager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)) {
+            trySend(GnssMonitorState.LocationDisabled)
+            close()
+            return@callbackFlow
+        }
         trySend(GnssMonitorState.Standby)
         var ttff: Int? = null
         val callback = object : GnssStatusCompat.Callback() {
@@ -72,10 +102,21 @@ class GnssStatusMonitor(context: Context) {
                     }
                 }
                 val stats = visible.keys.map { ConstellationStats(it, visible[it] ?: 0, used[it] ?: 0) }
-                trySend(GnssMonitorState.Active(status.satelliteCount, usedTotal, ttff, if (cn0Count == 0) null else cn0 / cn0Count, stats, SystemClock.elapsedRealtime()))
+                trySend(
+                    GnssMonitorState.Active(
+                        visibleTotal = status.satelliteCount,
+                        usedInFixTotal = usedTotal,
+                        ttffMillis = ttff,
+                        meanUsedCn0DbHz = if (cn0Count == 0) null else cn0 / cn0Count,
+                        constellations = stats,
+                        updatedAtRealtimeMs = SystemClock.elapsedRealtime(),
+                    ),
+                )
             }
         }
-        val registered = runCatching { LocationManagerCompat.registerGnssStatusCallback(manager, callback, handler) }.getOrDefault(false)
+        val registered = runCatching {
+            LocationManagerCompat.registerGnssStatusCallback(manager, callback, handler)
+        }.getOrDefault(false)
         if (!registered) { trySend(GnssMonitorState.CallbackFailed); close(); return@callbackFlow }
         awaitClose { runCatching { LocationManagerCompat.unregisterGnssStatusCallback(manager, callback) } }
     }

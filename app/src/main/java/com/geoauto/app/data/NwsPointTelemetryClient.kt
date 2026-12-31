@@ -94,10 +94,20 @@ internal class NwsPointTelemetryClient(
         }
     }
 
-    private suspend fun tryStationObservation(stationsUrl: String, tapLon: Double, tapLat: Double): PointTelemetryResponse? {
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount")
+    private suspend fun tryStationObservation(
+        stationsUrl: String,
+        tapLon: Double,
+        tapLat: Double,
+    ): PointTelemetryResponse? {
         if (!isTrustedNwsUrl(stationsUrl)) return null
         val stationResponse = executeJsonGet(stationsUrl)
-        if (stationResponse is JsonFetch.RateLimited) return PointTelemetryResponse(EdrResult.RateLimited(stationResponse.retryAfterSeconds, stationResponse.message), NWS_ATTRIBUTION)
+        if (stationResponse is JsonFetch.RateLimited) {
+            return PointTelemetryResponse(
+                EdrResult.RateLimited(stationResponse.retryAfterSeconds, stationResponse.message),
+                NWS_ATTRIBUTION,
+            )
+        }
         val stationsFetch = stationResponse as? JsonFetch.Ok ?: return null
         val features = stationsFetch.json.optJSONArray("features") ?: return null
         val candidates = (0 until features.length()).mapNotNull { idx ->
@@ -107,9 +117,9 @@ internal class NwsPointTelemetryClient(
             val stationLon = coordinates.optDouble(0, Double.NaN)
             val stationLat = coordinates.optDouble(1, Double.NaN)
             val km = distanceKm(tapLat, tapLon, stationLat, stationLon)
-            if (!km.isFinite() || km > 40.0) return@mapNotNull null
+            if (!km.isFinite() || km > MAX_STATION_DISTANCE_KM) return@mapNotNull null
             station to km
-        }.sortedBy { it.second }.take(3)
+        }.sortedBy { it.second }.take(MAX_CANDIDATE_STATIONS)
 
         for ((stationObj, distanceKm) in candidates) {
             val stationUrl = stationObj.optString("id")
@@ -118,7 +128,12 @@ internal class NwsPointTelemetryClient(
                 ?.takeIf { it.isNotBlank() }
 
             val observationResponse = executeJsonGet("${stationUrl.trimEnd('/')}/observations/latest")
-            if (observationResponse is JsonFetch.RateLimited) return PointTelemetryResponse(EdrResult.RateLimited(observationResponse.retryAfterSeconds, observationResponse.message), NWS_ATTRIBUTION)
+            if (observationResponse is JsonFetch.RateLimited) {
+                return PointTelemetryResponse(
+                    EdrResult.RateLimited(observationResponse.retryAfterSeconds, observationResponse.message),
+                    NWS_ATTRIBUTION,
+                )
+            }
             val obsFetch = observationResponse as? JsonFetch.Ok ?: continue
             val obsProps = obsFetch.json.optJSONObject("properties") ?: continue
 
@@ -129,7 +144,9 @@ internal class NwsPointTelemetryClient(
             val rhPct = readQuantitativeNumber(obsProps.optJSONObject("relativeHumidity")).inRange(0.0, 100.0)
             val precipMm = readQuantitativeMillimeters(obsProps.optJSONObject("precipitationLastHour"))
             val timestamp = obsProps.optString("timestamp").takeIf { it.isNotBlank() }
-            val observed = timestamp?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() } ?: continue
+            val observed = timestamp?.let {
+                runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull()
+            } ?: continue
             val ageSeconds = java.time.Duration.between(observed, nowProvider()).seconds
             if (ageSeconds < -MAX_FUTURE_SKEW_SECONDS || ageSeconds >= MAX_OBSERVATION_AGE_SECONDS) continue
             if (tempC == null) continue
@@ -164,7 +181,12 @@ internal class NwsPointTelemetryClient(
     private suspend fun tryHourlyForecast(forecastHourlyUrl: String): PointTelemetryResponse? {
         if (!isTrustedNwsUrl(forecastHourlyUrl)) return null
         val forecastResponse = executeJsonGet(forecastHourlyUrl)
-        if (forecastResponse is JsonFetch.RateLimited) return PointTelemetryResponse(EdrResult.RateLimited(forecastResponse.retryAfterSeconds, forecastResponse.message), NWS_ATTRIBUTION)
+        if (forecastResponse is JsonFetch.RateLimited) {
+            return PointTelemetryResponse(
+                EdrResult.RateLimited(forecastResponse.retryAfterSeconds, forecastResponse.message),
+                NWS_ATTRIBUTION,
+            )
+        }
         val forecastFetch = forecastResponse as? JsonFetch.Ok ?: return null
         val periods = forecastFetch.json.optJSONObject("properties")?.optJSONArray("periods") ?: return null
         if (periods.length() == 0) return null
@@ -197,7 +219,8 @@ internal class NwsPointTelemetryClient(
         )
         return PointTelemetryResponse(
             result = EdrResult.Success(
-                summary = "${buildConciseSummary(tempC, windMps, rhPct)} | grid forecast, valid ${startTime ?: "time unavailable"}",
+                summary = "${buildConciseSummary(tempC, windMps, rhPct)} | " +
+                    "grid forecast, valid ${startTime ?: "time unavailable"}",
                 timestampIso = startTime,
                 rawJson = forecastFetch.raw,
                 coverage = coverage
@@ -410,10 +433,17 @@ internal class NwsPointTelemetryClient(
         const val MAX_OBSERVATION_AGE_SECONDS = 90L * 60L
         const val MAX_FUTURE_SKEW_SECONDS = 5L * 60L
         const val NWS_ATTRIBUTION = "NOAA / NWS Live Observation"
+        private const val MAX_STATION_DISTANCE_KM = 40.0
+        private const val MAX_CANDIDATE_STATIONS = 3
+        private const val HTTP_NOT_FOUND = 404
     }
 
     private fun noCoverage() = PointTelemetryResponse(
-        EdrResult.UpstreamError(404, "No recent station observation or hourly forecast is available at this point.", retryable = false),
+        EdrResult.UpstreamError(
+            HTTP_NOT_FOUND,
+            "No recent station observation or hourly forecast is available at this point.",
+            retryable = false,
+        ),
         NWS_ATTRIBUTION,
     )
 
@@ -421,7 +451,8 @@ internal class NwsPointTelemetryClient(
         if (!lat2.isFinite() || !lon2.isFinite()) return Double.NaN
         val dLat = Math.toRadians(lat2 - lat1)
         val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2) * sin(dLat / 2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
         return 6_371.0088 * 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
     }
 }

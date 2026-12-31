@@ -102,6 +102,13 @@ object OgcCatalogParser {
         )
     }
 
+    private const val SPATIAL_EXTENT_SIZE = 4
+    private const val NORTH_INDEX = 3
+    private const val MIN_LAT = -90.0
+    private const val MAX_LAT = 90.0
+    private const val MIN_LON = -180.0
+    private const val MAX_LON = 180.0
+
     private fun JSONObject.toEdr() = CatalogEdrEndpoint(
         id = getString("id"),
         title = getString("title"),
@@ -110,10 +117,20 @@ object OgcCatalogParser {
         format = optString("format", "json"),
         attribution = str("attribution").orEmpty(),
         spatialExtent = optJSONArray("spatialExtent")?.let { extent ->
-            require(extent.length() == 4) { "EDR spatialExtent must contain west,south,east,north" }
-            (0 until 4).map { extent.getDouble(it) }.also { values ->
-                require(values.all { it.isFinite() } && values[0] in -180.0..180.0 && values[2] in -180.0..180.0 &&
-                    values[1] in -90.0..90.0 && values[3] in -90.0..90.0 && values[1] <= values[3]) {
+            require(extent.length() == SPATIAL_EXTENT_SIZE) {
+                "EDR spatialExtent must contain west,south,east,north"
+            }
+            (0 until SPATIAL_EXTENT_SIZE).map { extent.getDouble(it) }.also { values ->
+                val west = values[0]
+                val south = values[1]
+                val east = values[2]
+                val north = values[NORTH_INDEX]
+                require(
+                    values.all { it.isFinite() } &&
+                        west in MIN_LON..MAX_LON && east in MIN_LON..MAX_LON &&
+                        south in MIN_LAT..MAX_LAT && north in MIN_LAT..MAX_LAT &&
+                        south <= north,
+                ) {
                     "Invalid CRS84 EDR spatialExtent"
                 }
             }
