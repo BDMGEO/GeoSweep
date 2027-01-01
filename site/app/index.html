@@ -105,18 +105,29 @@
     <p id="identify-feedback" role="status" hidden></p>
 
     <dialog id="diagnostic-sheet" class="sheet" aria-labelledby="diagnostic-title">
-      <form method="dialog" class="sheet-heading"><h2 id="diagnostic-title">Diagnostics</h2><button>Close</button></form>
-      <p>Weather tile statistics for this tab. Reports exclude coordinates, region names, and request URLs.</p>
+      <form method="dialog" class="sheet-heading">
+        <h2 id="diagnostic-title">Diagnostics</h2>
+        <span id="diagnostic-connection"></span>
+        <button>Done</button>
+      </form>
       <div id="diagnostic-cards"></div>
+      <section class="diagnostic-report" aria-labelledby="report-heading">
+        <h3 id="report-heading">Session Report</h3>
+        <p>Reports cover this tab and exclude coordinates, region names, and request URLs.</p>
+        <div class="diagnostic-actions">
+          <button id="copy-diagnostics" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>Copy Report
+          </button>
+          <button id="save-diagnostics" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download Report
+          </button>
+        </div>
+      </section>
       <div class="diagnostic-actions">
         <button id="clear-radar" type="button">Clear Radar History</button>
         <button id="clear-events" type="button">Dismiss Events</button>
       </div>
       <p id="diagnostic-note" role="status"></p>
-      <div class="diagnostic-actions">
-        <button id="copy-diagnostics" type="button">Copy Report</button>
-        <button id="save-diagnostics" type="button">Download Report</button>
-      </div>
     </dialog>
     <dialog id="area-preview" class="sheet" aria-label="Selected map area">
       <form method="dialog" class="sheet-heading"><strong>Download Area</strong><button>Back</button></form>

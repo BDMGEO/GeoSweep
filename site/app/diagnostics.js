@@ -124,13 +124,43 @@ export function report(state, stats, stored) {
 export function setupDiagnostics(snapshot) {
   const el = id => document.getElementById(id);
   const sheet = el("diagnostic-sheet");
+  const container = el("diagnostic-cards");
+  const groups = document.createElement("div");
+  groups.className = "diagnostic-groups";
+  const icons = [
+    "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4",
+    "M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 20h.01",
+    "M12 12l7-7M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5",
+    "M4 8l12 12A12 12 0 0 1 4 8zM10 14l4-4M14 3a7 7 0 0 1 7 7M14 6a4 4 0 0 1 4 4",
+    "M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0",
+    "M3 12h4l3-8 4 16 3-8h4"
+  ];
+  // Keep the native disclosures mounted so refreshes preserve focus and open rows.
+  function addGroup(title, index) {
+    const group = document.createElement("details");
+    const heading = document.createElement("summary");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", icons[index]);
+    svg.append(path);
+    heading.append(svg, title, document.createElement("span"));
+    group.append(heading, document.createElement("dl"));
+    groups.append(group);
+    return group;
+  }
   let stored, timer;
   const cards = () => report(snapshot(), tileStats(), stored);
   const text = () => ["GeoSweep Web · " + time(Date.now()), ...cards().map(([title, rows]) =>
     title + "\n" + rows.map(row => row.join("  ")).join("\n"))].join("\n\n");
 
   function draw() {
-    const container = el("diagnostic-cards");
+    const state = snapshot();
+    const stats = tileStats();
+    const connection = el("diagnostic-connection");
+    connection.textContent = state.online ? "Online" : "Offline";
+    connection.dataset.online = String(state.online);
     const focused = container.contains(document.activeElement) ? {
       step: document.activeElement.dataset.step,
       time: document.activeElement.dataset.frameTime,
@@ -138,11 +168,17 @@ export function setupDiagnostics(snapshot) {
     } : null;
     const active = container.querySelector(".radar-health-chart");
     const scroll = active?.scrollLeft;
-    const health = makeRadarHealth(snapshot());
-    container.replaceChildren(health, ...cards().map(([title, rows]) => {
-      const section = document.createElement("section");
-      const heading = document.createElement("h3");
-      heading.textContent = title;
+    const health = makeRadarHealth(state);
+    if (active) container.firstElementChild.replaceWith(health);
+    else container.append(health, groups);
+    const counts = [
+      state.minutes + " min", stats.active + " active", stats.radar.successes + " loaded",
+      stats.satellite.successes + " loaded", stored ? size(stored.bytes + stats.historyBytes) : "—",
+      String(events.reduce((sum, event) => sum + event.count, 0))
+    ];
+    report(state, stats, stored).forEach(([title, rows], index) => {
+      const group = groups.children[index] ?? addGroup(title, index);
+      group.querySelector("summary span").textContent = counts[index];
       const list = document.createElement("dl");
       for (const [label, value] of rows) {
         const term = document.createElement("dt");
@@ -151,13 +187,12 @@ export function setupDiagnostics(snapshot) {
         detail.textContent = value;
         list.append(term, detail);
       }
-      section.append(heading, list);
-      return section;
-    }));
+      group.querySelector("dl").replaceWith(list);
+    });
     const next = container.querySelector(".radar-health-chart");
     next.scrollLeft = scroll ?? next.scrollWidth;
     if (focused?.step) container.querySelector('[data-step="' + focused.step + '"]')?.focus({ preventScroll: true });
-    if (focused?.time) container.querySelector(`[data-frame-time="${focused.time}"][data-chart="${focused.chart}"]`)?.focus();
+    if (focused?.time) container.querySelector(`[data-frame-time="${focused.time}"][data-chart="${focused.chart}"]`)?.focus({ preventScroll: true });
   }
 
   function makeRadarHealth(state) {
@@ -166,7 +201,7 @@ export function setupDiagnostics(snapshot) {
     section.setAttribute("aria-labelledby", "radar-health-title");
     const title = document.createElement("h3");
     title.id = "radar-health-title";
-    title.textContent = "Radar Time-Slice Health";
+    title.textContent = "Radar Health";
     const sub = document.createElement("p");
     sub.className = "radar-health-subtitle";
     sub.textContent = "NEXRAD Base Reflectivity · 5 min scans";
@@ -182,30 +217,35 @@ export function setupDiagnostics(snapshot) {
     };
     metric("Coverage", health.coverage === null ? "—" : `${health.coverage}%`);
     metric("Ready / Gaps", health.measured ? `${health.ready} / ${health.gaps}` : "— / —");
-    metric("Avg Load", health.averageMs === null ? "No samples" : `${(health.averageMs / 1000).toFixed(2)} s`);
-    const windowLabel = document.createElement("h4"); windowLabel.textContent = `${state.historical ? "Selected" : "Active"} Window (${state.minutes || 30} min)`;
+    metric("Avg Load", health.averageMs === null ? "—" : `${(health.averageMs / 1000).toFixed(2)} s`);
+    const windowLabel = document.createElement("h4"); windowLabel.textContent = `${state.historical ? "Selected" : "Active"} Window · ${state.minutes || 30} min`;
     const chart = makeFrameChart(health.window, health.selected?.time, "Active radar window", false, "active");
-    const historyLabel = document.createElement("h4"); historyLabel.textContent = "6h Scan History (72 slices)";
+    const historyLabel = document.createElement("h4"); historyLabel.textContent = "Scan History · 6 hours";
     const history = makeFrameChart(health.history, health.selected?.time, "Six hour radar scan history", true, "history");
     const detail = document.createElement("p");
     detail.className = "radar-health-detail";
     if (health.selected) {
       const selectedTime = health.selected.time;
       const stateLabel = health.selected.state === "unknown" ? "No measurement" : health.selected.state[0].toUpperCase() + health.selected.state.slice(1);
-      const timeLabel = selectedTime === health.end && !state.historical ? "Now" : localTime(selectedTime);
-      detail.textContent = `Selected: ${timeLabel} · ${stateLabel}` +
-        (Number.isFinite(health.selected.ms) ? ` · ${(health.selected.ms / 1000).toFixed(2)} s` : "");
+      const stamp = document.createElement("strong");
+      stamp.textContent = localTime(selectedTime);
+      detail.append(stamp, stateLabel + (Number.isFinite(health.selected.ms) ? ` · ${(health.selected.ms / 1000).toFixed(2)} s` : ""));
     } else detail.textContent = "No radar time window available.";
     const legend = document.createElement("p");
     legend.className = "radar-health-legend";
-    legend.textContent = "Ready · Loading · Gap · No measurement";
+    for (const [key, label] of Object.entries({ ready: "Ready", loading: "Loading", gap: "Gap", unknown: "Unmeasured" })) {
+      const item = document.createElement("span");
+      item.className = "is-" + key;
+      item.textContent = label;
+      legend.append(item);
+    }
     const pager = document.createElement("div");
     pager.className = "slice-pager";
     for (const step of [-1, 1]) {
       const control = document.createElement("button");
       control.type = "button";
       control.dataset.step = String(step);
-      control.textContent = step < 0 ? "Earlier" : "Later";
+      control.setAttribute("aria-label", step < 0 ? "Earlier scan" : "Later scan");
       const index = health.history.indexOf(health.selected);
       const target = health.history[index + step];
       control.disabled = !target;
@@ -216,9 +256,10 @@ export function setupDiagnostics(snapshot) {
         const next = controls.querySelector('[data-step="' + step + '"]');
         (next.disabled ? controls.querySelector(".slice-pager button:enabled") : next)?.focus();
       };
+      if (step === 1) pager.append(detail);
       pager.append(control);
     }
-    section.append(title, sub, summary, windowLabel, chart, historyLabel, history, detail, pager, legend);
+    section.append(title, sub, summary, windowLabel, chart, historyLabel, history, legend, pager);
     return section;
   }
 
@@ -227,6 +268,7 @@ export function setupDiagnostics(snapshot) {
     chart.className = `radar-health-chart${compact ? " is-history" : ""}`;
     chart.style.setProperty("--slice-count", String(Math.max(items.length, 1)));
     chart.setAttribute("role", "group"); chart.setAttribute("aria-label", label);
+    const selectedIndex = items.findIndex(item => item.time === selected);
     for (const [index, item] of items.entries()) {
       const button = document.createElement("button");
       button.type = "button"; button.className = `radar-slice is-${item.state}`;
@@ -234,7 +276,7 @@ export function setupDiagnostics(snapshot) {
       const caption = `${localTime(item.time)}, ${item.state === "unknown" ? "no measurement" : item.state}`;
       button.setAttribute("aria-label", caption);
       if (selected === item.time) { button.setAttribute("aria-pressed", "true"); button.classList.add("is-selected"); }
-      button.tabIndex = selected === item.time || (!items.some(entry => entry.time === selected) && index === 0) ? 0 : -1;
+      button.tabIndex = index === Math.max(0, selectedIndex) ? 0 : -1;
       button.title = caption;
       button.addEventListener("click", () => { selectedFrameSlot = item.time; draw(); });
       button.addEventListener("keydown", event => {
@@ -257,6 +299,7 @@ export function setupDiagnostics(snapshot) {
     el("diagnostic-note").textContent = "";
     draw();
     sheet.showModal();
+    sheet.scrollTop = 0;
     timer = setInterval(draw, 2000);
     try {
       const regions = await listRegions();
@@ -265,21 +308,27 @@ export function setupDiagnostics(snapshot) {
     } catch { /* Storage is shown as unavailable. */ }
   };
   sheet.onclose = () => clearInterval(timer);
+  function feedback(message) {
+    const note = el("diagnostic-note");
+    note.textContent = message;
+    if (sheet.open) note.scrollIntoView({ block: "nearest" });
+  }
   el("clear-radar").onclick = () => {
     clearHistory();
     draw();
-    el("diagnostic-note").textContent = "Radar history cleared. Saved maps are unchanged.";
+    feedback("Radar history cleared. Saved maps are unchanged.");
   };
   el("clear-events").onclick = () => {
     events.length = 0;
     draw();
+    feedback("Events dismissed.");
   };
   el("copy-diagnostics").onclick = async () => {
     try {
       await navigator.clipboard.writeText(text());
-      el("diagnostic-note").textContent = "Diagnostics copied.";
+      feedback("Diagnostics copied.");
     } catch {
-      el("diagnostic-note").textContent = "Clipboard unavailable. Download the report instead.";
+      feedback("Clipboard unavailable. Download the report instead.");
     }
   };
   el("save-diagnostics").onclick = () => {

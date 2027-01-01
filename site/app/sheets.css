@@ -117,42 +117,18 @@
 #offline-sheet .transfer { margin-top: 2px; padding-top: 4px; }
 
 
-#diagnostic-sheet #diagnostic-cards {
-  display: grid;
-  gap: 10px;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-#diagnostic-cards section {
-  padding: 13px 14px;
-  border: 1px solid var(--hud-line);
-  border-radius: 14px;
-  background: #1e293b;
-}
-#diagnostic-cards section h3 { margin: 0 0 9px; font-size: .98rem; }
-#diagnostic-cards dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); margin: 0; gap: 7px 12px; }
-#diagnostic-cards dt, #diagnostic-cards dd { min-width: 0; overflow-wrap: anywhere; }
-#diagnostic-cards dd { color: #f8fafc; font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
-#diagnostic-sheet .diagnostic-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#diagnostic-sheet .diagnostic-actions button { min-width: 0; padding-inline: 9px; }
-#diagnostic-sheet #copy-diagnostics, #diagnostic-sheet #save-diagnostics { background: #0369a1; border-color: #38bdf8; }
-#diagnostic-sheet #diagnostic-note:empty { display: none; }
-#diagnostic-sheet #diagnostic-note { padding: 9px 11px; border-left: 3px solid #38bdf8; background: rgb(56 189 248 / 8%); }
-
 :root[data-theme="day"] :is(#identify-sheet, #offline-sheet, #diagnostic-sheet) {
   background: #f8fafc; color: #0f172a; scrollbar-color: #94a3b8 #e2e8f0;
 }
 :root[data-theme="day"] :is(#identify-sheet, #offline-sheet, #diagnostic-sheet) .sheet-heading { background: #f8fafc; }
 :root[data-theme="day"] #identify-sheet #point { background: #e0f2fe; color: #0c4a6e; }
 :root[data-theme="day"] #identify-sheet #service,
-:root[data-theme="day"] :is(#identify-sheet #readings:not([hidden]), #identify-sheet #forecast:not([hidden]), #offline-sheet #offline-ready, #offline-sheet #new-region:not([hidden]), #offline-sheet #region-list article, #offline-sheet #region-list:empty::after, #diagnostic-cards section) {
+:root[data-theme="day"] :is(#identify-sheet #readings:not([hidden]), #identify-sheet #forecast:not([hidden]), #offline-sheet #offline-ready, #offline-sheet #new-region:not([hidden]), #offline-sheet #region-list article, #offline-sheet #region-list:empty::after) {
   background: #e2e8f0; color: #0f172a;
 }
 :root[data-theme="day"] #identify-sheet #temperature { color: #0369a1; }
 :root[data-theme="day"] #identify-sheet #identify-note,
 :root[data-theme="day"] #diagnostic-sheet #diagnostic-note { background: #e0f2fe; color: #0c4a6e; }
-:root[data-theme="day"] #diagnostic-cards dd { color: #0f172a; }
 :root[data-theme="day"] #offline-sheet #preview-area { background: #f8fafc; color: #0369a1; }
 :is(#identify-sheet, #offline-sheet, #diagnostic-sheet) :focus-visible { outline-color: #7dd3fc; }
 
@@ -171,11 +147,6 @@
   }
   #offline-sheet::before { display: none; }
   #diagnostic-sheet { max-height: 94dvh; }
-  #diagnostic-sheet #diagnostic-cards { max-height: 48dvh; }
-}
-@media (max-width: 380px) {
-  #diagnostic-sheet .diagnostic-actions { grid-template-columns: 1fr; }
-  #diagnostic-cards dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (min-width: 761px) {
   :is(#identify-sheet, #offline-sheet, #diagnostic-sheet) { width: 400px; margin: auto auto auto 20px; }
