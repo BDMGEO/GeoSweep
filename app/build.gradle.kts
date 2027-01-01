@@ -189,6 +189,7 @@ dependencies {
     implementation(libs.toolingPreview)
     implementation(libs.activityCompose)
     implementation(libs.lifecycleRuntime)
+    implementation(libs.lifecycleCompose)
     implementation(libs.lifecycleViewmodel)
 
     // Home-screen widget

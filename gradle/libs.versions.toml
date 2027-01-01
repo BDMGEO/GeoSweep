@@ -16,6 +16,7 @@ composeUi = { module = "androidx.compose.ui:ui" }
 material3 = { module = "androidx.compose.material3:material3" }
 toolingPreview = { module = "androidx.compose.ui:ui-tooling-preview" }
 activityCompose = "androidx.activity:activity-compose:1.13.1"
+lifecycleCompose = "androidx.lifecycle:lifecycle-runtime-compose:2.11.1"
 lifecycleRuntime = "androidx.lifecycle:lifecycle-runtime-ktx:2.11.1"
 lifecycleViewmodel = "androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1"
 glanceWidget = "androidx.glance:glance-appwidget:1.2.0"
