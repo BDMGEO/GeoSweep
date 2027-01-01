@@ -241,8 +241,9 @@ class RepoPolicyContractTest {
             "isShrinkResources = true",
             "buildConfigField(\"boolean\", \"ENFORCE_CAR_PARK_GATE\", \"true\")",
             "buildConfigField(\"boolean\", \"ENFORCE_CAR_PARK_GATE\", \"false\")",
-            "org.maplibre.gl:android-sdk:13.8.1",
-            "androidx.car.app:app:1.7.0",
+            "implementation(libs.maplibre)",
+            "implementation(libs.carApp)",
+            "implementation(libs.carProjected)",
             "includeInApk = false",
             "includeInBundle = false"
         )
@@ -250,6 +251,10 @@ class RepoPolicyContractTest {
             assertTrue("app/build.gradle.kts missing required contract: $snippet", gradle.contains(snippet))
         }
 
+        val catalog = readRepoFile("gradle/libs.versions.toml")
+        assertTrue(catalog.contains("maplibre = \"org.maplibre.gl:android-sdk:13.9.0\""))
+        assertTrue(catalog.contains("carApp = \"androidx.car.app:app:1.8.0\""))
+        assertTrue(catalog.contains("carProjected = \"androidx.car.app:app-projected:1.8.0\""))
         val forbiddenSnippets = listOf(
             "com.google.firebase",
             "play-services-ads",
@@ -261,7 +266,7 @@ class RepoPolicyContractTest {
             "androidx.car.app:app:1.4.0"
         )
         forbiddenSnippets.forEach { snippet ->
-            assertFalse("app/build.gradle.kts must not contain: $snippet", gradle.contains(snippet))
+            assertFalse("Forbidden dependency: $snippet", gradle.contains(snippet) || catalog.contains(snippet))
         }
     }
 

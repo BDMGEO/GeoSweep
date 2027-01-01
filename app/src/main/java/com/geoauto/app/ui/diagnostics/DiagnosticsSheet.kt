@@ -193,7 +193,7 @@ fun DiagnosticsSheet(
     }
 
     val traffic by SharedOkHttpFactory.tileTraffic.state.collectAsState()
-    var ephemeralBytes by remember { mutableStateOf(0L) }
+    var ephemeralBytes by remember { mutableLongStateOf(0L) }
     var writes by remember { mutableStateOf("") }
     LaunchedEffect(context, localFeedback) {
         while (true) {

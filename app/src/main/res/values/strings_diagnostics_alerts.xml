@@ -14,8 +14,10 @@
     <string name="diag_cooldown_headline_format">Rate-Limit Cooldown: %1$ds</string>
     <string name="diag_cooldown_host_format">Host: %1$s</string>
     <string name="diag_cooldown_compact_format">Rate-Limit Cooldown: %1$ds (%2$s)</string>
-    <string name="diag_cooldown_hidden_single">Active (%1$ds)</string>
-    <string name="diag_cooldown_hidden_multiple">%1$d active (%2$ds)</string>
+    <plurals name="diag_cooldown_hidden">
+        <item quantity="one">Active (%1$ds)</item>
+        <item quantity="other">%2$d active (%1$ds)</item>
+    </plurals>
     <string name="diag_action_show">Show</string>
     <string name="diag_cd_dismiss_cooldown_alert">Dismiss rate-limit cooldown notice for %1$s</string>
 </resources>

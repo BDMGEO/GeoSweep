@@ -30,6 +30,7 @@ import androidx.work.impl.utils.taskexecutor.TaskExecutor
 import androidx.work.impl.utils.taskexecutor.WorkManagerTaskExecutor
 import androidx.work.workDataOf
 import com.geoauto.app.AppServicesContainer
+import com.geoauto.app.GeoAutoApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -377,6 +378,13 @@ class OfflineDownloadJobServiceBehaviorTest {
         )
         assertFalse(enqueued)
         assertEquals(beforeGen + 1L, OfflineDownloadScheduler.currentGeneration(jobId))
+    }
+
+    @Test
+    fun workManagerJobIdsStayBelowOfflineDownloads() {
+        val config = GeoAutoApplication().workManagerConfiguration
+        assertTrue(config.minJobSchedulerId >= 0)
+        assertTrue(config.maxJobSchedulerId < OfflineDownloadScheduler.jobIdForRegion(0L))
     }
 
     @Test

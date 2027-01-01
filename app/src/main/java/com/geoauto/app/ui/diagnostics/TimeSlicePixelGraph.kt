@@ -298,8 +298,8 @@ fun HistoryPixelCellStrip(
     activePlaybackIndex: Int,
     colors: TimeSliceHealthColors,
     onSelectSlice: (Int) -> Unit,
-    barHeight: Dp = 32.dp,
     modifier: Modifier = Modifier,
+    barHeight: Dp = 32.dp,
 ) {
     HistoryPixelCellStrip(
         slices = slices,
@@ -323,8 +323,8 @@ fun HistoryPixelCellStrip(
     activePlaybackIndexProvider: () -> Int,
     colors: TimeSliceHealthColors,
     onSelectSlice: (Int) -> Unit,
-    barHeight: Dp = 32.dp,
     modifier: Modifier = Modifier,
+    barHeight: Dp = 32.dp,
 ) {
     if (slices.isEmpty()) return
 

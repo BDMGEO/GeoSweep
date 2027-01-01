@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  GeoSweep Android 12+ Splash Screen VectorDrawable (288dp x 288dp).
-  Supercell v2 mark scaled 2.5x centered at (144, 144) so all geometry stays
-  within radius <= 74dp (strictly inside the 160dp / radius 80dp safe circle).
+  GeoSweep Android 12+ Splash Screen VectorDrawable (192dp x 192dp).
+  Supercell v2 mark scaled 2.5x in a 192dp drawable so all geometry stays
+  within radius <= 50dp (strictly inside the 160dp / radius 80dp safe circle).
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="288dp"
-    android:height="288dp"
+    android:width="192dp"
+    android:height="192dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
 

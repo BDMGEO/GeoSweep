@@ -1,5 +1,6 @@
 package com.geoauto.app.car
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.car.app.validation.HostValidator
 
@@ -16,6 +17,9 @@ object CarHostValidators {
     internal fun shouldAllowAllCarHosts(applicationFlags: Int): Boolean =
         (applicationFlags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+    // The library's sample signing allowlist is intentionally used as the release trust anchor.
+    // This resource is private in the library metadata, so keep the narrow suppression here.
+    @SuppressLint("PrivateResource")
     fun create(context: Context, allowAll: Boolean): HostValidator =
         if (allowAll) {
             HostValidator.ALLOW_ALL_HOSTS_VALIDATOR

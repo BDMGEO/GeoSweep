@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
+import timber.log.Timber
 
 /**
  * Process-level facade combining [LocationSessionManager], [OgcConfigStore], and an optional
@@ -29,10 +30,8 @@ import java.util.concurrent.atomic.AtomicLong
 object LiveGeoRepository {
     private val exceptionHandler = CoroutineExceptionHandler { _, error ->
         runCatching {
-            android.util.Log.w(
-                "LiveGeoRepository",
-                "Uncaught coroutine failure (${error::class.java.simpleName})",
-                error,
+            Timber.tag("LiveGeoRepository").w(
+                error, "Uncaught coroutine failure (%s)", error::class.java.simpleName,
             )
         }
     }

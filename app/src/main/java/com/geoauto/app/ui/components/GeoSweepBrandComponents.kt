@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -189,6 +190,7 @@ fun GeoSweepAnimatedLogo(
     size: Dp = 72.dp
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val animationsEnabled = remember(context) {
         runCatching {
             Settings.Global.getFloat(
@@ -199,9 +201,9 @@ fun GeoSweepAnimatedLogo(
         }.getOrDefault(true)
     }
 
-    val decodedDrawable = remember(rawResId, animationsEnabled, context) {
+    val decodedDrawable = remember(rawResId, animationsEnabled, context, resources) {
         if (animationsEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            decodeAnimatedLogoDrawable(context.resources, rawResId)
+            decodeAnimatedLogoDrawable(resources, rawResId)
         } else {
             null
         }
@@ -343,10 +345,10 @@ fun HudStatusPill(
 @Composable
 fun HudSectionHeader(
     title: String,
+    modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),

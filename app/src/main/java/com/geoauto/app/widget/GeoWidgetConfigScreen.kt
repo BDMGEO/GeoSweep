@@ -35,6 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -384,9 +386,9 @@ private fun WidgetPreviewMapCard(
     val density = LocalDensity.current.density
     val zoomInt = zoomLevel.roundToInt().coerceIn(MIN_CONFIG_ZOOM.toInt(), MAX_CONFIG_ZOOM.toInt())
 
-    var localLat by remember { mutableStateOf(centerLat) }
-    var localLon by remember { mutableStateOf(centerLon) }
-    var localZoom by remember { mutableStateOf(zoomLevel) }
+    var localLat by remember { mutableDoubleStateOf(centerLat) }
+    var localLon by remember { mutableDoubleStateOf(centerLon) }
+    var localZoom by remember { mutableFloatStateOf(zoomLevel) }
     var isGesturing by remember { mutableStateOf(false) }
     val gestureState = remember { GestureCommitState() }
 

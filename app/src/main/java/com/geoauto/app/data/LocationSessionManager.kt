@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
+import timber.log.Timber
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -55,10 +56,8 @@ class LocationSessionManager(
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, error ->
         runCatching {
-            android.util.Log.w(
-                "LocationSessionManager",
-                "Uncaught coroutine failure (${error::class.java.simpleName})",
-                error,
+            Timber.tag("LocationSessionManager").w(
+                error, "Uncaught coroutine failure (%s)", error::class.java.simpleName,
             )
         }
     }

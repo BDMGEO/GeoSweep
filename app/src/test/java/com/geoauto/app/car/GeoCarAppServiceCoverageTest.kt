@@ -43,14 +43,18 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import timber.log.Timber
 import java.util.concurrent.Executor
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class GeoCarAppServiceCoverageTest {
 
+    private val logTree = Timber.DebugTree()
+
     @Before
     fun setUp() {
+        Timber.plant(logTree)
         ShadowLog.clear()
         val app = RuntimeEnvironment.getApplication()
         app.getSharedPreferences(GeoSweepFtueGate.PREFS_NAME, Context.MODE_PRIVATE)
@@ -61,11 +65,14 @@ class GeoCarAppServiceCoverageTest {
 
     @After
     fun tearDown() {
+        Timber.uproot(logTree)
         LiveGeoRepository.resetForTests()
         ShadowLog.clear()
     }
 
     private class FakeAppHost : IAppHost.Stub() {
+        override fun getInterfaceVersion(): Int = IAppHost.VERSION
+
         val toasts = mutableListOf<Pair<String, Int>>()
         var invalidateCount = 0
 
@@ -85,6 +92,8 @@ class GeoCarAppServiceCoverageTest {
     }
 
     private class FakeCarHost(private val appHost: FakeAppHost) : ICarHost.Stub() {
+        override fun getInterfaceVersion(): Int = ICarHost.VERSION
+
         override fun startCarApp(intent: Intent?) = Unit
         override fun getHost(type: String?): IBinder? =
             if (type == CarContext.APP_SERVICE) appHost.asBinder() else null

@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -484,15 +485,12 @@ fun DiagnosticsRateLimitCooldownSection(
             val maxRemaining = remember(hiddenAlerts) {
                 hiddenAlerts.maxOf { it.sanitizedRemainingSeconds }
             }
-            val summaryText = if (hiddenAlerts.size == 1) {
-                stringResource(R.string.diag_cooldown_hidden_single, maxRemaining)
-            } else {
-                stringResource(
-                    R.string.diag_cooldown_hidden_multiple,
-                    hiddenAlerts.size,
-                    maxRemaining,
-                )
-            }
+            val summaryText = pluralStringResource(
+                R.plurals.diag_cooldown_hidden,
+                hiddenAlerts.size,
+                maxRemaining,
+                hiddenAlerts.size,
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

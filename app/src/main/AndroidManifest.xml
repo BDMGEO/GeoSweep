@@ -34,7 +34,18 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.GeoSweep"
-        tools:targetApi="31">
+        tools:targetApi="33">
+
+        <!-- Let GeoAutoApplication supply the WorkManager job ID range. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+        </provider>
 
         <!-- Declare Android Auto capability -->
         <meta-data
@@ -60,8 +71,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="geosweep" android:host="preset" />
-                <data android:scheme="geosweep" android:host="open" />
+                <data android:scheme="geosweep" />
+                <data android:host="preset" />
+                <data android:host="open" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -97,9 +109,11 @@
         </activity>
 
         <!-- Android Auto Entry Point (Passive Coexistence WEATHER category) -->
+        <!-- CarAppService host trust is enforced by GeoCarAppService's HostValidator. -->
         <service
             android:name=".car.GeoCarAppService"
-            android:exported="true">
+            android:exported="true"
+            tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.WEATHER" />

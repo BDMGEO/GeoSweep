@@ -43,8 +43,8 @@ import com.geoauto.app.ui.theme.ThemeMode
 
 @Composable
 fun SignalLossChip(
-    lastFixLabel: String? = null,
     modifier: Modifier = Modifier,
+    lastFixLabel: String? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
     val text = if (!lastFixLabel.isNullOrBlank()) {

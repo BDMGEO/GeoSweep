@@ -10,7 +10,6 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Build
 import android.os.PowerManager
-import android.util.Log
 import android.view.Gravity
 import android.view.Surface
 import android.view.ViewGroup
@@ -22,6 +21,7 @@ import androidx.core.content.ContextCompat
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.config.MeasurementSystem
+import timber.log.Timber
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.getViewportMapAsync
@@ -372,11 +372,11 @@ internal class CarMapRenderer(
             applyStableArea()
             surfaceArbiter.onCarSurfaceAvailable()
         } catch (error: RuntimeException) {
-            Log.w(TAG, "Unable to initialize the car map surface", error)
+            Timber.tag(TAG).w(error, "Unable to initialize the car map surface")
             destroyDisplay()
         } catch (error: LinkageError) {
             // Native MapLibre load failures must not take down the whole car session.
-            Log.e(TAG, "Native map library unavailable for the car surface", error)
+            Timber.tag(TAG).e(error, "Native map library unavailable for the car surface")
             destroyDisplay()
         }
     }
@@ -387,7 +387,7 @@ internal class CarMapRenderer(
             virtualDisplay?.setSurface(surface)
             hostSurface = surface
         } catch (error: RuntimeException) {
-            Log.w(TAG, "Unable to update the car map surface", error)
+            Timber.tag(TAG).w(error, "Unable to update the car map surface")
             destroyDisplay()
             hostSurface = surface
         }
@@ -431,7 +431,7 @@ internal class CarMapRenderer(
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.LEFT
+                Gravity.BOTTOM or Gravity.START
             )
         )
         timelineStamp = stamp
@@ -472,7 +472,7 @@ internal class CarMapRenderer(
                     }
                 }
             } else if (activeStyle == null) {
-                Log.w(TAG, "Car map style load failed: $error")
+                Timber.tag(TAG).w("Car map style load failed: %s", error)
             }
         }
         view.getViewportMapAsync { loadedMap ->
@@ -568,7 +568,7 @@ internal class CarMapRenderer(
         try {
             display.resize(surfaceWidth, surfaceHeight, surfaceDpi)
         } catch (error: RuntimeException) {
-            Log.w(TAG, "Unable to resize the car map surface", error)
+            Timber.tag(TAG).w(error, "Unable to resize the car map surface")
             destroyDisplay()
             ensureDisplay()
         }
@@ -739,7 +739,7 @@ internal class CarMapRenderer(
             pm.addThermalStatusListener(ContextCompat.getMainExecutor(context), listener)
             thermalListener = listener
         } catch (error: RuntimeException) {
-            Log.w(TAG, "Unable to register PowerManager thermal status listener.", error)
+            Timber.tag(TAG).w(error, "Unable to register PowerManager thermal status listener.")
         }
     }
 
@@ -808,7 +808,7 @@ internal class CarMapRenderer(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.w(TAG, "Car temporal playback could not be initialized.", error)
+                Timber.tag(TAG).w(error, "Car temporal playback could not be initialized.")
             }
         }
     }

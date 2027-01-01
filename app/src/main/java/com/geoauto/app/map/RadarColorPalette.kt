@@ -2,6 +2,7 @@ package com.geoauto.app.map
 
 import android.content.Context
 import androidx.core.content.edit
+import androidx.core.graphics.toColorInt
 import androidx.compose.ui.graphics.Color
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
@@ -27,7 +28,7 @@ data class RadarColorStop(
     val hexColor: String,
     val label: String
 ) {
-    fun toComposeColor(): Color = Color(android.graphics.Color.parseColor(hexColor))
+    fun toComposeColor(): Color = Color(hexColor.toColorInt())
 }
 
 data class RadarRasterPaintConfig(

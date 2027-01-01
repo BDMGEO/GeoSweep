@@ -1,6 +1,5 @@
 package com.geoauto.app.car
 
-import android.util.Log
 import androidx.car.app.CarContext
 import androidx.car.app.hardware.CarHardwareManager
 import androidx.car.app.hardware.common.CarValue
@@ -10,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.geoauto.app.BuildConfig
+import timber.log.Timber
 
 /**
  * Observes Android Auto vehicle speed to enforce Google Play's park-only radar animation rule.
@@ -52,11 +52,11 @@ class CarMotionPlaybackGate(
             carInfo.addSpeedListener(ContextCompat.getMainExecutor(carContext), speedListener)
         } catch (error: SecurityException) {
             listenerRegistered = false
-            Log.w(TAG, "Car speed telemetry permission unavailable; failing safe to parked gate.", error)
+            Timber.tag(TAG).w(error, "Car speed telemetry permission unavailable; failing safe to parked gate.")
             onMotionChanged(true)
         } catch (error: RuntimeException) {
             listenerRegistered = false
-            Log.w(TAG, "CarHardwareManager speed telemetry unavailable; failing safe to parked gate.", error)
+            Timber.tag(TAG).w(error, "CarHardwareManager speed telemetry unavailable; failing safe to parked gate.")
             onMotionChanged(true)
         }
     }

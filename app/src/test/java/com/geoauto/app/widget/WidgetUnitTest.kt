@@ -1,6 +1,5 @@
 package com.geoauto.app.widget
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import com.geoauto.app.map.WidgetLocationAndRingsDrawer
@@ -394,10 +393,7 @@ class WidgetUnitTest {
     fun perWidgetViewportIsolationAndDeletionPreserveSiblingInstances() = runBlocking {
         val dsDir = newTestSubdir("ds")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = scope,
-            produceFile = { File(dsDir, "widget_test.preferences_pb") }
-        )
+        val dataStore = widgetTestDataStore(scope, File(dsDir, "widget_test.preferences_pb"))
         try {
             WidgetViewportStore.updateCenterInDataStore(dataStore, appWidgetId = 101, lat = 40.0, lon = -105.0, followGps = false)
             WidgetViewportStore.adjustZoomInDataStore(dataStore, appWidgetId = 101, delta = 2)
@@ -454,10 +450,7 @@ class WidgetUnitTest {
     fun basemapConfigRejectsQueryParametersAndFragments(): Unit = runBlocking {
         val dsDir = newTestSubdir("ds_basemap")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = scope,
-            produceFile = { File(dsDir, "widget_basemap_test.preferences_pb") }
-        )
+        val dataStore = widgetTestDataStore(scope, File(dsDir, "widget_basemap_test.preferences_pb"))
         try {
             WidgetViewportStore.setBasemapConfigInDataStore(
                 dataStore = dataStore,
@@ -499,10 +492,7 @@ class WidgetUnitTest {
     fun basemapConfigRejectsMalformedOrDuplicateOgcPlaceholders(): Unit = runBlocking {
         val dsDir = newTestSubdir("ds_basemap_ogc")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = scope,
-            produceFile = { File(dsDir, "widget_basemap_ogc_test.preferences_pb") }
-        )
+        val dataStore = widgetTestDataStore(scope, File(dsDir, "widget_basemap_ogc_test.preferences_pb"))
         try {
             WidgetViewportStore.setBasemapConfigInDataStore(
                 dataStore = dataStore,
@@ -543,10 +533,7 @@ class WidgetUnitTest {
     fun observeViewportStreamEmitsAtomicRenderOutcomesAndAppFallbackCenter() = runBlocking {
         val dsDir = newTestSubdir("ds_observe")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = scope,
-            produceFile = { File(dsDir, "widget_observe_test.preferences_pb") }
-        )
+        val dataStore = widgetTestDataStore(scope, File(dsDir, "widget_observe_test.preferences_pb"))
         try {
             WidgetViewportStore.recordAppFallbackCenterInDataStore(dataStore, 32.7767, -96.7970)
             val fallback = WidgetViewportStore.getAppFallbackCenterFromDataStore(dataStore)
@@ -625,10 +612,7 @@ class WidgetUnitTest {
     fun concurrentAdjustZoomInDataStoreAccumulatesWithoutLostUpdates() = runBlocking {
         val dsDir = newTestSubdir("ds_concurrent_zoom")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = scope,
-            produceFile = { File(dsDir, "widget_zoom_test.preferences_pb") }
-        )
+        val dataStore = widgetTestDataStore(scope, File(dsDir, "widget_zoom_test.preferences_pb"))
         try {
             val appWidgetId = 303
             // Starting zoom defaults to 10; 5 concurrent +1 edits should reach 15 (within [2, 17]).

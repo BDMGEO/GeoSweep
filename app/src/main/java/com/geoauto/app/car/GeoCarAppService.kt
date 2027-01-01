@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.util.Log
 import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarToast
@@ -15,6 +14,7 @@ import androidx.car.app.validation.HostValidator
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.geoauto.app.BuildConfig
+import timber.log.Timber
 import com.geoauto.app.data.LiveGeoRepository
 import com.geoauto.app.data.LiveGeoState
 import com.geoauto.app.location.LocationForegroundService
@@ -213,10 +213,10 @@ class GeoCarSession(
             locationServiceStarted = started
             setLocationNotice(!started)
         } catch (error: SecurityException) {
-            Log.w(TAG, "Location foreground service could not start; check location permissions.", error)
+            Timber.tag(TAG).w(error, "Location foreground service could not start; check location permissions.")
             setLocationNotice(true)
         } catch (error: IllegalStateException) {
-            Log.w(TAG, "Location foreground service start was not allowed by the system.", error)
+            Timber.tag(TAG).w(error, "Location foreground service start was not allowed by the system.")
             setLocationNotice(true)
         }
     }

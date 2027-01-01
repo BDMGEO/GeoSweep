@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -239,8 +240,9 @@ fun TimeSliceHealthCard(
             // 4. 6-Hour History Pixel-Cell Graph (72 slices)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = stringResource(
-                        R.string.diag_time_slice_history_header_format,
+                    text = pluralStringResource(
+                        R.plurals.diag_time_slice_history_header_format,
+                        allSlices.size,
                         allSlices.size,
                     ),
                     style = MaterialTheme.typography.labelMedium,
@@ -527,7 +529,7 @@ private fun SelectedSliceInspectorBox(
                 )
 
                 Text(
-                    text = "${stringResource(R.string.diag_time_slice_tiles_format, slice.loadedTiles, slice.totalTiles)}  ·  $loadLabel  ·  $speedLabel",
+                    text = "${pluralStringResource(R.plurals.diag_time_slice_tiles_format, slice.totalTiles, slice.loadedTiles, slice.totalTiles)}  ·  $loadLabel  ·  $speedLabel",
                     style = InspectorMetaTextStyle,
                     color = colors.textSecondary,
                     maxLines = 2,

@@ -11,12 +11,12 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.geoauto.app.R
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.LiveGeoRepository
+import timber.log.Timber
 
 class LocationForegroundService : Service() {
     private val locationConsumer = Any()
@@ -99,17 +99,15 @@ class LocationForegroundService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = android.app.NotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                getString(R.string.notif_channel_location_name),
-                android.app.NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = getString(R.string.notif_channel_location_desc)
-            }
-            getSystemService(android.app.NotificationManager::class.java)
-                .createNotificationChannel(channel)
+        val channel = android.app.NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            getString(R.string.notif_channel_location_name),
+            android.app.NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = getString(R.string.notif_channel_location_desc)
         }
+        getSystemService(android.app.NotificationManager::class.java)
+            .createNotificationChannel(channel)
     }
 
     private fun createNotification(): Notification {
@@ -161,7 +159,7 @@ class LocationForegroundService : Service() {
             hasPermission: () -> Boolean,
             startForegroundServiceAction: () -> Unit,
             sdkInt: Int = Build.VERSION.SDK_INT,
-            onError: (String, Throwable) -> Unit = { msg, err -> Log.w(TAG, msg, err) },
+            onError: (String, Throwable) -> Unit = { msg, err -> Timber.tag(TAG).w(err, msg) },
         ): Boolean {
             if (!hasPermission()) {
                 return false
@@ -189,7 +187,7 @@ class LocationForegroundService : Service() {
             startForegroundAction: () -> Unit,
             onFailure: () -> Unit,
             sdkInt: Int = Build.VERSION.SDK_INT,
-            onError: (String, Throwable) -> Unit = { msg, err -> Log.w(TAG, msg, err) },
+            onError: (String, Throwable) -> Unit = { msg, err -> Timber.tag(TAG).w(err, msg) },
         ): Boolean = try {
             startForegroundAction()
             true
