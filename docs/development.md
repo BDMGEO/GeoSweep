@@ -81,6 +81,7 @@ To run the dual-flavor unit-test, Play release lint, and debug APK checks:
 python tools/checks/verify_16kb_elf_alignment.py app/build/outputs/apk/play/debug/app-play-debug.apk
 .\gradlew.bat :app:connectedPlayDebugAndroidTest --console=plain
 python tools/checks/validate_site.py
+python3 tools/run_checks.py
 ```
 
 The first build downloads Gradle and Maven dependencies. Flavor debug APKs are written under
@@ -146,5 +147,4 @@ See the [CI/CD guide](../site/docs/ci-cd.html) for workflow triggers, release ch
 
 ## Browser app (site/app/)
 
-The v1.1.1 browser app is static and needs no Android toolchain. Serve site/ with the steps in [GitHub Pages website](components/github-pages-website.md#run-the-website-locally) and open /app/. Geolocation and Web Crypto require a secure context (https:// or http://localhost). Unit tests for the browser modules live in 	ools/tests/webapp/*.test.mjs and run with Node (
-ode --test tools/tests/webapp). Also run python tools/checks/validate_site.py and python tools/checks/check_contrast.py. See the [browser app reference](components/browser-app.md). Browser runtime verification is tracked in QA-33 and remains pending.
+The v1.1.1 browser app is static and needs no Android toolchain. Serve site/ with the steps in [GitHub Pages website](components/github-pages-website.md#run-the-website-locally) and open /app/. Geolocation and Web Crypto require a secure context (https:// or http://localhost). Browser module tests live in `tools/tests/webapp/*.test.mjs` and run with `node --test tools/tests/webapp/*.test.mjs`. The site validation and contrast checks are `python tools/checks/validate_site.py` and `python tools/checks/check_contrast.py`. Browser runtime verification is tracked in QA-33 and remains pending. See the [browser app reference](components/browser-app.md).

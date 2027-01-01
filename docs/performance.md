@@ -75,5 +75,5 @@ Run the following on a physical Android 11–16 device (or a GPU-accelerated AVD
    adb shell dumpsys thermalservice
    adb shell dumpsys gfxinfo app.geosweep
    ```
-3. **Android Auto 30 fps / 10 fps thermal path** (`[!] Blocked on External Asset` — requires physical phone with full `com.google.android.projection.gearhead` and DHU; see [manual steps](manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21)).
+3. **Android Auto 30 fps / 10 fps thermal path** (`[!] Blocked on External Asset` — requires physical phone with full `com.google.android.projection.gearhead` and DHU; see [manual steps](manual-steps.md#live-android-auto-dhu-and-real-vehicle-protocol-u-21)).
 4. **Macrobenchmark module (`FrameTimingMetric` / `StartupTimingMetric`)** (`[!] Blocked on External Asset` — offline Gradle cache in this workspace has no `androidx.benchmark` artifacts, and `settings.gradle.kts` currently includes only `:core` and `:app`).

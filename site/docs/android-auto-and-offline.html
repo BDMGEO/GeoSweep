@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Android Auto &amp; Offline Maps — GeoSweep Docs</title>
@@ -71,7 +72,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-19"
+    "dateModified": "2027-01-01"
   }
   </script>
   <link rel="alternate" type="application/atom+xml" title="GeoSweep Release Feed" href="../changelog.xml" />
@@ -87,6 +88,7 @@
         <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
+        <a href="../app/">Web App</a>
         <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -118,6 +120,7 @@
             <h2>Operator Guides</h2>
             <ul>
               <li><a href="./">Docs Overview</a></li>
+              <li><a href="./browser-app.html">Browser App Guide</a></li>
               <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
               <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
               <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
@@ -224,14 +227,14 @@
           </section>
 
           <section id="basemap-sources">
-            <h2>Basemap Sources &amp; Recovery (v1.1.1, APK pending)</h2>
-            <p>The planned <strong>Settings &rarr; Basemap Sources</strong> flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is development scope, not a v1.0.1 capability.</p>
+            <h2>Basemap Sources &amp; Recovery (v1.1.1)</h2>
+            <p>The <strong>Settings &rarr; Basemap Sources</strong> flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.1 Android release, not the historical v1.0.1 release.</p>
             <ul>
               <li><strong>Pinned PMTiles:</strong> accept PMTiles v3 raster archives, or vector archives whose <code>vector_layers</code> contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to <code class="tnum">256 MiB</code>. Importing another file replaces the previous private copy; require <code class="tnum">150 MiB</code> free space before transfer.</li>
               <li><strong>Recovery order:</strong> OpenFreeMap, an optional user-provided HTTPS style fallback on the same origin as the selected source, a completed offline pack matching the current view, the bundled Natural Earth PMTiles archive for zoom <code class="tnum">0&ndash;5</code>, then a simple canvas map. A local fallback map does not provide fresh radar imagery.</li>
               <li><strong>Offline Maps stays separate:</strong> it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre <code>OfflineManager</code>; imported and remotely ranged PMTiles are a separate pinned source.</li>
             </ul>
-            <p>These source choices, limits, and recovery behavior remain unshipped until implementation and release evidence are recorded. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> for evidence levels.</p>
+            <p>These source choices and recovery behavior are included in published v1.1.1. Physical-device/runtime validation remains a separate evidence item. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> for evidence levels.</p>
           </section>
 
           <section id="offline-policy">
@@ -296,7 +299,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -335,7 +338,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

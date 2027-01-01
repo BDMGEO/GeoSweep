@@ -4,9 +4,9 @@
 
 Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). The no-download browser web app is at [https://geosweep.app/app/](https://geosweep.app/app/) and includes radar, map layers, point identification, diagnostics, and browser-stored offline basemap regions. The native Android app targets Android 8.0+ (API 26+) phones, Jetpack Glance widgets, and passive Android Auto `WEATHER` coexistence (`MapWithContentTemplate`) with zero ad or analytics SDKs.
 
-- **Platforms:** Android 8.0+ and Android Auto (API 30+) only (no iOS or Apple CarPlay).
-- **Release status:** `v1.1.1` is the current release: the browser web app at https://geosweep.app/app/ plus the Android update (version code 10101, includes the prior v1.1.0 work). The signed `v1.1.1` Android APK is pending (`[!] Blocked on External Asset`); `v1.0.1` remains the latest downloadable signed APK.
-- **Distribution:** Signed `v1.0.1` `sideload` APK (`geosweep-v1.0.1-sideload-release.apk`) via GitHub Releases only (not on Google Play or App Store).
+- **Platforms:** Native Android 8.0+ (API 26+) and Android Auto (API 30+). Modern desktop and mobile browsers over HTTPS, including iPhone and iPad. No native iOS or Apple CarPlay app.
+- **Release status:** The browser app is live. Android v1.1.1 (version code 10101) superseded v1.1.0 on January 1, 2027.
+- **Distribution:** Signed `v1.1.1` `sideload` APK (`geosweep-v1.1.1-sideload-release.apk`) via GitHub Releases only (not on Google Play or App Store).
 - **License:** Open-standards, source-available under PolyForm Noncommercial 1.0.0 (commercial use requires written permission).
 - **Disambiguation:** Reviewed Dec 2026 across mobile storefronts and U.S. trademark classes 9 and 42. Unaffiliated with third-party iOS utilities, gaming platforms, industrial products, NOAA, NWS, NASA, or Google.
 - **Brand & Contact:** No federal trademark registration claimed; GeoSweep marks are All Rights Reserved. Contact: `support@geosweep.app`.
@@ -29,6 +29,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). The
 
 ## Operator Documentation
 
+- [Browser App Guide](https://geosweep.app/docs/browser-app.md)
 - [OGC Setup](https://geosweep.app/docs/ogc-setup.md)
 - [EDR Telemetry](https://geosweep.app/docs/edr-telemetry.md)
 - [Radar Playback](https://geosweep.app/docs/radar-playback.md)

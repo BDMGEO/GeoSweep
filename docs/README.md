@@ -14,7 +14,7 @@ document linked below.
 | [Emulator quickstart](../START-EMULATOR.md) | Contributors | Repo-root Windows quickstart for `GeoAuto_API_35`, DHU, and VS Code tasks |
 | [Layer rendering performance](performance.md) | Maintainers, QA | `PerfTrace` instrumentation, proposed budgets, and hardware soak protocol |
 | [Remaining manual steps](manual-steps.md) | Maintainers, release/QA | External, signing-key, hosting, and physical-hardware gates (`U-21`–`U-31`) |
-| [QA test matrix](QA_TEST_MATRIX.csv) | QA, maintainers | 35-row phone, browser,, widget, offline, and Android Auto matrix (`QA-01`–`QA-33`, incl. `QA-06b`, `QA-19a`/`QA-19b`) |
+| [QA test matrix](QA_TEST_MATRIX.csv) | QA, maintainers | 35-row phone, browser, widget, offline, and Android Auto matrix (`QA-01`–`QA-33`, incl. `QA-06b`, `QA-19a`/`QA-19b`) |
 
 ## Guides (users, operators, & self-hosters)
 
@@ -54,9 +54,10 @@ document linked below.
 
 ## Optional / deferred Google Play track
 
-Public v1.0 distribution is sideload-only via signed GitHub Releases. The docs
-below are retained for reference if a future `play` flavor submission is
-pursued; they are not active v1.0 requirements.
+The current public Android distribution is sideload-only via signed GitHub
+Releases. The docs below are retained for reference if a future `play` flavor
+submission is pursued; they are deferred and are not active v1.1.1 release
+requirements.
 
 | Page | Purpose |
 | --- | --- |

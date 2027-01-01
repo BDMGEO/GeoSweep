@@ -33,7 +33,7 @@ status pill provides direct per-widget bandwidth control.
     `#38BDF8` fill / `#090F1A` text), enqueues a one-shot single-frame fetch
     constrained by `NetworkType.CONNECTED`, clears `isFetchingSingleFrame`, and
     stays `PAUSED`.
-  - Taps while `isFetchingSingleFrame` is `true` are ignored (in-flight guard).
+  - Taps while `isFetchingSingleFrame` is `true` are ignored (in-flight guard). The pill shows `LOADING...` during a single-frame fetch, then prioritizes `PAUSED` and `Offline` over live freshness. A live frame at least 10 minutes old shows `STALE`. Fresh frames show `LIVE`.
 - **Drop-in configuration (`APPWIDGET_CONFIGURE`, `reconfigurable`):**
   [`GeoWidgetConfigActivity.kt`](../../app/src/main/java/com/geoauto/app/widget/GeoWidgetConfigActivity.kt) /
   [`GeoWidgetConfigScreen.kt`](../../app/src/main/java/com/geoauto/app/widget/GeoWidgetConfigScreen.kt)

@@ -1,20 +1,17 @@
-# GeoSweep Cost & Scaling Runbook (v1.0–v1.1)
+# GeoSweep Cost & Scaling Runbook
 
-This runbook documents infrastructure cost-scaling thresholds for **GeoSweep** (`app.geosweep`) and separates **v1.0 shipping capabilities** from **v1.1 differentiator roadmap items**.
+GeoSweep v1.1.1 is in [maintenance mode](maintenance-runbook.md#6-v111-maintenance-mode). Use [implementation status](../implementation-status.md) for verification evidence. The scenarios below are planning estimates, not current invoices or scheduled infrastructure changes.
 
----
+## 1. Current Capabilities and Deferred Proposals
 
-## 1. v1.0 Baseline vs. v1.1 Differentiator Roadmap
-
-**Authority boundary:** Only features verified in [`implementation-status.md`](../implementation-status.md) belong in v1.0 store listings and marketing copy. The v1.1 differentiators below are roadmap proposals only and must **not** be advertised as active v1.0 features:
-
-| Capability | Target Version | Engineering & Cost Considerations |
+| Capability | Status | Engineering & Cost Considerations |
 | :--- | :---: | :--- |
-| **OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)`, `f=json`), IEM N0Q 6h playback, Glance Widget, Passive Android Auto** | **v1.0** | Zero GeoSweep-hosted backend required at launch if pointing to public/user-configured endpoints; optional Cloudflare Worker EDR bridge if needed for reliable default Identify. |
-| **PMTiles (`pmtiles://`)** | **v1.1 (Roadmap)** | Requires MapLibre `pmtiles://` version validation, local storage/eviction limits, and Cloudflare R2 object hosting for self-hosted basemap archives. |
-| **GeoRecipe Shareable Presets (`geosweep://preset`)** | **v1.1 (Roadmap)** | Requires strict schema versioning, origin/URL validation, credential-parameter stripping, and user import confirmation UI. |
-| **OGC API - EDR `/corridor` & 4D (`z` / `datetime`)** | **v1.1 (Roadmap)** | Requires compatible upstream EDR provider validation (`LINESTRING(lon lat, ...)`, width units, vertical `z` levels) before enabling in UI. |
-| **Local Hazard Polygon Geofencing & Multi-Layer Sync / Swipe Curtain** | **v1.1 (Roadmap)** | Requires edge-distance geometry (not nearest-vertex only), antimeridian handling, expiry/staleness checks, and bounded VRAM preloading. |
+| **OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)`, `f=json`), IEM N0Q 6h playback, Glance Widget, Passive Android Auto** | **Since v1.0** | Providers receive requests directly. Default Android v1.1.1 Identify uses NOAA/NWS within supported US areas. |
+| **Android PMTiles basemaps** | **v1.1.1** | Users can pin a remote archive with HTTPS byte-range support or import one private copy. Remote archive hosting and transfer costs belong to its operator. |
+| **Browser map** | **v1.1.1** | Static files are served from GitHub Pages. Map and weather requests go directly to providers. Saved basemaps use browser storage. |
+| **GeoRecipe Shareable Presets (`geosweep://preset`)** | **Deferred** | Requires strict schema versioning, origin/URL validation, credential-parameter stripping, and user import confirmation UI. |
+| **OGC API - EDR `/corridor` & 4D (`z` / `datetime`)** | **Deferred** | Requires compatible upstream EDR provider validation (`LINESTRING(lon lat, ...)`, width units, vertical `z` levels) before enabling in UI. |
+| **Local Hazard Polygon Geofencing & Multi-Layer Sync / Swipe Curtain** | **Deferred** | Requires edge-distance geometry (not nearest-vertex only), antimeridian handling, expiry/staleness checks, and bounded VRAM preloading. |
 
 ---
 

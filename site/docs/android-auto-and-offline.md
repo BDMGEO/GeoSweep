@@ -44,9 +44,9 @@ Debuggable builds permit any car host for Desktop Head Unit (DHU) testing, where
 builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` so only
 verified Android Auto hosts can bind to `GeoCarAppService`.
 
-## Basemap Sources & Recovery (v1.1.1, APK pending)
+## Basemap Sources & Recovery (v1.1.1)
 
-The planned Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is development scope, not a v1.0.1 capability.
+The Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.1 Android release, not the historical v1.0.1 release.
 
 - Pinned PMTiles: accept PMTiles v3 raster archives, or vector archives whose `vector_layers` contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to `256 MiB`. Importing another file replaces the previous private copy; require `150 MiB` free space before transfer.
 
@@ -54,7 +54,7 @@ The planned Settings → Basemap Sources flow keeps OpenFreeMap as the normal on
 
 - Offline Maps stays separate: it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre `OfflineManager`; imported and remotely ranged PMTiles are a separate pinned source.
 
-These source choices, limits, and recovery behavior remain unshipped until implementation and release evidence are recorded. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
+These source choices and recovery behavior are included in published v1.1.1. Physical-device/runtime validation remains a separate evidence item. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
 
 ## Offline Basemaps & Static Layer Caching Policy
 

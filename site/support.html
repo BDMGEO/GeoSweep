@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Support, Troubleshooting &amp; FAQ — GeoSweep</title>
@@ -73,6 +74,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -202,6 +204,17 @@
       </div>
     </section>
 
+    <section id="browser-troubleshooting">
+      <div class="container">
+        <div class="section-head"><h2>Browser Web App Troubleshooting</h2><p>The no-download map has separate browser storage, network, and location behavior from the Android app.</p></div>
+        <div class="grid-3">
+          <article class="card"><h3>Custom service does not load</h3><p>Use a public HTTPS endpoint with CORS enabled for <code>https://geosweep.app</code>. Authenticated services must permit the <code>Authorization</code> and/or <code>X-API-Key</code> request header.</p></article>
+          <article class="card"><h3>Saved region disappeared</h3><p>Browsers and operating systems can clear or evict site storage. Request persistent storage in Offline Maps; on iPhone or iPad, add GeoSweep to the Home Screen before saving regions.</p></article>
+          <article class="card"><h3>Browser setup guide</h3><p>See the <a href="./docs/browser-app.html">Browser App Guide</a> for local storage, saved basemaps, credentials, tracks, and browser-specific limits.</p></article>
+        </div>
+      </div>
+    </section>
+
     <section id="faq">
       <div class="container">
         <div class="section-head">
@@ -271,7 +284,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -310,7 +323,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

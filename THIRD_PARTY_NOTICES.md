@@ -30,6 +30,10 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 - **Kotlin Standard Library:** `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` (Apache License 2.0) — Kotlin runtime compiled into the release APK.
 - **QR Configuration Import:** Delegates to an installed external QR scanner app via Android `Intent` (`com.google.zxing.client.android.SCAN`) with manual JSON paste fallback; GeoSweep does not declare or request `android.permission.CAMERA`, and no third-party camera or QR scanning SDK is bundled in `sideloadReleaseRuntimeClasspath`.
 
+## 1.1 Browser Web App Runtime Dependencies
+
+The no-download browser app at [`site/app/`](site/app/) vendors MapLibre GL JS `6.23.1` under the BSD-3-Clause license. The complete bundled license, including notices for upstream code, is [`site/app/vendor/LICENSE.txt`](site/app/vendor/LICENSE.txt). The browser app loads this runtime locally rather than from a third-party CDN. Basemap display includes `© OpenFreeMap`, OpenMapTiles, and `© OpenStreetMap contributors` attribution.
+
 ### Unit Test Dependencies (Not Packaged in Release APK)
 
 | Library / Component | Artifact & Version | License / Terms | Purpose |

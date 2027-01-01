@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Open-Source Notices &amp; Attributions — GeoSweep</title>
@@ -41,6 +42,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -58,7 +60,7 @@
   <main id="main-content" class="container">
     <article class="legal-shell">
       <h1>Open-Source Notices &amp; Data Attributions</h1>
-      <p class="legal-meta">Last updated: December 23, 2026 &bull; Verified against <code translate="no" class="notranslate">app/build.gradle.kts</code> &bull; Website: <a href="https://geosweep.app/" translate="no" class="notranslate">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a></p>
+      <p class="legal-meta">Last updated: January 1, 2027 &bull; Verified against <code translate="no" class="notranslate">app/build.gradle.kts</code> &bull; Website: <a href="https://geosweep.app/" translate="no" class="notranslate">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a></p>
       <p><span translate="no" class="notranslate">GeoSweep</span> is built on open OGC geospatial standards and open-source software libraries. The notices below list the runtime libraries compiled into the Android application and the data attributions that apply to supported basemap and environmental feeds.</p>
 
       <div class="callout-info">
@@ -92,7 +94,7 @@
             </tr>
             <tr>
               <td><strong>Jetpack Glance</strong></td>
-              <td><code translate="no" class="notranslate">androidx.glance:glance-appwidget:1.1.1</code></td>
+              <td><code translate="no" class="notranslate">androidx.glance:glance-appwidget:1.1.1</code>, <code translate="no" class="notranslate">androidx.glance:glance-material3:1.1.1</code></td>
               <td>Apache License 2.0</td>
               <td>Responsive Android home-screen <code translate="no" class="notranslate">AppWidget</code> (<code translate="no" class="notranslate">SizeMode.Responsive</code>, <code class="tnum">110&times;110</code> to <code class="tnum">250&times;220 dp</code>).</td>
             </tr>
@@ -178,7 +180,11 @@
         </table>
       </div>
 
-      <div class="callout-info"><strong>Release scope:</strong> the dependency and feed notices above describe the published v1.0.1 APK and currently used public feeds. v1.1.1 (which includes the prior v1.1.0 Android work) adds a bundled low-zoom boundaries PMTiles asset derived from GeoSweep's bundled boundary data; the signed v1.1.1 APK is pending, so confirm the source-specific attribution and generated asset provenance in the release notices when it is published. No additional third-party service is presented here as a v1.1.1 runtime default.</div>
+      <div class="callout-info"><strong>Release scope:</strong> The notices cover the v1.1.1 Android release and browser web app. The bundled low-zoom boundaries archive uses Natural Earth data; the attribution is listed below. Browser runtime dependencies are listed separately.</div>
+      <p><strong>QR configuration import:</strong> Android may delegate scanning to an installed external app through the <code translate="no" class="notranslate">com.google.zxing.client.android.SCAN</code> intent, with manual paste as fallback. GeoSweep bundles no camera or QR scanning SDK and does not request camera permission.</p>
+
+      <h2>Browser Web App Runtime Dependencies</h2>
+      <p>The browser app vendors MapLibre GL JS <code translate="no" class="notranslate">6.23.1</code> under the BSD-3-Clause license; the full license is available in <a href="./app/vendor/LICENSE.txt">the vendored license file</a>. Basemap display includes <code translate="no" class="notranslate">&copy; OpenFreeMap</code>, OpenMapTiles, and <code translate="no" class="notranslate">&copy; OpenStreetMap contributors</code> attribution. The app does not load a third-party map runtime from a CDN.</p>
 
       <h2>2. Open Geospatial Standards</h2>
       <ul>
@@ -190,8 +196,9 @@
       <p>Specific attributions apply depending on the basemap style, preset, or user-configured server active in <span translate="no" class="notranslate">GeoSweep</span>:</p>
       <ul>
         <li><strong>Basemap Tiles:</strong> <code translate="no" class="notranslate">&copy; OpenFreeMap</code>  &bull; <code translate="no" class="notranslate">&copy; OpenStreetMap contributors</code> (ODbL), or your configured MapLibre style provider.</li>
+        <li><strong>Offline reference map:</strong> Bundled low-zoom boundaries are derived from Natural Earth coastlines, lakes, and borders. Imported archives retain their providers' attribution requirements.</li>
         <li><strong>Identify routing boundary:</strong> Derived from the <a href="https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html">U.S. Census Bureau 2024 cartographic state boundaries</a>, simplified for on-device use. It is not an NWS service-area map.</li>
-        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), the published v1.0.1 Open-Meteo point-telemetry fallback (removed from current development defaults); and user-hosted <code translate="no" class="notranslate">pygeoapi</code> or agency OGC services.</li>
+        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), the published v1.0.1 Open-Meteo point-telemetry fallback (removed from v1.1.1 default routing); and user-hosted <code translate="no" class="notranslate">pygeoapi</code> or agency OGC services.</li>
       </ul>
     </article>
   </main>
@@ -200,7 +207,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -239,7 +246,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

@@ -1,6 +1,6 @@
 # GeoSweep Maintenance & Operations Runbook
 
-This runbook defines the recurring operational checks required to keep **GeoSweep** (`app.geosweep`, Android 8.0+ / API 26+, `targetSdk = 36`) healthy across upstream OGC feeds, Android SDK/ABI requirements, Google Play Vitals, and static web compliance.
+This runbook defines the recurring operational checks required to keep **GeoSweep** (`app.geosweep`, Android 8.0+ / API 26+, `targetSdk = 36`) healthy across upstream OGC feeds, Android SDK/ABI requirements, and static web compliance. Google Play Vitals and Play deadlines apply only if the deferred Play track is pursued.
 
 ---
 
@@ -25,21 +25,21 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
 | Check | Frequency | Verification Command / Target |
 | :--- | :--- | :--- |
 | **Build, Unit Tests, & Release Lint** | Every PR & quarterly release | `./gradlew :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease` |
-| **Signed Release Bundle (`.aab`)** | Every release candidate | `./gradlew :app:clean :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease` and `jarsigner -verify -verbose -certs` |
-| **16 KB ELF Page Alignment** | Every MapLibre / NDK dependency bump (mandatory Play deadline Feb 1, 2027) | Extract `base/lib/arm64-v8a/*.so` from `.aab` and inspect `LOAD` & `GNU_RELRO` alignment (`0x4000`) via `llvm-readelf -Wl` |
-| **Target SDK Annual Policy Review** | Q2/Q3 annually | Confirm `compileSdk` / `targetSdk` (`36`+) meets Google Play annual deadlines (August 31) and Android Auto Car App Library compatibility (`1.7.0`+) |
+| **Signed Release Bundle (`.aab`)** | Only if Play distribution resumes | `./gradlew :app:clean :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease` and `jarsigner -verify -verbose -certs` |
+| **16 KB ELF Page Alignment** | Every MapLibre / NDK dependency bump; Play deadline applies only if Play distribution resumes | Extract `base/lib/arm64-v8a/*.so` from `.aab` and inspect `LOAD` & `GNU_RELRO` alignment (`0x4000`) via `llvm-readelf -Wl` |
+| **Target SDK Annual Policy Review** | Q2/Q3 annually for Android platform compatibility; Play deadlines apply only if Play distribution resumes | Confirm `compileSdk` / `targetSdk` (`36`+) meets Google Play annual deadlines (August 31) and Android Auto Car App Library compatibility (`1.7.0`+) |
 | **Security & Backup Hygiene** | Every manifest / storage change | Confirm `network_security_config.xml` has `cleartextTrafficPermitted="false"` externally (`includeSubdomains="false"` on loopback), `ogc_credentials.xml` and `drive_tracks/` are excluded in [`backup_rules.xml`](../../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../../app/src/main/res/xml/data_extraction_rules.xml), and no secrets exist in Git |
 
 ---
 
-## 3. Google Play Vitals & Support Triage
+## 3. Optional Google Play Vitals & Support Triage
 
-- **Vitals Thresholds (Check weekly during rollouts, monthly steady-state):**
+- **Play Vitals (only if Play distribution resumes; check weekly during rollouts and monthly in steady state):**
   - **User-perceived crash rate:** keep crash-free sessions `>= 99.5%` (well below Google Play bad-behavior threshold).
   - **User-perceived ANR rate:** keep `< 0.47%` across phone, Glance widget (`WorkManager`), and Android Auto (`GeoCarAppService`).
 - **Support Inbox (`support@geosweep.app`) & GitHub Issues Triage:**
-  - Request device model, Android API level, active transport (`Wi-Fi`, `5G`, `Tailscale/VPN`, `Offline`), simulated vs. physical GNSS, and **Copy Sanitized Diagnostics** output (never ask users for API keys or Bearer tokens).
-  - If users report repeated startup failures, guide them through [`SafeModeRecoveryScreen`](../architecture.md) actions (*Clear Live Cache*, *Reset to Default Layers*, *Copy Sanitized Diagnostics*, *Restart Normally*).
+  - Request device model, Android API level, active transport (`Wi-Fi`, `5G`, `Tailscale/VPN`, `Offline`), simulated vs. physical GNSS, and **Export Redacted Log** or **Share Log** output (never ask users for API keys or Bearer tokens).
+  - If users report repeated startup failures, guide them through [`SafeModeRecoveryScreen`](../architecture.md) actions (*Clear Ephemeral Tile Cache*, *Reset Catalog to Defaults*, *Export Crash Diagnostics*, *Restart GeoSweep*).
   - If users report upstream `429`/`503` blocks, inspect `FairUseBackoffInterceptor` cooldown telemetry and adjust catalog `rateLimitPolicy` if needed.
 
 ---
@@ -62,3 +62,9 @@ If an upstream meteorological feed breaks or a preset needs to be disabled quick
    - Update the remote catalog JSON (for example, set `enabledByDefault: false` on a broken preset or bump `minSupportedAppVersion` if older builds must reject a broken schema), ensuring UTF-8 **without** a BOM.
    - Re-sign the catalog and detached `.sig` with `tools/release/sign_ogc_catalog.py` and upload both artifacts over HTTPS (`< 512 KiB`, valid `ETag`).
    - API 33+ clients automatically verify the Ed25519 signature on next refresh; invalid or tampered catalogs fail closed to the bundled `app/src/main/assets/default_ogc_catalog.json`.
+
+## 6. v1.1.1 Maintenance Mode
+
+GeoSweep v1.1.1 (the Android sideload release and browser web app at `https://geosweep.app/app/`) is in maintenance mode. GeoRecipe, OGC API - EDR `/corridor`, vertical z-levels, GeoJSON / OGC API - Features, STAC / COG, and Google Play distribution are deferred without a delivery date. Report vulnerabilities through [private disclosure](../../SECURITY.md).
+
+Maintenance work is limited to critical security fixes, upstream public-feed corrections (prefer signed remote catalog updates where they are sufficient), documentation corrections, and mandatory platform-registration updates. Preserve the evidence boundary: unit-test or emulator coverage does not establish physical-device, browser, or head-unit behavior.

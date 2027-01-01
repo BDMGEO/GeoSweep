@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Changelog &amp; Public Roadmap — GeoSweep</title>
-  <meta name="description" content="GeoSweep release history: v1.1.1 (browser web app plus Android update, including prior v1.1.0 work) is current; the signed v1.1.1 APK is pending and v1.0.1 remains the downloadable APK." />
+  <meta name="description" content="GeoSweep v1.1.1 brings a browser web app and a signed Android APK. Review release history, verification results, and deferred proposals." />
   <link rel="canonical" href="https://geosweep.app/changelog.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/changelog.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -16,7 +17,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta property="og:description" content="GeoSweep release history: v1.1.1 (browser web app plus Android update, including prior v1.1.0 work) is current; the signed v1.1.1 APK is pending and v1.0.1 remains the downloadable APK." />
+  <meta property="og:description" content="GeoSweep v1.1.1 brings a browser web app and a signed Android APK. Review release history, verification results, and deferred proposals." />
   <meta property="og:url" content="https://geosweep.app/changelog.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,7 +25,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta name="twitter:description" content="GeoSweep release history: v1.1.1 (browser web app plus Android update, including prior v1.1.0 work) is current; the signed v1.1.1 APK is pending and v1.0.1 remains the downloadable APK." />
+  <meta name="twitter:description" content="GeoSweep v1.1.1 brings a browser web app and a signed Android APK. Review release history, verification results, and deferred proposals." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -51,6 +52,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -71,11 +73,10 @@
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Releases &amp; Engineering Roadmap</div>
         <h1><span translate="no" class="notranslate">GeoSweep</span> Changelog &amp; Roadmap</h1>
         <p class="hero-lead">
-          Every shipping release note, platform target upgrade, and planned v1.1+ geospatial capability—kept cleanly
-          separate so you always know what works today versus what is coming next.
+          Review changes to the Android app and browser map, check release evidence, and see which proposals are on hold.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="./beta.html">Install Guide &amp; Release Status (v1.0.1)</a>
+          <a class="btn btn-primary" href="./beta.html">Install Guide &amp; Release Status (v1.1.1)</a>
           <a class="btn btn-secondary" href="./features.html#capability-matrix">Capability Matrix</a>
         </div>
       </div>
@@ -84,38 +85,46 @@
     <section id="releases">
       <div class="container">
         <div class="section-head">
-          <h2>Release History &amp; Unreleased Development</h2>
+          <h2>Release History</h2>
         </div>
 
 
         <article id="v1.1.1" class="changelog-entry">
-          <span id="v1.1.1-planned"></span><span id="v1.1.1"></span>
+          <span id="v1.1.1-planned"></span>
           <div class="changelog-header">
             <h3>v1.1.1 &mdash; GeoSweep in Your Browser &amp; Android Update</h3>
-            <span class="status-pill badge-implemented">Current Release &bull; Android APK Pending</span>
+            <span class="status-pill badge-verified">Latest Release &bull; Jan 1, 2027</span>
           </div>
           <p>The <a href="./app/">GeoSweep web app</a> brings live radar, six-hour playback, range rings, point Identify, and custom layers to the browser without an APK download. You can save offline regions and record optional drive tracks in browser storage. Location requires permission. Browser storage limits and service access can vary. Android Auto and home-screen widgets require the Android app. See the <a href="./features.html#capability-matrix">capability matrix</a> for platform differences.</p>
-          <p><strong>Android v1.1.1 uses version code 10101</strong> and includes the Android work previously tracked as v1.1.0 (version code 10100), which was never released separately. <strong>[!] Blocked on External Asset:</strong> the signed v1.1.1 Android APK and its SHA-256 fingerprint are not yet published. The newest signed APK available to download remains <code class="tnum notranslate" translate="no">v1.0.1</code> at <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1">GitHub Releases</a>. The Android changes since the <code class="tnum notranslate" translate="no">v1.0.1</code> tag are summarized below.</p>
+          <p><a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1">Android v1.1.1</a> (version code 10101) superseded v1.1.0 on January 1. The release includes the signed sideload APK, a CycloneDX software bill of materials, and <code>SHA256SUMS.txt</code>. Follow the <a href="./beta.html">installation and verification guide</a>. The changes below cover both updates since v1.0.1.</p>
           <ul>
-            <li><strong>Native Location &amp; GNSS Diagnostics:</strong> Replaces the prior fused-location backend in the current development tree with a platform location source and shared session flow; adds GNSS callback reporting for visible and used satellites by constellation, signal strength, time to first fix, and explicit permission, service, hardware, standby, and callback states. The diagnostics UI is wired for these readings. Physical-device GNSS behavior and battery/responsiveness checks remain pending.</li>
-            <li><strong>Point Identify &amp; NOAA Policy:</strong> Current development removes Open-Meteo from the default catalog and routing, uses NOAA/NWS only within the supported US boundary, returns a local unsupported-region state outside that boundary unless a user-selected custom OGC API - EDR collection applies, and keeps custom endpoint failures from silently falling through. Catalog spatial extents, request-state reporting, observation validation, and selected station provenance have been updated. The published v1.0.1 fallback behavior remains documented in its privacy record.</li>
-            <li><strong>Basemap Sources &amp; Offline Recovery:</strong> Adds the development Settings &rarr; Basemap Sources flow for a pinned PMTiles v3 raster or basic vector archive, verified HTTPS byte ranges, or one app-private import capped at <code class="tnum">256 MiB</code> with a <code class="tnum">150 MiB</code> free-space guard. The recovery path uses OpenFreeMap, an optional same-origin HTTPS style fallback, a matching completed offline pack, bundled Natural Earth PMTiles at zoom <code class="tnum">0&ndash;5</code>, then a simple canvas. A new import replaces the prior private copy. PMTiles are not downloaded through MapLibre OfflineManager; Offline Maps continues managing OpenFreeMap regions independently. Runtime rendering and interruption behavior still require verification.</li>
+            <li><strong>Native Location &amp; GNSS Diagnostics:</strong> Replaces the prior fused-location backend with a platform location source and shared session flow; adds GNSS callback reporting for visible and used satellites by constellation, signal strength, time to first fix, and explicit permission, service, hardware, standby, and callback states. The diagnostics UI is wired for these readings. Physical-device GNSS behavior and battery/responsiveness checks remain pending.</li>
+            <li><strong>Point Identify &amp; NOAA Policy:</strong> Android v1.1.1 removes Open-Meteo from the default catalog and routing, uses NOAA/NWS only within the supported US boundary, returns a local unsupported-region state outside that boundary unless a user-selected custom OGC API - EDR collection applies, and keeps custom endpoint failures from silently falling through. Catalog spatial extents, request-state reporting, observation validation, and selected station provenance have been updated. The published v1.0.1 fallback behavior remains documented in its privacy record.</li>
+            <li><strong>Basemap Sources &amp; Offline Recovery:</strong> Adds the Settings &rarr; Basemap Sources flow for a pinned PMTiles v3 raster or basic vector archive, verified HTTPS byte ranges, or one app-private import capped at <code class="tnum">256 MiB</code> with a <code class="tnum">150 MiB</code> free-space guard. The recovery path uses OpenFreeMap, an optional same-origin HTTPS style fallback, a matching completed offline pack, bundled Natural Earth PMTiles at zoom <code class="tnum">0&ndash;5</code>, then a simple canvas. A new import replaces the prior private copy. PMTiles are not downloaded through MapLibre OfflineManager; Offline Maps continues managing OpenFreeMap regions independently. Runtime rendering and interruption behavior still require verification.</li>
             <li><strong>Radar, Tile &amp; Cache Resilience:</strong> Changes since v1.0.1 synchronize radar playback with rendering, prioritize the newest eligible imagery and live metadata, pace startup requests, cap viewport requests, and improve reuse of eligible historical tiles across restarts. The Diagnostics Cache &amp; Storage card adds clearer storage and request reporting, and endpoint checks require service setup before they run.</li>
-            <li><strong>Architecture &amp; Regression Coverage:</strong> Extracts temporal, offline, widget, and other policies into smaller modules, replaces implicit boolean combinations with explicit state models, centralizes networking helpers, and adds property and edge-case coverage. Commit <a href="https://github.com/BDMGEO/GeoSweep/commit/d95c016"><code class="tnum">d95c016</code></a> recorded <code class="tnum">83.7%</code> merged line coverage in its CI-generated badge. That is historical evidence for that commit, not a coverage result for this unreleased snapshot.</li>
+            <li><strong>Architecture &amp; Regression Coverage:</strong> Extracts temporal, offline, widget, and other policies into smaller modules, replaces implicit boolean combinations with explicit state models, centralizes networking helpers, and adds property and edge-case coverage. The CI badge for <a href="https://github.com/BDMGEO/GeoSweep/commit/348f8af">348f8af</a> recorded 88.99% merged line coverage (23,404 of 26,299 lines) and 76.03% branch coverage.</li>
             <li><strong>CI/CD, Release Integrity &amp; Performance Tooling:</strong> Expands Android CI with path classification, both flavor unit suites, merged JaCoCo reporting, a coverage floor and regression guard, and generated artifacts. Adds manually dispatched instrumentation, nightly, quality, performance, and visual workflows; CodeQL; runtime dependency inventories; release SBOM and integrity checks; and a macrobenchmark harness. Workflow definitions do not establish that every specialized job has passed.</li>
             <li><strong>Documentation &amp; Website:</strong> Reorganizes repository docs and tools, adds site validation and contrast checks, records CI/CD and coverage policy, removes web basemap failover to VersaTiles, narrows CSP provider access, corrects spherical ring metric labels to <code class="tnum">1.6 / 4.0 / 8.0 km</code>, and removes unsupported global WGS84 error bounds. The generated corpus is synchronized from site documentation.</li>
           </ul>
-          <div class="callout-info"><strong>Verification boundary:</strong> Repository unit/build evidence, when available, applies only to its recorded commit. No signed v1.1.1 Android release artifact, cross-browser runtime result, or physical-device, GNSS, head-unit, Coolwalk coexistence, reconnect, or thermal result is claimed here. See <a href="./docs/coverage-and-testing.html">Coverage &amp; Testing</a> and <a href="./docs/ci-cd.html">CI/CD &amp; Release Pipeline</a>.</div>
+          <div class="callout-info"><strong>Verification boundary:</strong> Repository unit/build evidence, when available, applies only to its recorded commit. No comprehensive cross-browser runtime result, or physical-device, GNSS, head-unit, Coolwalk coexistence, reconnect, or thermal result is claimed here. See <a href="./docs/coverage-and-testing.html">Coverage &amp; Testing</a> and <a href="./docs/ci-cd.html">CI/CD &amp; Release Pipeline</a>.</div>
+        </article>
+
+        <article id="v1.1.0" class="changelog-entry">
+          <div class="changelog-header">
+            <h3>v1.1.0 &mdash; Android Update</h3>
+            <span class="status-pill badge-implemented">Superseded &bull; Jan 1, 2027</span>
+          </div>
+          <p>GitHub published <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.0">v1.1.0</a> (version code 10100, commit <code>0385c5c</code>) at 02:53 UTC. Use <a href="#v1.1.1">v1.1.1</a>, published at 06:19 UTC the same day.</p>
         </article>
 
         <article id="v1.0.1" class="changelog-entry">
           <div class="changelog-header">
             <h3>v1.0.1 &mdash; Widget, Playback, Diagnostics &amp; Stability Fixes</h3>
-            <span class="status-pill badge-verified">Latest Release &bull; Dec 28, 2026</span>
+            <span class="status-pill badge-verified">Previous Release &bull; Dec 28, 2026</span>
           </div>
           <p>Patch release for <code class="tnum notranslate" translate="no">app.geosweep</code> (<code class="tnum">versionCode = 10001</code>, <code class="tnum">API 36</code>) covering Glance widget rendering and <code class="tnum">STALE</code> freshness fixes, smoother temporal playback, Diagnostics crash prevention and readability upgrades, Android Auto listing fixes, and concurrency/security hardening (<a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1">v1.0.1</a>).</p>
           <ul>
-            <li><strong>Glance Home-Screen Widgets:</strong> Refined widget UI with drop-in configuration and a status-pill bandwidth control; fixed overlay z-order, dropped bottom pills, added a preview map, and hardened state persistence; aligned the <code class="tnum">LIVE</code> timestamp with upstream tile headers and enforced the <code class="tnum">&ge; 10 min</code> <code class="tnum">STALE</code> threshold; improved raster basemap rendering, latest NEXRAD snapshot fallback, and network resilience; and bumped widget <code class="tnum">User-Agent</code> to <code class="tnum notranslate" translate="no">GeoSweep/1.0.1</code>.</li>
+            <li><strong>Glance Home-Screen Widgets:</strong> The pill shows LIVE, PAUSED, Offline, LOADING..., or STALE. Refined widget UI with drop-in configuration and a status-pill bandwidth control; fixed overlay z-order, dropped bottom pills, added a preview map, and hardened state persistence; aligned the <code class="tnum">LIVE</code> timestamp with upstream tile headers and enforced the <code class="tnum">&ge; 10 min</code> <code class="tnum">STALE</code> threshold; improved raster basemap rendering, latest NEXRAD snapshot fallback, and network resilience; and bumped widget <code class="tnum">User-Agent</code> to <code class="tnum notranslate" translate="no">GeoSweep/1.0.1</code>.</li>
             <li><strong>Temporal Playback, Catalog, &amp; Map UX:</strong> Eliminated frame-swap flash and preload activation race conditions during 6-hour playback; refreshed timelines immediately on history-window changes, anchored live progress to real time, and updated live HUD clock ticks every <code class="tnum">15 s</code>; replaced stacked radar alert banners with a single-line feed status pill; enforced a single active catalog layer at a time with wired temporal presets and synced top-card Active state; added rendering trace instrumentation and reduced unnecessary map redraws; hid the MapLibre logo and compass rose on both phone and Android Auto maps; added offline region boundary previews and selected-row highlighting; and renamed Default History with a slider control while removing Theme from quick settings.</li>
             <li><strong>Diagnostics &amp; Error Visibility:</strong> Prevented a crash on opening Diagnostics and added all-pages render smoke tests; added the <code class="tnum">Radar Time-Slice Health</code> card above <code class="tnum">Network &amp; Transport</code>; added dismissible failure and rate-limit alert banners plus <code class="tnum">DiagnosticsMessageCenter</code> with a two-button footer; added a <code class="tnum">Clear Cache</code> action to <code class="tnum">Per-Layer Tile Cache</code> with aligned metrics and unknown-length byte tracking; standardized readable layer, cache, storage, and sample-count labels (replacing <code class="tnum">n=</code>); and wired HTTP diagnostics logging into enriched, redacted exports with UTC timestamps, backoff hosts, hints, and system share.</li>
             <li><strong>Android Auto:</strong> Added the required content template, guarded native map initialization, surfaced a location notice, and added a POI fallback category so Android Auto lists <span translate="no" class="notranslate">GeoSweep</span>; and published the Developer Mode and <em>Unknown sources</em> setup guide.</li>
@@ -127,7 +136,7 @@
         <article id="v1.0.0" class="changelog-entry">
           <div class="changelog-header">
             <h3>v1.0.0 &mdash; Release Hardening &amp; OGC Remediation</h3>
-            <span class="status-pill badge-verified">Previous Release &bull; Dec 23, 2026</span>
+            <span class="status-pill badge-verified">Previous Release &bull; Dec 24, 2026</span>
           </div>
           <p>Cross-surface release stabilization across <code class="tnum notranslate" translate="no">app.geosweep</code> (<code class="tnum">API 36</code>), OGC API - EDR routing, 16 KB binary verification, and <code class="tnum notranslate" translate="no">geosweep.app</code> compliance, published via signed GitHub Releases (<a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0">v1.0.0</a>).</p>
           <ul>
@@ -171,27 +180,22 @@
     <section id="roadmap">
       <div class="container">
         <div class="section-head">
-          <h2>Future Roadmap (v1.2 &amp; Beyond)</h2>
-          <p>These items are later proposals. The v1.1.0 Android work is folded into v1.1.1 above; the signed v1.1.1 APK is pending and only v1.0.1 is a published APK.</p>
+          <h2>Maintenance and Deferred Proposals</h2>
+          <p>GeoSweep v1.1.1 is in maintenance mode for critical security patches, feed repairs, documentation, and required platform updates. New features and Google Play distribution have no scheduled release.</p>
         </div>
         <div class="grid-2">
           <article class="card">
-            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1.1</span></div>
-            <h3>PMTiles Direct Basemap Support</h3>
-            <p>Read single-file <code class="tnum notranslate" translate="no">.pmtiles</code> vector and raster archives over HTTP Range requests or local storage for zero-server offline basemaps and resilient widget snapshots.</p>
-          </article>
-          <article class="card">
-            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1.1</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">Deferred</span></div>
             <h3>GeoRecipe Shareable Presets</h3>
             <p>Share sanitized multi-layer map recipes via QR codes and verified <code class="tnum notranslate" translate="no">https://geosweep.app/open</code> deep links without exposing private credentials.</p>
           </article>
           <article class="card">
-            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">Deferred</span></div>
             <h3>OGC API - EDR Corridor &amp; 4D Vertical Levels</h3>
             <p>Heading-projected <code class="tnum notranslate" translate="no">LINESTRING</code> corridor queries and interactive pressure and altitude <code class="tnum">z</code>-level selectors for atmospheric sounding and marine layers.</p>
           </article>
           <article class="card">
-            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.2 Planned</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">Deferred</span></div>
             <h3>OGC API - Features, STAC &amp; COG / TiTiler</h3>
             <p>User-imported GeoJSON and FlatGeobuf overlays, local hazard polygon alerts, STAC catalog discovery, and Cloud-Optimized GeoTIFF (COG) rendering.</p>
           </article>
@@ -204,7 +208,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -243,7 +247,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

@@ -1,6 +1,10 @@
 # Contributing to GeoSweep
 
-Thank you for your interest in **GeoSweep** (`app.geosweep`), an open-standards, source-available weather radar, satellite cloud, and `OGC API - Tiles` / `OGC API - EDR` viewer for Android, Jetpack Glance widgets, and Android Auto.
+Thank you for your interest in **GeoSweep** (`app.geosweep`), an open-standards, source-available weather radar, satellite cloud, and `OGC API - Tiles` / `OGC API - EDR` viewer for Android, Jetpack Glance widgets, Android Auto, and the no-download [browser web app](https://geosweep.app/app/).
+
+## Maintenance Scope
+
+GeoSweep v1.1.1 is in maintenance mode. New feature proposals are paused; contributions are limited to security fixes, upstream feed corrections, documentation, and required platform-registration updates. See the [maintenance runbook](docs/operations/maintenance-runbook.md#6-v111-maintenance-mode) for scope and verification boundaries.
 
 ## How to Contribute
 

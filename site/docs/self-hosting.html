@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Self-Hosting pygeoapi with Tailscale — GeoSweep Docs</title>
@@ -71,7 +72,7 @@
       "name": "GeoSweep",
       "url": "https://geosweep.app/"
     },
-    "dateModified": "2026-12-19"
+    "dateModified": "2027-01-01"
   }
   </script>
   <script type="application/ld+json">
@@ -99,6 +100,7 @@
         <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
+        <a href="../app/">Web App</a>
         <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -130,6 +132,7 @@
             <h2>Operator Guides</h2>
             <ul>
               <li><a href="./">Docs Overview</a></li>
+              <li><a href="./browser-app.html">Browser App Guide</a></li>
               <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
               <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
               <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
@@ -168,7 +171,7 @@
           <h1>Self-Hosting <span class="tnum notranslate" translate="no">pygeoapi</span> for <span translate="no" class="notranslate">GeoSweep</span></h1>
           <p class="hero-lead">
             Run your own <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> server with Docker Compose
-            and expose it privately to your Android phone and Android Auto head unit over HTTPS or Tailscale MagicDNS—with
+            and expose it privately to Android, Android Auto, or the browser web app over HTTPS or Tailscale MagicDNS—with
             zero public port forwarding.
           </p>
 
@@ -234,6 +237,12 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
     max_items: 100</pre>
           </section>
 
+          <section id="browser-access">
+            <h2>Browser Web App Access &amp; CORS</h2>
+            <p>The deployed browser app at <a href="../app/">geosweep.app/app/</a> can connect to your HTTPS OGC endpoints only when the reverse proxy allows cross-origin browser requests. Return <code class="tnum notranslate" translate="no">Access-Control-Allow-Origin: https://geosweep.app</code>; authenticated services must also allow <code class="tnum notranslate" translate="no">Authorization</code> and/or <code class="tnum notranslate" translate="no">X-API-Key</code> in <code class="tnum notranslate" translate="no">Access-Control-Allow-Headers</code>. Keep credentials out of URLs.</p>
+            <p>Tailscale MagicDNS endpoints remain private to your tailnet. The computer or phone using the browser app must also be connected to that tailnet for its browser to resolve and reach the service. The browser app does not inherit the Android app's VPN or network access.</p>
+          </section>
+
           <section id="connect-geosweep">
             <h2>4. Connect &amp; Authenticate in <span translate="no" class="notranslate">GeoSweep</span></h2>
             <ol class="step-list">
@@ -268,7 +277,7 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -307,7 +316,7 @@ curl -s "https://ogc-box.your-tailnet.ts.net/collections?f=json" | head -c 400</
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

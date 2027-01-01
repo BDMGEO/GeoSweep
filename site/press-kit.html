@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Press Kit &amp; Brand Guidelines — GeoSweep</title>
@@ -41,6 +42,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -78,7 +80,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Media Fact Sheet</h2>
-          <p>Reconciled against current application architecture, Gradle configuration (<code class="tnum" translate="no">app/build.gradle.kts</code>), and public v1.0 release scope.</p>
+          <p>Reconciled against the published v1.1.1 Android release, deployed browser web app, application architecture, and Gradle configuration (<code class="tnum" translate="no">app/build.gradle.kts</code>).</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -87,11 +89,11 @@
             </thead>
             <tbody>
               <tr><td><strong>Product Name</strong></td><td><strong translate="no" class="notranslate">GeoSweep</strong> (full title: <em><span translate="no" class="notranslate">GeoSweep</span> — Live Radar &amp; OGC Maps for Android Auto</em>)</td></tr>
-              <tr><td><strong>Current Release Track</strong></td><td><code class="tnum" translate="no">v1.1.1</code> (browser web app; signed Android APK pending, [!] Blocked on External Asset). Latest downloadable signed APK: <code class="tnum" translate="no">v1.0.1</code> Direct APK Release via <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1">GitHub Releases</a> (Android 8.0+ / API 26&ndash;36; not distributed on Google Play or the Apple App Store; see <a href="./beta.html">Install</a> and <a href="./changelog.html">Changelog</a>)</td></tr>
+              <tr><td><strong>Current Release Track</strong></td><td><code class="tnum" translate="no">v1.1.1</code> (browser web app at <a href="./app/">geosweep.app/app/</a> and signed Android sideload APK) via <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1">GitHub Releases</a> (Android 8.0+ / API 26&ndash;36; not distributed on Google Play or the Apple App Store; see <a href="./beta.html">Install</a> and <a href="./changelog.html">Changelog</a>)</td></tr>
               <tr><td><strong>Application ID</strong></td><td><code class="tnum" translate="no">app.geosweep</code> (<code class="tnum" translate="no">app.geosweep.debug</code> for side-by-side debug builds)</td></tr>
-              <tr><td><strong>Platforms &amp; API Support</strong></td><td>Android 8.0+ (<code class="tnum" translate="no">minSdk 26</code>, <code class="tnum" translate="no">targetSdk 36</code>), Android Auto passive overlay, and Jetpack Glance Home-Screen Widget (<code class="tnum" translate="no">SizeMode.Responsive</code>, <code class="tnum" translate="no">110&times;110</code>&ndash;<code class="tnum" translate="no">250&times;220 dp</code>)</td></tr>
+              <tr><td><strong>Platforms &amp; API Support</strong></td><td>Native Android 8.0+ (<code class="tnum" translate="no">minSdk 26</code>, <code class="tnum" translate="no">targetSdk 36</code>), Android Auto passive overlay, Jetpack Glance Home-Screen Widget (<code class="tnum" translate="no">SizeMode.Responsive</code>, <code class="tnum" translate="no">110&times;110</code>&ndash;<code class="tnum" translate="no">250&times;220 dp</code>), and no-download browser web app at <a href="./app/">geosweep.app/app/</a></td></tr>
               <tr><td><strong>Geospatial Standards</strong></td><td><strong>OGC API - Tiles</strong> (<code class="tnum" translate="no">WebMercatorQuad</code> <code class="tnum" translate="no">{z}/{y}/{x}</code>) and <strong>OGC API - Environmental Data Retrieval (EDR)</strong> (<code class="tnum" translate="no">CRS84</code>, <code class="tnum" translate="no">POINT(lon lat)</code>, <code class="tnum" translate="no">f=json</code> returning <code class="tnum" translate="no">CoverageJSON</code>)</td></tr>
-              <tr><td><strong>Core Stack</strong></td><td>Kotlin Coroutines 1.11.0, Jetpack Compose &amp; Material 3, MapLibre Native 13.8.1 (16 KB page-aligned), Android for Cars App Library 1.7.0, Jetpack Glance 1.1.1, AndroidX WorkManager 2.12.0 &amp; DataStore 1.1.1, Google Play Services Location 21.4.0, OkHttp 5.5.1</td></tr>
+              <tr><td><strong>Core Stack</strong></td><td>Kotlin Coroutines 1.11.0, Jetpack Compose &amp; Material 3, MapLibre Native 13.8.1 (16 KB page-aligned), Android for Cars App Library 1.7.0, Jetpack Glance 1.1.1, AndroidX WorkManager 2.12.0 &amp; DataStore 1.1.1, Android platform location and GNSS diagnostics (<code>PlatformLocationSource</code>; Play Services Location was used in v1.0.1 only), OkHttp 5.5.1; browser web app with vendored MapLibre GL JS 6.23.1 (3-Clause BSD)</td></tr>
               <tr><td><strong>Security &amp; Privacy</strong></td><td>On-device GPS processing; zero advertising or analytics SDKs; private API keys, Bearer tokens, and applied OGC configuration encrypted locally with <strong>Android Keystore (AES-GCM)</strong>; optional <code class="tnum" translate="no">.geojsonl</code> drive tracks off by default in Settings &amp; About and excluded from cloud/device backups</td></tr>
               <tr><td><strong>License &amp; Brand</strong></td><td><strong>Open-Standards, Source-Available (PolyForm Noncommercial 1.0.0)</strong> for <span translate="no" class="notranslate">GeoSweep</span> application source code; built on open geospatial standards and permissive third-party libraries (see <a href="./notices.html">Open-Source Notices</a>). Commercial licensing is available via <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a>. The <span translate="no" class="notranslate">GeoSweep</span> name, Supercell v2 emblem, and brand assets are <strong>All Rights Reserved</strong>.</td></tr>
               <tr><td><strong>Press &amp; Support Contact</strong></td><td><a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a> &bull; <a href="https://geosweep.app/" translate="no" class="notranslate">https://geosweep.app/</a></td></tr>
@@ -110,17 +112,19 @@
 
         <div class="boilerplate-box">
           <div class="boilerplate-label">25-Word Summary</div>
-          <p><span translate="no" class="notranslate">GeoSweep</span> is a native Android, widget, and Android Auto viewer built on MapLibre Native and open OGC standards for live radar, cloud, and environmental telemetry.</p>
+          <p><span translate="no" class="notranslate">GeoSweep</span> brings live radar, satellite imagery, and six-hour playback to Android and the browser, with home-screen widgets and passive Android Auto support on compatible phones.</p>
         </div>
 
         <div class="boilerplate-box">
           <div class="boilerplate-label">50-Word Description</div>
-          <p><span translate="no" class="notranslate">GeoSweep</span> is a native Android 8.0+, home-screen widget, and Android Auto instrument built on MapLibre Native, OGC API - Tiles (<span translate="no" class="notranslate">WebMercatorQuad</span>), and OGC API - EDR. It pairs six-hour radar playback and 1 mi, 2.5 mi, and 5 mi great-circle range rings with offline caching, Android Keystore encryption, and zero ad trackers.</p>
+          <p><span translate="no" class="notranslate">GeoSweep</span> displays weather radar, satellite imagery, and local point observations on Android and in a no-download browser map. Explore six hours of playback, measure distances with range rings, and save basemaps for offline use. The Android app also supports Jetpack Glance widgets, native GNSS diagnostics, and passive Android Auto integration.</p>
         </div>
 
         <div class="boilerplate-box">
           <div class="boilerplate-label">150-Word Product Overview</div>
-          <p><span translate="no" class="notranslate">GeoSweep</span> is a native Kotlin and Jetpack Compose mapping instrument for Android 8.0+ (API 26&ndash;36) built on MapLibre Native 13.8.1 and open geospatial standards. Rather than locking drivers and field researchers into proprietary weather silos, <span translate="no" class="notranslate">GeoSweep</span> connects directly to public, agency, or self-hosted OGC API - Tiles (<span translate="no" class="notranslate">WebMercatorQuad</span>) feeds and OGC API - Environmental Data Retrieval (EDR) endpoints using <span translate="no" class="notranslate">CRS84 POINT(lon lat)</span> queries with <span translate="no" class="notranslate">f=json</span> and <span translate="no" class="notranslate">CoverageJSON</span> parsing. Across smartphone, resizable Jetpack Glance home-screen widget, and passive Android Auto surfaces—which preserve active turn-by-turn routes in Google Maps or Waze—<span translate="no" class="notranslate">GeoSweep</span> combines six-hour temporal radar and satellite playback, <span translate="no" class="notranslate">STALE</span> feed-lag warnings, 1 mi, 2.5 mi, and 5 mi spherical-Earth great-circle range rings, offline basemap caching with metered-network guardrails, portable JSON config export and import, fair-use HTTP backoff, and Android Keystore (AES-GCM) credential encryption. <span translate="no" class="notranslate">GeoSweep</span> is open-standards, source-available under PolyForm Noncommercial 1.0.0 with zero advertising SDKs, zero analytics SDKs, and zero website cookies.</p>
+          <p><span translate="no" class="notranslate">GeoSweep</span> is an open-standards, source-available weather viewer for Android and the browser. Open <a href="./app/">geosweep.app/app/</a> on a phone, tablet, or desktop, or install the signed Android APK from GitHub Releases. Both versions let you explore live radar and satellite imagery, replay six hours of weather, and check conditions at a selected point. Distance rings help you judge how close a storm is to your location.</p>
+          <p>The Android app adds home-screen widgets, passive Android Auto integration, native GNSS diagnostics, and support for PMTiles basemaps. Both versions can save basemap regions for offline use. Live weather still requires a connection to the relevant upstream data provider.</p>
+          <p><span translate="no" class="notranslate">GeoSweep</span> connects directly to public providers and compatible self-hosted services. Android protects saved credentials with Android Keystore. The browser can encrypt credentials locally using Web Crypto and IndexedDB. <span translate="no" class="notranslate">GeoSweep</span> requires no account and includes no advertising SDKs. The source is available under the PolyForm Noncommercial 1.0.0 license.</p>
         </div>
       </div>
     </section>
@@ -300,7 +304,7 @@
           </article>
           <article class="card">
             <h3>Official Distribution &amp; Attribution</h3>
-            <p><span translate="no" class="notranslate">GeoSweep</span> is distributed exclusively as signed Android APK releases via <a href="https://github.com/BDMGEO/GeoSweep/releases">GitHub Releases</a> (not on Google Play or the Apple App Store). Do not pair <span translate="no" class="notranslate">GeoSweep</span> marks with Google Play or Apple App Store download badges; see <a href="./legal.html#naming-disambiguation">Legal &amp; Disambiguation</a>.</p>
+            <p><span translate="no" class="notranslate">GeoSweep</span> offers a <a href="./app/">browser map</a> and distributes signed Android APKs via <a href="https://github.com/BDMGEO/GeoSweep/releases">GitHub Releases</a> (not on Google Play or the Apple App Store). Do not pair <span translate="no" class="notranslate">GeoSweep</span> marks with Google Play or Apple App Store download badges; see <a href="./legal.html#naming-disambiguation">Legal &amp; Disambiguation</a>.</p>
           </article>
         </div>
       </div>
@@ -326,7 +330,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -365,7 +369,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

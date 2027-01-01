@@ -1,11 +1,12 @@
 # GeoSweep Privacy Policy
 
-**Effective Date:** December 23, 2026  
+**Effective Date:** January 1, 2027
+
 **Website:** [https://geosweep.app/](https://geosweep.app/)  
 **Contact:** [support@geosweep.app](mailto:support@geosweep.app)  
-**HTML Version:** [`site/privacy.html`](site/privacy.html)
+**HTML Version:** [`site/privacy.html`](site/privacy.html) (also available at [geosweep.app/privacy](https://geosweep.app/privacy))
 
-GeoSweep ("the App") is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. GeoSweep is designed to keep your location and configuration under your control—with **zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles**.
+GeoSweep includes a native Android app for Android 8.0+ (API 26+), home-screen widgets, and Android Auto, plus a no-download browser web app at [geosweep.app/app/](https://geosweep.app/app/). GeoSweep is designed to keep your location and configuration under your control—with **zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles**.
 
 > **Local-First Summary:** GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates stay on-device except for direct tile or **OGC API - Environmental Data Retrieval (OGC API - EDR)** requests sent to endpoints you choose to use or configure.
 
@@ -48,7 +49,7 @@ In v1.1.1, the optional fallback style and remote PMTiles host receive direct re
 
 ## 5. Browser App Privacy (`geosweep.app/app/`)
 
-The browser app is implemented in the repository for v1.1.1. Its deployment and runtime behavior have not yet been verified. When deployed, browser location access requires user permission and browser support. Location is used for map centering, heading, and optional drive-track recording; recording is off until the user starts it. Saved tracks are held in browser-local storage and can be exported or deleted in the app. Browser data is separate from Android app storage.
+The browser web app is available at [geosweep.app/app/](https://geosweep.app/app/). Browser location access requires user permission and browser support. Location is used for map centering, heading, and optional drive-track recording; recording is off until the user starts it. Saved tracks are held in browser-local storage and can be exported or deleted in the app. Browser data is separate from Android app storage.
 
 Browser preferences and custom service definitions are stored locally. Optional credentials can remain in tab memory or be encrypted with Web Crypto AES-GCM and stored in IndexedDB. This browser storage is controlled by the browser and is not Android Keystore storage. Saved offline regions contain basemap tiles in browser storage; radar and forecasts still require network access. Browser storage may be evicted unless persistent storage is granted.
 
@@ -56,7 +57,7 @@ Requests for basemap tiles, radar, NOAA/NWS Identify, and custom OGC services go
 
 ## 6. Public Website Privacy (`geosweep.app`)
 
-The public documentation website at [https://geosweep.app/](https://geosweep.app/) sets **zero browser cookies** and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click **Run Live Endpoint Check** on `status.html` or **Launch Live Radar Preview** on the homepage, your browser loads MapLibre GL JS from `unpkg.com` (for the live preview) and connects directly to third-party providers (OpenFreeMap, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies.
+The public documentation website at [https://geosweep.app/](https://geosweep.app/) sets **zero browser cookies** and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click **Run Live Endpoint Check** on `status.html` or **Launch Live Radar Preview** on the homepage, your browser loads MapLibre GL JS from `unpkg.com` (for the live preview) and connects directly to third-party providers (OpenFreeMap, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies. The browser app instead uses its vendored MapLibre GL JS runtime.
 
 ---
 

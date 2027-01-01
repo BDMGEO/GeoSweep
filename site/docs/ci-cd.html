@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>CI/CD &amp; Release Pipeline &mdash; GeoSweep Docs</title>
   <meta name="description" content="GitHub Actions validation, Android builds, release workflows, coverage artifacts, and Pages deployment for GeoSweep." />
@@ -38,7 +39,7 @@
     "url": "https://geosweep.app/docs/ci-cd.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
     "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
-    "dateModified": "2026-12-30"
+    "dateModified": "2027-01-01"
   }
   </script>
   <script type="application/ld+json">
@@ -68,6 +69,7 @@
         <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
+        <a href="../app/">Web App</a>
         <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -96,6 +98,7 @@
             <h2>Operator Guides</h2>
             <ul>
               <li><a href="./">Docs Overview</a></li>
+              <li><a href="./browser-app.html">Browser App Guide</a></li>
               <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
               <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
               <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
@@ -103,6 +106,8 @@
               <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
               <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a class="is-active" aria-current="page" href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></li>
+              <li><a href="./coverage-and-testing.html">Coverage &amp; Testing</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
@@ -133,7 +138,7 @@
           <p class="hero-lead">How repository automation validates source, builds Android artifacts, measures test coverage, and deploys the public site. Workflow outcomes apply only to their recorded commit.</p>
           <section><h2>Continuous Integration</h2><p><code>android-ci.yml</code> runs on pushes and pull requests targeting <code>main</code>, and on manual dispatch. Its path filter skips Android builds for site/docs/policy-only changes, and fails open when the base diff cannot be determined. The documentation job runs Python formatting/contract checks, <code>tools/run_checks.py</code>, rebuilds Markdown mirrors and <code>llms-full.txt</code>, and checks for a clean generated diff.</p><p>When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo coverage (including Robolectric-loaded classes), enforces the configured 80% floor and one-percentage-point regression guard, and uploads reports and badge artifacts for seven days. The lint and release job verifies <code>dependencyGuard</code> and <code>runtimeIntegrity</code>, runs full <code>lintPlayRelease</code> and <code>lintSideloadRelease</code> with SARIF upload, builds debug and unsigned release artifacts, and checks 16 KB ELF alignment and the 64 MiB APK budget. A successful main-branch job publishes the generated badge to <code>badges</code>.</p></section>
           <section><h2>Site Deployment</h2><p><code>deploy-pages.yml</code> validates site content, contrast, and generated corpus before deploying <code>site/</code> to GitHub Pages. A successful run reports deployment completion for that commit; it does not certify third-party service availability.</p></section>
-          <section><h2>Release &amp; Specialist Workflows</h2><p>The release workflow triggers on <code>v*.*.*</code> tags and manual dispatch; it verifies that the tag matches <code>versionName</code>, checks <code>runtimeIntegrity</code>, runs core and both flavor unit tests, full <code>lintPlayRelease</code> and <code>lintSideloadRelease</code>, builds the Play bundle and signed release APKs, and verifies APK metadata, signatures, and 16 KB ELF alignment. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.</p><p><strong>Implemented</strong> describes code in a commit. <strong>Build/test verified</strong> describes a named passed run. <strong>Runtime verified</strong> requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.1.0 was folded into v1.1.1; the signed v1.1.1 APK is pending, so v1.0.1 is the latest signed public APK.</p><p>See <a href="./coverage-and-testing.html">Coverage &amp; Testing</a>, <a href="../beta.html">Install &amp; Releases</a>, and <a href="../changelog.html">Changelog &amp; Roadmap</a>.</p></section>
+          <section><h2>Release &amp; Specialist Workflows</h2><p>The release workflow triggers on <code>v*.*.*</code> tags and manual dispatch; it verifies that the tag matches <code>versionName</code>, checks <code>runtimeIntegrity</code>, runs core and both flavor unit tests, full <code>lintPlayRelease</code> and <code>lintSideloadRelease</code>, builds the Play bundle and signed release APKs, and verifies APK metadata, signatures, and 16 KB ELF alignment. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.</p><p><strong>Implemented</strong> describes code in a commit. <strong>Build/test verified</strong> describes a named passed run. <strong>Runtime verified</strong> requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.1.0 was published and then superseded by v1.1.1. The signed v1.1.1 APK is the current public Android release; the browser app is live at <a href="../app/">geosweep.app/app/</a>. GitHub marks v1.1.1 immutable: its tag and assets are locked, while release title/body metadata can still be edited. Verify release APKs with the published checksum and <code>apksigner</code> certificate digest.</p><p>See <a href="./coverage-and-testing.html">Coverage &amp; Testing</a>, <a href="../beta.html">Install &amp; Releases</a>, and <a href="../changelog.html">Changelog &amp; Roadmap</a>.</p></section>
           <div class="doc-edit-bar"><a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/ci-cd.html">View this page on GitHub</a><span aria-hidden="true">&bull;</span><a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a documentation issue</a></div>
         </article>
       </div>
@@ -144,7 +149,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -183,7 +188,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Documentation Hub — GeoSweep</title>
@@ -62,6 +63,7 @@
         <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
+        <a href="../app/">Web App</a>
         <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -91,6 +93,7 @@
             <h2>Operator Guides</h2>
             <ul>
               <li><a class="is-active" aria-current="page" href="./">Docs Overview</a></li>
+              <li><a href="./browser-app.html">Browser App Guide</a></li>
               <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
               <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
               <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
@@ -130,7 +133,7 @@
           <p class="hero-lead">
             Reference documentation for configuring open OGC spatial services, running self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code>
             instances, understanding Android Auto passive coexistence and offline caching, and tuning widgets, range rings,
-            and colorblind-safe radar palettes on Android 8.0+ (API 26&ndash;36).
+            and colorblind-safe radar palettes on Android 8.0+ (API 26&ndash;36), plus the no-download browser app at <a href="../app/">geosweep.app/app/</a>.
           </p>
 
           <noscript>
@@ -138,14 +141,17 @@
           </noscript>
 
           <div class="callout-info">
-            <strong>Shipping vs. Roadmap Transparency:</strong> Every guide distinguishes the shipping v1.0.1 APK capabilities
-            from v1.1.1 (signed Android APK pending) and later proposals. Check the <a href="../features.html#capability-matrix">Capability Matrix</a>
+            <strong>Shipping vs. Roadmap Transparency:</strong> GeoSweep v1.1.1 is the published Android release, and the browser web app is deployed at <a href="../app/">geosweep.app/app/</a>. Guides distinguish those current surfaces from later proposals. Check the <a href="../features.html#capability-matrix">Capability Matrix</a>
             or <a href="../changelog.html">Changelog &amp; Roadmap</a> for current release status.
           </div>
 
           <section>
             <h2>User &amp; Operator Guides</h2>
             <div class="grid-2">
+              <article class="card">
+                <h3><a href="./browser-app.html">Browser App Guide</a></h3>
+                <p>Use the deployed no-download web app, save browser-local basemaps, manage OGC services, and understand browser storage and platform limits.</p>
+              </article>
               <article class="card">
                 <h3><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></h3>
                 <p>Configure <strong>OGC API - Tiles</strong> (<code class="tnum notranslate" translate="no">{z}/{y}/{x}</code>), <strong>OGC API - EDR</strong> (<code class="tnum notranslate" translate="no">POINT(lon lat)</code> &amp; <code class="tnum notranslate" translate="no">f=json</code>), signed Ed25519 catalogs, and <code class="tnum notranslate" translate="no">PortableConfig</code> JSON.</p>
@@ -219,7 +225,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -258,7 +264,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>How GeoSweep Compares — Open OGC Radar vs. Weather Apps</title>
@@ -51,6 +52,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html" aria-current="page">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -85,6 +87,26 @@
           <h2>Capability Comparison Matrix</h2>
           <p>Based on publicly documented product focus and architecture. Choose the right tool for your workflow—<span translate="no" class="notranslate">GeoSweep</span> complements rather than replaces specialized Level-II NEXRAD analysis suites or full field-editing GIS tools.</p>
         </div>
+        <div class="section-head">
+          <h2>Browser Web App vs. Native Android App</h2>
+          <p>Both GeoSweep surfaces connect directly to selected weather and OGC services. Browser storage and permissions follow browser and operating system behavior; Android uses native platform services.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Browser web app and native Android app comparison">
+          <table>
+            <caption class="sr-only">GeoSweep browser web app compared with native Android</caption>
+            <thead><tr><th scope="col">Capability</th><th scope="col">Browser Web App</th><th scope="col">Native Android</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Radar &amp; Playback</th><td>Interactive radar and weather layers with playback controls in a modern browser</td><td>Six-hour radar and satellite playback with native map layers</td></tr>
+              <tr><th scope="row">Offline Basemaps</th><td>Browser-local saved regions; storage may be evicted by the browser or operating system</td><td>MapLibre offline regions and separately pinned PMTiles sources</td></tr>
+              <tr><th scope="row">Saved Credentials</th><td>Optional Web Crypto AES-GCM encryption in IndexedDB; same-origin scripts can use credentials</td><td>Android Keystore AES-GCM protected credentials</td></tr>
+              <tr><th scope="row">Home-Screen Widget</th><td>Not available</td><td>Responsive Jetpack Glance radar widget</td></tr>
+              <tr><th scope="row">Android Auto</th><td>Not available; browser Car layout is a presentation mode</td><td>Passive Android Auto WEATHER surface that coexists with navigation</td></tr>
+              <tr><th scope="row">Location &amp; GNSS Diagnostics</th><td>Browser geolocation; device and browser determine available accuracy and heading</td><td>Native platform location and on-demand GNSS diagnostics</td></tr>
+              <tr><th scope="row">PMTiles</th><td>No native PMTiles archive workflow</td><td>Pin remote HTTPS PMTiles or import one private archive</td></tr>
+              <tr><th scope="row">Desktop &amp; iOS Reachability</th><td>Available in modern desktop and mobile browsers over HTTPS; iPhone and iPad can add the site to the Home Screen</td><td>Android 8.0+ app; no native iOS or Apple CarPlay app</td></tr>
+            </tbody>
+          </table>
+        </div>
         <div class="table-wrap" tabindex="0" role="region" aria-label="GeoSweep comparison matrix">
           <table>
             <caption class="sr-only">Feature comparison across weather radar apps</caption>
@@ -99,9 +121,15 @@
             <tbody>
               <tr>
                 <th scope="row">Open OGC API - Tiles &amp; OGC API - EDR Support</th>
-                <td><span class="status-pill badge-verified">Native Core</span><br />Connect public agency feeds or self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code></td>
+                <td><span class="status-pill badge-verified">Native Core.</span><br />Connect public agency feeds or self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code>.</td>
                 <td>Closed / proprietary weather feeds only</td>
                 <td>Broad GIS formats (OGC, GeoPackage, and QGIS projects)</td>
+              </tr>
+              <tr>
+                <th scope="row">No-Download Browser Web App</th>
+                <td><span class="status-pill badge-verified">Live at geosweep.app/app/</span><br />Interactive map, weather layers, point Identify, and browser-local offline basemaps</td>
+                <td>Varies by app</td>
+                <td>Desktop GIS application</td>
               </tr>
               <tr>
                 <th scope="row">Advertising &amp; Analytics SDKs</th>
@@ -111,7 +139,7 @@
               </tr>
               <tr>
                 <th scope="row">Android Auto Passive Coexistence</th>
-                <td><span class="status-pill badge-implemented">Built-In (v1.1.1)</span><br />Keeps Google Maps and Waze navigation active</td>
+                <td><span class="status-pill badge-implemented">Built-In (Android)</span><br />Keeps Google Maps and Waze navigation active</td>
                 <td>Limited or unavailable on several radar apps</td>
                 <td>Not designed for in-vehicle Android Auto</td>
               </tr>
@@ -184,7 +212,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -223,7 +251,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

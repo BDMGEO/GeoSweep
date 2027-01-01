@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Security Architecture &amp; Disclosure — GeoSweep</title>
@@ -51,6 +52,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -69,9 +71,17 @@
     <article class="legal-shell">
       <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Security &amp; Trust</div>
       <h1><span translate="no" class="notranslate">GeoSweep</span> Security Architecture</h1>
-      <p class="legal-meta">Last updated: December 30, 2026 &bull; Canonical Security Policy: <a href="https://geosweep.app/security.html" translate="no" class="notranslate">https://geosweep.app/security.html</a> &bull; RFC 9116: <a href="https://geosweep.app/.well-known/security.txt" translate="no" class="notranslate">/.well-known/security.txt</a> &bull; Contact: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a> (alias: <a href="mailto:security@geosweep.app" translate="no" class="notranslate">security@geosweep.app</a>)</p>
+      <p class="legal-meta">Last updated: January 1, 2027 &bull; Canonical Security Policy: <a href="https://geosweep.app/security.html" translate="no" class="notranslate">https://geosweep.app/security.html</a> &bull; RFC 9116: <a href="https://geosweep.app/.well-known/security.txt" translate="no" class="notranslate">/.well-known/security.txt</a> &bull; Contact: <a href="mailto:support@geosweep.app" translate="no" class="notranslate">support@geosweep.app</a> (alias: <a href="mailto:security@geosweep.app" translate="no" class="notranslate">security@geosweep.app</a>)</p>
 
-      <p><span translate="no" class="notranslate">GeoSweep</span> handles GPS coordinates and optional credentials for private self-hosted OGC servers. Its security architecture minimizes attack surface by running local-first with zero third-party advertising or analytics SDKs.</p>
+      <p><span translate="no" class="notranslate">GeoSweep</span> includes a native Android app and a browser web app at <a href="./app/">/app/</a>. The browser app stores preferences and optional credentials in browser-controlled storage, uses Web Crypto AES-GCM for credentials persisted in IndexedDB, and sends requests directly to the selected provider. Browser storage and Web Crypto are separate from Android Keystore; browser storage can be cleared or evicted by the browser. The site vendors MapLibre GL JS locally and includes no third-party advertising or analytics SDK in the app.</p>
+
+      <h2>Supported Versions &amp; Surfaces</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Surface</th><th scope="col">Baseline</th><th scope="col">Security Boundary</th></tr></thead><tbody>
+        <tr><th scope="row">Native Android app</th><td>v1.1.1 is actively maintained. Upgrade v1.0.x and v1.1.0 to v1.1.1. Android 8.0+ (API 26+); target API 36</td><td>Android permissions, app sandbox, and Android Keystore</td></tr>
+        <tr><th scope="row">Android Auto</th><td>Android 11+ (API 30+) host</td><td>Android for Cars host allowlist in non-debuggable release builds</td></tr>
+        <tr><th scope="row">Browser web app</th><td>Modern desktop and mobile browsers over HTTPS</td><td>Browser permissions, Web Crypto, browser storage, and CORS</td></tr>
+      </tbody></table></div>
+      <p>The browser web app is not a native iOS or Apple CarPlay app. Automated checks and source review do not establish physical-device or Android Auto runtime verification.</p>
 
       <h2>1. Credential &amp; Configuration Encryption</h2>
       <ul>
@@ -83,6 +93,7 @@
       <h2>2. Network &amp; Transport Controls</h2>
       <ul>
         <li><strong>HTTPS-Only External Traffic:</strong> <code class="tnum notranslate" translate="no">network_security_config.xml</code> sets <code class="tnum notranslate" translate="no">cleartextTrafficPermitted="false"</code> globally for external hosts. The only production cleartext exception is strictly scoped to numeric loopback (<code class="tnum notranslate" translate="no">127.0.0.1</code>, <code class="tnum notranslate" translate="no">includeSubdomains="false"</code>) for MapLibre's local offline style server.</li>
+        <li><strong>Trusted Server Clock:</strong> <code class="tnum notranslate" translate="no">ServerClockInterceptor</code> uses trusted-host HTTP <code class="tnum notranslate" translate="no">Date</code> headers for stale-data evaluation and clamps clock skew to <code class="tnum">&plusmn;24 h</code>.</li>
         <li><strong>Fair-Use Backoff, SSRF Redirect Blocking &amp; Response Caps:</strong> <code class="tnum notranslate" translate="no">SafeRedirectAndSizeInterceptor</code> blocks redirects from non-local origins to loopback, RFC 1918 private, link-local, ULA IPv6, <code class="tnum notranslate" translate="no">.local</code>, and unspecified targets while enforcing <code class="tnum">512 KiB</code> EDR and <code class="tnum">5 MiB</code> tile caps. <code class="tnum notranslate" translate="no">FairUseBackoffInterceptor</code> honors <code class="tnum notranslate" translate="no">Retry-After</code> on HTTP 429/502/503 responses (with a cooldown after 3 consecutive network failures).</li>
         <li><strong>Deep-Link &amp; Clipboard Hardening:</strong> <code class="tnum notranslate" translate="no">DeepLinkParser</code> rejects cleartext <code class="tnum notranslate" translate="no">http://</code>, loopback, and private/LAN OGC endpoints and requires explicit user confirmation before applying imported configs. Diagnostics, portable configs, and opt-in drive-track clipboard copies are sanitized, size-bounded, and flagged <code class="tnum notranslate" translate="no">ClipDescription.EXTRA_IS_SENSITIVE</code>.</li>
       </ul>
@@ -93,7 +104,20 @@
       <h2>4. Cloud Backup &amp; Device Transfer Exclusions</h2>
       <p>Both <code class="tnum notranslate" translate="no">backup_rules.xml</code> and <code class="tnum notranslate" translate="no">data_extraction_rules.xml</code> explicitly exclude Keystore-encrypted credential files (<code class="tnum notranslate" translate="no">ogc_credentials.xml</code>), persisted OGC and widget viewport DataStores (<code class="tnum notranslate" translate="no">datastore/ogc_map_configuration.preferences_pb</code>, <code class="tnum notranslate" translate="no">datastore/geoauto_widget_viewport.preferences_pb</code>), cached last-known location (<code class="tnum notranslate" translate="no">geosweep_last_location.xml</code>), optional local <code class="tnum notranslate" translate="no">.geojsonl</code> drive tracks (<code class="tnum notranslate" translate="no">drive_tracks/</code>, <code class="tnum notranslate" translate="no">geoauto_drive_track_prefs.xml</code>), widget frames (<code class="tnum notranslate" translate="no">widget_frames/</code>), boot health (<code class="tnum notranslate" translate="no">geoauto_boot_health.xml</code>), ephemeral caches (<code class="tnum notranslate" translate="no">cache/</code>), offline basemaps (<code class="tnum notranslate" translate="no">basemaps/</code>), and MapLibre offline databases (<code class="tnum notranslate" translate="no">mbgl-offline.db*</code>) from cloud backups and device-to-device transfers.</p>
 
-      <h2>5. Responsible Vulnerability Disclosure</h2>
+      <h2>5. Android Auto Release Host Allowlist</h2>
+      <p><code class="tnum notranslate" translate="no">CarHostValidators</code> applies Google's Android Auto host allowlist (<code class="tnum notranslate" translate="no">androidx.car.app.R.array.hosts_allowlist_sample</code>) in non-debuggable release builds. <code class="tnum notranslate" translate="no">ALLOW_ALL_HOSTS_VALIDATOR</code> is restricted to debuggable development builds.</p>
+
+      <h2>6. Browser App, CSP, XSS, &amp; Service Worker Boundaries</h2>
+      <p><code class="tnum notranslate" translate="no">_headers</code> configures CSP and browser security headers including <code class="tnum notranslate" translate="no">object-src 'none'</code>, <code class="tnum notranslate" translate="no">base-uri 'self'</code>, <code class="tnum notranslate" translate="no">form-action 'self'</code>, and <code class="tnum notranslate" translate="no">frame-ancestors 'none'</code>. Site pages disallow inline executable scripts; the homepage live preview has a specific <code class="tnum notranslate" translate="no">unpkg.com</code> exception. The <code class="tnum notranslate" translate="no">/app/</code> policy permits same-origin scripts and HTTPS connections for selected services. A production header check on January 1, 2027 received HTTP 200 but found all six expected headers missing; repository configuration alone does not establish deployed enforcement.</p>
+      <p><code class="tnum notranslate" translate="no">sw.js</code> caches only an explicit same-origin GET allowlist without query strings and skips responses marked <code class="tnum notranslate" translate="no">private</code> or <code class="tnum notranslate" translate="no">no-store</code>. The browser app worker caches only listed same-origin app-shell GET resources and prunes old app-shell caches on activation. Neither worker caches arbitrary third-party provider responses or telemetry. Browser storage is separate from Android Keystore and may be cleared or evicted; Custom services require public HTTPS and CORS. A malicious script executing on the same origin through cross-site scripting (XSS) could use a saved credential despite encryption at rest.</p>
+
+      <h2>7. Release Integrity &amp; Download Verification</h2>
+      <p>GitHub marks v1.0.1, v1.1.0, and v1.1.1 as immutable, locking their tags and binary assets, while release notes can still be edited. Verify each downloaded APK against that release's checksum file and compare the APK signing-certificate SHA-256 reported by <code class="tnum notranslate" translate="no">apksigner</code> with the app.geosweep fingerprint in the <a href="./.well-known/assetlinks.json">App Links record</a>. A checksum checks file integrity; it does not establish signer identity.</p>
+      <pre class="code-panel tnum notranslate" translate="no">sha256sum -c --ignore-missing SHA256SUMS.txt
+apksigner verify --print-certs geosweep-v1.1.1-sideload-release.apk</pre>
+      <p>On Windows PowerShell, run <code class="tnum notranslate" translate="no">Get-FileHash .\geosweep-v1.1.1-sideload-release.apk -Algorithm SHA256</code> and compare it with the matching release checksum entry. If the selected release has no checksum or signing-certificate fingerprint, its verification record is incomplete; do not infer either value from another release.</p>
+
+      <h2>8. Responsible Vulnerability Disclosure</h2>
       <p>If you discover a security vulnerability in the <span translate="no" class="notranslate">GeoSweep</span> Android app, Android Auto integration, or <code class="tnum notranslate" translate="no">geosweep.app</code>, please report it privately before public disclosure using either channel:</p>
       <ul>
         <li><strong>GitHub Private Vulnerability Reporting (Preferred):</strong> Open a private draft advisory at <a href="https://github.com/BDMGEO/GeoSweep/security/advisories/new" translate="no" class="notranslate">https://github.com/BDMGEO/GeoSweep/security/advisories/new</a>.</li>
@@ -101,7 +125,10 @@
       </ul>
       <p>Include steps to reproduce, affected app version, and Android API level. We aim to acknowledge reports within 72 hours.</p>
 
-      <h2>6. Email Authentication &amp; Deliverability Runbook</h2>
+      <h2>9. Signing Key Hygiene</h2>
+      <p>Release signing reads from gitignored <code class="tnum notranslate" translate="no">keystore.properties</code> or <code class="tnum notranslate" translate="no">GEOSWEEP_*</code> environment variables. The repository ignores PEM files, JKS/keystore files, and offline signing-key directories; signing keys and private material must not be committed.</p>
+
+      <h2>10. Email Authentication &amp; Deliverability Runbook</h2>
       <p>To prevent domain spoofing on <code class="tnum notranslate" translate="no">support@geosweep.app</code> and <code class="tnum notranslate" translate="no">security@geosweep.app</code>, operators verify SPF, DKIM, and DMARC DNS records quarterly:</p>
       <pre class="code-panel tnum notranslate" translate="no">dig +short TXT geosweep.app
 dig +short TXT _dmarc.geosweep.app
@@ -113,7 +140,7 @@ dig +short TXT default._domainkey.geosweep.app</pre>
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -152,7 +179,7 @@ dig +short TXT default._domainkey.geosweep.app</pre>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>
