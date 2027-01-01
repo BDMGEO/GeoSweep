@@ -1,4 +1,4 @@
-﻿package com.geoauto.app.data
+package com.geoauto.app.data
 
 import com.geoauto.app.geo.GeoPoint
 import com.geoauto.app.networking.SharedOkHttpFactory
