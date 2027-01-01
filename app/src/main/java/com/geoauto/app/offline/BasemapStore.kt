@@ -2,6 +2,7 @@ package com.geoauto.app.offline
 
 import android.content.Context
 import android.net.Uri
+import android.os.storage.StorageManager
 import com.geoauto.app.data.DefaultEndpoints
 import com.geoauto.app.networking.NetworkTransport
 import com.geoauto.app.networking.SharedOkHttpFactory
@@ -27,13 +28,20 @@ internal data class BasemapOptions(
     val metadata: PmTiles? = null,
 )
 
-internal data class BasemapChoice(val title: String, val step: Int = 0, val uri: String? = null, val json: String? = null) {
+internal data class BasemapChoice(
+    val title: String,
+    val step: Int = 0,
+    val uri: String? = null,
+    val json: String? = null,
+) {
     fun builder() = if (uri != null) Style.Builder().fromUri(uri) else Style.Builder().fromJson(requireNotNull(json))
 }
 
-internal class BasemapStore(private val context: Context, private val client: OkHttpClient) {
-    private val prefs = context.getSharedPreferences("basemap_selection", Context.MODE_PRIVATE)
-    private val folder = File(context.noBackupFilesDir, "pmtiles")
+internal class BasemapStore(context: Context, private val client: OkHttpClient) {
+    private val prefs = context.applicationContext.getSharedPreferences("basemap_selection", Context.MODE_PRIVATE)
+    private val folder = File(context.applicationContext.noBackupFilesDir, "pmtiles")
+    private val contentResolver = context.applicationContext.contentResolver
+    private val storageManager = context.applicationContext.getSystemService(StorageManager::class.java)
     private val mutex = Mutex()
     private val selected = MutableStateFlow(restore())
     val options = selected.asStateFlow()
@@ -87,9 +95,13 @@ internal class BasemapStore(private val context: Context, private val client: Ok
             check(folder.isDirectory || folder.mkdirs())
             val file = File(folder, java.util.UUID.randomUUID().toString() + ".pmtiles")
             try {
-                val limit = minOf(MAX_ARCHIVE_BYTES, folder.usableSpace - MIN_FREE_SPACE_BYTES)
+                val availableBytes = runCatching {
+                    val manager = requireNotNull(storageManager)
+                    manager.getAllocatableBytes(manager.getUuidForPath(folder))
+                }.getOrElse { folder.usableSpace }
+                val limit = minOf(MAX_ARCHIVE_BYTES, availableBytes - MIN_FREE_SPACE_BYTES)
                 require(limit > 0)
-                requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                requireNotNull(contentResolver.openInputStream(uri)).use { input ->
                     file.outputStream().buffered().use { out ->
                         val buffer = ByteArray(COPY_BUFFER_BYTES)
                         var total = 0L
@@ -191,7 +203,8 @@ internal object BasemapRecovery {
         if (attempt == 0 && usePinned) {
             return BasemapChoice("PMTiles", json = requireNotNull(options.metadata).style(options.archive, dark))
         }
-        if (!pinned && online && attempt == 0 && !backoff.isCoolingDown(primary.toHttpUrl())) {
+        val canUsePrimary = !pinned && online && attempt == 0
+        if (canUsePrimary && !backoff.isCoolingDown(primary.toHttpUrl())) {
             return BasemapChoice("OpenFreeMap", uri = primary)
         }
         if (online && attempt <= 1 && options.fallback.isNotEmpty()) {

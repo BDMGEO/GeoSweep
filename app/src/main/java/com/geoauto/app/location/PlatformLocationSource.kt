@@ -119,6 +119,7 @@ class PlatformLocationSource(context: Context) {
     companion object {
         private const val SIGNIFICANT_TIME_DELTA_NS = 20_000_000_000L
         private const val SIGNIFICANTLY_LESS_ACCURATE_METERS = 100f
+        @Suppress("ReturnCount")
         fun isBetterLocation(candidate: Location, currentBest: Location?): Boolean {
             if (candidate.elapsedRealtimeNanos <= 0L) return false
             if (currentBest == null) return true

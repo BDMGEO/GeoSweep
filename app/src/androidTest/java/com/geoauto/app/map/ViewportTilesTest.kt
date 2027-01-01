@@ -18,6 +18,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMapOptions
@@ -53,6 +54,7 @@ class ViewportTilesTest {
         try {
             ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
                 HttpRequestUtil.setOkHttpClient(client)
+                MapLibre.setConnected(true)
                 repeat(2) { pass ->
                     paths.clear()
                     val idle = CountDownLatch(1)
@@ -105,6 +107,7 @@ class ViewportTilesTest {
                 }
             }
         } finally {
+            MapLibre.setConnected(null)
             HttpRequestUtil.setOkHttpClient(AppServicesContainer.httpClient)
         }
     }
