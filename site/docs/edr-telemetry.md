@@ -12,7 +12,7 @@ Point Identify runs only on explicit user action—when you tap the map in Ident
 or press Identify on Android Auto. Automatic background
 or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
 
-In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The current development policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes remain development work until released.
+In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The v1.1.1 policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes ship with v1.1.1 (signed APK pending).
 Point responses use `Cache-Control: no-store`. Users can configure a regional agency or self-hosted `pygeoapi` OGC API - EDR server in Custom OGC Server.
 
 `OgcCoordinateFormatter.formatCrs84Point(lon, lat)` validates finite bounds
@@ -83,6 +83,6 @@ and bounded single-line `CarToast` readouts via `GeoWeatherCarScreen` and `GeoCa
 
 ## Current Scope & Roadmap Boundaries
 
-Planned for v1.1+ (not in v1.0.1): Heading-projected OGC API - EDR `LINESTRING`
+Planned for v1.1+ (not in v1.0.1 or v1.1.1): Heading-projected OGC API - EDR `LINESTRING`
 corridor queries and interactive vertical `z`-level pressure and altitude selectors remain
 roadmap items tracked on the [Public Roadmap](../changelog.html#roadmap).

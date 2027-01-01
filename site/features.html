@@ -51,6 +51,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -69,17 +70,30 @@
     <section class="hero">
       <div class="container">
         <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Instrument Architecture &amp; Capabilities</div>
-        <h1>Three Android surfaces, one OGC geospatial engine</h1>
+        <h1>Browser radar and Android field tools</h1>
         <p class="hero-lead">
-          <span translate="no" class="notranslate">GeoSweep</span> targets Android 8.0+ (API 26&ndash;36) on top of <span translate="no" class="notranslate">MapLibre Native</span> 13.8.1, <strong translate="no" class="notranslate">OGC API - Tiles</strong>,
-          and <strong>OGC API - Environmental Data Retrieval (EDR)</strong>. Below is a technical breakdown of each surface,
-          geospatial calculation, resilience guard, and shipping vs. roadmap scope.
+          <span translate="no" class="notranslate">GeoSweep</span> runs in a modern browser with no app download, and has a native Android app for Android 8.0+ (API 26+) phones, widgets, and Android Auto. Both bring weather radar, map layers, and geospatial tools to your display.
         </p>
-        <div class="callout-info mt-md"><strong>Release status:</strong> v1.0.1 remains the latest public APK. v1.1.0 is unreleased development; capability rows marked v1.1.0 do not describe the downloadable v1.0.1 app.</div>
+        <div class="callout-info mt-md"><strong>Try GeoSweep in your browser.</strong> The browser map runs with no download. Android Auto and widgets need the Android app. <a href="./app/">Open the browser map</a> &middot; <a href="./changelog.html">What&#39;s new</a></div>
         <div class="hero-actions">
+          <a class="btn btn-primary" href="./app/">Launch Web App</a>
           <a class="btn btn-primary" href="#capability-matrix">Protocol &amp; Capability Matrix</a>
           <a class="btn btn-secondary" href="./docs/">Operator Documentation</a>
           <a class="btn btn-secondary" href="./changelog.html">Changelog &amp; Roadmap</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="browser-app">
+      <div class="container">
+        <div class="section-head">
+          <h2>Browser Web App, No Download</h2>
+          <p>The browser web app (v1.1.1) is available at <a href="./app/">/app/</a> in a supported browser with no installation. It includes interactive radar and weather layers, map positioning, range rings, point identification, diagnostics, and offline basemap regions stored by the browser. Browser storage can be cleared by the browser or device, and live radar and forecasts need a network connection.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card"><h3>Radar and Map Tools</h3><p>View US NEXRAD radar over OpenFreeMap basemaps, adjust the radar overlay, inspect locations, and switch between full, car, and compact layouts.</p></article>
+          <article class="card"><h3>Offline Basemap Regions</h3><p>Save up to 8 regions, 20,000 tiles, and 256 MiB in browser storage. Saved basemaps support map browsing; radar and forecasts still require connectivity.</p></article>
+          <article class="card"><h3>Android Adds Native Surfaces</h3><p>The Android app adds a home-screen widget and Android Auto integration. Those platform capabilities are not part of the browser web app.</p></article>
         </div>
       </div>
     </section>
@@ -286,7 +300,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Protocol &amp; Capability Matrix</h2>
-          <p>Separates published v1.0.1 capabilities from v1.1.0 development and later proposals. v1.1.0 is not released. For detailed build history, see the <a href="./changelog.html">Changelog &amp; Roadmap</a>.</p>
+          <p>Separates current browser capabilities from the latest signed Android APK (v1.0.1), v1.1.1 Android development, and later proposals. For detailed build history, see the <a href="./changelog.html">Changelog &amp; Roadmap</a>.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -340,37 +354,37 @@
               </tr>
               <tr>
                 <td><strong>Native Platform Location &amp; GNSS Diagnostics</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
                 <td>Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Requires device and battery/runtime verification before release.</td>
               </tr>
               <tr>
                 <td><strong>NOAA/NWS-Only Default Point Identify</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
                 <td>Planned default routing is bounded to the supported US boundary; outside it, show a local unsupported-region result unless the user selected a custom OGC API - EDR collection. Open-Meteo removal and custom failure handling are not in the published v1.0.1 behavior.</td>
               </tr>
               <tr>
                 <td><strong>Basemap Sources &amp; Recovery</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
                 <td>OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0&ndash;5, then a simple canvas. Offline Maps remains separate and does not download PMTiles.</td>
               </tr>
               <tr>
                 <td><strong>PMTiles Direct Archive Reader</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.0 Development &mdash; Unreleased</span></td>
+                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
                 <td>Development proposal: pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0&ndash;5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based.</td>
               </tr>
               <tr>
                 <td><strong translate="no" class="notranslate">GeoJSON / OGC API - Features</strong> <strong>Ingestion</strong></td>
-                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.0)</span></td>
+                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.1)</span></td>
                 <td>Planned user-imported vector overlays and local hazard polygon geofencing.</td>
               </tr>
               <tr>
                 <td><strong>STAC API, COG / TiTiler &amp; FlatGeobuf</strong></td>
-                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.0)</span></td>
+                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.1)</span></td>
                 <td>Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers.</td>
               </tr>
               <tr>
                 <td><strong>GeoRecipe Deep Links &amp; EDR Corridor / 4D</strong></td>
-                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.0)</span></td>
+                <td><span class="status-pill badge-roadmap">Future Proposal (not in v1.1.1)</span></td>
                 <td>Planned shareable multi-layer recipe links, heading-projected <code class="tnum notranslate" translate="no">LINESTRING</code> corridor queries, and vertical <code class="tnum notranslate" translate="no">z</code>-level selectors.</td>
               </tr>
             </tbody>

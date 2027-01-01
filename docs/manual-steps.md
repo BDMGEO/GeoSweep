@@ -56,7 +56,7 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 
 - Purge compiled `app/build/`, `*.dex`, `*.class`, and `*.flat` artifacts from any synced Google Drive folders and quarantine conceptual v1.1 diagrams (`geosweep-protocol-compatibility-matrix`, `geosweep-georecipe-card`, `geosweep-edr-corridor-4d`) outside active v1.0 launch kits.
 
-## v1.1.0 Device and Head-Unit Evidence
+## v1.1.1 Device and Head-Unit Evidence
 
 [!] Blocked on External Asset — Registration, signing, and real host tests need the owner's account and hardware. Record actual versions and outcomes before claiming compatibility. The emulator stub cannot verify projection.
 

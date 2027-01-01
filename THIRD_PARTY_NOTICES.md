@@ -51,12 +51,12 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 Specific attributions apply depending on the basemap style, catalog preset, or user-configured server active in GeoSweep:
 
 - **Basemap Tiles:** `© OpenFreeMap` · `© OpenStreetMap contributors` (Open Database License, ODbL), or your configured MapLibre style provider.
-- **Offline reference map** — The v1.1.0 bundled boundaries archive derives from the Natural Earth coastlines, lakes, and borders in the widget data. Imported archives retain their providers’ attribution requirements.
+- **Offline reference map** — The v1.1.1 bundled boundaries archive derives from the Natural Earth coastlines, lakes, and borders in the widget data. Imported archives retain their providers’ attribution requirements.
 - **Identify routing boundary:** Derived from the [U.S. Census Bureau's 2024 1:500,000 cartographic state boundary files](https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html), simplified for on-device use. This approximate boundary is not an NWS service-area map.
 - **Meteorological & Earth Observation Feeds:**
   - NOAA / National Weather Service (NWS)
   - Environment and Climate Change Canada (ECCC MSC GeoMet OGC API)
-  - Open-Meteo Global Surface Model (v1.0.1 only). The v1.1.0 default uses NOAA/NWS.
+  - Open-Meteo Global Surface Model (v1.0.1 only). The v1.1.1 default uses NOAA/NWS.
   - Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13 feeds)
   - User-hosted `pygeoapi` instances or agency OGC services configured in the app.
 

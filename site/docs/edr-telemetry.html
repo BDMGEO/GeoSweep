@@ -168,7 +168,7 @@
               or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
             </p>
             <p>
-              In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The current development policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes remain development work until released.
+              In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The v1.1.1 policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes ship with v1.1.1 (signed APK pending).
               Point responses use <code class="tnum notranslate" translate="no">Cache-Control: no-store</code>. Users can configure a regional agency or self-hosted <code class="tnum notranslate" translate="no">pygeoapi</code> <strong>OGC API - EDR</strong> server in <strong>Custom OGC Server</strong>.
             </p>
             <p>
@@ -269,7 +269,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
           <section id="roadmap-limits">
             <h2>Current Scope &amp; Roadmap Boundaries</h2>
             <div class="callout-info">
-              <strong>Planned for v1.1+ (not in v1.0.1):</strong> Heading-projected <strong>OGC API - EDR</strong> <code class="tnum notranslate" translate="no">LINESTRING</code>
+              <strong>Planned for v1.1+ (not in v1.0.1 or v1.1.1):</strong> Heading-projected <strong>OGC API - EDR</strong> <code class="tnum notranslate" translate="no">LINESTRING</code>
               corridor queries and interactive vertical <code class="tnum">z</code>-level pressure and altitude selectors remain
               roadmap items tracked on the <a href="../changelog.html#roadmap">Public Roadmap</a>.
             </div>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Changelog &amp; Public Roadmap — GeoSweep</title>
-  <meta name="description" content="GeoSweep release history: v1.0.1 remains the latest public APK; v1.1.0 development is unreleased and pending final verification." />
+  <meta name="description" content="GeoSweep release history: v1.1.1 (browser web app plus Android update, including prior v1.1.0 work) is current; the signed v1.1.1 APK is pending and v1.0.1 remains the downloadable APK." />
   <link rel="canonical" href="https://geosweep.app/changelog.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/changelog.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta property="og:description" content="GeoSweep release history: v1.0.1 remains the latest public APK; v1.1.0 development is unreleased and pending final verification." />
+  <meta property="og:description" content="GeoSweep release history: v1.1.1 (browser web app plus Android update, including prior v1.1.0 work) is current; the signed v1.1.1 APK is pending and v1.0.1 remains the downloadable APK." />
   <meta property="og:url" content="https://geosweep.app/changelog.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,7 +24,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta name="twitter:description" content="GeoSweep release history: v1.0.1 remains the latest public APK; v1.1.0 development is unreleased and pending final verification." />
+  <meta name="twitter:description" content="GeoSweep release history: v1.1.1 (browser web app plus Android update, including prior v1.1.0 work) is current; the signed v1.1.1 APK is pending and v1.0.1 remains the downloadable APK." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -88,12 +88,14 @@
         </div>
 
 
-        <article id="v1.1.0-unreleased" class="changelog-entry">
+        <article id="v1.1.1" class="changelog-entry">
+          <span id="v1.1.1-planned"></span><span id="v1.1.1"></span>
           <div class="changelog-header">
-            <h3>v1.1.0 &mdash; Development Snapshot (Unreleased)</h3>
-            <span class="status-pill badge-roadmap">Unreleased &bull; Not Available to Download</span>
+            <h3>v1.1.1 &mdash; GeoSweep in Your Browser &amp; Android Update</h3>
+            <span class="status-pill badge-implemented">Current Release &bull; Android APK Pending</span>
           </div>
-          <p><strong>The v1.1.0 development build uses version code 10100.</strong> The newest public APK remains signed <code class="tnum notranslate" translate="no">v1.0.1</code> at <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1">GitHub Releases</a>. The work summarized below spans commits after the <code class="tnum notranslate" translate="no">v1.0.1</code> tag plus current unreleased changes. App-store or GitHub release artifacts, final release signing, and required runtime evidence have not been established for <code class="tnum notranslate" translate="no">v1.1.0</code>.</p>
+          <p>The <a href="./app/">GeoSweep web app</a> brings live radar, six-hour playback, range rings, point Identify, and custom layers to the browser without an APK download. You can save offline regions and record optional drive tracks in browser storage. Location requires permission. Browser storage limits and service access can vary. Android Auto and home-screen widgets require the Android app. See the <a href="./features.html#capability-matrix">capability matrix</a> for platform differences.</p>
+          <p><strong>Android v1.1.1 uses version code 10101</strong> and includes the Android work previously tracked as v1.1.0 (version code 10100), which was never released separately. <strong>[!] Blocked on External Asset:</strong> the signed v1.1.1 Android APK and its SHA-256 fingerprint are not yet published. The newest signed APK available to download remains <code class="tnum notranslate" translate="no">v1.0.1</code> at <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1">GitHub Releases</a>. The Android changes since the <code class="tnum notranslate" translate="no">v1.0.1</code> tag are summarized below.</p>
           <ul>
             <li><strong>Native Location &amp; GNSS Diagnostics:</strong> Replaces the prior fused-location backend in the current development tree with a platform location source and shared session flow; adds GNSS callback reporting for visible and used satellites by constellation, signal strength, time to first fix, and explicit permission, service, hardware, standby, and callback states. The diagnostics UI is wired for these readings. Physical-device GNSS behavior and battery/responsiveness checks remain pending.</li>
             <li><strong>Point Identify &amp; NOAA Policy:</strong> Current development removes Open-Meteo from the default catalog and routing, uses NOAA/NWS only within the supported US boundary, returns a local unsupported-region state outside that boundary unless a user-selected custom OGC API - EDR collection applies, and keeps custom endpoint failures from silently falling through. Catalog spatial extents, request-state reporting, observation validation, and selected station provenance have been updated. The published v1.0.1 fallback behavior remains documented in its privacy record.</li>
@@ -103,7 +105,7 @@
             <li><strong>CI/CD, Release Integrity &amp; Performance Tooling:</strong> Expands Android CI with path classification, both flavor unit suites, merged JaCoCo reporting, a coverage floor and regression guard, and generated artifacts. Adds manually dispatched instrumentation, nightly, quality, performance, and visual workflows; CodeQL; runtime dependency inventories; release SBOM and integrity checks; and a macrobenchmark harness. Workflow definitions do not establish that every specialized job has passed.</li>
             <li><strong>Documentation &amp; Website:</strong> Reorganizes repository docs and tools, adds site validation and contrast checks, records CI/CD and coverage policy, removes web basemap failover to VersaTiles, narrows CSP provider access, corrects spherical ring metric labels to <code class="tnum">1.6 / 4.0 / 8.0 km</code>, and removes unsupported global WGS84 error bounds. The generated corpus is synchronized from site documentation.</li>
           </ul>
-          <div class="callout-info"><strong>Verification boundary:</strong> Repository unit/build evidence, when available, applies only to its recorded commit. No signed v1.1.0 release artifact or physical-device, GNSS, head-unit, Coolwalk coexistence, reconnect, or thermal result is claimed here. See <a href="./docs/coverage-and-testing.html">Coverage &amp; Testing</a> and <a href="./docs/ci-cd.html">CI/CD &amp; Release Pipeline</a>.</div>
+          <div class="callout-info"><strong>Verification boundary:</strong> Repository unit/build evidence, when available, applies only to its recorded commit. No signed v1.1.1 Android release artifact, cross-browser runtime result, or physical-device, GNSS, head-unit, Coolwalk coexistence, reconnect, or thermal result is claimed here. See <a href="./docs/coverage-and-testing.html">Coverage &amp; Testing</a> and <a href="./docs/ci-cd.html">CI/CD &amp; Release Pipeline</a>.</div>
         </article>
 
         <article id="v1.0.1" class="changelog-entry">
@@ -170,16 +172,16 @@
       <div class="container">
         <div class="section-head">
           <h2>Future Roadmap (v1.2 &amp; Beyond)</h2>
-          <p>These items are later proposals. The v1.1.0 development record above is also unreleased; only v1.0.1 is currently published.</p>
+          <p>These items are later proposals. The v1.1.0 Android work is folded into v1.1.1 above; the signed v1.1.1 APK is pending and only v1.0.1 is a published APK.</p>
         </div>
         <div class="grid-2">
           <article class="card">
-            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1.0 Development</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1.1</span></div>
             <h3>PMTiles Direct Basemap Support</h3>
             <p>Read single-file <code class="tnum notranslate" translate="no">.pmtiles</code> vector and raster archives over HTTP Range requests or local storage for zero-server offline basemaps and resilient widget snapshots.</p>
           </article>
           <article class="card">
-            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1.0 Development</span></div>
+            <div class="mb-sm"><span class="status-pill badge-roadmap">v1.1.1</span></div>
             <h3>GeoRecipe Shareable Presets</h3>
             <p>Share sanitized multi-layer map recipes via QR codes and verified <code class="tnum notranslate" translate="no">https://geosweep.app/open</code> deep links without exposing private credentials.</p>
           </article>

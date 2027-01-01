@@ -2,7 +2,7 @@
 
 > **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this pack as reference for any future `play` flavor submission.
 
-This pack provides ready-to-paste Play Console declaration responses for **GeoSweep** (`app.geosweep`, drafted at the `1.0.0` / `versionCode = 10000` baseline; current code in `app/build.gradle.kts` is `1.1.0` / `versionCode = 10100`, `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26`). All live Play Console form submissions, uploads, and reviews are **Pending external execution**.
+This pack provides ready-to-paste Play Console declaration responses for **GeoSweep** (`app.geosweep`, drafted at the `1.0.0` / `versionCode = 10000` baseline; current code in `app/build.gradle.kts` is `1.1.1` / `versionCode = 10101`, `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26`). All live Play Console form submissions, uploads, and reviews are **Pending external execution**.
 
 ---
 

@@ -1,5 +1,5 @@
-/* GeoSweep Offline-First Docs Service Worker (v8 — Stale-While-Revalidate, Zero Trackers) */
-const CACHE_NAME = "geosweep-docs-v8";
+/* GeoSweep Offline-First Docs Service Worker (v9 — Stale-While-Revalidate, Zero Trackers) */
+const CACHE_NAME = "geosweep-docs-v10";
 const CORE_PRECACHE_URLS = [
   "./",
   "./styles.css",
@@ -46,7 +46,8 @@ const PRECACHE_URLS = [
   "./docs/self-hosting.html",
   "./docs/diagnostics-and-recovery.html",
   "./docs/portable-config.html",
-  "./docs/science-and-accuracy.html"
+  "./docs/science-and-accuracy.html",
+  "./docs/browser-app.html"
 ];
 
 self.addEventListener("install", (event) => {
