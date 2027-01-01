@@ -93,7 +93,8 @@ input:checked ~ .activate::after { content: "Active"; }
   display: flex; width: 100%; min-height: 56px; align-items: center; gap: 12px;
   font-weight: 600; color: var(--hud-ink); background: transparent; border: none; cursor: pointer; text-align: left;
 }
-#quick-menu .menu-row span { color: var(--hud-muted); font-size: 1.3rem; }
+#quick-menu .menu-row .menu-icon { display: inline-grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; color: var(--hud-muted); }
+#quick-menu .menu-row .menu-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #quick-menu .menu-row::after, #layer-offline::after { content: "\203A"; margin-left: auto; color: var(--hud-muted); font-size: 1.4rem; }
 #quick-menu #settings-offline { border-bottom: 1px solid var(--hud-line); }
 #quick-menu #settings-diagnostics { border-top: 1px solid var(--hud-line); }

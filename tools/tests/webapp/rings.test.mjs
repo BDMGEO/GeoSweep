@@ -3,8 +3,8 @@ import test from "node:test";
 import { rings } from "../../../site/app/rings.js";
 
 test("72 geodesic steps close each ring and changing units preserves radii", () => {
-  const { features } = rings(0, 0);
-  const metric = rings(0, 0, true).features;
+  const { features } = rings(0, 0, false, false);
+  const metric = rings(0, 0, true, false).features;
   assert.deepEqual(features.map(f => f.properties.label), ["1 mi", "2.5 mi", "5 mi"]);
   assert.deepEqual(metric.map(f => f.properties.label), ["1.6 km", "4.0 km", "8.0 km"]);
   features.forEach(({ properties, geometry }, i) => {
@@ -24,7 +24,7 @@ test("72 geodesic steps close each ring and changing units preserves radii", () 
 
 test("crossings meet at opposite map edges without drawing across the world", () => {
   for (const lon of [-180, -179.999, 179.999, 180, 539.999]) {
-    for (const { geometry } of rings(lon, 40).features) {
+    for (const { geometry } of rings(lon, 40, false, false).features) {
       const lines = geometry.coordinates;
       assert.ok(lines.length >= 2);
       lines.forEach((line, i) => {
@@ -45,4 +45,24 @@ test("crossings meet at opposite map edges without drawing across the world", ()
 test("invalid centers cannot produce non-finite GeoJSON", () => {
   assert.throws(() => rings(NaN, 0), RangeError);
   assert.throws(() => rings(0, 91), RangeError);
+});
+
+
+test("dashed rings match Android segment counts and remain split at the antimeridian", () => {
+  const features = rings(0, 0).features;
+  assert.deepEqual(features.map(f => f.geometry.coordinates.length), [1, 32, 60]);
+  for (const feature of features.slice(1)) {
+    assert.ok(feature.geometry.coordinates.every(line => line.length === 3));
+  }
+  assert.deepEqual(rings(0, 0, true).features.map(f => f.geometry), features.map(f => f.geometry));
+  for (const lon of [-180, -179.999, 179.999, 180, 539.999]) {
+    for (const feature of rings(lon, 40).features) {
+      for (const line of feature.geometry.coordinates) {
+        assert.ok(line.length >= 2);
+        for (let i = 1; i < line.length; i++) {
+          assert.ok(Math.abs(line[i][0] - line[i - 1][0]) <= 180);
+        }
+      }
+    }
+  }
 });

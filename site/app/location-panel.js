@@ -4,7 +4,7 @@ import { createHeadingFusion, orientationHeading } from "./heading-fusion.js";
 
 export function setupLocation(getMap) {
   const el = id => document.getElementById(id);
-  const panel = el("location-sheet");
+  const panel = el("settings-sheet");
   const record = el("record-track");
   const locate = el("locate");
   const note = el("location-note");
@@ -139,7 +139,6 @@ export function setupLocation(getMap) {
     locate.disabled = busy || active;
     remove.disabled = download.disabled = active || saving || busy || !count;
     el("recording").hidden = !active;
-    el("location").setAttribute("aria-label", active ? "Recording drive track. Open to stop" : "Location and drive tracks");
     el("track-count").textContent = storageAvailable ? count.toLocaleString() + " of 20,000 points saved on this device." : "";
   }
 
@@ -168,14 +167,38 @@ export function setupLocation(getMap) {
     }
   });
 
-  el("location").onclick = async () => {
-    panel.showModal();
+  el("open-settings").addEventListener("click", async () => {
     if (watch !== null || saving || busy) return;
     busy = true;
     render();
     try { count = await countTracks(); storageAvailable = true; }
     catch { storageAvailable = false; note.textContent = "Track storage unavailable. You can still center the map."; }
     finally { busy = false; render(); }
+  });
+
+  el("location").onclick = () => {
+    if (document.hidden) return;
+    const button = el("location");
+    button.disabled = true;
+    el("location-feedback").hidden = true;
+    const finish = () => { button.disabled = false; };
+    const fail = error => {
+      finish();
+      const feedback = el("location-feedback");
+      feedback.textContent = error?.code === 1 ? "Location denied. Check site permissions."
+        : "Location unavailable. Check your device settings and try again.";
+      feedback.hidden = false;
+    };
+    try {
+      navigator.geolocation.getCurrentPosition(position => {
+        finish();
+        if (document.hidden) return;
+        const feature = trackFeature(position);
+        if (!feature) return fail();
+        const map = getMap();
+        map.jumpTo({ center: feature.geometry.coordinates, zoom: Math.max(10, map.getZoom()) });
+      }, fail, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    } catch { fail(); }
   };
 
   function request(track) {

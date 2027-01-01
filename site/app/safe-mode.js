@@ -1,4 +1,4 @@
-// Only map launches count. A visit to the consent screen never starts the clock.
+// Only map launches count toward startup recovery.
 const key = "geosweep.webapp.starts.v1";
 const windowMs = 10000;
 

@@ -40,14 +40,14 @@
   <main id="main-content" class="map-shell">
     <div id="map" class="map-canvas" role="region" aria-label="Interactive weather radar map"></div>
     <div id="ring-labels" aria-hidden="true"><span hidden></span><span hidden></span><span hidden></span></div>
-    <span id="heading-indicator" role="img" hidden></span>
-    <div class="map-reticle" aria-hidden="true"><span></span></div>
-    <section id="map-launch" class="launch-card" aria-labelledby="launch-title">
+    <span id="heading-indicator" role="img" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3.5 41 20.5 32 16.5 23 20.5Z" /></svg></span>
+    <div class="map-reticle" aria-hidden="true"></div>
+    <section id="map-launch" class="launch-card" hidden aria-labelledby="launch-title">
       <span class="launch-kicker">GeoSweep Radar</span>
       <h1 id="launch-title">Explore Radar</h1>
       <p id="launch-note">Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.</p>
       <nav class="layout-choice" aria-label="Display mode">
-        <a href="./" data-layout="full">Full Map</a>
+        <a href="./?mode=full" data-layout="full">Full Map</a>
         <a href="./?mode=car" data-layout="car">Car</a>
         <a href="./?mode=widget" data-layout="widget">Compact</a>
       </nav>
@@ -81,8 +81,8 @@
       <button id="zoom-in" class="zoom-button" type="button" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
       <span class="zoom-divider" aria-hidden="true"></span>
       <button id="zoom-out" class="zoom-button" type="button" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
-      <button id="location" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Location and drive tracks" title="Location and drive tracks" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 11l8 2 2 8Z"/></svg>
+      <button id="location" class="hud-button" type="button" aria-label="Center on my location" title="Center on my location" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>
         <span id="recording" hidden>REC</span>
       </button>
     </nav>
@@ -98,27 +98,7 @@
       </button>
     </nav>
 
-    <dialog id="location-sheet" class="sheet" aria-labelledby="location-title">
-      <form method="dialog" class="sheet-heading"><h2 id="location-title">Location and Tracks</h2><button>Close</button></form>
-      <p>Use your location once to center the map. Online map and radar providers can see which area you view.</p>
-      <button type="button" id="locate">Center on Me</button>
-      <h3>Heading</h3>
-      <label for="heading-mode">Heading source</label>
-      <select id="heading-mode" class="timeline-select"><option value="AUTO">Automatic</option><option value="GPS_ONLY">GPS course</option><option value="COMPASS_ONLY">Compass</option></select>
-      <p>Heading can use your location and motion sensors while this tab is visible.</p>
-      <button type="button" id="heading-enable">Enable Heading</button>
-      <p id="heading-status" role="status"></p>
-      <h3>Drive Tracks</h3>
-      <p>Only use these controls while parked or as a passenger. Recording saves precise location, time, and available speed and heading in this browser. It stops when you leave or hide this tab.</p>
-      <button type="button" id="record-track">Start Recording</button>
-      <p id="location-note" role="status"></p>
-      <p id="track-count"></p>
-      <div class="diagnostic-actions">
-        <button type="button" id="export-tracks" disabled>Export Tracks</button>
-        <button type="button" id="delete-tracks" disabled>Delete All Tracks</button>
-      </div>
-      <p>Exported files contain precise locations. Deleting saved points here leaves downloaded files intact.</p>
-    </dialog>
+    <p id="location-feedback" role="status" hidden></p>
 
     <dialog id="diagnostic-sheet" class="sheet" aria-labelledby="diagnostic-title">
       <form method="dialog" class="sheet-heading"><h2 id="diagnostic-title">Diagnostics</h2><button>Close</button></form>
@@ -274,11 +254,11 @@
     </dialog>
 
     <dialog id="quick-menu" aria-label="Map settings">
-      <button type="button" id="settings-offline" class="menu-row"><span aria-hidden="true">&#x21E9;</span>Offline Basemaps</button>
-      <button type="button" id="open-settings" class="menu-row"><span aria-hidden="true">&#x2699;</span>Settings</button>
+      <button type="button" id="settings-offline" class="menu-row"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></span>Offline Basemaps</button>
+      <button type="button" id="open-settings" class="menu-row"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 2h4l.7 2.7 2.1 1.2 2.7-.7 2 3.5-2 2v2.6l2 2-2 3.5-2.7-.7-2.1 1.2L14 22h-4l-.7-2.7-2.1-1.2-2.7.7-2-3.5 2-2v-2.6l-2-2 2-3.5 2.7.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3"/></svg></span>Settings</button>
       <label class="history-picker" for="quick-history"><span>Default History</span><output class="history-value mono" for="quick-history">-30 min</output>
           <input class="level-bar" id="quick-history" type="range" min="0" max="6" step="1" value="6" dir="ltr"></label>
-      <button type="button" id="settings-diagnostics" class="menu-row"><span aria-hidden="true">&#x223F;</span>Diagnostics</button>
+      <button type="button" id="settings-diagnostics" class="menu-row"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h3l2-4 3 8 2-4h6"/></svg></span>Diagnostics</button>
       <form method="dialog"><button class="menu-close">Close</button></form>
     </dialog>
     <dialog id="settings-sheet" class="sheet" aria-labelledby="settings-title">
@@ -314,7 +294,6 @@
             <button id="apply-archive" class="timeline-latest" type="button">Load Archive</button>
           </div>
         </details>
-        <button type="button" id="settings-location">Location, Heading and Tracks</button>
         <button type="button" id="settings-wake" aria-pressed="false">Keep Screen Awake</button>
 
       </div>
@@ -339,6 +318,27 @@
         <p>Map data © OpenStreetMap contributors, OpenFreeMap and OpenMapTiles. Weather from NOAA, NWS and the Iowa Environmental Mesonet.</p>
         <p><a href="../legal.html">License</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="../notices.html">Notices</a> · <a href="./vendor/LICENSE.txt">MapLibre license</a></p>
       </details>
+      <h3 class="section-title">Web Location, Heading and Tracks</h3>
+      <section class="layer-card">
+      <p>Use your location once to center the map. Online map and radar providers can see which area you view.</p>
+      <button type="button" id="locate">Center on Me</button>
+      <h3>Heading</h3>
+      <label for="heading-mode">Heading source</label>
+      <select id="heading-mode" class="timeline-select"><option value="AUTO">Automatic</option><option value="GPS_ONLY">GPS course</option><option value="COMPASS_ONLY">Compass</option></select>
+      <p>Heading can use your location and motion sensors while this tab is visible.</p>
+      <button type="button" id="heading-enable">Enable Heading</button>
+      <p id="heading-status" role="status"></p>
+      <h3>Drive Tracks</h3>
+      <p>Only use these controls while parked or as a passenger. Recording saves precise location, time, and available speed and heading in this browser. It stops when you leave or hide this tab.</p>
+      <button type="button" id="record-track">Start Recording</button>
+      <p id="location-note" role="status"></p>
+      <p id="track-count"></p>
+      <div class="diagnostic-actions">
+        <button type="button" id="export-tracks" disabled>Export Tracks</button>
+        <button type="button" id="delete-tracks" disabled>Delete All Tracks</button>
+      </div>
+      <p>Exported files contain precise locations. Deleting saved points here leaves downloaded files intact.</p>
+      </section>
       <a class="home-link" href="../">GeoSweep home</a>
     </dialog>
 
@@ -382,13 +382,7 @@
       <div class="time-scale" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="timeline-options">
 
-        <label class="timeline-select-label" for="speed"><span>Speed</span>
-          <select id="speed" aria-label="Playback speed" class="timeline-select">
-            <option value="1" selected>1×</option>
-            <option value="2">2×</option>
-            <option value="4">4×</option>
-          </select>
-        </label>
+        <button id="speed" type="button" class="timeline-select" value="1" aria-label="Playback speed: 1×. Change speed">1×</button>
 
       </div>
     </fieldset>
@@ -397,12 +391,6 @@
       </button>
     </div>
 
-    <footer class="map-credits">
-      <span id="custom-credit" hidden></span>
-      <span>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> / <a href="https://openmaptiles.org/" rel="noopener noreferrer" target="_blank">OpenMapTiles</a></span>
-      <span>Weather imagery © <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener noreferrer">IEM</a> · Weather data © <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a>/<a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">NWS</a></span>
-      <span class="safety-note">Use official warnings for safety. <a href="../legal.html">Legal</a></span>
-    </footer>
     </div>
   </main>
   <script src="../app.js" defer></script>

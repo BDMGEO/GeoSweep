@@ -18,11 +18,22 @@ import { recolor } from "./palette.js";
 import { frames, frameLabel, FramePool, rollingEnd } from "./playback.js";
 
 const el = id => document.getElementById(id);
+function setSpeed(value) {
+  const speed = el("speed");
+  speed.value = String(value);
+  speed.textContent = speed.value + "×";
+  speed.setAttribute("aria-label", "Playback speed: " + speed.textContent + ". Change speed");
+}
+el("speed").onclick = () => {
+  const speeds = [1, 2, 4];
+  setSpeed(speeds[(speeds.indexOf(Number(el("speed").value)) + 1) % speeds.length]);
+};
 const enabled = id => el(id).getAttribute("aria-pressed") === "true";
 const day = () => document.documentElement.dataset.theme === "day";
 let savedRegion = null;
 const requestedMode = new URLSearchParams(location.search).get("mode");
-let mode = ["car", "widget"].includes(requestedMode) ? requestedMode : "full";
+let mode = ["full", "car", "widget"].includes(requestedMode) ? requestedMode
+  : (window.innerWidth <= 320 || window.innerHeight <= 320) ? "widget" : "full";
 const simple = el("simple-bar");
 document.querySelector('[data-layout="' + mode + '"]').setAttribute("aria-current", "page");
 el("parked").hidden = mode !== "car";
@@ -168,7 +179,6 @@ function unavailable() {
   if (selected !== null && !timeline.includes(selected)) setWindow(selected);
   if (!satellite() && pool.current && pool.current.assist !== enabled("palette")) {
     el("palette").setAttribute("aria-pressed", String(pool.current.assist));
-    updatePatterns();
     saveDisplay();
   }
   syncScrub();
@@ -223,32 +233,18 @@ function updateCenter() {
     ? data.features.map(f => f.properties.label).join(" · ") : "Rings off";
   map.getSource("rings")?.setData(data);
   const center = map.getCenter();
-  const origin = map.project(center);
   const labels = el("ring-labels").children;
   data.features.forEach((feature, i) => {
     const label = labels[i];
-    const [x, y] = feature.geometry.coordinates[0][0];
+    const [x, y] = feature.properties.labelPosition;
     const point = map.project([x + 360 * Math.round((center.lng - x) / 360), y]);
-    const radius = Math.hypot(point.x - origin.x, point.y - origin.y);
-    label.hidden = !enabled("rings") || radius < 32 || radius > Math.min(innerHeight, innerWidth) * 0.62;
+    label.hidden = !enabled("rings") || point.x < -80 || point.x > map.getContainer().clientWidth + 80 || point.y < -32 || point.y > map.getContainer().clientHeight + 32;
     if (!label.hidden) {
       label.textContent = feature.properties.label;
-      // Keep the label on the ring and clear of the left control rail.
-      const dx = Math.min(radius * 0.68, Math.max(0, origin.x - 100));
-      const dy = Math.sqrt(radius ** 2 - dx ** 2);
-      label.hidden = origin.y - dy < 70;
-      label.style.transform = "translate(" + Math.round(origin.x - dx) + "px," +
-        Math.round(origin.y - dy) + "px) translate(-50%,-50%)";
+      label.style.transform = "translate(" + Math.round(point.x) + "px," +
+        Math.round(point.y) + "px) translate(-50%,-50%)";
     }
   });
-}
-
-function ringPattern(i) {
-  return enabled("palette") ? [[1, 0], [5, 3], [1, 3]][i] : [1, 0];
-}
-
-function updatePatterns() {
-  ringIds.forEach((key, i) => map.setPaintProperty(key, "line-dasharray", ringPattern(i)));
 }
 
 function syncBasemap() {
@@ -269,11 +265,11 @@ function loadLayers() {
     "background-color": day() ? "#f8fafc" : "#090f1a", "background-opacity": 0
   } });
   syncBasemap();
-  map.addSource("rings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addSource("rings", { type: "geojson", tolerance: 0, data: { type: "FeatureCollection", features: [] } });
   ringIds.forEach((id, i) => map.addLayer({
     id, source: "rings", type: "line", filter: ["==", ["get", "index"], i],
-    layout: { visibility: enabled("rings") ? "visible" : "none" },
-    paint: { "line-color": day() ? "#0369a1" : "#38bdf8", "line-width": 2, "line-dasharray": ringPattern(i) }
+    layout: { visibility: enabled("rings") ? "visible" : "none", "line-cap": "butt" },
+    paint: { "line-color": day() ? "#0284c7" : "#38bdf8", "line-width": [2.6, 2.4, 2.2][i], "line-opacity": [0.95, 0.85, 0.75][i] }
   }));
   updateCenter();
   pool = new FramePool(map, displayed, unavailable, (frame, state, duration) => {
@@ -341,7 +337,7 @@ el("clear-history").onclick = () => {
 };
 el("reset-display").onclick = () => {
   historyMinutes = 30;
-  el("speed").value = "1";
+  setSpeed(1);
   archive.value = "";
   selected = null;
   follow = true;
@@ -422,6 +418,9 @@ for (const type of ["online", "offline"]) {
 function selectMap(region) {
   if (!region && !navigator.onLine) {
     statusCopy.textContent = "Open a saved map while offline.";
+    el("launch-title").textContent = "Offline Maps";
+    el("launch-note").textContent = "Open a saved map, or reconnect to load live radar.";
+    el("map-launch").hidden = false;
     return;
   }
   savedRegion = region;
@@ -540,7 +539,6 @@ function toggleDisplay(id) {
   }
   pause();
   if (id === "palette") {
-    updatePatterns();
     saveDisplay();
   }
   syncLayer();
@@ -657,11 +655,10 @@ function syncLayer() {
     input.checked = Number(input.value) === (active ? overlay : -1);
   }
   el("tile-active").hidden = !customLayer;
-  el("custom-credit").hidden = !customLayer || !weatherAvailable();
   if (customLayer) {
     for (const input of el("sources").querySelectorAll("input")) input.checked = false;
     el("tile-active").textContent = "Active layer · " + customLayer.title;
-    el("custom-credit").textContent = el("source-info").textContent = customLayer.attribution;
+    el("source-info").textContent = customLayer.attribution;
     el("overlay-label").textContent = customLayer.title;
     el("overlay-detail").textContent = "Remove Custom Tiles";
     el("opacity").disabled = false;
@@ -732,7 +729,7 @@ daylight.addEventListener("change", () => { if (autoTheme) chooseTheme("auto"); 
 if (autoTheme) chooseTheme("auto");
 else reflectTheme();
 for (const [button, target] of [["settings-offline", "regions"], ["layer-offline", "regions"],
-  ["settings-location", "location"], ["settings-diagnostics", "status"]]) {
+  ["settings-diagnostics", "status"]]) {
   el(button).onclick = () => {
     el(button).closest("dialog").close();
     el(target).click();
@@ -942,3 +939,6 @@ el("expand").onclick = () => {
   el("status").focus();
   status();
 };
+
+// Start the map as soon as the interface and its handlers are ready.
+selectMap(null);
