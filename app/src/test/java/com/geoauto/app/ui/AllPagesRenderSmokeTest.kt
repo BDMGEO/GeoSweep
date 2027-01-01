@@ -417,10 +417,11 @@ class AllPagesRenderSmokeTest {
     fun geoSweepFtueOverlay_rendersWelcomeStep() {
         val context = RuntimeEnvironment.getApplication()
         val gate = GeoSweepFtueGate(context)
+        val initialState = gate.state.value
         renderBothThemesCompact {
             GeoSweepFtueOverlay(
                 gate = gate,
-                state = gate.state.value,
+                state = initialState,
                 hasLocationPermission = false,
             )
         }

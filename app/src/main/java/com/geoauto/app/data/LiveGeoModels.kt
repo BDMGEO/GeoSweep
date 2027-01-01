@@ -3,6 +3,7 @@ package com.geoauto.app.data
 import com.geoauto.app.geo.GeoPoint
 import android.Manifest
 import android.content.Context
+import androidx.core.content.edit
 import android.content.pm.PackageManager
 import com.geoauto.app.offline.MapLayerConfig
 import kotlinx.coroutines.CancellationException
@@ -294,17 +295,17 @@ internal class SharedPreferencesLastKnownLocationStore(
     }
 
     override fun save(latitude: Double, longitude: Double) {
-        prefs.edit()
-            .putLong(KEY_LAT_BITS, latitude.toRawBits())
-            .putLong(KEY_LON_BITS, longitude.toRawBits())
-            .apply()
+        prefs.edit {
+            putLong(KEY_LAT_BITS, latitude.toRawBits())
+            putLong(KEY_LON_BITS, longitude.toRawBits())
+        }
     }
 
     override fun clear() {
-        prefs.edit()
-            .remove(KEY_LAT_BITS)
-            .remove(KEY_LON_BITS)
-            .apply()
+        prefs.edit {
+            remove(KEY_LAT_BITS)
+            remove(KEY_LON_BITS)
+        }
     }
 
     companion object {

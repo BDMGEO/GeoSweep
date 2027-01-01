@@ -1,8 +1,5 @@
 # GeoSweep Full Documentation Corpus
 
-> Browser web app (v1.1.1): the no-download app at [https://geosweep.app/app/](https://geosweep.app/app/) provides radar, six-hour playback, range rings, point Identify, custom layers, and optional browser-stored offline regions and drive tracks. Location requires permission; browser storage limits vary. Android Auto and home-screen widgets require the Android app. See [Browser app notes](./docs/browser-app.html). Android v1.0.1 remains the latest public APK; v1.1.0 was folded into v1.1.1; the signed v1.1.1 APK is pending.
-
-
 
 ---
 Source: https://geosweep.app/docs/android-auto-and-offline.html
@@ -89,6 +86,52 @@ Offline region quotas and ephemeral disk cache caps
 - Two-tier storage isolation: Persistent offline basemaps (`filesDir/basemaps/` + `mbgl-offline.db`) stay completely separate from ephemeral tile caches (`cacheDir/ogc_shared_http_cache` and `cacheDir/ogc_tiles/`)—clearing ephemeral cache never deletes your saved offline regions.
 
 - Bounded offline quotas: Caps downloads at 8 regions, 256 MiB stored bytes, and 20,000 estimated tiles per region, with pre-flight free-space checks and a Wi-Fi and unmetered-network guard.
+
+
+---
+Source: https://geosweep.app/docs/browser-app.html
+
+# GeoSweep Browser App
+
+Use the interactive map at [geosweep.app/app/](../app/) in a modern browser, without downloading an APK. The v1.1.1 browser app is current; the signed v1.1.1 Android APK is pending and the downloadable signed APK remains v1.0.1.
+Browser app: Saved maps, preferences, credentials, and tracks belong to this browser's site storage. They do not sync with the Android app.
+
+## Start A Map
+
+1. Open [geosweep.app/app/](../app/) over HTTPS.
+2. Choose Full Map, Car for a simplified parked or passenger view, or Compact for a small viewport.
+3. Select Start Map. OpenFreeMap basemap tiles and live IEM radar imagery need internet access.
+4. Use the layer button to switch NEXRAD reflectivity or GOES-East Band 13 infrared, adjust opacity, choose the color-assist palette, or open custom services. Select Identify, then a map point, to request point data.
+
+The Car layout is a browser presentation mode. It does not connect to Android Auto or apply the native app's vehicle-speed gate.
+
+## Location, Rings, And Tracks
+
+Use the location control to request browser geolocation permission and center the map. Location accuracy and heading support depend on the browser and device. Toggle distance rings from the map controls.
+
+Location recording is optional in the location panel. Records stay in browser storage on that device and can be exported as GeoJSON Text Sequences (`.geojsonl`).
+
+## Save A Basemap For Offline Use
+
+While online, open Offline Maps to save the current viewport. Set a name and zoom range, review the estimate, then download. The browser app allows up to 8 regions, 20,000 tiles, and 256 MiB total, with a 150 MiB free-space reserve. Use Request Persistent Storage to ask the browser to protect saved data from routine eviction; the browser may decline.
+
+Once the app shell and a region are stored, reopen the app and choose that region offline. Basemaps can display without a connection; radar, satellite imagery, forecasts, and EDR requests need a network. Browser settings or the operating system can clear or evict site storage. On iPhone or iPad, add GeoSweep to the Home Screen before saving regions for the best available persistence.
+
+## Custom OGC Services And Credentials
+
+In Map Layers, expand Advanced & Custom OGC Server to browse public EDR collections or add an EDR point service, raster tiles, or vector tiles. Endpoints must use public HTTPS and permit browser CORS requests. Never put keys in a URL.
+
+Credentials remain in tab memory unless Remember encrypted credential on this device is selected. Saved credentials use Web Crypto and IndexedDB for at-rest encryption. A malicious script running on the site could still use a credential.
+
+## Browser App And Android App
+
+The browser app has an interactive map, weather overlays, point identify, custom OGC services, browser-local saved basemaps, diagnostics, and optional track recording. It does not provide Android home-screen widgets, Android Auto integration, Android Keystore-backed storage, or Android background transfer jobs. Browser geolocation, storage persistence, and installed-app behavior vary by browser and device.
+
+The browser app is implemented in the repository; release and device coverage differ from the signed Android APK. See the [changelog](../changelog.html), [capability matrix](../features.html#capability-matrix), and [Android Auto & Offline Maps guide](./android-auto-and-offline.html) for current track details.
+
+## Diagnostics
+
+Tap the status pill to open Diagnostics. The session report covers the current tab and excludes coordinates, region names, and request URLs. Copy or download it when reporting a browser issue. Provider outages, CORS policy, browser storage quotas, and location permissions can affect results independently of GeoSweep.
 
 
 ---
@@ -802,12 +845,13 @@ Open-Standards Earth Observation • Browser & Android
 # Live weather radar and storm distance rings—on your phone, home screen, and car dash.
 
 Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi great-circle range rings,
-and zero ad trackers. Built on MapLibre Native, OGC API - Tiles, and
+and zero ad trackers. Launch the browser map directly, or use the Android app for widgets and Android Auto. Built on MapLibre, OGC API - Tiles, and
 OGC API - EDR so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
 
-Release status: v1.0.1 remains the latest public download. v1.1.0 work is folded into v1.1.1 (signed APK pending); see the [changelog changelog](./changelog.html#v1.1.1).
+Try GeoSweep in your browser. The browser map runs with no download. Android Auto and widgets need the Android app. [Open the browser map](./app/) · [What's new](./changelog.html)
 
-[Install Guide (v1.0.1)](./beta.html)
+[Launch GeoSweep Web App](./app/)
+[Install Guide (latest signed APK: v1.0.1; v1.1.1 APK pending)](./beta.html)
 [Connect an OGC Server](./docs/ogc-setup.html)
 
 Android 8.0+ (API 26–36)
@@ -867,6 +911,13 @@ Tailscale ReadyHit-Rate Telemetry
 
 Export and import your OGC server URLs, layer presets, and unit preferences as portable JSON. Optional API keys and Bearer tokens stay encrypted locally via Android Keystore (AES-GCM).
 JSON ExportAndroid Keystore AES-GCM
+
+## Open GeoSweep in Your Browser
+
+Use the no-download web app for an interactive radar map, weather layers, distance rings, point identification, and browser-stored offline basemap regions.
+
+[Open the Web App](./app/)
+[Compare Browser and Android Features](./features.html#browser-app)
 
 ## One geospatial engine across three Android surfaces
 
@@ -982,17 +1033,32 @@ Source: https://geosweep.app/features.html
 
 Instrument Architecture & Capabilities
 
-# Three Android surfaces, one OGC geospatial engine
+# Browser radar and Android field tools
 
-GeoSweep targets Android 8.0+ (API 26–36) on top of MapLibre Native 13.8.1, OGC API - Tiles,
-and OGC API - Environmental Data Retrieval (EDR). Below is a technical breakdown of each surface,
-geospatial calculation, resilience guard, and shipping vs. roadmap scope.
+GeoSweep runs in a modern browser with no app download, and has a native Android app for Android 8.0+ (API 26+) phones, widgets, and Android Auto. Both bring weather radar, map layers, and geospatial tools to your display.
 
-Release status: v1.0.1 remains the latest public APK. v1.1.1 is current with its signed Android APK pending; capability rows marked v1.1.1 do not describe the downloadable v1.0.1 app.
+Try GeoSweep in your browser. The browser map runs with no download. Android Auto and widgets need the Android app. [Open the browser map](./app/) · [What's new](./changelog.html)
 
+[Launch Web App](./app/)
 Protocol & Capability Matrix
 [Operator Documentation](./docs/)
 [Changelog & Roadmap](./changelog.html)
+
+## Browser Web App, No Download
+
+The browser web app (v1.1.1) is available at [/app/](./app/) in a supported browser with no installation. It includes interactive radar and weather layers, map positioning, range rings, point identification, diagnostics, and offline basemap regions stored by the browser. Browser storage can be cleared by the browser or device, and live radar and forecasts need a network connection.
+
+### Radar and Map Tools
+
+View US NEXRAD radar over OpenFreeMap basemaps, adjust the radar overlay, inspect locations, and switch between full, car, and compact layouts.
+
+### Offline Basemap Regions
+
+Save up to 8 regions, 20,000 tiles, and 256 MiB in browser storage. Saved basemaps support map browsing; radar and forecasts still require connectivity.
+
+### Android Adds Native Surfaces
+
+The Android app adds a home-screen widget and Android Auto integration. Those platform capabilities are not part of the browser web app.
 
 ## Three Synchronized Android Surfaces
 
@@ -1121,7 +1187,7 @@ ETag caching and a 512 KiB cap, failing closed to the bundled schema-v2 catalog 
 
 ## Protocol & Capability Matrix
 
-Separates published v1.0.1 capabilities from v1.1.1 (signed Android APK pending) and later proposals. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
+Separates current browser capabilities from the latest signed Android APK (v1.0.1), v1.1.1 Android development, and later proposals. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
 
 | Protocol / Capability | Release Track | Details & Operational Scope |
 | --- | --- | --- |
@@ -1148,6 +1214,8 @@ Source: https://geosweep.app/catalog.html
 Open Geospatial Feeds Directory
 
 # Public Weather, Satellite, & OGC Feeds
+
+Try GeoSweep in your browser. The browser map runs with no download. Android Auto and widgets need the Android app. [Open the browser map](./app/) · [What's new](./changelog.html)
 
 GeoSweep ships with a curated starter catalog and lets you add any compliant OGC API - Tiles
 or OGC API - EDR endpoint. Respect upstream fair-use policies and required data attributions.
@@ -1271,6 +1339,8 @@ GitHub Releases Sideload • v1.0.1 Available
 
 # Install GeoSweep for Android & Android Auto
 
+Try GeoSweep in your browser. The browser map runs with no download. Android Auto and widgets need the Android app. [Open the browser map](./app/) · [What's new](./changelog.html)
+
 GeoSweep v1.0.1 is distributed exclusively as signed APK releases via GitHub Releases (`sideload` flavor,
 continuous 6-hour radar playback) with SHA-256 checksum verification, zero ad SDKs, and zero account sign-up walls.
 GeoSweep is not listed on Google Play or the Apple App Store, and there is no iOS build.
@@ -1280,8 +1350,7 @@ Verify SHA-256 & apksigner
 [Report an Issue](https://github.com/BDMGEO/GeoSweep/issues/new/choose)
 [View Release Notes](./changelog.html)
 
-v1.1.1 APK pending ([!] Blocked on External Asset): the signed v1.1.1 APK and SHA-256 fingerprint are not published yet. The signed v1.0.1 APK linked above is the previous signed build and the only downloadable APK for now. See the [v1.1.1 changelog](./changelog.html#v1.1.1).
-v1.0.1 Published: Download `geosweep-v1.0.1-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.1)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1), then verify the SHA-256 checksum and signature below before installing. Subscribe to the [Atom Release Feed](./changelog.xml) for future updates.
+v1.1.1 APK pending: [!] Blocked on External Asset. The signed v1.1.1 APK and its SHA-256 fingerprint are not published yet. The signed v1.0.1 APK linked above is the previous signed build and the only downloadable APK for now. See the [v1.1.1 changelog](./changelog.html#v1.1.1).div>
 
 Testing Outside CONUS? US NEXRAD (IEM N0Q) covers North America; international testers can validate GOES-East IR, ECCC MSC GeoMet, and self-hosted `pygeoapi` endpoints in the [Public Feeds Directory](./catalog.html).
 
@@ -1371,6 +1440,51 @@ Android Developer Verification (2026–2027 Sideloading): Google’s Android Dev
 
 Driving Safety Reminder: Always install, configure OGC servers, and download offline basemaps while parked. Never interact with your smartphone while driving.
 
+[GeoSweep](./)
+
+Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.
+
+[GitHub](https://github.com/BDMGEO/GeoSweep)
+[support@geosweep.app](mailto:support@geosweep.app)
+
+### Product
+
+- [Features](./features.html)
+
+- [Public Feeds](./catalog.html)
+
+- [Compare](./compare.html)
+
+- [Install](./beta.html)
+
+- [Changelog](./changelog.html)
+
+### Resources
+
+- [Docs](./docs/)
+
+- [Press Kit](./press-kit.html)
+
+- [Print Media](./print-media.html)
+
+- [Support](./support.html)
+
+- [About](./about.html)
+
+### Legal & Trust
+
+- [Legal & Disambiguation](./legal.html)
+
+- [Privacy Policy](./privacy.html)
+
+- [Terms & Safety](./terms.html)
+
+- [Security](./security.html)
+
+- [Open-Source Notices](./notices.html)
+
+© 2026 GeoSweep • Built on MapLibre Native & Open OGC Standards
+
 
 ---
 Source: https://geosweep.app/privacy.html
@@ -1383,7 +1497,7 @@ GeoSweep ("the App", package ID `app.geosweep`) is built for real-time Earth obs
 
 Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates are used locally for map positioning. Point coordinates are sent to OGC API - Environmental Data Retrieval (EDR) endpoints only on an explicit Point Identify request. Tile requests may reveal the viewed map area.
 
-Version scope: v1.1.1 is the current release. The signed v1.1.1 Android APK is pending, so v1.0.1 is the latest downloadable signed build and the provider behavior below describes v1.0.1. v1.1.1 changes (NOAA-only default Identify routing, on-demand platform GNSS diagnostics, optional PMTiles basemap sources) are listed in the [changelog](./changelog.html#v1.1.1).
+Version scope: v1.1.1 is the current release. The signed v1.1.1 Android APK is pending, so the downloadable v1.0.1 APK is the latest signed build; the Android provider behavior below describes v1.0.1, and v1.1.1 changes (such as NOAA-only default Identify routing) are listed in the [changelog](./changelog.html#v1.1.1). The browser web app is a separate no-download experience at [/app/](./app/), with offline basemap data stored in browser storage rather than Android app storage.
 
 ## 1. Information the App Accesses
 
@@ -1419,7 +1533,7 @@ When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC A
 
 ## 5. Website Privacy & Zero-Cookie Analytics (geosweep.app)
 
-The public documentation website at [https://geosweep.app/](https://geosweep.app/) sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click Run Live Endpoint Check on [Feed Status](./status.html) or Launch Live Radar Preview on the homepage, your browser loads the MapLibre GL JS library from unpkg.com and connects directly to third-party providers (OpenFreeMap, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies.
+The public website at [https://geosweep.app/](https://geosweep.app/) sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. The no-download browser app at [/app/](./app/) stores preferences, saved regions, and optional drive tracks in browser storage on your device; it does not send those local records to GeoSweep servers. Browsers or devices can clear site storage. Saved basemap regions are available offline, while live radar and forecasts require a connection. When you use the web app or explicitly click Run Live Endpoint Check on [Feed Status](./status.html), your browser connects directly to the relevant map, radar, and weather providers under their respective privacy policies.
 
 ## 6. Children's Privacy & Contact
 
@@ -1493,7 +1607,7 @@ Important Safety Notice: Never interact with your smartphone while driving. Weat
 
 Independent Application & Non-Affiliation Disclaimer: GeoSweep is an independent geospatial visualization app and is not affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS), NASA, OpenStreetMap, or any government agency.
 
-Version scope: v1.1.1 is the current release (browser web app plus Android update). The signed v1.1.1 Android APK is pending; the available APK download is still v1.0.1. Check [Install & Releases](./beta.html) for the current APK and the [changelog](./changelog.html#v1.1.1) for what changed.
+Version scope: v1.1.1 is the current release (browser web app plus Android update). The signed v1.1.1 Android APK is pending; the available APK download is still v1.0.1. These terms apply to both. Check [Install & Releases](./beta.html) for the current APK and the [changelog](./changelog.html#v1.1.1) for what changed.
 
 ## 1. Driving Safety
 
@@ -1555,7 +1669,7 @@ Notice Scope: Individual third-party open-source library licenses listed below a
 | Kotlin Coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
 | Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` | Apache License 2.0 | Kotlin standard runtime compiled into `sideloadReleaseRuntimeClasspath` (no third-party QR or analytics SDKs). |
 
-Release scope: the dependency and feed notices above describe the published v1.0.1 APK and currently used public feeds. v1.1.1 (which includes the prior v1.1.0 Android work) adds a bundled low-zoom boundaries PMTiles asset derived from GeoSweep's bundled boundary data; the signed v1.1.1 APK is pending, so confirm source-specific attribution and asset provenance in the release notices when it is published. No additional third-party service is presented here as a v1.1.1 runtime default.
+Release scope: the dependency and feed notices above describe the published v1.0.1 APK and currently used public feeds. v1.1.1 (which includes the prior v1.1.0 Android work) adds a bundled low-zoom boundaries PMTiles asset derived from GeoSweep's bundled boundary data; the signed v1.1.1 APK is pending, so confirm the source-specific attribution and generated asset provenance in the release notices when it is published. No additional third-party service is presented here as a v1.1.1 runtime default.
 
 ## 2. Open Geospatial Standards
 

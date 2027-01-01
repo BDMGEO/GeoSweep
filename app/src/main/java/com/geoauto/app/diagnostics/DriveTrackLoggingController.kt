@@ -2,6 +2,7 @@ package com.geoauto.app.diagnostics
 
 import com.geoauto.app.geo.GeoPoint
 import android.content.Context
+import androidx.core.content.edit
 import com.geoauto.app.ogc.RotatingGeoJsonlLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +25,9 @@ class SharedPreferencesDriveTrackPreferenceStore(context: Context) : DriveTrackP
     override fun isEnabled(): Boolean = prefs.getBoolean(KEY_OPT_IN_ENABLED, false)
 
     override fun setEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_OPT_IN_ENABLED, enabled).commit()
+        prefs.edit(commit = true) {
+            putBoolean(KEY_OPT_IN_ENABLED, enabled)
+        }
     }
 
     private companion object {

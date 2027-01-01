@@ -1,6 +1,7 @@
 package com.geoauto.app.networking
 
 import android.content.Context
+import androidx.core.content.edit
 import com.geoauto.app.BuildConfig
 import com.geoauto.app.data.network.NoOgcCredentialProvider
 import com.geoauto.app.data.network.OgcCredentialProvider
@@ -135,7 +136,9 @@ object SharedOkHttpFactory {
                 cache.evictAll()
                 com.geoauto.app.offline.OfflineCacheManager.ephemeralTileCacheDir(context)
                     .resolve("temporal_frame_cache_v1.json").delete()
-                migration.edit().putBoolean("private_response_purge_v1", true).commit()
+                migration.edit(commit = true) {
+                    putBoolean("private_response_purge_v1", true)
+                }
             } catch (error: Exception) {
                 // Keep the cache; the purge is retried on next process start.
                 runCatching {

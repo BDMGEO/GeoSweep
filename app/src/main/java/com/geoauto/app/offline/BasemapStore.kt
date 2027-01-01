@@ -3,6 +3,8 @@ package com.geoauto.app.offline
 import android.content.Context
 import android.net.Uri
 import android.os.storage.StorageManager
+import android.annotation.SuppressLint
+import androidx.core.content.edit
 import com.geoauto.app.data.DefaultEndpoints
 import com.geoauto.app.networking.NetworkTransport
 import com.geoauto.app.networking.SharedOkHttpFactory
@@ -61,6 +63,7 @@ internal class BasemapStore(context: Context, private val client: OkHttpClient) 
         }.getOrDefault(BasemapOptions(fallback))
     }
 
+    @SuppressLint("UseKtx")
     private fun save(next: BasemapOptions) {
         val local = next.archive.takeIf { it.startsWith("file:") }?.substringAfterLast('/')
         check(prefs.edit().putString("archive", local ?: next.archive)
