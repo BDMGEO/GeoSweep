@@ -8,7 +8,7 @@ and colorblind-safe radar palettes on Android 8.0+ (API 26–36), plus the no-do
 
 Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
 
-Shipping vs. Roadmap Transparency: GeoSweep v1.1.1 is the published Android release, and the browser web app is deployed at [geosweep.app/app/](../app/). Guides distinguish those current surfaces from later proposals. Check the [Capability Matrix](../features.html#capability-matrix)
+Shipping vs. Roadmap Transparency: GeoSweep v1.1.2 is the published Android release, and the browser web app is deployed at [geosweep.app/app/](../app/). Guides distinguish those current surfaces from later proposals. Check the [Capability Matrix](../features.html#capability-matrix)
 or [Changelog & Roadmap](../changelog.html) for current release status.
 
 ## User & Operator Guides
@@ -31,7 +31,7 @@ On-demand MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UT
 
 ### [Android Auto & Offline Maps](./android-auto-and-offline.html)
 
-Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0), dual `play` and `sideload` speed gating, Coolwalk `stableArea` insets, release host allowlists, and `OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY` rules.
+Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.8.0), dual `play` and `sideload` speed gating, Coolwalk `stableArea` insets, release host allowlists, and `OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY` rules.
 
 ### [Widget, Range Rings & HUD](./widget-and-hud.html)
 
@@ -75,4 +75,4 @@ Origin-scoped credential injection, Ed25519 catalog verification, scoped network
 
 ### [Open-Source Notices](../notices.html)
 
-License disclosures for MapLibre Native 13.8.1 (BSD-2-Clause), Jetpack Compose, Car App Library 1.7.0, Glance 1.1.1, and OkHttp 5.5.1.
+License disclosures for MapLibre Native 13.9.0 (BSD-2-Clause), Jetpack Compose, Car App Library 1.8.0, Glance 1.2.0, and OkHttp 5.5.1.

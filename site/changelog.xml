@@ -3,12 +3,19 @@
   <title>GeoSweep Releases &amp; Catalog Updates</title>
   <link href="https://geosweep.app/changelog.xml" rel="self" />
   <link href="https://geosweep.app/changelog.html" />
-  <updated>2027-01-01T06:19:20Z</updated>
+  <updated>2027-01-01T19:07:04Z</updated>
   <id>https://geosweep.app/changelog.xml</id>
   <author>
     <name>GeoSweep</name>
     <email>support@geosweep.app</email>
   </author>
+  <entry>
+    <title>GeoSweep v1.1.2 - Offline Maps, Localized Labels and Mobile Catalog</title>
+    <link href="https://geosweep.app/changelog.html#v1.1.2" />
+    <id>https://geosweep.app/changelog#v1.1.2</id>
+    <updated>2027-01-01T19:07:04Z</updated>
+    <summary>Android v1.1.2 (version code 10102) separates offline map downloads from scheduled jobs, improves localized labels, and updates the map, widget, and Android Auto libraries. Catalog filters wrap on narrow screens. The development tools include the upstream Pillow security fix.</summary>
+  </entry>
   <entry>
     <title>GeoSweep v1.1.1 - Browser Web App and Android Update</title>
     <link href="https://geosweep.app/changelog.html#v1.1.1" />

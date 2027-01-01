@@ -7,7 +7,7 @@ radar palette, and 3-strike Safe Mode recovery work together for glanceable situ
 
 ## Responsive Jetpack Glance Widgets (`SizeMode.Responsive`)
 
-Built on Jetpack Glance `1.1.1` and WorkManager `2.12.0`,
+Built on Jetpack Glance `1.2.0` and WorkManager `2.12.0`,
 GeoSweep's home-screen widget renders a full-bleed radar canvas across four responsive size buckets
 (`110×110`, `180×110`, `250×110`, and `250×220 dp`) with the bottom control bar removed across all sizes:
 
@@ -33,7 +33,7 @@ The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / 
 
 - Stationary-to-driving heading fusion: Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground with dual-threshold hysteresis (`2.2 / 1.2 m/s`, `α = 0.25` angular smoothing).
 
-- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; v1.1.1 uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
+- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; v1.1.2 uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
 
 ## Colorblind-Safe (CUD) Radar Palette & Accessibility
 

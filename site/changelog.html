@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Changelog &amp; Public Roadmap — GeoSweep</title>
-  <meta name="description" content="GeoSweep v1.1.1 brings a browser web app and a signed Android APK. Review release history, verification results, and deferred proposals." />
+  <meta name="description" content="GeoSweep v1.1.2 separates offline map jobs from widget refreshes, improves localized labels, and keeps catalog filters visible on small screens." />
   <link rel="canonical" href="https://geosweep.app/changelog.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/changelog.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -17,7 +17,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta property="og:description" content="GeoSweep v1.1.1 brings a browser web app and a signed Android APK. Review release history, verification results, and deferred proposals." />
+  <meta property="og:description" content="GeoSweep v1.1.2 separates offline map jobs from widget refreshes, improves localized labels, and keeps catalog filters visible on small screens." />
   <meta property="og:url" content="https://geosweep.app/changelog.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,7 +25,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta name="twitter:description" content="GeoSweep v1.1.1 brings a browser web app and a signed Android APK. Review release history, verification results, and deferred proposals." />
+  <meta name="twitter:description" content="GeoSweep v1.1.2 separates offline map jobs from widget refreshes, improves localized labels, and keeps catalog filters visible on small screens." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -76,7 +76,7 @@
           Review changes to the Android app and browser map, check release evidence, and see which proposals are on hold.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="./beta.html">Install Guide &amp; Release Status (v1.1.1)</a>
+          <a class="btn btn-primary" href="./beta.html">Install Guide &amp; Release Status (v1.1.2)</a>
           <a class="btn btn-secondary" href="./features.html#capability-matrix">Capability Matrix</a>
         </div>
       </div>
@@ -89,11 +89,26 @@
         </div>
 
 
+        <article id="v1.1.2" class="changelog-entry">
+          <div class="changelog-header">
+            <h3>v1.1.2 &mdash; Offline Maps, Localized Labels &amp; Mobile Catalog</h3>
+            <span class="status-pill badge-verified">Latest Release &bull; Jan 1, 2027</span>
+          </div>
+          <p>Android now gives offline map downloads and scheduled work separate job ID ranges. A widget refresh and an offline download can no longer replace each other by using the same ID.</p>
+          <ul>
+            <li><strong>Phone and Android Auto.</strong> Time labels follow the device locale. Alert counts use singular and plural forms, and the car timeline label follows the reading direction.</li>
+            <li><strong>Browser.</strong> Filters on the <a href="./catalog.html">catalog page</a> wrap onto new lines on narrow screens.</li>
+            <li><strong>Android libraries.</strong> MapLibre Native 13.9.0, Car App Library 1.8.0, Glance 1.2.0, and DataStore 1.3.0 are listed in the <a href="./notices.html">dependency notices</a>.</li>
+            <li><strong>Testing and security.</strong> The project addressed 106 Android lint findings and added browser, accessibility, screenshot, and API contract checks. The artwork tools pin the upstream Pillow fix for CVE-2026-137940. Pillow is separate from the Android APK.</li>
+          </ul>
+          <p><a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.2">Download Android v1.1.2</a> (version code 10102) and follow the <a href="./beta.html">APK verification steps</a>.</p>
+        </article>
+
         <article id="v1.1.1" class="changelog-entry">
           <span id="v1.1.1-planned"></span>
           <div class="changelog-header">
             <h3>v1.1.1 &mdash; GeoSweep in Your Browser &amp; Android Update</h3>
-            <span class="status-pill badge-verified">Latest Release &bull; Jan 1, 2027</span>
+            <span class="status-pill badge-verified">Jan 1, 2027</span>
           </div>
           <p>The <a href="./app/">GeoSweep web app</a> brings live radar, six-hour playback, range rings, point Identify, and custom layers to the browser without an APK download. You can save offline regions and record optional drive tracks in browser storage. Location requires permission. Browser storage limits and service access can vary. Android Auto and home-screen widgets require the Android app. See the <a href="./features.html#capability-matrix">capability matrix</a> for platform differences.</p>
           <p><a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1">Android v1.1.1</a> (version code 10101) superseded v1.1.0 on January 1. The release includes the signed sideload APK, a CycloneDX software bill of materials, and <code>SHA256SUMS.txt</code>. Follow the <a href="./beta.html">installation and verification guide</a>. The changes below cover both updates since v1.0.1.</p>
@@ -114,7 +129,7 @@
             <h3>v1.1.0 &mdash; Android Update</h3>
             <span class="status-pill badge-implemented">Superseded &bull; Jan 1, 2027</span>
           </div>
-          <p>GitHub published <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.0">v1.1.0</a> (version code 10100, commit <code>0385c5c</code>) at 02:53 UTC. Use <a href="#v1.1.1">v1.1.1</a>, published at 06:19 UTC the same day.</p>
+          <p>GitHub published <a href="https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.0">v1.1.0</a> (version code 10100, commit <code>0385c5c</code>) at 02:53 UTC. <a href="#v1.1.1">v1.1.1</a> superseded it at 06:19 UTC the same day.</p>
         </article>
 
         <article id="v1.0.1" class="changelog-entry">
@@ -181,7 +196,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Maintenance and Deferred Proposals</h2>
-          <p>GeoSweep v1.1.1 is in maintenance mode for critical security patches, feed repairs, documentation, and required platform updates. New features and Google Play distribution have no scheduled release.</p>
+          <p>GeoSweep v1.1.2 is in maintenance mode for critical security patches, feed repairs, documentation, and required platform updates. New features and Google Play distribution have no scheduled release.</p>
         </div>
         <div class="grid-2">
           <article class="card">

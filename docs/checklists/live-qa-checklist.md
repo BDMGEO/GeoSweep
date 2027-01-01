@@ -22,7 +22,7 @@ python tools/checks/check_live_headers.py https://geosweep.app/
 - [ ] `<link rel="canonical">` resolves to `https://geosweep.app/` (or the exact canonical subpage URL).
 - [ ] Open Graph (`og:title`, `og:description`, `og:image`, `og:url`) and Twitter Card tags resolve to absolute `https://geosweep.app/...` URLs.
 - [ ] Preview `https://geosweep.app/og-image-1200x630.png` returns HTTP `200`, `image/png`, and renders crisp text/contrast.
-- [ ] Copy matches repository truth boundaries: **PolyForm Noncommercial 1.0.0**, **"open-standards, source-available"** (never `"open source"`), sideload-only Android v1.1.1 plus the no-download browser web app, spaced hyphens (`OGC API - Tiles`, `OGC API - EDR`).
+- [ ] Copy matches repository truth boundaries: **PolyForm Noncommercial 1.0.0**, **"open-standards, source-available"** (never `"open source"`), sideload-only Android v1.1.2 plus the no-download browser web app, spaced hyphens (`OGC API - Tiles`, `OGC API - EDR`).
 
 ## 3. Discovery, Corpus & Press Kit Endpoints
 

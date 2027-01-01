@@ -5,8 +5,8 @@
 Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). The no-download browser web app is at [https://geosweep.app/app/](https://geosweep.app/app/) and includes radar, map layers, point identification, diagnostics, and browser-stored offline basemap regions. The native Android app targets Android 8.0+ (API 26+) phones, Jetpack Glance widgets, and passive Android Auto `WEATHER` coexistence (`MapWithContentTemplate`) with zero ad or analytics SDKs.
 
 - **Platforms:** Native Android 8.0+ (API 26+) and Android Auto (API 30+). Modern desktop and mobile browsers over HTTPS, including iPhone and iPad. No native iOS or Apple CarPlay app.
-- **Release status:** The browser app is live. Android v1.1.1 (version code 10101) superseded v1.1.0 on January 1, 2027.
-- **Distribution:** Signed `v1.1.1` `sideload` APK (`geosweep-v1.1.1-sideload-release.apk`) via GitHub Releases only (not on Google Play or App Store).
+- **Release status:** The browser app is live. Android v1.1.2 (version code 10102) separates offline download jobs from scheduled work and improves localized labels. Catalog filters wrap on narrow screens.
+- **Distribution:** Signed `v1.1.2` `sideload` APK (`geosweep-v1.1.2-sideload-release.apk`) via GitHub Releases only (not on Google Play or App Store).
 - **License:** Open-standards, source-available under PolyForm Noncommercial 1.0.0 (commercial use requires written permission).
 - **Disambiguation:** Reviewed Dec 2026 across mobile storefronts and U.S. trademark classes 9 and 42. Unaffiliated with third-party iOS utilities, gaming platforms, industrial products, NOAA, NWS, NASA, or Google.
 - **Brand & Contact:** No federal trademark registration claimed; GeoSweep marks are All Rights Reserved. Contact: `support@geosweep.app`.

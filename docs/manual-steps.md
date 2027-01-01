@@ -29,11 +29,11 @@ These checks require a host, device, external service, or delivered-email eviden
    & "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\desktop-head-unit.exe"
    ```
 
-3. Install the signed v1.1.1 sideload APK from GitHub Releases and verify `hosts_allowlist_sample` host validation, `ParkedPhoneSetupScreen` handoff, sideload playback at simulated speeds 0 and 15 m/s (the park gate applies to the deferred Play flavor), Coolwalk `stableArea` clearance, Day/Night switching, rotary focus, 10× reconnects, and 60-minute thermal soak.
+3. Install the signed v1.1.2 sideload APK from GitHub Releases and verify `hosts_allowlist_sample` host validation, `ParkedPhoneSetupScreen` handoff, sideload playback at simulated speeds 0 and 15 m/s (the park gate applies to the deferred Play flavor), Coolwalk `stableArea` clearance, Day/Night switching, rotary focus, 10× reconnects, and 60-minute thermal soak.
 
 ### Physical GNSS, 16 KB API 36 device & field stress tests (`U-22`, `U-23`)
 
-- **16 KB API 36 device/AVD (`U-23`)**: Install the signed v1.1.1 sideload APK from GitHub Releases on a 16 KB page-size API 36 AVD or physical Pixel and confirm cold launch + MapLibre rendering (`PT_LOAD p_align=0x4000` is already statically verified).
+- **16 KB API 36 device/AVD (`U-23`)**: Install the signed v1.1.2 sideload APK from GitHub Releases on a 16 KB page-size API 36 AVD or physical Pixel and confirm cold launch + MapLibre rendering (`PT_LOAD p_align=0x4000` is already statically verified).
 - **Physical GNSS, magnetometer, tunnel & VPN handoff (`U-22`)**: Execute [QA_TEST_MATRIX.csv](QA_TEST_MATRIX.csv) (`QA-01`–`QA-28`) on physical Android 11–16 phones (stationarity/driving heading transitions, 3-minute tunnel loss without `(0, 0)` jump, Wi-Fi → 5G → VPN pool eviction, multi-instance launcher widget resizing on Pixel Launcher & One UI, and 10-minute 6h radar VRAM check).
 
 ### Browser, response-header, and email checks (`QA-33`)
@@ -55,7 +55,7 @@ Play App Signing enrollment and upload credentials (the Play portion of `U-26`) 
 
 - Purge compiled `app/build/`, `*.dex`, `*.class`, and `*.flat` artifacts from any synced Google Drive folders and quarantine conceptual v1.1 diagrams (`geosweep-protocol-compatibility-matrix`, `geosweep-georecipe-card`, `geosweep-edr-corridor-4d`) outside active release materials.
 
-## v1.1.1 Device and Head-Unit Evidence
+## v1.1.2 Device and Head-Unit Evidence
 
 [!] Blocked on External Asset — Registration confirmation and real host tests need the owner's account and hardware. Record actual versions and outcomes before claiming compatibility. The emulator stub cannot verify projection.
 

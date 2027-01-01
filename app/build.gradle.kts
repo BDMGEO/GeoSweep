@@ -78,8 +78,8 @@ android {
         // API 36 is required by RepoPolicyContractTest until API 37 compatibility testing.
         //noinspection OldTargetApi
         targetSdk = 36
-        versionCode = 10101
-        versionName = "1.1.1"
+        versionCode = 10102
+        versionName = "1.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "CATALOG_ED25519_PUBKEY_HEX", "\"$catalogPubKeyHex\"")
     }

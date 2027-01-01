@@ -4,7 +4,7 @@ Thank you for your interest in **GeoSweep** (`app.geosweep`), an open-standards,
 
 ## Maintenance Scope
 
-GeoSweep v1.1.1 is in maintenance mode. New feature proposals are paused; contributions are limited to security fixes, upstream feed corrections, documentation, and required platform-registration updates. See the [maintenance runbook](docs/operations/maintenance-runbook.md#6-v111-maintenance-mode) for scope and verification boundaries.
+GeoSweep v1.1.2 is in maintenance mode. New feature proposals are paused; contributions are limited to security fixes, upstream feed corrections, documentation, and required platform-registration updates. See the [maintenance runbook](docs/operations/maintenance-runbook.md#6-v112-maintenance-mode) for scope and verification boundaries.
 
 ## How to Contribute
 

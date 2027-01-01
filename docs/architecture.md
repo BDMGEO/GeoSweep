@@ -153,6 +153,8 @@ snapshot intersections, wraps longitude, and fetches each shared parent once for
 
 ## Playback, Location, and Download Ownership
 
+`GeoAutoApplication` supplies WorkManager with job IDs 0 through 4099. The manifest removes the default WorkManager initializer so the custom configuration takes effect. `OfflineDownloadScheduler` assigns IDs starting at 4100 using the low 20 bits of each region ID. This keeps scheduled widget work and direct offline transfers in separate ranges.
+
 Phone and Android Auto live timelines apply the trusted server clock offset
 before the publication delay and UTC cadence. Until a trusted date arrives the
 offset is zero. The phone pauses playback on stop and limits periodic timeline
@@ -226,14 +228,14 @@ Auto host behavior remains unverified (see [implementation status](implementatio
 - Credentials stay scoped to their HTTPS origin. Both portable export screens
   require confirmation for long, opaque path segments containing letters and
   digits. This heuristic cannot identify every possible path secret.
-- Keep `namespace = "com.geoauto.app"` alongside `applicationId = "app.geosweep"` (`1.1.1`, `versionCode = 10101`,
+- Keep `namespace = "com.geoauto.app"` alongside `applicationId = "app.geosweep"` (`1.1.2`, `versionCode = 10102`,
   `compileSdk = 37.2` / `targetSdk = 36`) and `useLegacyPackaging = false` with 16 KB-aligned native `.so` libraries.
 - The project-level test and runtime evidence, including known limitations, is
   maintained in [implementation status](implementation-status.md).
 
 ## Basemap Recovery and PMTiles
 
-The v1.1.1 build shares [BasemapStore](../app/src/main/java/com/geoauto/app/offline/BasemapStore.kt) between phone and projection. Open **Settings → Basemap Sources** to choose a PMTiles v3 archive or configure a fallback HTTPS style with same-origin resources. Use URLs without credentials, query parameters, or fragments. The default is OpenFreeMap. Recovery tries the optional fallback when online, a completed local region containing the camera center at the selected zoom, bundled Natural Earth boundaries at zooms 0–5, then a plain background. The last two styles have no online glyph or sprite dependencies. An outage can still interrupt live imagery.
+The v1.1.2 build shares [BasemapStore](../app/src/main/java/com/geoauto/app/offline/BasemapStore.kt) between phone and projection. Open **Settings → Basemap Sources** to choose a PMTiles v3 archive or configure a fallback HTTPS style with same-origin resources. Use URLs without credentials, query parameters, or fragments. The default is OpenFreeMap. Recovery tries the optional fallback when online, a completed local region containing the camera center at the selected zoom, bundled Natural Earth boundaries at zooms 0–5, then a plain background. The last two styles have no online glyph or sprite dependencies. An outage can still interrupt live imagery.
 
 An imported archive replaces the previous private copy in backup-excluded storage. The import limit is 256 MiB and the free-space reserve is 150 MiB. Switching away removes that copy. Remote archives must support HTTPS byte ranges. [PmTiles](../app/src/main/java/com/geoauto/app/offline/PmTiles.kt) validates the v3 header and bounded metadata before MapLibre reads tiles. Basic vector styling requires declared source layers. Raster tiles use a 256 px source. PMTiles is independent of MapLibre region downloads. Offline Maps continues to manage OpenFreeMap packs. Widgets retain their bundled map.
 
@@ -241,4 +243,4 @@ Rebuild the bundled map from the existing widget data with `python tools/builder
 
 ## Browser App
 
-The v1.1.1 browser app is a static client under [site/app/](../site/app/) that runs on the MapLibre GL JS runtime vendored in site/app/vendor/. It has no shared runtime code with the :core or :app modules: radar, Identify, rings, heading fusion, custom services, Portable Config, and offline basemaps are separate JavaScript implementations of the Android behaviors, with browser storage (localStorage, IndexedDB, Web Crypto) in place of Android storage and Keystore. It does not provide widgets, Android Auto, background services, or native GNSS diagnostics. Requests go directly from the browser to public or configured providers, subject to CORS. See the [browser app reference](components/browser-app.md) for capabilities and boundaries, and [implementation status](implementation-status.md) for verification state.
+The v1.1.2 browser app is a static client under [site/app/](../site/app/) that runs on the MapLibre GL JS runtime vendored in site/app/vendor/. It has no shared runtime code with the :core or :app modules: radar, Identify, rings, heading fusion, custom services, Portable Config, and offline basemaps are separate JavaScript implementations of the Android behaviors, with browser storage (localStorage, IndexedDB, Web Crypto) in place of Android storage and Keystore. It does not provide widgets, Android Auto, background services, or native GNSS diagnostics. Requests go directly from the browser to public or configured providers, subject to CORS. See the [browser app reference](components/browser-app.md) for capabilities and boundaries, and [implementation status](implementation-status.md) for verification state.

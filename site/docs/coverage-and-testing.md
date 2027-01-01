@@ -14,6 +14,12 @@ Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDe
 
 This page does not state a current percentage. The badge is generated data and can change with each run.
 
+## v1.1.2 Regression Checks
+
+The Android tests check that WorkManager job IDs stay below the offline download range, that widget settings remain separate, and that the HUD displays localized counts. Both Android release lint reports returned zero findings after remediation of 106 alerts.
+
+For browser changes, review the mobile catalog layout, keyboard navigation, and screenshots. Confirm location permission, offline storage, and live map requests separately on each supported browser.
+
 ## Build & Runtime Boundaries
 
 Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.

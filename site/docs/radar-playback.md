@@ -3,7 +3,7 @@ Temporal Playback Architecture
 # 6-Hour Radar Playback in MapLibre Native
 
 Technical guide to GeoSweep's `TemporalPlaybackController`, on-demand
-MapLibre Native 13.8.1 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
+MapLibre Native 13.9.0 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
 (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored `STALE`
 feed-lag detection.
 

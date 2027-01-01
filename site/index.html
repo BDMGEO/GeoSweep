@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>GeoSweep — Weather Radar for Android, Android Auto, and the Web</title>
-  <meta name="description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.1 Android APK for widgets and Android Auto." />
+  <meta name="description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.2 Android APK for widgets and Android Auto." />
   <meta name="author" content="Bradley D. Macpherson" />
   <link rel="canonical" href="https://geosweep.app/" />
   <link rel="license" href="https://polyformproject.org/licenses/noncommercial/1.0.0" />
@@ -20,7 +20,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="GeoSweep — Weather Radar for Android, Android Auto, and the Web" />
-  <meta property="og:description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.1 Android APK for widgets and Android Auto." />
+  <meta property="og:description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.2 Android APK for widgets and Android Auto." />
   <meta property="og:url" content="https://geosweep.app/" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -28,7 +28,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="GeoSweep — Weather Radar for Android, Android Auto, and the Web" />
-  <meta name="twitter:description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.1 Android APK for widgets and Android Auto." />
+  <meta name="twitter:description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.2 Android APK for widgets and Android Auto." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -45,7 +45,7 @@
         "name": "GeoSweep",
         "alternateName": "GeoSweep Weather Radar",
         "identifier": "app.geosweep",
-        "softwareVersion": "1.1.1",
+        "softwareVersion": "1.1.2",
         "url": "https://geosweep.app/",
         "image": "https://geosweep.app/og-image-1200x630.png",
         "codeRepository": "https://github.com/BDMGEO/GeoSweep",
@@ -216,10 +216,10 @@
             and zero ad trackers. Launch the browser map directly, or use the Android app for widgets and Android Auto. Built on MapLibre, <strong translate="no" class="notranslate">OGC API - Tiles</strong>, and
             <strong translate="no" class="notranslate">OGC API - EDR</strong> so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
           </p>
-          <div class="callout-info mt-md"><strong>Try GeoSweep in your browser.</strong> The browser map runs with no download. Android Auto and widgets need the Android app. <a href="./app/">Open the browser map</a> &middot; <a href="./changelog.html">What&#39;s new</a></div>
+          <div class="callout-info mt-md"><strong>Try GeoSweep in your browser.</strong> The browser map runs with no download. Android Auto and widgets need the Android app. <a href="./app/">Open the browser map</a> &middot; <a href="./changelog.html#v1.1.2">What&#39;s new in v1.1.2</a></div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="./app/">Launch GeoSweep Web App</a>
-            <a class="btn btn-secondary" href="./beta.html">Install Guide (latest signed APK: v1.1.1)</a>
+            <a class="btn btn-secondary" href="./beta.html">Install Guide (latest signed APK: v1.1.2)</a>
             <a class="btn btn-secondary" href="./docs/ogc-setup.html">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
@@ -240,7 +240,7 @@
           <div class="hud-viewport" data-active-surface="phone">
             <div class="hud-viewport-meta tnum">
               <span id="hud-surface-chip" class="hud-chip">Phone &bull; Portrait &amp; Landscape</span>
-              <span id="hud-surface-meta">MapLibre Native 13.8.1</span>
+              <span id="hud-surface-meta">MapLibre Native 13.9.0</span>
             </div>
             <div class="hud-stage-body">
               <div class="hud-coolwalk-rail tnum" aria-hidden="true">
@@ -373,15 +373,15 @@
         <div class="grid-3">
           <article class="card">
             <h3>Android Smartphone</h3>
-            <p>Full Jetpack Compose and MapLibre Native 13.8.1 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.</p>
+            <p>Full Jetpack Compose and MapLibre Native 13.9.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.</p>
           </article>
           <article class="card">
             <h3>Android Auto Dashboard</h3>
-            <p>Passive <code class="tnum notranslate" translate="no">WEATHER</code> viewer (<code class="tnum code-token notranslate" translate="no">MapWithContentTemplate</code>, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual <code class="tnum notranslate" translate="no">play</code>/<code class="tnum notranslate" translate="no">sideload</code> radar playback gating.</p>
+            <p>Passive <code class="tnum notranslate" translate="no">WEATHER</code> viewer (<code class="tnum code-token notranslate" translate="no">MapWithContentTemplate</code>, Android for Cars App Library 1.8.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual <code class="tnum notranslate" translate="no">play</code>/<code class="tnum notranslate" translate="no">sideload</code> radar playback gating.</p>
           </article>
           <article class="card">
             <h3>Responsive Glance Widget</h3>
-            <p>Pin a Jetpack Glance 1.1.1 radar widget (<code class="tnum notranslate" translate="no">SizeMode.Responsive</code>, <span class="tnum">110&times;110</span> to <span class="tnum">250&times;220 dp</span>) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, an interactive <code class="tnum notranslate" translate="no">LIVE / PAUSED / Offline / LOADING... / STALE</code> status pill, preview-map configuration, and tap-to-open map launch.</p>
+            <p>Pin a Jetpack Glance 1.2.0 radar widget (<code class="tnum notranslate" translate="no">SizeMode.Responsive</code>, <span class="tnum">110&times;110</span> to <span class="tnum">250&times;220 dp</span>) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, an interactive <code class="tnum notranslate" translate="no">LIVE / PAUSED / Offline / LOADING... / STALE</code> status pill, preview-map configuration, and tap-to-open map launch.</p>
           </article>
         </div>
 

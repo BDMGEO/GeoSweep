@@ -1,6 +1,6 @@
 # Third-Party Notices & Data Attributions
 
-GeoSweep is built on open geospatial standards from the Open Geospatial Consortium (OGC) and open-source Android libraries. This document lists the software dependencies compiled into the Android application (verified against [`app/build.gradle.kts`](app/build.gradle.kts) and aligned with [`site/notices.html`](site/notices.html)) alongside the attributions that apply to supported basemap and environmental data feeds.
+GeoSweep is built on open geospatial standards from the Open Geospatial Consortium (OGC) and open-source Android libraries. This document lists the software dependencies compiled into the Android application (listed in [the version catalog](gradle/libs.versions.toml) and [app build](app/build.gradle.kts) and aligned with [`site/notices.html`](site/notices.html)) alongside the attributions that apply to supported basemap and environmental data feeds.
 
 > **Notice Scope:** Individual third-party open-source library licenses below govern their respective components only. GeoSweep's own application source code is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE) (commercial licensing inquiries: `support@geosweep.app`), and the GeoSweep name, Supercell v2 emblem, and brand assets are **All Rights Reserved**.
 
@@ -55,12 +55,12 @@ The no-download browser app at [`site/app/`](site/app/) vendors MapLibre GL JS `
 Specific attributions apply depending on the basemap style, catalog preset, or user-configured server active in GeoSweep:
 
 - **Basemap Tiles:** `© OpenFreeMap` · `© OpenStreetMap contributors` (Open Database License, ODbL), or your configured MapLibre style provider.
-- **Offline reference map** — The v1.1.1 bundled boundaries archive derives from the Natural Earth coastlines, lakes, and borders in the widget data. Imported archives retain their providers’ attribution requirements.
+- **Offline reference map** — The v1.1.2 bundled boundaries archive derives from the Natural Earth coastlines, lakes, and borders in the widget data. Imported archives retain their providers’ attribution requirements.
 - **Identify routing boundary:** Derived from the [U.S. Census Bureau's 2024 1:500,000 cartographic state boundary files](https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html), simplified for on-device use. This approximate boundary is not an NWS service-area map.
 - **Meteorological & Earth Observation Feeds:**
   - NOAA / National Weather Service (NWS)
   - Environment and Climate Change Canada (ECCC MSC GeoMet OGC API)
-  - Open-Meteo Global Surface Model (v1.0.1 only). The v1.1.1 default uses NOAA/NWS.
+  - Open-Meteo Global Surface Model (v1.0.1 only). The v1.1.2 default uses NOAA/NWS.
   - Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13 feeds)
   - User-hosted `pygeoapi` instances or agency OGC services configured in the app.
 

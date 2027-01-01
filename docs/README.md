@@ -6,6 +6,8 @@ document linked below.
 
 ## Start here & source of truth
 
+For v1.1.2, see the [release notes](../CHANGELOG.md), [APK verification steps](operations/release-signing-runbook.md), and [test evidence](implementation-status.md).
+
 | Page | Audience | Role |
 | --- | --- | --- |
 | [Implementation status](implementation-status.md) | All | **Authoritative** runtime, build, and test verification state (and known gaps) |
@@ -32,7 +34,7 @@ document linked below.
 | [Location, heading, and range rings](components/location-heading-range-rings.md) | Sensor fusion, cold-start hydration, geodesic rings, and shared map overlays |
 | [OGC utilities](components/ogc-utilities.md) | `AntimeridianRingSplitter`, `FairUseBackoffInterceptor`, `RotatingGeoJsonlLogger`, and network hardening |
 | [Catalog and CI](components/catalog-and-ci.md) | API 33+ Ed25519 signed catalog presets, release signing config, and GitHub Actions workflows |
-| [Browser app (`site/app/`)](components/browser-app.md) | v1.1.1 no-download browser app: capabilities, browser storage/permission limits, and Android platform boundary |
+| [Browser app (`site/app/`)](components/browser-app.md) | v1.1.2 no-download browser app: capabilities, browser storage/permission limits, and Android platform boundary |
 | [GitHub Pages website (`site/`)](components/github-pages-website.md) | Static site layout, CSP/token rules, local preview server steps, validation, and deployment |
 
 ## Operations runbooks
@@ -56,7 +58,7 @@ document linked below.
 
 The current public Android distribution is sideload-only via signed GitHub
 Releases. The docs below are retained for reference if a future `play` flavor
-submission is pursued; they are deferred and are not active v1.1.1 release
+submission is pursued; they are deferred and are not active v1.1.2 release
 requirements.
 
 | Page | Purpose |

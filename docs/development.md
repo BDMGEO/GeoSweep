@@ -143,8 +143,12 @@ See [release signing runbook](operations/release-signing-runbook.md) for upload-
 
 ## Automation and Coverage
 
+PR checks cover browser screenshots and accessibility, Android HUD rendering, and API contracts. Inspect the artifacts for the exact commit under review. The browser tests use controlled responses, so live provider checks remain part of [manual QA](manual-steps.md).
+
+The development requirements pin the upstream Pillow fix for CVE-2026-137940 by commit and SHA-256. Building it from source requires JPEG and zlib headers on Linux (`libjpeg-dev` and `zlib1g-dev` on Ubuntu). Windows builds need Microsoft C++ Build Tools and the native libraries. Pillow is used by the artwork tools and is absent from the Android APK.
+
 See the [CI/CD guide](../site/docs/ci-cd.html) for workflow triggers, release checks, and artifacts. The [testing and coverage guide](../site/docs/coverage-and-testing.html) covers the combined report and badge. Run both debug test variants and `:core:test` before `:jacocoMergedReport` (which merges `:core:jacocoTestReport`, `:app:jacocoPlayDebugReport`, and `:app:jacocoSideloadDebugReport` with Robolectric `isIncludeNoLocationClasses = true`). The CI line coverage threshold is the greater of 80% and the previous badge percentage minus one percentage point. Hardware checks remain separate in the [manual checklist](manual-steps.md).
 
 ## Browser app (site/app/)
 
-The v1.1.1 browser app is static and needs no Android toolchain. Serve site/ with the steps in [GitHub Pages website](components/github-pages-website.md#run-the-website-locally) and open /app/. Geolocation and Web Crypto require a secure context (https:// or http://localhost). Browser module tests live in `tools/tests/webapp/*.test.mjs` and run with `node --test tools/tests/webapp/*.test.mjs`. The site validation and contrast checks are `python tools/checks/validate_site.py` and `python tools/checks/check_contrast.py`. Browser runtime verification is tracked in QA-33 and remains pending. See the [browser app reference](components/browser-app.md).
+The v1.1.2 browser app is static and needs no Android toolchain. Serve site/ with the steps in [GitHub Pages website](components/github-pages-website.md#run-the-website-locally) and open /app/. Geolocation and Web Crypto require a secure context (https:// or http://localhost). Browser module tests live in `tools/tests/webapp/*.test.mjs` and run with `node --test tools/tests/webapp/*.test.mjs`. The site validation and contrast checks are `python tools/checks/validate_site.py` and `python tools/checks/check_contrast.py`. Browser runtime verification is tracked in QA-33 and remains pending. See the [browser app reference](components/browser-app.md).

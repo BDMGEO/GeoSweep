@@ -20,7 +20,7 @@ GeoSweep supports these application surfaces and baselines:
 
 | Surface | Supported baseline | Security boundary |
 | --- | --- | --- |
-| Native Android app | v1.1.1 is actively maintained. Upgrade v1.0.x and v1.1.0 to v1.1.1. Android 8.0+ (API 26+); `targetSdk = 36` | Android permissions, app sandbox, and Android Keystore |
+| Native Android app | v1.1.2 is actively maintained. Upgrade earlier versions to v1.1.2. Android 8.0+ (API 26+); `targetSdk = 36` | Android permissions, app sandbox, and Android Keystore |
 | Android Auto | Android 11+ (API 30+) host | Android for Cars host allowlist in non-debuggable releases |
 | Browser web app | Modern desktop and mobile browsers over HTTPS | Browser permissions, Web Crypto, browser storage, and CORS |
 
@@ -67,10 +67,10 @@ The browser app at [`site/app/`](site/app/) uses browser-controlled storage and 
 
   ```sh
   sha256sum -c --ignore-missing SHA256SUMS.txt
-  apksigner verify --print-certs geosweep-v1.1.1-sideload-release.apk
+  apksigner verify --print-certs geosweep-v1.1.2-sideload-release.apk
   ```
 
-  On Windows PowerShell, use `Get-FileHash .\geosweep-v1.1.1-sideload-release.apk -Algorithm SHA256` and compare its result with the matching checksum entry. If a release lacks a checksum or signing-certificate fingerprint, its verification record is incomplete; do not infer either value from another release.
+  On Windows PowerShell, use `Get-FileHash .\geosweep-v1.1.2-sideload-release.apk -Algorithm SHA256` and compare its result with the matching checksum entry. If a release lacks a checksum or signing-certificate fingerprint, its verification record is incomplete; do not infer either value from another release.
 
 ### 8. Zero Committed Signing Keys or PEMs
 
