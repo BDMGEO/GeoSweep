@@ -1,3 +1,5 @@
+import { localTime } from "./local-time.js";
+
 let offset = 0;
 export const radarNow = () => Date.now() + offset;
 export const clockOffset = () => offset;
@@ -33,8 +35,7 @@ const STALE_AFTER_MS = 10 * 60 * 1000;
 export function radarStatus({ current, pending, playing, lastScan, scanUnavailable }, now = radarNow()) {
   if (!current || (pending && !playing)) return { label: "Loading radar…", state: "" };
   if (current.time != null) {
-    const time = new Date(current.time).toISOString().slice(11, 16);
-    return { label: (playing ? "PLAY " : "PAUSED ") + time + " UTC", state: "history" };
+    return { label: (playing ? "PLAY " : "PAUSED ") + localTime(current.time), state: "history" };
   }
   if (playing && pending) return { label: "Buffering…", state: "" };
   if (!lastScan) return scanUnavailable
@@ -43,10 +44,10 @@ export function radarStatus({ current, pending, playing, lastScan, scanUnavailab
   if (now - lastScan >= STALE_AFTER_MS) {
     return { label: "STALE -" + Math.floor((now - lastScan) / 60000) + "m", state: "stale" };
   }
-  const time = new Date(lastScan).toISOString().slice(11, 16);
+  const time = localTime(lastScan);
   return scanUnavailable
-    ? { label: "Last known " + time + " UTC", state: "stale" }
-    : { label: "LIVE " + time + " UTC", state: "live" };
+    ? { label: "Last known " + time, state: "stale" }
+    : { label: "LIVE " + time, state: "live" };
 }
 
 /** Fetch the published IEM USCOMP N0Q acquisition time, in epoch milliseconds. */
@@ -74,16 +75,8 @@ export async function scanTime(signal) {
   return timestamp;
 }
 
-/** Format an acquisition time in UTC and mark scans ten minutes old or older. */
+/** Format the local acquisition time and mark scans ten minutes old or older. */
 export function scanLabel(ms, now = radarNow()) {
   if (!Number.isFinite(ms) || !Number.isFinite(now)) throw new RangeError("Invalid radar scan time");
-  const time = new Date(ms);
-  if (!Number.isFinite(time.getTime())) throw new RangeError("Invalid radar scan time");
-  const hhmm = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  }).format(time);
-  return `Scan ${hhmm} UTC${now - ms >= STALE_AFTER_MS ? " · STALE" : ""}`;
+  return `Scan ${localTime(ms)}${now - ms >= STALE_AFTER_MS ? " · STALE" : ""}`;
 }

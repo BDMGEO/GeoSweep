@@ -17,6 +17,7 @@ import { bootGuard, recoveryReport } from "./safe-mode.js";
 import { clearHistory, radarTile, tileStats } from "./tiles.js";
 import { recolor } from "./palette.js";
 import { frames, frameLabel, FramePool, rollingEnd } from "./playback.js";
+import { archiveInstant, localInput, refreshClock } from "./local-time.js";
 
 const el = id => document.getElementById(id);
 function setSpeed(value) {
@@ -51,6 +52,7 @@ const guard = bootGuard(storage);
 let gpuFailure = false;
 const scrub = el("scrub");
 const archive = el("archive");
+const archiveZone = el("archive-zone");
 const ringIds = ["rings-0", "rings-1", "rings-2"];
 let map, pool, polling, request, lastScan, timeline, seekTimer;
 const preferences = readPreferences();
@@ -529,7 +531,10 @@ document.addEventListener("visibilitychange", () => {
     pause();
     status();
   }
-  else if (!document.hidden && mode !== "widget") checkScan();
+  else if (!document.hidden) {
+    tick();
+    if (mode !== "widget") checkScan();
+  }
 });
 el("zoom-in").onclick = () => map.zoomIn();
 el("zoom-out").onclick = () => map.zoomOut();
@@ -640,18 +645,35 @@ el("latest").onclick = () => {
   checkScan();
 };
 archive.required = true;
+archive.oninput = () => archive.setCustomValidity("");
+function archiveBounds() {
+  const format = archiveZone.value === "utc" ? ms => new Date(ms).toISOString().slice(0, 16) : localInput;
+  archive.min = format(Date.UTC(2012, 0, 1));
+  archive.max = format(rollingEnd(radarNow()));
+}
+archiveZone.onchange = () => {
+  archive.setCustomValidity("");
+  archiveBounds();
+};
 el("apply-archive").onclick = () => {
+  const end = archiveZone.value === "utc" ? Date.parse(archive.value + "Z") : archiveInstant(archive.value);
+  archive.setCustomValidity(archive.value && !Number.isFinite(end)
+    ? "This time does not exist in your time zone. Choose another time." : "");
   if (!archive.reportValidity()) return;
   pause();
   stopScan();
   follow = false;
-  setWindow(Date.parse(archive.value + "Z"));
+  setWindow(end);
   archive.closest("details").open = false;
   el("settings-sheet").close();
   show(timeline.at(-1));
 };
 function tick() {
-  archive.max = new Date(rollingEnd(radarNow())).toISOString().slice(0, 16);
+  const zone = refreshClock();
+  const name = zone || "Device time";
+  if (archiveZone.options[0].textContent !== name) archiveZone.options[0].textContent = name;
+  archiveBounds();
+  if (!seekTimer) scrub.setAttribute("aria-valuetext", frameLabel(selected));
   if (follow && !lastScan) setWindow(liveEnd());
   status();
 }

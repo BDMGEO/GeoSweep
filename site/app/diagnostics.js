@@ -1,5 +1,6 @@
 import { clearHistory, tileStats } from "./tiles.js";
 import { listRegions } from "./region-store.js";
+import { localStamp, localTime } from "./local-time.js";
 
 const events = [];
 const FRAME_SLOT_MS = 5 * 60_000;
@@ -72,7 +73,7 @@ export function radarHealth(end, minutes = 30, selected = selectedFrameSlot) {
 
 const number = value => Number.isFinite(value) && value >= 0 ? value : 0;
 const size = bytes => (number(bytes) / 1048576).toFixed(2) + " MiB";
-const time = ms => Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 19).replace("T", " ") + " UTC" : "Unknown";
+const time = ms => Number.isFinite(ms) ? localStamp(ms, true) : "Unknown";
 
 function layerRows(layer) {
   return [
@@ -115,7 +116,7 @@ export function report(state, stats, stored) {
       ["Saved tile data", stored ? size(stored.bytes) : "Unavailable"]
     ]],
     ["Recent Events", events.length ? events.map(event =>
-      [time(event.time).slice(11), messages[event.code] + " × " + event.count]) : [["This session", "No events"]]]
+      [localTime(event.time, true), messages[event.code] + " × " + event.count]) : [["This session", "No events"]]]
   ];
   return cards;
 }
@@ -190,9 +191,8 @@ export function setupDiagnostics(snapshot) {
     detail.className = "radar-health-detail";
     if (health.selected) {
       const selectedTime = health.selected.time;
-      const stamp = new Date(selectedTime).toISOString().slice(11, 16);
       const stateLabel = health.selected.state === "unknown" ? "No measurement" : health.selected.state[0].toUpperCase() + health.selected.state.slice(1);
-      const timeLabel = selectedTime === health.end ? (state.historical ? stamp + " UTC" : "Now") : stamp + " UTC";
+      const timeLabel = selectedTime === health.end && !state.historical ? "Now" : localTime(selectedTime);
       detail.textContent = `Selected: ${timeLabel} · ${stateLabel}` +
         (Number.isFinite(health.selected.ms) ? ` · ${(health.selected.ms / 1000).toFixed(2)} s` : "");
     } else detail.textContent = "No radar time window available.";
@@ -231,8 +231,7 @@ export function setupDiagnostics(snapshot) {
       const button = document.createElement("button");
       button.type = "button"; button.className = `radar-slice is-${item.state}`;
       button.dataset.frameTime = String(item.time); button.dataset.chart = chartId;
-      const date = new Date(item.time);
-      const caption = `${date.toISOString().slice(11, 16)} UTC, ${item.state === "unknown" ? "no measurement" : item.state}`;
+      const caption = `${localTime(item.time)}, ${item.state === "unknown" ? "no measurement" : item.state}`;
       button.setAttribute("aria-label", caption);
       if (selected === item.time) { button.setAttribute("aria-pressed", "true"); button.classList.add("is-selected"); }
       button.tabIndex = selected === item.time || (!items.some(entry => entry.time === selected) && index === 0) ? 0 : -1;

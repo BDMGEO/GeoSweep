@@ -280,8 +280,12 @@
         <details class="archive-details">
           <summary>Archive</summary>
           <div class="archive-popover">
-            <label for="archive">Archive End Time (UTC)</label>
-            <input id="archive" type="datetime-local" step="300" min="2012-01-01T00:00" aria-describedby="archive-hint">
+            <label for="archive">Archive End Time</label>
+            <select id="archive-zone" class="timeline-select" aria-label="Archive time zone">
+              <option value="local">Device time</option>
+              <option value="utc">UTC</option>
+            </select>
+            <input id="archive" type="datetime-local" step="300" aria-describedby="archive-hint">
             <span id="archive-hint" class="archive-hint">Use five-minute intervals.</span>
             <button id="apply-archive" class="timeline-latest" type="button">Load Archive</button>
           </div>

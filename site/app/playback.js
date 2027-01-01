@@ -1,3 +1,5 @@
+import { localStamp } from "./local-time.js";
+
 const STEP = 300000;
 const START = Date.UTC(2012, 0, 1);
 
@@ -15,7 +17,7 @@ export function frames(end, minutes) {
 }
 
 export function frameLabel(ms) {
-  return ms === null ? "Latest" : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  return ms === null ? "Latest" : localStamp(ms);
 }
 
 // Keep the last complete frame visible while MapLibre loads one replacement.

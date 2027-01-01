@@ -82,7 +82,12 @@ def check(page, port):
     page.click("#play")
     assert "PAUSED" in page.inner_text("#status")
     page.locator("#scrub").press("End")
-    page.wait_for_selector('.status-copy:text-is("PAUSED 12:00 UTC")')
+    page.wait_for_function("""() => {
+        const local = new Intl.DateTimeFormat(undefined, {
+            hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+        }).format(Date.UTC(2026, 0, 1, 12));
+        return document.querySelector('.status-copy').textContent === 'PAUSED ' + local;
+    }""")
     page.click("#latest")
     page.wait_for_selector('#status[data-state="stale"]')
     for width, height in [(320, 568), (390, 844), (844, 390), (1280, 800)]:

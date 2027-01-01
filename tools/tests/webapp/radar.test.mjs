@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { radarStatus, scanLabel, scanTime, estimateOffset } from "../../../site/app/radar.js";
+import { localTime } from "../../../site/app/local-time.js";
 
 test("the pill reports only displayed imagery and separates playback from live freshness", () => {
   const lastScan = Date.UTC(2026, 4, 1, 12, 30);
   const ready = { current: { time: null }, lastScan };
   assert.equal(radarStatus({ lastScan, pending: {} }, lastScan).state, "");
-  assert.equal(radarStatus(ready, lastScan).label, "LIVE 12:30 UTC");
+  assert.equal(radarStatus(ready, lastScan).label, "LIVE " + localTime(lastScan));
   assert.equal(radarStatus(ready, lastScan + 600000).label, "STALE -10m");
   assert.equal(radarStatus({ ...ready, scanUnavailable: true }, lastScan).state, "stale");
   const playing = { ...ready, pending: {}, playing: true };
   assert.equal(radarStatus(playing, lastScan).state, "");
-  assert.equal(radarStatus({ ...playing, current: { time: lastScan - 300000 } }, lastScan).label, "PLAY 12:25 UTC");
+  assert.equal(radarStatus({ ...playing, current: { time: lastScan - 300000 } }, lastScan).label, "PLAY " + localTime(lastScan - 300000));
 });
 
 const endpoint = "https://iem.weather.im/data/gis/images/4326/USCOMP/n0q_0.json";
@@ -58,10 +59,10 @@ test("scanTime rejects unsuccessful, redirected, wrong-product, future, and off-
   }
 });
 
-test("scanLabel uses UTC and marks exactly ten minutes as stale without LIVE wording", () => {
+test("scanLabel uses local time and marks exactly ten minutes as stale without LIVE wording", () => {
   const scan = Date.UTC(2026, 11, 31, 23, 55);
-  assert.equal(scanLabel(scan, scan + 9 * 60_000), "Scan 23:55 UTC");
-  assert.equal(scanLabel(scan, scan + 10 * 60_000), "Scan 23:55 UTC · STALE");
+  assert.equal(scanLabel(scan, scan + 9 * 60_000), "Scan " + localTime(scan));
+  assert.equal(scanLabel(scan, scan + 10 * 60_000), "Scan " + localTime(scan) + " · STALE");
   assert.equal(scanLabel(scan, scan + 10 * 60_000).includes("LIVE"), false);
 });
 

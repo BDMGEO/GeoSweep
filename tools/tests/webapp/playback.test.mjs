@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { frames, rollingEnd, FramePool, frameLabel } from "../../../site/app/playback.js";
+import { localStamp } from "../../../site/app/local-time.js";
 
 const end = Date.UTC(2026, 1, 2, 0, 0);
 test("rolling radar subtracts three minutes and floors across UTC midnight", () => {
   assert.equal(rollingEnd(end + 179999), end - 300000);
   assert.equal(rollingEnd(end + 180000), end);
-  assert.equal(frameLabel(end - 300000), "2026-02-01 23:55 UTC");
+  assert.equal(frameLabel(end - 300000), localStamp(end - 300000));
   assert.equal(frameLabel(null), "Latest");
 });
 

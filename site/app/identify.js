@@ -2,6 +2,7 @@ import { queryCoverage } from "./coverage.js";
 import { formatReading } from "./coverage-units.js";
 import { inCoverage } from "./boundary.js";
 import { weatherAt } from "./nws.js";
+import { localStamp } from "./local-time.js";
 
 const el = id => document.getElementById(id);
 const sheet = el("identify-sheet");
@@ -100,7 +101,7 @@ query.onclick = async () => {
       ? result.wind.replace(/[0-9]+(?:\.[0-9]+)?/g, n => String(Math.round(Number(n) * 1.609344))).replace("mph", "km/h")
       : result.wind;
     el("wind").textContent = wind ? "Wind " + wind : "Wind unavailable";
-    el("valid").textContent = "From " + result.time.slice(0, 16).replace("T", " ") + " UTC";
+    el("valid").textContent = "From " + localStamp(Date.parse(result.time));
     note.textContent = "NWS hourly forecast";
     el("forecast").hidden = false;
   } catch (error) {
