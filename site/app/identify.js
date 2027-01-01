@@ -20,12 +20,14 @@ export function identify(point, services = [], useMetric = false) {
   metric = useMetric;
   service.replaceChildren(new Option("National Weather Service", ""));
   services.forEach(({ title }, i) => service.add(new Option(title, String(i))));
+  if (services.length) service.value = "0";
   el("service-label").hidden = !services.length;
   service.disabled = false;
   center = point;
   el("point").textContent = point.lat.toFixed(4) + "°, " + point.lng.toFixed(4) + "°";
   resetQuery();
   sheet.showModal();
+  query.click();
 }
 
 function resetQuery() {
@@ -56,6 +58,7 @@ query.onclick = async () => {
   const current = new AbortController();
   controller = current;
   query.disabled = true;
+  query.textContent = "Loading…";
   service.disabled = true;
   readings.hidden = true;
   el("forecast").hidden = true;

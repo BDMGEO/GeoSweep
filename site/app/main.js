@@ -304,6 +304,7 @@ function syncConnection() {
     checkScan();
     if (mode !== "widget") polling = setInterval(checkScan, 60000);
   } else {
+    setIdentifyMode(false);
     clearCustom(map);
     pool.clear();
     el("playback").disabled = true;
@@ -313,6 +314,7 @@ function syncConnection() {
 }
 
 function loading() {
+  setIdentifyMode(false);
   simple.inert = true;
   pause();
   clearInterval(polling);
@@ -484,6 +486,11 @@ async function launch() {
       attributionControl: false
     });
     map.on("style.load", loadLayers);
+    map.on("click", event => {
+      if (!enabled("identify") || !weatherAvailable()) return;
+      setIdentifyMode(false);
+      identify(event.lngLat.wrap(), [...services, ...custom.services()], metric);
+    });
     map.on("resize", () => { if (pool) updateCenter(); });
     map.on("move", () => { if (pool) updateCenter(); });
     map.on("error", event => {
@@ -746,7 +753,22 @@ el("layers").onclick = () => {
   el("layer-sheet").showModal();
   el("layer-sheet").scrollTop = 0;
 };
-el("identify").onclick = () => identify(map.getCenter().wrap(), [...services, ...custom.services()], metric);
+function setIdentifyMode(active) {
+  for (const id of ["identify", "simple-identify"]) el(id).setAttribute("aria-pressed", String(active));
+  const feedback = el("identify-feedback");
+  feedback.hidden = !active;
+  if (active) {
+    const endpoint = [...services, ...custom.services()][0];
+    feedback.textContent = "Select a point on the map. Coordinates will be sent to " +
+      (endpoint ? new URL(endpoint.url).hostname : "the National Weather Service (within U.S. coverage)") +
+      ". Select Identify again or press Escape to cancel.";
+  }
+  if (map) map.getCanvas().classList.toggle("identify-active", active);
+}
+el("identify").onclick = () => setIdentifyMode(!enabled("identify"));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && enabled("identify")) setIdentifyMode(false);
+});
 
 const currentConfig = () => encodeSettings(enabled("radar") ? overlay : -1, opacity, metric, custom.endpoints());
 el("export-config").onclick = () => {

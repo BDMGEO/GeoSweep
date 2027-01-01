@@ -342,6 +342,9 @@ button:disabled { cursor: wait; opacity: .65; }
 #identify circle { fill: currentColor; stroke: none; }
 #settings svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 #location-feedback:not([hidden]) { position: absolute; z-index: 5; top: 160px; left: 16px; max-width: 260px; padding: 10px 12px; border-radius: 10px; background: var(--hud-panel); color: var(--hud-ink); }
+#identify-feedback:not([hidden]) { position: absolute; z-index: 5; top: 230px; right: 16px; max-width: min(300px, calc(100% - 32px)); padding: 10px 12px; border: 1px solid var(--hud-line); border-radius: 10px; background: var(--hud-panel); color: var(--hud-ink); pointer-events: none; }
+#identify[aria-pressed="true"], #simple-identify[aria-pressed="true"] { border-color: #7dd3fc; background: #075985; color: #fff; }
+.maplibregl-canvas.identify-active { cursor: crosshair; }
 [data-mode="full"] .zoom-divider, [data-mode="car"] #location, [data-mode="widget"] #location { display: none; }
 #rings .rings-glyph { transform: scale(1.45); }
 #rings[aria-pressed="false"] .rings-glyph { color: var(--hud-muted); }

@@ -96,12 +96,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg>
       </button>
       <button id="rings" class="hud-button" aria-label="Distance rings" title="Distance rings" type="button" aria-pressed="true"><span class="rings-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button>
-      <button id="identify" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Identify weather at map center" title="Identify weather at map center" disabled>
+      <button id="identify" class="hud-button" type="button" aria-pressed="false" aria-label="Identify weather on map" title="Identify weather on map" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-7 0a7 7 0 1 1 14 0 7 7 0 1 1-14 0M12 2v3M12 19v3M2 12h3M19 12h3M12 11v5"/><circle cx="12" cy="8.5" r="1"/></svg>
       </button>
     </nav>
 
     <p id="location-feedback" role="status" hidden></p>
+    <p id="identify-feedback" role="status" hidden></p>
 
     <dialog id="diagnostic-sheet" class="sheet" aria-labelledby="diagnostic-title">
       <form method="dialog" class="sheet-heading"><h2 id="diagnostic-title">Diagnostics</h2><button>Close</button></form>
@@ -356,7 +357,7 @@
     <nav id="simple-bar" aria-label="Quick map controls" hidden>
       <button type="button" id="simple-play">Play</button>
       <button type="button" id="simple-latest">Latest</button>
-      <button type="button" id="simple-identify">Identify</button>
+      <button type="button" id="simple-identify" aria-pressed="false">Identify</button>
       <button type="button" id="recenter">Recenter</button>
       <button type="button" id="wake" aria-pressed="false">Stay Awake</button>
       <button type="button" id="expand">Full Map</button>
