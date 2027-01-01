@@ -338,8 +338,10 @@ button:disabled { cursor: wait; opacity: .65; }
 [data-mode="full"] :is(#zoom-in,#layers) { border-radius: 14px 14px 0 0; }
 [data-mode="full"] :is(#zoom-out,#rings) { border-radius: 0 0 14px 14px; border-top: 0; }
 [data-mode="full"] :is(#location,#identify) { margin-top: 12px; border-radius: 14px; }
-#location svg { width: 22px; height: 22px; fill: currentColor; }
+#location svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#location .location-direction { fill: currentColor; stroke: none; }
 #identify svg { width: 22px; height: 22px; stroke-width: 2; stroke-linecap: round; }
+#identify circle { fill: currentColor; stroke: none; }
 #settings svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 #location-feedback:not([hidden]) { position: absolute; z-index: 5; top: 160px; left: 16px; max-width: 260px; padding: 10px 12px; border-radius: 10px; background: var(--hud-panel); color: var(--hud-ink); }
 [data-mode="full"] .zoom-divider, [data-mode="car"] #location, [data-mode="widget"] #location { display: none; }
@@ -352,7 +354,7 @@ button:disabled { cursor: wait; opacity: .65; }
 .map-shell:not([data-mode="full"]) .playback-card, .map-shell:has(#map-launch:not([hidden])) :is(.playback-card,.map-tools,.zoom-control) { display: none; }
 #playback:not([hidden]) { width: 100%; display: grid; grid-template-columns: 50px minmax(0,1fr) 48px; grid-template-rows: 46px 34px; gap: 0 10px; padding: 7px 10px; border-radius: 23px; align-items: center; }
 #playback .timeline-head { display: contents; }
-#play { grid-area: 1 / 1 / 3; width: 48px; min-width: 48px; height: 48px; padding: 0; border: 1.5px solid var(--hud-accent); border-radius: 50%; color: var(--hud-accent); background: transparent; font-size: 0; }
+#play { grid-area: 1 / 1 / 3; display: flex; align-items: center; justify-content: center; width: 48px; min-width: 48px; height: 48px; padding: 0; border: 1.5px solid var(--hud-accent); border-radius: 50%; color: var(--hud-accent); background: transparent; font-size: 0; }
 #play .timeline-play-icon { display: block; width: 22px; height: 22px; fill: currentColor; }
 #play .timeline-pause-bars { display: none; }
 #play[aria-label="Pause"] .timeline-play-triangle { display: none; }
