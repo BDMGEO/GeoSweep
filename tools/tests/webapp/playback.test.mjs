@@ -60,6 +60,7 @@ test("only ready replacements displace the displayed frame, with one preload at 
     assert.equal(layers.size, 2);
     assert.equal(layers.get(live).paint["raster-opacity"], 0.72);
     assert.equal(sources.get(pool.pending.id).tiles[0], "assist://frame/" + (end - 300000) + "/{z}/{x}/{y}.png");
+    assert.equal(sources.get(pool.pending.id).tileSize, 512, "radar requests one zoom level less detail per tile");
     assert.deepEqual(shown, [null]);
     events.get("error")({ sourceId: pool.pending.id });
     assert.equal(failures, 1);
@@ -78,9 +79,51 @@ test("only ready replacements displace the displayed frame, with one preload at 
     events.get("error")({ sourceId: pool.current.id });
     assert.equal(health.at(-1).state, "ready", "a late tile error preserves the recorded load");
     pool.show(null, false, 0, false, true);
+    assert.equal(sources.get(pool.pending.id).tileSize, 256, "satellite keeps its independent tile pyramid");
     ready(pool.pending.id);
     await flush();
     assert.equal(health.length, 8, "satellite does not contribute to radar health");
+  } finally {
+    pool.dispose();
+  }
+  assert.equal(sources.size + layers.size + events.size, 0);
+});
+
+test("a transient viewport load waits for the next settled event and repeated events do not reset pacing", async () => {
+  const sources = new Map();
+  const layers = new Map();
+  const events = new Map();
+  const shown = [];
+  let loaded = false;
+  const map = {
+    on: (name, handler) => events.set(name, handler),
+    off: name => events.delete(name),
+    getLayer: id => layers.get(id),
+    getSource: id => sources.get(id),
+    removeLayer: id => layers.delete(id),
+    removeSource: id => sources.delete(id),
+    addSource: (id, source) => sources.set(id, source),
+    addLayer: layer => layers.set(layer.id, layer),
+    setPaintProperty: (id, key, value) => { layers.get(id).paint[key] = value; },
+    isSourceLoaded: () => loaded
+  };
+  const pool = new FramePool(map, time => shown.push(time), () => {});
+  const ready = id => events.get("sourcedata")({ sourceId: id, isSourceLoaded: true, sourceDataType: "content" });
+  const flush = ms => new Promise(resolve => setTimeout(resolve, ms));
+  try {
+    pool.show(end, false);
+    const id = pool.pending.id;
+    loaded = false;
+    ready(id);
+    ready(id);
+    await flush(10);
+    assert.equal(pool.current, undefined, "do not promote while the viewport has outstanding requests");
+    loaded = true;
+    ready(id);
+    ready(id);
+    await flush(10);
+    assert.deepEqual(shown, [end]);
+    assert.equal(sources.size, 1);
   } finally {
     pool.dispose();
   }

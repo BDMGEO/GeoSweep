@@ -25,9 +25,29 @@ export async function syncClock() {
   finally { clearTimeout(timeout); }
 }
 
-const METADATA_URL = "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json";
+const METADATA_URL = "https://iem.weather.im/data/gis/images/4326/USCOMP/n0q_0.json";
 const ARCHIVE_START_MS = Date.UTC(2012, 0, 1);
 const STALE_AFTER_MS = 10 * 60 * 1000;
+
+// Only describe the scan as live once its raster is on screen.
+export function radarStatus({ current, pending, playing, lastScan, scanUnavailable }, now = radarNow()) {
+  if (!current || (pending && !playing)) return { label: "Loading radar…", state: "" };
+  if (current.time != null) {
+    const time = new Date(current.time).toISOString().slice(11, 16);
+    return { label: (playing ? "PLAY " : "PAUSED ") + time + " UTC", state: "history" };
+  }
+  if (playing && pending) return { label: "Buffering…", state: "" };
+  if (!lastScan) return scanUnavailable
+    ? { label: "Scan time unavailable", state: "stale" }
+    : { label: "Checking radar…", state: "" };
+  if (now - lastScan >= STALE_AFTER_MS) {
+    return { label: "STALE -" + Math.floor((now - lastScan) / 60000) + "m", state: "stale" };
+  }
+  const time = new Date(lastScan).toISOString().slice(11, 16);
+  return scanUnavailable
+    ? { label: "Last known " + time + " UTC", state: "stale" }
+    : { label: "LIVE " + time + " UTC", state: "live" };
+}
 
 /** Fetch the published IEM USCOMP N0Q acquisition time, in epoch milliseconds. */
 export async function scanTime(signal) {

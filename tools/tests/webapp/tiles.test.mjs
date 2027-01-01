@@ -31,11 +31,12 @@ test("fetches the current IEM N0Q tile without cache or credentials", async () =
   }
 });
 
-test("builds IEM WMS 1.1.1 GetMap requests for strict UTC frame tiles", async () => {
+test("falls back to the same UTC WMS frame on a mosaic transport failure", async () => {
   const originalFetch = globalThis.fetch;
   let request;
   globalThis.fetch = async url => {
     request = new URL(url);
+    if (request.hostname === "iem.weather.im") throw new TypeError("network failure");
     return mockResponse();
   };
   try {
@@ -66,6 +67,31 @@ test("rejects XML and invalid image bodies returned with success", async () => {
     await assert.rejects(radarTile({ url: "iem://4/4/6.png" }), /not a PNG image/);
     globalThis.fetch = async () => mockResponse(200, new Uint8Array([1, 2, 3]));
     await assert.rejects(radarTile({ url: "iem://4/4/6.png" }), /did not contain a PNG/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("shares a UTC mosaic request while allowing independent cancellation and buffer transfer", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async url => {
+    calls++;
+    assert.equal(url, "https://iem.weather.im/c/tile.py/1.0.0/ridge::USCOMP-N0Q-202001011235/1/0/0.png");
+    return mockResponse();
+  };
+  try {
+    const timestamp = Date.UTC(2020, 0, 1, 12, 35);
+    const frame = { url: `iem://frame/${timestamp}/1/0/0.png` };
+    const controller = new AbortController();
+    const cancelled = radarTile(frame, controller);
+    const pair = Promise.all([radarTile(frame), radarTile(frame)]);
+    controller.abort();
+    await assert.rejects(cancelled, { name: "AbortError" });
+    const [first, second] = await pair;
+    structuredClone(first.data, { transfer: [first.data] });
+    assert.equal(calls, 1);
+    assert.equal(second.data.byteLength, 8);
   } finally {
     globalThis.fetch = originalFetch;
   }

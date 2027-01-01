@@ -17,13 +17,14 @@ const layerStats = {
 };
 const starts = [];
 const queue = [];
+const inFlight = new Map();
 let pumpTimer;
 
 function abortError() {
   return new DOMException("The operation was aborted", "AbortError");
 }
 
-function parseTileUrl(value) {
+function parseTileUrl(value, fallback = false) {
   // Older Android Chrome treats custom schemes as opaque paths. Match the
   // complete local protocol instead of relying on URL.hostname or normalization.
   if (typeof value !== "string") throw new TypeError("Invalid IEM tile URL");
@@ -38,6 +39,10 @@ function parseTileUrl(value) {
       throw new RangeError("IEM frame timestamp must be a five-minute UTC frame since 2012 and not in the future");
     }
     if (z > 30 || x >= 2 ** z || y >= 2 ** z) throw new RangeError("IEM tile coordinates are outside the XYZ matrix");
+    if (!fallback) {
+      const stamp = new Date(timestamp).toISOString().slice(0, 16).replace(/[-:T]/g, "");
+      return `https://iem.weather.im/c/tile.py/1.0.0/ridge::USCOMP-N0Q-${stamp}/${z}/${x}/${y}.png`;
+    }
     const span = (2 * WEB_MERCATOR_HALF_WORLD) / (2 ** z);
     const minX = -WEB_MERCATOR_HALF_WORLD + x * span;
     const maxX = minX + span;
@@ -61,7 +66,11 @@ function parseTileUrl(value) {
   if (![z, x, y].every(Number.isSafeInteger) || z > 30 || x >= 2 ** z || y >= 2 ** z) {
     throw new RangeError("IEM tile coordinates are outside the XYZ matrix");
   }
-  return layers[satellite ? 1 : 0].template.replace("{z}", z).replace("{x}", x).replace("{y}", y);
+  // Keep signed catalog templates identical to Android. Browsers need the direct
+  // tile origin because the catalog host's redirect lacks CORS headers.
+  return layers[satellite ? 1 : 0].template
+    .replace("https://mesonet.agron.iastate.edu/cache/", "https://iem.weather.im/cache/")
+    .replace("{z}", z).replace("{x}", x).replace("{y}", y);
 }
 
 async function readImage(response) {
@@ -167,6 +176,87 @@ export function tileStats() {
   };
 }
 
+async function downloadTile(requestUrl, key, stats, controller, historical) {
+  const { signal } = controller;
+  // A stable UTC mosaic can be replayed without recomputing a WMS image.
+  // A transport failure gets one rate-limited WMS fallback for the same time and bounds.
+  for (let attempt = 0; ; attempt++) {
+    const release = await acquire(signal);
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const startedAt = Date.now();
+    stats.requests++;
+    try {
+      let response;
+      try {
+        response = await fetch(attempt ? parseTileUrl(key, true) : requestUrl, {
+          cache: "no-store", credentials: "omit", signal
+        });
+      } catch (error) {
+        if (historical && !attempt && error instanceof TypeError && !signal.aborted) continue;
+        throw error;
+      }
+      stats.lastStatus = response.status;
+      if (response.status === 429) cooldownFrom(response);
+      if (!response.ok) throw new Error(`IEM tile request failed (${response.status})`);
+      const data = await readImage(response);
+      stats.successes++;
+      stats.bytes += data.byteLength;
+      stats.durationMs += Date.now() - startedAt;
+      if (historical && !/no-store|private/i.test(response.headers.get("cache-control") ?? "")) {
+        remember(key, data);
+      }
+      return data;
+    } catch (error) {
+      if (error?.name !== "AbortError") stats.failures++;
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      release();
+    }
+  }
+}
+
+function sharedTile(requestUrl, key, stats, signal, historical) {
+  let entry = inFlight.get(key);
+  if (!entry) {
+    entry = { controller: new AbortController(), consumers: 0 };
+    inFlight.set(key, entry);
+    entry.promise = downloadTile(requestUrl, key, stats, entry.controller, historical).finally(() => {
+      if (inFlight.get(key) === entry) inFlight.delete(key);
+    });
+  } else {
+    stats.hits++;
+  }
+
+  entry.consumers++;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return false;
+      settled = true;
+      signal?.removeEventListener("abort", onAbort);
+      entry.consumers--;
+      return true;
+    };
+    const onAbort = () => {
+      if (!finish()) return;
+      stats.aborts++;
+      if (entry.consumers === 0) {
+        if (inFlight.get(key) === entry) inFlight.delete(key);
+        entry.controller.abort();
+      }
+      reject(abortError());
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    entry.promise.then(data => {
+      if (finish()) resolve(data.slice(0));
+    }, error => {
+      if (finish()) reject(error);
+    });
+    if (signal?.aborted) onAbort();
+  });
+}
+
 function remember(key, data) {
   if (data.byteLength > MAX_BYTES || history.has(key)) return;
   while (history.size >= MAX_TILES || historyBytes + data.byteLength > MAX_BYTES) {
@@ -194,39 +284,5 @@ export async function radarTile({ url }, abortController) {
     history.set(url, saved);
     return { data: saved.slice(0) };
   }
-  let release;
-  try {
-    release = await acquire(signal);
-  } catch (error) {
-    if (error?.name === "AbortError") stats.aborts++;
-    throw error;
-  }
-  const timeout = setTimeout(() => abortController?.abort(), 15000);
-  const startedAt = Date.now();
-  stats.requests++;
-  try {
-    const response = await fetch(requestUrl, {
-      cache: "no-store",
-      credentials: "omit",
-      signal
-    });
-    stats.lastStatus = response.status;
-    if (response.status === 429) cooldownFrom(response);
-    if (!response.ok) throw new Error(`IEM tile request failed (${response.status})`);
-    const data = await readImage(response);
-    stats.successes++;
-    stats.bytes += data.byteLength;
-    stats.durationMs += Date.now() - startedAt;
-    if (historical && !/no-store|private/i.test(response.headers.get("cache-control") ?? "")) {
-      remember(url, data);
-    }
-    return { data };
-  } catch (error) {
-    if (error?.name === "AbortError") stats.aborts++;
-    else stats.failures++;
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-    release();
-  }
+  return { data: await sharedTile(requestUrl, url, stats, signal, historical) };
 }

@@ -69,10 +69,22 @@ def check(page, port):
     assert href == "../app/?lat=40.20000&lon=-105.10000&zoom=11.0&preset=iem-nexrad-n0q"
     # WebKit workers require a real local origin when the page is route-intercepted.
     page.goto(f"http://127.0.0.1:{port}/app/?" + urlsplit(href).query)
-    page.click("#start")
     page.wait_for_selector("#settings:enabled")
     assert "40.200" in page.text_content("#coords")
     page.wait_for_selector('#frame-time:text-is("Latest")', state="attached", timeout=20000)
+    page.wait_for_selector('#status[data-state="stale"]')
+    assert page.locator("#status").bounding_box()["height"] >= 48
+    page.click("#status")
+    page.wait_for_selector("#diagnostic-sheet[open]")
+    page.keyboard.press("Escape")
+    page.click("#play")
+    page.wait_for_selector('#status[data-state="history"]')
+    page.click("#play")
+    assert "PAUSED" in page.inner_text("#status")
+    page.locator("#scrub").press("End")
+    page.wait_for_selector('.status-copy:text-is("PAUSED 12:00 UTC")')
+    page.click("#latest")
+    page.wait_for_selector('#status[data-state="stale"]')
     for width, height in [(320, 568), (390, 844), (844, 390), (1280, 800)]:
         page.set_viewport_size({"width": width, "height": height})
         left, right, player = [page.locator(selector).bounding_box()
@@ -112,6 +124,7 @@ def check(page, port):
     page.wait_for_selector("#saved-services button")
     page.click('#layer-sheet button:text("Done")')
     page.click("#identify")
+    page.click("#map canvas")
     page.select_option("#service", "0")
     assert not sent
     page.click("#query")

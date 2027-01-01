@@ -4,14 +4,14 @@ export const layers = [
     title: "NEXRAD Base Reflectivity (Live & 6h)",
     opacity: 0.72,
     attribution: "NOAA / NWS • Iowa Environmental Mesonet (IEM)",
-    template: "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"
+    template: "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"
   },
   {
     id: "iem-goes-east-ir",
     title: "GOES-East Band 13 Clean IR Cloud Imagery",
     opacity: 0.55,
     attribution: "NOAA GOES-East • Iowa Environmental Mesonet (IEM)",
-    template: "https://iem.weather.im/cache/tile.py/1.0.0/goes_east_conus_ch13/{z}/{x}/{y}.png"
+    template: "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/{z}/{x}/{y}.png"
   }
 ];
 

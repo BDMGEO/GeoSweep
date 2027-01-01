@@ -57,8 +57,9 @@ export class FramePool {
   }
 
   reject() {
+    const failed = this.pending;
     this.cancel("gap");
-    this.onFailure();
+    this.onFailure(failed);
   }
 
   setOpacity(value) {
@@ -76,11 +77,12 @@ export class FramePool {
     const prefix = satellite ? "goes://" : assist ? "assist://" : "iem://";
     const path = time === null ? "" : "frame/" + time + "/";
     const started = performance.now();
-    this.pending = { id, time, assist, satellite, started, due: started + delay };
+    this.pending = { id, time, assist, satellite, started, due: started + delay, promoting: false };
     if (!satellite) this.onFrame(this.pending, "loading");
     this.deadline = setTimeout(() => this.reject(), 60000);
     this.map.addSource(id, {
-      type: "raster", tiles: [prefix + path + "{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 10
+      type: "raster", tiles: [prefix + path + "{z}/{x}/{y}.png"],
+      tileSize: satellite ? 256 : 512, maxzoom: 10
     });
     this.map.addLayer({
       id, source: id, type: "raster",
@@ -89,11 +91,21 @@ export class FramePool {
   }
 
   promote(next) {
-    clearTimeout(this.timer);
+    // Repeated sourcedata events are common while MapLibre settles a viewport. Keep a
+    // single readiness check so those events cannot continually restart the pacing timer.
+    if (next.promoting) return;
+    next.promoting = true;
     // Defer mutations until MapLibre has finished dispatching source events.
     const loaded = performance.now();
     this.timer = setTimeout(() => {
-      if (this.pending !== next || !this.map.isSourceLoaded(next.id)) return;
+      if (this.pending !== next) return;
+      // A viewport change can start more requests after the sourcedata event. Wait for
+      // the next settled content event instead of either promoting a partial view or
+      // stranding this frame until its deadline.
+      if (!this.map.isSourceLoaded(next.id)) {
+        next.promoting = false;
+        return;
+      }
       clearTimeout(this.deadline);
       this.pending = null;
       this.map.setPaintProperty(next.id, "raster-opacity", this.opacity);

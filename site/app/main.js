@@ -12,9 +12,9 @@ import { layers as bundled } from "./catalog.js";
 import { identify } from "./identify.js";
 import { decodeSettings, encodeSettings } from "./portable-config.js";
 import { rings, visibleRingLabels } from "./rings.js";
-import { scanTime, scanLabel, radarNow, syncClock, clockOffset } from "./radar.js";
+import { scanTime, radarStatus, radarNow, syncClock, clockOffset } from "./radar.js";
 import { bootGuard, recoveryReport } from "./safe-mode.js";
-import { clearHistory, radarTile } from "./tiles.js";
+import { clearHistory, radarTile, tileStats } from "./tiles.js";
 import { recolor } from "./palette.js";
 import { frames, frameLabel, FramePool, rollingEnd } from "./playback.js";
 
@@ -85,6 +85,7 @@ let opacity = layers.map(layer => layer.opacity);
 const satellite = () => overlay === 1;
 let lastSatelliteRequest = 0;
 let playing = false;
+let skippedFrame = false;
 let follow = true;
 let selected = null;
 let scanUnavailable = false;
@@ -98,7 +99,7 @@ function status() {
   el("simple-latest").disabled = el("simple-identify").disabled = !weatherAvailable();
   if (!weatherAvailable()) {
     el("frame-time").removeAttribute("data-latest");
-    statusCopy.textContent = savedRegion ? "Offline · " + savedRegion.name : "Offline · Weather paused";
+    statusCopy.textContent = savedRegion ? "OFFLINE · " + savedRegion.name : "OFFLINE · Weather paused";
     if (mapError) statusCopy.textContent = "Offline map incomplete";
     el("status").dataset.state = "stale";
     el("frame-time").textContent = "Offline";
@@ -106,18 +107,14 @@ function status() {
   }
   const shown = pool.current?.time;
   el("frame-time").toggleAttribute("data-latest", shown == null);
-  const label = customLayer ? customLayer.title : !enabled("radar") ? "Weather off"
-    : radarError ? "Frame unavailable"
-    : satellite() ? (pool.pending ? "Loading satellite…" : "GOES-East · Time unknown")
-    : pool.pending && !playing ? "Loading radar…"
-    : shown != null ? (mode === "car" ? frameLabel(shown) : "Historical radar")
-    : scanUnavailable && !lastScan ? "Scan time unavailable"
-    : lastScan ? scanLabel(lastScan) + (scanUnavailable ? " · Last known" : "")
-    : "Checking radar…";
-  statusCopy.textContent = mapError ? "Basemap incomplete · " + label : label;
-  const live = !customLayer && label.startsWith("Scan ") && !scanUnavailable && !mapError && !label.includes("STALE");
-  if (live) statusCopy.textContent = label.replace("Scan ", "LIVE ");
-  el("status").dataset.state = label.includes("STALE") || radarError ? "stale" : live ? "live" : "";
+  const { label, state = "" } = customLayer ? { label: customLayer.title }
+    : !enabled("radar") ? { label: "Weather off" }
+    : radarError ? { label: pool.current ? "Update failed" : "Frame unavailable", state: "stale" }
+    : satellite() ? { label: pool.pending ? "Loading satellite…" : "GOES-East · Time unknown" }
+    : radarStatus({ current: pool.current, pending: pool.pending, playing, lastScan, scanUnavailable });
+  const text = mapError ? "Basemap incomplete · " + label : label;
+  if (statusCopy.textContent !== text) statusCopy.textContent = text;
+  el("status").dataset.state = mapError ? "stale" : state;
   el("frame-time").textContent = !enabled("radar") ? "Weather off"
     : pool.current ? frameLabel(shown) : "No frame";
 }
@@ -145,6 +142,8 @@ function syncScrub() {
 
 function pause() {
   clearTimeout(seekTimer);
+  seekTimer = null;
+  skippedFrame = false;
   playing = false;
   el("play").setAttribute("aria-label", "Play");
   pool?.cancel();
@@ -159,20 +158,28 @@ function show(time, force = false) {
   status();
 }
 
-function advance() {
-  const next = (Number(scrub.value) + 1) % timeline.length;
+function advance(index = Number(scrub.value)) {
+  const next = (index + 1) % timeline.length;
   show(timeline[next]);
 }
 
 function displayed(time) {
+  skippedFrame = false;
   selected = time;
   syncScrub();
   status();
   if (playing) advance();
 }
 
-function unavailable() {
+function unavailable(failed) {
   recordEvent("frame");
+  // Permit one isolated gap. Never loop through an outage or a provider cooldown.
+  if (playing && !skippedFrame && failed?.time != null && timeline.length > 2 &&
+      tileStats().cooldownUntil <= Date.now() && weatherAvailable()) {
+    skippedFrame = true;
+    advance(timeline.indexOf(failed.time));
+    return;
+  }
   pause();
   radarError = true;
   selected = pool.current?.time ?? null;
@@ -323,6 +330,7 @@ function loading() {
   pool = null;
   mapError = false;
   radarError = false;
+  el("status").dataset.state = "";
   statusCopy.textContent = "Loading map…";
   controls.forEach(id => { el(id).disabled = true; });
 }
@@ -569,6 +577,7 @@ function toggleDisplay(id) {
 el("play").onclick = () => {
   if (playing) {
     pause();
+    if (!pool.current) show(selected);
     syncScrub();
     status();
     return;
@@ -587,7 +596,17 @@ scrub.oninput = () => {
   const time = timeline[Number(scrub.value)];
   paintRange(scrub);
   scrub.setAttribute("aria-valuetext", frameLabel(time));
-  seekTimer = setTimeout(() => show(time), 100);
+  seekTimer = setTimeout(() => {
+    seekTimer = null;
+    show(time);
+  }, 80);
+};
+// Commit the final selection immediately on pointer release or keyboard change.
+scrub.onchange = () => {
+  if (seekTimer === null) return;
+  clearTimeout(seekTimer);
+  seekTimer = null;
+  show(timeline[Number(scrub.value)]);
 };
 function syncHistory() {
   for (const id of ["quick-history", "settings-history"]) {

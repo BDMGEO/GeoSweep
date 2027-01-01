@@ -9,7 +9,8 @@ export function visibleRingLabels(points, center) {
   const accepted = [];
   for (let i = points.length - 1; i >= 0; i--) {
     const point = points[i];
-    if (!point || Math.hypot(point.x - center.x, point.y - center.y) < 24) continue;
+    // Allow room for the reticle halo and the centered distance label.
+    if (!point || Math.hypot(point.x - center.x, point.y - center.y) < 32) continue;
     if (accepted.some(other => Math.abs(point.x - other.x) < 80 && Math.abs(point.y - other.y) < 24)) continue;
     visible[i] = true;
     accepted.push(point);
