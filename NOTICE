@@ -2,7 +2,7 @@ GeoSweep (app.geosweep)
 https://geosweep.app/
 https://github.com/BDMGEO/GeoSweep
 
-Required Notice: Copyright 2026 Bradley D. Macpherson (https://geosweep.app/)
+Required Notice: Copyright 2026–2027 Bradley D. Macpherson (https://geosweep.app/)
 
 LICENSE
 -------
@@ -16,13 +16,14 @@ written permission (contact: support@geosweep.app).
 
 DISTRIBUTION & PLATFORM SCOPE
 -----------------------------
-Official builds of GeoSweep target Android 8.0+ (API 26+) and Android Auto
-(Android 11+ / API 30+) only, and are distributed exclusively as signed APK
-artifacts via GitHub Releases:
+The native GeoSweep app targets Android 8.0+ (API 26+) and Android Auto
+(Android 11+ / API 30+) and is distributed as signed APK artifacts via GitHub
+Releases. The no-download browser web app is available at
+https://geosweep.app/app/ in modern desktop and mobile browsers over HTTPS:
 https://github.com/BDMGEO/GeoSweep/releases
 
-GeoSweep is not distributed on Google Play or the Apple App Store, and there is
-no official iOS or Apple CarPlay release.
+GeoSweep is not distributed on Google Play or the Apple App Store. There is no
+native iOS or Apple CarPlay app.
 
 BRAND ASSETS, NAMING & NON-AFFILIATION
 --------------------------------------

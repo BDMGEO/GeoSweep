@@ -57,7 +57,7 @@ adb forward tcp:5277 tcp:5277
 
 *(On Windows with the project's Miniforge toolchain, `$env:ANDROID_SDK_ROOT` is typically `$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk`.)*
 
-See [Remaining manual steps](../manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21) for the full DHU verification checklist.
+See [Remaining manual steps](../manual-steps.md#live-android-auto-dhu-and-real-vehicle-protocol-u-21) for the full DHU verification checklist.
 
 ## Troubleshooting
 
@@ -82,5 +82,5 @@ Look for lines mentioning `app.geosweep`, `GeoCarAppService`, `PACKAGE_FAILED`, 
 ## Related Documentation
 
 - [Android developer verification and sideloading guide](android-developer-verification-sideloading.md)
-- [Remaining manual steps (DHU protocol)](../manual-steps.md#3-live-android-auto-dhu-and-real-vehicle-protocol-u-21)
+- [Remaining manual steps (DHU protocol)](../manual-steps.md#live-android-auto-dhu-and-real-vehicle-protocol-u-21)
 - [Implementation status](../implementation-status.md)

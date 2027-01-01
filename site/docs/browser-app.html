@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Browser App Guide — GeoSweep Docs</title>
   <meta name="description" content="Use GeoSweep in a browser: radar, location, OGC services, offline basemaps, tracks, and browser-specific limits." />
@@ -27,28 +28,67 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header"><div class="container nav-inner">
     <a class="brand-link" href="../"><svg width="32" height="32" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg><span translate="no" class="notranslate">GeoSweep</span></a>
-    <nav id="primary-nav" class="nav-links" aria-label="Primary"><a href="../">Home</a><a href="../features.html">Features</a><a href="./" aria-current="page">Docs</a><a href="../catalog.html">Feeds</a><a href="../compare.html">Compare</a><a href="../beta.html">Install</a></nav>
+    <nav id="primary-nav" class="nav-links" aria-label="Primary"><a href="../">Home</a><a href="../features.html">Features</a><a href="./" aria-current="page">Docs</a><a href="../catalog.html">Feeds</a><a href="../compare.html">Compare</a><a href="../app/">Web App</a><a href="../beta.html">Install</a></nav>
     <div class="nav-controls"><button id="theme-toggle" class="icon-btn" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme"><span aria-hidden="true">◐</span><span id="theme-toggle-label">Day</span></button><button id="nav-menu-toggle" class="icon-btn nav-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu"><span aria-hidden="true">☰</span><span>Menu</span></button></div>
   </div></header>
   <main id="main-content" class="doc-shell"><div class="container">
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Docs</a><span aria-hidden="true">/</span><span>Browser App</span></nav>
     <div class="doc-layout">
-      <aside class="doc-nav" aria-label="Documentation Navigation"><button id="docs-search-btn" class="btn btn-secondary btn-sm docs-search-trigger" type="button">Search Docs (Ctrl/Cmd+K)</button><div class="doc-nav-group"><h2>Operator Guides</h2><ul><li><a href="./">Docs Overview</a></li><li><a class="is-active" aria-current="page" href="./browser-app.html">Browser App Guide</a></li><li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li><li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li><li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li></ul></div></aside>
+      <aside class="doc-nav" aria-label="Documentation Navigation">
+          <button id="docs-search-btn" class="btn btn-secondary btn-sm docs-search-trigger" type="button">Search Docs (Ctrl/Cmd+K)</button>
+          <div class="doc-nav-group">
+            <h2>Operator Guides</h2>
+            <ul>
+              <li><a href="./">Docs Overview</a></li>
+              <li><a class="is-active" aria-current="page" href="./browser-app.html">Browser App Guide</a></li>
+              <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
+              <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
+              <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
+              <li><a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps</a></li>
+              <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
+              <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
+              <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></li>
+              <li><a href="./coverage-and-testing.html">Coverage &amp; Testing</a></li>
+              <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
+              <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
+              <li><a href="../features.html">Features &amp; Capabilities</a></li>
+              <li><a href="../features.html#capability-matrix">Capability Matrix</a></li>
+              <li><a href="../catalog.html">Public OGC Feeds Directory</a></li>
+              <li><a href="../status.html">Live Feed Status</a></li>
+            </ul>
+          </div>
+          <div class="doc-nav-group">
+            <h2>Release &amp; Policy</h2>
+            <ul>
+              <li><a href="../beta.html">Install &amp; Releases</a></li>
+              <li><a href="../changelog.html">Changelog &amp; Roadmap</a></li>
+              <li><a href="../security.html">Security Architecture</a></li>
+              <li><a href="../legal.html">Legal &amp; Disambiguation</a></li>
+              <li><a href="../privacy.html">Privacy Policy</a></li>
+              <li><a href="../terms.html">Terms &amp; Safety</a></li>
+              <li><a href="../notices.html">Open-Source Notices</a></li>
+              <li><a href="../support.html">Support &amp; FAQ</a></li>
+              <li><a href="../press-kit.html">Press Kit</a></li>
+              <li><a href="../print-media.html">Print Media</a></li>
+            </ul>
+          </div>
+        </aside>
       <article class="doc-article">
         <h1>GeoSweep Browser App</h1>
-        <p class="hero-lead">Use the interactive map at <a href="../app/">geosweep.app/app/</a> in a modern browser, without downloading an APK. The v1.1.1 browser app is current; the signed v1.1.1 Android APK is pending and the downloadable signed APK remains v1.0.1.</p>
+        <p class="hero-lead">Use the interactive map at <a href="../app/">geosweep.app/app/</a> in a modern browser, without downloading an APK. The browser app is deployed and available now. The current signed Android release is v1.1.1.</p>
         <div class="callout-info"><strong>Browser app:</strong> Saved maps, preferences, credentials, and tracks belong to this browser's site storage. They do not sync with the Android app.</div>
-        <section><h2>Start A Map</h2><ol><li>Open <a href="../app/">geosweep.app/app/</a> over HTTPS.</li><li>Choose <strong>Full Map</strong>, <strong>Car</strong> for a simplified parked or passenger view, or <strong>Compact</strong> for a small viewport.</li><li>Select <strong>Start Map</strong>. OpenFreeMap basemap tiles and live IEM radar imagery need internet access.</li><li>Use the layer button to switch NEXRAD reflectivity or GOES-East Band 13 infrared, adjust opacity, choose the color-assist palette, or open custom services. Select <strong>Identify</strong>, then a map point, to request point data.</li></ol><p>The <strong>Car</strong> layout is a browser presentation mode. It does not connect to Android Auto or apply the native app's vehicle-speed gate.</p></section>
-        <section><h2>Location, Rings, And Tracks</h2><p>Use the location control to request browser geolocation permission and center the map. Location accuracy and heading support depend on the browser and device. Toggle distance rings from the map controls.</p><p>Location recording is optional in the location panel. Records stay in browser storage on that device and can be exported as GeoJSON Text Sequences (<code>.geojsonl</code>).</p></section>
-        <section><h2>Save A Basemap For Offline Use</h2><p>While online, open <strong>Offline Maps</strong> to save the current viewport. Set a name and zoom range, review the estimate, then download. The browser app allows up to 8 regions, 20,000 tiles, and 256 MiB total, with a 150 MiB free-space reserve. Use <strong>Request Persistent Storage</strong> to ask the browser to protect saved data from routine eviction; the browser may decline.</p><p>Once the app shell and a region are stored, reopen the app and choose that region offline. Basemaps can display without a connection; radar, satellite imagery, forecasts, and EDR requests need a network. Browser settings or the operating system can clear or evict site storage. On iPhone or iPad, add GeoSweep to the Home Screen before saving regions for the best available persistence.</p></section>
-        <section><h2>Custom OGC Services And Credentials</h2><p>In <strong>Map Layers</strong>, expand <strong>Advanced &amp; Custom OGC Server</strong> to browse public EDR collections or add an EDR point service, raster tiles, or vector tiles. Endpoints must use public HTTPS and permit browser CORS requests. Never put keys in a URL.</p><p>Credentials remain in tab memory unless <strong>Remember encrypted credential on this device</strong> is selected. Saved credentials use Web Crypto and IndexedDB for at-rest encryption. A malicious script running on the site could still use a credential.</p></section>
-        <section><h2>Browser App And Android App</h2><p>The browser app has an interactive map, weather overlays, point identify, custom OGC services, browser-local saved basemaps, diagnostics, and optional track recording. It does not provide Android home-screen widgets, Android Auto integration, Android Keystore-backed storage, or Android background transfer jobs. Browser geolocation, storage persistence, and installed-app behavior vary by browser and device.</p><p>The browser app is implemented in the repository; release and device coverage differ from the signed Android APK. See the <a href="../changelog.html">changelog</a>, <a href="../features.html#capability-matrix">capability matrix</a>, and <a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps guide</a> for current track details.</p></section>
+        <section><h2>Open The Map</h2><ol><li>Open <a href="../app/">geosweep.app/app/</a> over HTTPS. On a normal visit, the map starts automatically.</li><li>If the launch chooser appears, choose <strong>Full Map</strong>, <strong>Car</strong> for a simplified parked or passenger view, or <strong>Compact</strong> for a small viewport, then select <strong>Start Map</strong>.</li><li>OpenFreeMap basemap tiles and live IEM radar imagery need internet access.</li><li>Use the layer button to switch NEXRAD reflectivity or GOES-East Band 13 infrared, adjust opacity, choose the color-assist palette, or open custom services. Select <strong>Identify</strong>, then a map point, to request point data.</li></ol><p>The <strong>Car</strong> layout is a browser presentation mode. It does not connect to Android Auto or apply the native app's vehicle-speed gate.</p></section>
+        <section><h2>Location, Distance Rings, And Tracks</h2><p>Use the location control to request browser geolocation permission and center the map. Location accuracy and heading support depend on the browser and device. Toggle the <strong>Distance rings</strong> control to show or hide the rings.</p><p>Location recording is optional in the location panel. Records stay in browser storage on that device and can be exported as GeoJSON Text Sequences (<code>.geojsonl</code>).</p></section>
+        <section><h2>Save A Basemap For Offline Use</h2><p>While online, open <strong>Offline Maps</strong> to save the current viewport. Set a name and zoom range, review the estimate, then download. The browser app allows up to 8 regions, 20,000 tiles, and 256 MiB total, with a 150 MiB free-space reserve. Use <strong>Request Persistent Storage</strong> to ask the browser to protect saved data from routine eviction; the browser may decline.</p><p>Once the app shell and a region are stored, reopen the app and choose that region offline. Basemaps can display without a connection; radar, satellite imagery, forecasts, and EDR requests need a network. Browser settings or the operating system can clear or evict site storage. The app shell is cached by the same-origin service worker in <code>sw.js</code>. On iPhone or iPad, add GeoSweep to the Home Screen before saving regions for the best available persistence; browser and operating system storage policies still apply.</p></section>
+        <section><h2>Custom OGC Services And Credentials</h2><p>In <strong>Map Layers</strong>, expand <strong>Advanced &amp; Custom OGC Server</strong> to add an EDR point service, raster tiles, or vector tiles. <strong>Browse Public Collections</strong> requests the entered service base URL's <code>/collections?f=json</code> endpoint and lists up to 300 valid collection IDs and titles without sending saved credentials; it does not follow collection metadata links. Endpoints must use public HTTPS and permit browser CORS requests. Never put keys in a URL.</p><p>Credentials remain in tab memory unless <strong>Remember encrypted credential on this device</strong> is selected. Saved credentials use Web Crypto and IndexedDB for at-rest encryption. A malicious script running on the site could still use a credential.</p><p>Open <strong>Settings</strong> and expand <strong>Portable Settings</strong> to export JSON with <strong>Export JSON</strong> or <strong>Copy JSON</strong>, or use <strong>Paste settings JSON</strong> or <strong>Select a settings file</strong> to <strong>Preview JSON</strong> before <strong>Apply Settings</strong>. Portable settings include built-in presets, units, and public collection URLs; credentials and custom tile templates are excluded.</p></section>
+        <section><h2>Browser App And Android App</h2><p>The browser app has an interactive map, weather overlays, point identify, custom OGC services, browser-local saved basemaps, diagnostics, and optional track recording. It does not provide Android home-screen widgets, Android Auto integration, Android Keystore-backed storage, or Android background transfer jobs. Browser geolocation, storage persistence, and installed-app behavior vary by browser and device.</p><p>The browser app is deployed at <a href="../app/">geosweep.app/app/</a>. Cross-browser runtime QA (QA-33) remains pending. See the <a href="../changelog.html">changelog</a>, <a href="../features.html#capability-matrix">capability matrix</a>, and <a href="./android-auto-and-offline.html">Android Auto &amp; Offline Maps guide</a> for current track details.</p></section>
         <section><h2>Diagnostics</h2><p>Tap the status pill to open <strong>Diagnostics</strong>. The session report covers the current tab and excludes coordinates, region names, and request URLs. Copy or download it when reporting a browser issue. Provider outages, CORS policy, browser storage quotas, and location permissions can affect results independently of GeoSweep.</p></section>
         <div class="doc-edit-bar"><a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/browser-app.html">View this page on GitHub</a><span aria-hidden="true">•</span><a href="../support.html">Support</a></div>
       </article>
     </div>
   </div></main>
-  <footer class="site-footer"><div class="container"><div class="footer-bottom"><span>© 2026 <span translate="no" class="notranslate">GeoSweep</span> · Built on MapLibre and Open OGC Standards</span></div></div></footer>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><span>© 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> · Built on MapLibre and Open OGC Standards</span></div></div></footer>
   <script src="../app.js" defer></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

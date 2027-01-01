@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Privacy Policy — GeoSweep</title>
@@ -51,6 +52,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -68,18 +70,18 @@
   <main id="main-content" class="container">
     <article class="legal-shell">
       <h1><span translate="no" class="notranslate">GeoSweep</span> Privacy Policy</h1>
-      <p class="legal-meta">Effective Date: December 23, 2026 &bull; Canonical Privacy URL: <a href="https://geosweep.app/privacy.html">https://geosweep.app/privacy.html</a> &bull; Website: <a href="https://geosweep.app/">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
+      <p class="legal-meta">Effective Date: January 1, 2027 &bull; Canonical Privacy URL: <a href="https://geosweep.app/privacy.html">https://geosweep.app/privacy.html</a> &bull; Website: <a href="https://geosweep.app/">https://geosweep.app/</a> &bull; Contact: <a href="mailto:support@geosweep.app">support@geosweep.app</a></p>
       <p><span translate="no" class="notranslate">GeoSweep</span> ("the App", package ID <code class="tnum notranslate" translate="no">app.geosweep</code>) is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. <span translate="no" class="notranslate">GeoSweep</span> is designed to keep your location and configuration under your control—with <strong>zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles</strong>.</p>
 
       <div class="callout-info">
         <strong>Local-First Summary:</strong> <span translate="no" class="notranslate">GeoSweep</span> operates no user accounts and collects no telemetry on <span translate="no" class="notranslate">GeoSweep</span>-operated servers. GPS coordinates are used locally for map positioning. Point coordinates are sent to <strong>OGC API - Environmental Data Retrieval (EDR)</strong> endpoints only on an explicit <strong>Point Identify</strong> request. Tile requests may reveal the viewed map area.
       </div>
 
-      <div class="callout-info"><strong>Version scope:</strong> v1.1.1 is the current release. The signed v1.1.1 Android APK is pending, so the downloadable v1.0.1 APK is the latest signed build; the Android provider behavior below describes v1.0.1, and v1.1.1 changes (such as NOAA-only default Identify routing) are listed in the <a href="./changelog.html#v1.1.1">changelog</a>. The browser web app is a separate no-download experience at <a href="./app/">/app/</a>, with offline basemap data stored in browser storage rather than Android app storage.</div>
+      <div class="callout-info"><strong>Version scope:</strong> v1.1.1 is the current release. The v1.1.1 Android release is available on GitHub Releases; v1.1.1 uses NOAA/NWS as the default Identify provider within its supported area. The v1.0.1 APK used Open-Meteo as a fallback; that behavior is historical and is not the v1.1.1 default. Release-specific behavior is listed in the <a href="./changelog.html#v1.1.1">changelog</a>. The browser web app is available at <a href="./app/">/app/</a>, with offline basemap data stored in browser storage rather than Android app storage.</div>
 
       <h2>1. Information the App Accesses</h2>
       <ul>
-        <li><strong>Precise &amp; Approximate Location (GPS):</strong> Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (<span class="tnum">1 mi, 2.5 mi, and 5 mi</span>), and—only on an explicit user <strong>Identify</strong> tap or explicit opt-in—query your configured <strong>OGC API - EDR</strong> endpoint at <code translate="no" class="notranslate">POINT(lon lat)</code> in <code translate="no" class="notranslate">CRS84</code>. The last valid fix is cached locally in app-private storage (<code translate="no" class="notranslate">geosweep_last_location.xml</code>, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration sends the selected point directly to NOAA/NWS (<code translate="no" class="notranslate">api.weather.gov</code>) for US coordinates and to Open-Meteo in the published v1.0.1 app (<code translate="no" class="notranslate">api.open-meteo.com</code>, rounded to <span class="tnum">0.01&deg;</span> grid precision) for coordinates outside an approximate US coverage boundary, or when NOAA/NWS returns HTTP 404, 5xx, or empty results. An HTTP 429 or offline error from the initial NOAA/NWS request does not trigger fallback. Border points may be classified incorrectly. The v1.0.1 catalog can select Open-Meteo directly for the current session. In current development, Open-Meteo is being removed from the default provider catalog and routing. Point responses are marked <code translate="no" class="notranslate">no-store</code> and bypass the local disk cache. Provider request logs are subject to their respective retention policies.</li>
+        <li><strong>Precise &amp; Approximate Location (GPS):</strong> Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (<span class="tnum">1 mi, 2.5 mi, and 5 mi</span>), and—only on an explicit user <strong>Identify</strong> tap or explicit opt-in—query your configured <strong>OGC API - EDR</strong> endpoint at <code translate="no" class="notranslate">POINT(lon lat)</code> in <code translate="no" class="notranslate">CRS84</code>. The last valid fix is cached locally in app-private storage (<code translate="no" class="notranslate">geosweep_last_location.xml</code>, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration sends the selected point directly to NOAA/NWS (<code translate="no" class="notranslate">api.weather.gov</code>) for US coordinates and to Open-Meteo in the published v1.0.1 app (<code translate="no" class="notranslate">api.open-meteo.com</code>, rounded to <span class="tnum">0.01&deg;</span> grid precision) for coordinates outside an approximate US coverage boundary, or when NOAA/NWS returns HTTP 404, 5xx, or empty results. An HTTP 429 or offline error from the initial NOAA/NWS request does not trigger fallback. Border points may be classified incorrectly. The v1.0.1 catalog can select Open-Meteo directly for the current session. In v1.1.1, Open-Meteo is not part of the default provider catalog or routing. Point responses are marked <code translate="no" class="notranslate">no-store</code> and bypass the local disk cache. Provider request logs are subject to their respective retention policies.</li>
         <li><strong>Device Sensors (Rotation Vector / Compass):</strong> Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.</li>
         <li><strong>Configuration &amp; Optional Private Credentials:</strong> Saved <strong>OGC API - Tiles</strong> and <strong>OGC API - EDR</strong> endpoints, layer presets, unit preferences, and offline regions stay locally on your device. Applied endpoint and layer configurations, along with optional private OGC credentials (API keys or Bearer tokens), are encrypted locally using <strong>Android Keystore (AES-GCM)</strong>. Credentials are transmitted only to the matching HTTPS origin you configured.</li>
         <li><strong>Sanitized Portable Config Export:</strong> When you export configuration via <strong>Settings &amp; About</strong> or Android's Storage Access Framework, the generated <code translate="no" class="notranslate">PortableConfig</code> JSON strips stored credentials, authorization headers, and URL query parameters or fragments. Exported data is written only to your clipboard or the destination you explicitly choose.</li>
@@ -105,7 +107,7 @@
             <tr>
               <th scope="row">Precise Location</th>
               <td><strong>Yes</strong> — ephemeral; sent off-device only on explicit user <strong>Identify</strong> tap or opt-in (automatic background driving EDR polling is disabled by default; optional local <code translate="no" class="notranslate">.geojsonl</code> drive tracks are off by default)</td>
-              <td><strong>No</strong> (sent directly to NOAA/NWS, Open-Meteo rounded to <span class="tnum">0.01&deg;</span>, or selected OGC/tile providers when requested; zero ad or analytics brokers)</td>
+              <td><strong>No</strong> (sent directly to NOAA/NWS, Open-Meteo in the published v1.0.1 app, rounded to <span class="tnum">0.01&deg;</span>, or selected OGC/tile providers when requested; zero ad or analytics brokers)</td>
               <td><strong>Yes</strong> (HTTPS TLS; <code translate="no" class="notranslate">cleartextTrafficPermitted="false"</code> for external hosts)</td>
               <td><strong>Yes</strong> (non-blocking denied-GPS fallback)</td>
               <td>App functionality: map centering, heading fusion, <span class="tnum">1 mi, 2.5 mi, and 5 mi</span> range rings, and user-triggered OGC API - EDR queries</td>
@@ -120,12 +122,18 @@
       <p><span translate="no" class="notranslate">GeoSweep</span> does not operate cloud user accounts or store location history on <span translate="no" class="notranslate">GeoSweep</span>-operated servers. You can remove optional local <code translate="no" class="notranslate">.geojsonl</code> drive tracks directly inside the app under <strong>Settings &amp; About &rarr; Delete All Tracks</strong>, delete downloaded offline map regions in <strong>Offline Basemaps</strong>, or remove all local data—including tile caches, saved servers, and Keystore-encrypted credentials and configurations—at any time by clearing app storage in Android Settings or uninstalling <span translate="no" class="notranslate">GeoSweep</span>.</p>
 
       <h2>4. Third-Party &amp; User-Configured Servers</h2>
-      <p>When <span translate="no" class="notranslate">GeoSweep</span> fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as <code translate="no" class="notranslate">pygeoapi</code>), those direct HTTP requests are governed by the respective server operator's privacy policy. In the published v1.0.1 app, Open-Meteo was an Identify fallback; the current development plan removes it from default routing. The planned NOAA-only default behavior is not yet a published app claim.</p>
+      <p>When <span translate="no" class="notranslate">GeoSweep</span> fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as <code translate="no" class="notranslate">pygeoapi</code>), those direct HTTP requests are governed by the respective server operator's privacy policy. In the published v1.0.1 app, Open-Meteo was an Identify fallback; it is not part of v1.1.1 default routing. The v1.1.1 default Identify routing uses NOAA/NWS for supported US points; requests to configured services remain subject to their own policies.</p>
 
-      <h2>5. Website Privacy &amp; Zero-Cookie Analytics (<span translate="no" class="notranslate">geosweep.app</span>)</h2>
-      <p>The public website at <a href="https://geosweep.app/">https://geosweep.app/</a> sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. The no-download browser app at <a href="./app/">/app/</a> stores preferences, saved regions, and optional drive tracks in browser storage on your device; it does not send those local records to GeoSweep servers. Browsers or devices can clear site storage. Saved basemap regions are available offline, while live radar and forecasts require a connection. When you use the web app or explicitly click <strong>Run Live Endpoint Check</strong> on <a href="./status.html">Feed Status</a>, your browser connects directly to the relevant map, radar, and weather providers under their respective privacy policies.</p>
+      <p>In the Android v1.1.1 app, the optional fallback style and remote PMTiles host receive direct resource requests that can disclose the viewed area and browser/device IP address to the host. Imported PMTiles archives are kept in app-private storage excluded from Android backup; changing archive sources removes the previous private copy. GNSS satellite counts and signal measurements are displayed locally in Diagnostics and are not sent by that display.</p>
 
-      <h2>6. Children's Privacy &amp; Contact</h2>
+      <h2>5. Browser App Privacy</h2>
+      <p>The <a href="./app/">browser map</a> requests permission for location and heading. Drive recording starts only when you choose it. You can export or delete tracks in the app. Preferences, service definitions, tracks, and offline basemaps stay in browser storage, which may be cleared or evicted. Live radar and forecasts require a network connection.</p>
+      <p>Optional credentials stay in tab memory unless you choose to save them with Web Crypto AES-GCM in IndexedDB. Browser storage is separate from Android Keystore. Map, radar, and Identify requests go directly to providers, who receive your IP address and the requested area or point. Custom services must allow browser CORS requests. The app does not send location or diagnostics to GeoSweep servers.</p>
+
+      <h2>6. Public Website Privacy</h2>
+      <p>The documentation site uses cookie-free Cloudflare Web Analytics for aggregate page views and performance metrics. It sets no cookies and uses no advertising pixels or cross-site tracking. Launching the homepage radar preview loads MapLibre GL JS and its stylesheet from <code>unpkg.com</code>. The preview and <a href="./status.html">live endpoint check</a> contact the relevant providers directly.</p>
+
+      <h2>7. Children's Privacy &amp; Contact</h2>
       <p><span translate="no" class="notranslate">GeoSweep</span> is a general-audience geospatial utility and does not knowingly collect personal information from children under 13. The canonical Privacy Policy URL for in-app links is <a href="https://geosweep.app/privacy.html">https://geosweep.app/privacy.html</a> (also reachable at <a href="https://geosweep.app/privacy">https://geosweep.app/privacy</a>). Questions about this Privacy Policy may be directed to <a href="mailto:support@geosweep.app">support@geosweep.app</a>.</p>
     </article>
   </main>
@@ -134,7 +142,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -173,7 +181,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

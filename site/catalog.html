@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Public OGC Feeds &amp; Basemap Directory — GeoSweep</title>
@@ -64,6 +65,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html" aria-current="page">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -152,9 +154,9 @@
           <article class="card" data-feed-category="edr">
             <div class="changelog-header">
               <h3>NOAA / NWS Point Telemetry</h3>
-              <span class="status-pill badge-verified">Published v1.0.1</span>
+              <span class="status-pill badge-verified">v1.1.1 Default</span>
             </div>
-            <p>The published v1.0.1 app routes default point Identify requests to NOAA / NWS in supported US regions, with the legacy Open-Meteo path documented in that release's privacy notes. In v1.1.1 (pending signed Android APK), that fallback is removed: default requests use NOAA / NWS only in its supported boundary, and custom OGC API - EDR requests remain explicit. Android v1.1.1 routing is not available to download until the signed APK is published.</p>
+            <p>Android v1.1.1 uses NOAA/NWS for default Point Identify within supported US regions. Elsewhere, select a custom OGC API - EDR collection. The legacy Open-Meteo fallback applied to v1.0.1 only.</p>
             <pre class="code-panel tnum notranslate" translate="no">https://api.weather.gov/points/{lat},{lon}</pre>
             <div class="tag-row">
               <span class="tag">NOAA / NWS (US)</span>
@@ -232,7 +234,7 @@ https://tiles.openfreemap.org/styles/liberty</pre>
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -271,7 +273,7 @@ https://tiles.openfreemap.org/styles/liberty</pre>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

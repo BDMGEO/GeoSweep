@@ -4,15 +4,18 @@ GeoSweep Documentation Hub
 
 Reference documentation for configuring open OGC spatial services, running self-hosted `pygeoapi`
 instances, understanding Android Auto passive coexistence and offline caching, and tuning widgets, range rings,
-and colorblind-safe radar palettes on Android 8.0+ (API 26–36).
+and colorblind-safe radar palettes on Android 8.0+ (API 26–36), plus the no-download browser app at [geosweep.app/app/](../app/).
 
 Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
 
-Shipping vs. Roadmap Transparency: Every guide distinguishes the shipping v1.0.1 APK capabilities
-from v1.1.1 (signed Android APK pending) and later proposals. Check the [Capability Matrix](../features.html#capability-matrix)
+Shipping vs. Roadmap Transparency: GeoSweep v1.1.1 is the published Android release, and the browser web app is deployed at [geosweep.app/app/](../app/). Guides distinguish those current surfaces from later proposals. Check the [Capability Matrix](../features.html#capability-matrix)
 or [Changelog & Roadmap](../changelog.html) for current release status.
 
 ## User & Operator Guides
+
+### [Browser App Guide](./browser-app.html)
+
+Use the deployed no-download web app, save browser-local basemaps, manage OGC services, and understand browser storage and platform limits.
 
 ### [OGC Setup & Data Feeds](./ogc-setup.html)
 

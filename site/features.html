@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Features &amp; Capabilities — GeoSweep</title>
@@ -146,7 +147,7 @@
             <p>
               Built on Jetpack Glance 1.1.1, WorkManager 2.12.0, and DataStore 1.1.1 with per-widget <code class="tnum notranslate" translate="no">appWidgetId</code> state isolation.
               Adapts across <code class="tnum notranslate" translate="no">SizeMode.Responsive</code> buckets (<code class="tnum">110&times;110</code>, <code class="tnum">180&times;110</code>, <code class="tnum">250&times;110</code>, and <code class="tnum">250&times;220 dp</code>), composites bounded tiles offscreen,
-              overlays range rings and blue dot, provides an interactive top-right <code class="tnum notranslate" translate="no">LIVE / PAUSED / STALE</code> status pill, and deep-links into the matching map viewport on tap.
+              overlays range rings and blue dot, provides an interactive top-right <code class="tnum notranslate" translate="no">LIVE / PAUSED / Offline / LOADING... / STALE</code> status pill, and deep-links into the matching map viewport on tap.
             </p>
             <div class="tag-row">
               <span class="tag">Glance 1.1.1</span>
@@ -300,7 +301,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Protocol &amp; Capability Matrix</h2>
-          <p>Separates current browser capabilities from the latest signed Android APK (v1.0.1), v1.1.1 Android development, and later proposals. For detailed build history, see the <a href="./changelog.html">Changelog &amp; Roadmap</a>.</p>
+          <p>Separates current browser capabilities and the published Android release (v1.1.1) from later proposals. For detailed build history, see the <a href="./changelog.html">Changelog &amp; Roadmap</a>.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -340,7 +341,7 @@
               <tr>
                 <td><strong>Glance Home-Screen Widget</strong><br /><span class="tnum">SizeMode.Responsive</span></td>
                 <td><span class="status-pill badge-verified">v1.0 Supported</span></td>
-                <td>Full-bleed radar snapshot (<code class="tnum">110&times;110</code>&ndash;<code class="tnum">250&times;220 dp</code>) with per-widget <code class="tnum notranslate" translate="no">appWidgetId</code> state isolation, interactive <code class="tnum notranslate" translate="no">LIVE / PAUSED / STALE</code> status pill, preview-map setup activity, offline fallback, and tap-to-open map launch.</td>
+                <td>Full-bleed radar snapshot (<code class="tnum">110&times;110</code>&ndash;<code class="tnum">250&times;220 dp</code>) with per-widget <code class="tnum notranslate" translate="no">appWidgetId</code> state isolation, interactive <code class="tnum notranslate" translate="no">LIVE / PAUSED / Offline / LOADING... / STALE</code> status pill, preview-map setup activity, offline fallback, and tap-to-open map launch.</td>
               </tr>
               <tr>
                 <td><strong>Android Auto Coexistence</strong><br /><span class="tnum notranslate" translate="no">WEATHER / MapWithContentTemplate</span></td>
@@ -354,23 +355,23 @@
               </tr>
               <tr>
                 <td><strong>Native Platform Location &amp; GNSS Diagnostics</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
-                <td>Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Requires device and battery/runtime verification before release.</td>
+                <td><span class="status-pill badge-verified">v1.1.1 (published)</span></td>
+                <td>Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Physical-device and battery behavior still need runtime validation.</td>
               </tr>
               <tr>
                 <td><strong>NOAA/NWS-Only Default Point Identify</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
-                <td>Planned default routing is bounded to the supported US boundary; outside it, show a local unsupported-region result unless the user selected a custom OGC API - EDR collection. Open-Meteo removal and custom failure handling are not in the published v1.0.1 behavior.</td>
+                <td><span class="status-pill badge-verified">v1.1.1 (published)</span></td>
+                <td>Android uses NOAA/NWS within supported US areas. Elsewhere, select a custom OGC API - EDR collection or the app displays a local setup prompt. The v1.0.1 Open-Meteo fallback was removed.</td>
               </tr>
               <tr>
                 <td><strong>Basemap Sources &amp; Recovery</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
+                <td><span class="status-pill badge-verified">v1.1.1 (published)</span></td>
                 <td>OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0&ndash;5, then a simple canvas. Offline Maps remains separate and does not download PMTiles.</td>
               </tr>
               <tr>
                 <td><strong>PMTiles Direct Archive Reader</strong></td>
-                <td><span class="status-pill badge-roadmap">v1.1.1 (Android APK pending)</span></td>
-                <td>Development proposal: pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0&ndash;5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based.</td>
+                <td><span class="status-pill badge-verified">v1.1.1 (published)</span></td>
+                <td>Pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0&ndash;5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based.</td>
               </tr>
               <tr>
                 <td><strong translate="no" class="notranslate">GeoJSON / OGC API - Features</strong> <strong>Ingestion</strong></td>
@@ -398,7 +399,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="./"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -437,7 +438,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on <span translate="no" class="notranslate">MapLibre Native</span> &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

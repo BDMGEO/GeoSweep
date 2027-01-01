@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
-  <title>GeoSweep — Live Radar &amp; OGC Maps for Android Auto</title>
-  <meta name="description" content="GeoSweep (app.geosweep) is an open-standards, source-available, non-commercial Android and Android Auto weather radar viewer built on MapLibre Native, OGC API - Tiles, and OGC API - EDR. Distributed directly via GitHub Releases." />
+  <title>GeoSweep — Weather Radar for Android, Android Auto, and the Web</title>
+  <meta name="description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.1 Android APK for widgets and Android Auto." />
   <meta name="author" content="Bradley D. Macpherson" />
   <link rel="canonical" href="https://geosweep.app/" />
   <link rel="license" href="https://polyformproject.org/licenses/noncommercial/1.0.0" />
@@ -18,16 +19,16 @@
   <link rel="manifest" href="./site.webmanifest" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
-  <meta property="og:title" content="GeoSweep — Open-Standards Weather Radar for Android &amp; Android Auto" />
-  <meta property="og:description" content="Independent, non-commercial Android and Android Auto weather radar and OGC telemetry viewer (app.geosweep). Distributed via GitHub Releases under PolyForm Noncommercial 1.0.0." />
+  <meta property="og:title" content="GeoSweep — Weather Radar for Android, Android Auto, and the Web" />
+  <meta property="og:description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.1 Android APK for widgets and Android Auto." />
   <meta property="og:url" content="https://geosweep.app/" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="GeoSweep — Open-Standards Weather Radar for Android &amp; Android Auto" />
-  <meta name="twitter:description" content="Independent, non-commercial Android and Android Auto weather radar and OGC telemetry viewer (app.geosweep). Distributed via GitHub Releases under PolyForm Noncommercial 1.0.0." />
+  <meta name="twitter:title" content="GeoSweep — Weather Radar for Android, Android Auto, and the Web" />
+  <meta name="twitter:description" content="Explore live radar, six-hour playback, and OGC maps in your browser. Install the signed GeoSweep v1.1.1 Android APK for widgets and Android Auto." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -71,10 +72,11 @@
           "Passive Android Auto WEATHER coexistence",
           "Resizable Jetpack Glance home-screen radar widget",
           "Offline MapLibre basemap and static layer caching",
-          "Zero trackers, zero advertising SDKs, local-first privacy"
+          "Zero trackers, zero advertising SDKs, local-first privacy",
+          "No-download browser web app at geosweep.app/app/ with interactive radar, weather layers, and browser-local offline basemaps"
         ],
-        "description": "Open-standards, source-available, non-commercial Android and Android Auto geospatial weather radar and Earth observation telemetry viewer built on MapLibre Native, OGC API - Tiles, OGC API - EDR, and NWS meteorological feeds.",
-        "disambiguatingDescription": "Independent, non-commercial Android and Android Auto weather radar application (package ID: app.geosweep) distributed directly via signed GitHub Releases under the PolyForm Noncommercial License 1.0.0. Not distributed on Google Play or the Apple App Store, with no iOS build, and unaffiliated with similarly named third-party iOS utilities, gaming platforms, or industrial products.",
+        "description": "Open-standards, source-available, non-commercial weather radar and Earth observation viewer for browsers, Android, and Android Auto built on MapLibre, OGC API - Tiles, OGC API - EDR, and NWS meteorological feeds.",
+        "disambiguatingDescription": "Independent, non-commercial Android and Android Auto weather radar app (package ID: app.geosweep), alongside a no-download browser web app at geosweep.app/app/. The native app is distributed via signed GitHub Releases under the PolyForm Noncommercial License 1.0.0; GeoSweep has no native iOS or Apple CarPlay app. Unaffiliated with similarly named third-party iOS utilities, gaming platforms, or industrial products.",
         "author": {
           "@id": "https://geosweep.app/#author"
         },
@@ -217,7 +219,7 @@
           <div class="callout-info mt-md"><strong>Try GeoSweep in your browser.</strong> The browser map runs with no download. Android Auto and widgets need the Android app. <a href="./app/">Open the browser map</a> &middot; <a href="./changelog.html">What&#39;s new</a></div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="./app/">Launch GeoSweep Web App</a>
-            <a class="btn btn-secondary" href="./beta.html">Install Guide (latest signed APK: v1.0.1; v1.1.1 APK pending)</a>
+            <a class="btn btn-secondary" href="./beta.html">Install Guide (latest signed APK: v1.1.1)</a>
             <a class="btn btn-secondary" href="./docs/ogc-setup.html">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
@@ -379,7 +381,7 @@
           </article>
           <article class="card">
             <h3>Responsive Glance Widget</h3>
-            <p>Pin a Jetpack Glance 1.1.1 radar widget (<code class="tnum notranslate" translate="no">SizeMode.Responsive</code>, <span class="tnum">110&times;110</span> to <span class="tnum">250&times;220 dp</span>) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, an interactive <code class="tnum notranslate" translate="no">LIVE / PAUSED / STALE</code> status pill, preview-map configuration, and tap-to-open map launch.</p>
+            <p>Pin a Jetpack Glance 1.1.1 radar widget (<code class="tnum notranslate" translate="no">SizeMode.Responsive</code>, <span class="tnum">110&times;110</span> to <span class="tnum">250&times;220 dp</span>) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, an interactive <code class="tnum notranslate" translate="no">LIVE / PAUSED / Offline / LOADING... / STALE</code> status pill, preview-map configuration, and tap-to-open map launch.</p>
           </article>
         </div>
 
@@ -647,7 +649,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link notranslate" href="./" translate="no">GeoSweep</a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -686,7 +688,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

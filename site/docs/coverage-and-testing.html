@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Coverage &amp; Testing &mdash; GeoSweep Docs</title>
   <meta name="description" content="JaCoCo scope, repository coverage gates, release build checks, and runtime evidence boundaries for GeoSweep." />
@@ -38,7 +39,7 @@
     "url": "https://geosweep.app/docs/coverage-and-testing.html",
     "author": { "@type": "Organization", "name": "GeoSweep" },
     "publisher": { "@type": "Organization", "name": "GeoSweep", "url": "https://geosweep.app/" },
-    "dateModified": "2026-12-30"
+    "dateModified": "2027-01-01"
   }
   </script>
   <script type="application/ld+json">
@@ -68,6 +69,7 @@
         <a href="./" aria-current="page">Docs</a>
         <a href="../catalog.html">Feeds</a>
         <a href="../compare.html">Compare</a>
+        <a href="../app/">Web App</a>
         <a href="../beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -96,6 +98,7 @@
             <h2>Operator Guides</h2>
             <ul>
               <li><a href="./">Docs Overview</a></li>
+              <li><a href="./browser-app.html">Browser App Guide</a></li>
               <li><a href="./ogc-setup.html">OGC Setup &amp; Data Feeds</a></li>
               <li><a href="./edr-telemetry.html">OGC API - EDR Telemetry</a></li>
               <li><a href="./radar-playback.html">6-Hour Radar Playback</a></li>
@@ -103,6 +106,8 @@
               <li><a href="./widget-and-hud.html">Widget, Range Rings &amp; HUD</a></li>
               <li><a href="./self-hosting.html">Self-Hosting pygeoapi &amp; Tailscale</a></li>
               <li><a href="./diagnostics-and-recovery.html">Diagnostics, Backoff &amp; Safe Mode</a></li>
+              <li><a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a></li>
+              <li><a class="is-active" aria-current="page" href="./coverage-and-testing.html">Coverage &amp; Testing</a></li>
               <li><a href="./portable-config.html">Portable Config &amp; Keystore Auth</a></li>
               <li><a href="./science-and-accuracy.html">Science &amp; Geodesic Accuracy</a></li>
               <li><a href="../features.html">Features &amp; Capabilities</a></li>
@@ -131,9 +136,9 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Test Strategy</div>
           <h1>Coverage &amp; Testing</h1>
           <p class="hero-lead">A guide to site checks, Android unit tests, JaCoCo coverage, release builds, and the boundary between automated checks and runtime evidence.</p>
-          <section><h2>Site &amp; Repository Gates</h2><p><code>python tools/run_checks.py</code> runs the Python validation suite. Site checks include <code>validate_site.py</code> and <code>check_contrast.py</code>; they cover links, metadata, headers/CSP, static script rules, and CSS contrast. They do not check live production behavior or upstream uptime. The corpus builder regenerates Markdown mirrors and <code>site/llms-full.txt</code>; CI requires no resulting diff.</p></section>
+          <section><h2>Site &amp; Repository Gates</h2><p><code>python tools/run_checks.py</code> runs the Python validation suite. Site checks include <code>validate_site.py</code> and <code>check_contrast.py</code>; they cover links, metadata, headers/CSP, static script rules, and CSS contrast. They do not check live production behavior or upstream uptime. The corpus builder regenerates Markdown mirrors and <code>site/llms-full.txt</code>; CI requires no resulting diff. Browser app checks include <code>node --test tools/tests/webapp/*.test.mjs</code>, Playwright configuration and <code>tests/e2e/</code>, plus HTML validation, Biome, Lighthouse, Markdown lint, and typo configuration in <code>.htmlvalidate.json</code>, <code>biome.json</code>, <code>.lighthouserc.json</code>, <code>.markdownlint-cli2.jsonc</code>, and <code>.typos.toml</code>.</p></section>
           <section><h2>JaCoCo Coverage</h2><p>Android CI runs <code>:core:test</code>, <code>:app:testPlayDebugUnitTest</code>, <code>:app:testSideloadDebugUnitTest</code>, and <code>:jacocoMergedReport</code> (merging <code>:core:jacocoTestReport</code>, <code>:app:jacocoPlayDebugReport</code>, and <code>:app:jacocoSideloadDebugReport</code> so Robolectric-loaded classes are counted). It generates coverage JSON and SVG, requires at least 80% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.</p><p>This page does not state a current percentage. The badge is generated data and can change with each run.</p></section>
-          <section><h2>Build &amp; Runtime Boundaries</h2><p>Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.</p><p>Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are v1.1.1 changes (signed APK pending). Runtime evidence and final release verification are pending. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> and the <a href="../features.html#capability-matrix">capability matrix</a>.</p></section>
+          <section><h2>Build &amp; Runtime Boundaries</h2><p>Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.</p><p>At v1.1.1 (commit <code class="tnum">348f8af</code>), CI reports 88.99% merged line coverage (23,404 / 26,299 lines) and 76.03% branch coverage. Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are included in the published release. Physical-device, head-unit, and cross-browser runtime evidence remains pending. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> and the <a href="../features.html#capability-matrix">capability matrix</a>.</p></section>
           <div class="doc-edit-bar"><a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/coverage-and-testing.html">View this page on GitHub</a><span aria-hidden="true">&bull;</span><a href="https://github.com/BDMGEO/GeoSweep/issues/new/choose">Report a documentation issue</a></div>
         </article>
       </div>
@@ -144,7 +149,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand-link" href="../"><span translate="no" class="notranslate">GeoSweep</span></a>
-          <p>Open-standards radar, satellite cloud, and OGC telemetry for Android, widgets, and Android Auto.</p>
+          <p>Open-standards radar, satellite cloud, and OGC telemetry in the browser and on Android, including widgets and Android Auto.</p>
           <div class="footer-meta-links">
             <a href="https://github.com/BDMGEO/GeoSweep">GitHub</a>
             <span aria-hidden="true">&bull;</span>
@@ -183,7 +188,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
+        <span>&copy; 2026&ndash;2027 <span translate="no" class="notranslate">GeoSweep</span> &bull; Built on MapLibre Native &amp; Open OGC Standards</span>
       </div>
     </div>
   </footer>

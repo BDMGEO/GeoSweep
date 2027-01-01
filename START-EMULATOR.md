@@ -91,9 +91,9 @@ emulator window.
 - **No internet / DNS behind VPN:** Toggle Wi-Fi with
   `& $adb -s $serial shell "svc wifi disable; svc wifi enable"`, or add
   `-dns-server 8.8.8.8,1.1.1.1` to the `emulator.exe` command.
-- **Stale or archive radar view:** Tap **Live radar** at the top-left if
-  **Archive** is selected, and make sure your Windows clock is set to the
-  current date so live timestamps match current feeds.
+- **Stale or archive radar view:** Use the timeline controls to return to the
+  latest radar frame if an older archive frame is selected. Make sure your Windows clock is set to the current
+  date so live timestamps match current feeds.
 
 ## Share test results
 

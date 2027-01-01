@@ -2,9 +2,44 @@
 
 This runbook governs release signing for `app.geosweep` (`com.geoauto.app`), Play App Signing upload key management, GitHub Actions release secrets, and the separate Ed25519 catalog verification key.
 
+## Published Sideload Releases
+
+The public Android channel is [GitHub Releases](https://github.com/BDMGEO/GeoSweep/releases). Preserve the existing tags, binaries, and generated comparison links. The four public release pages include curated summaries, per-APK checksums, signer verification instructions, and the original generated history. Keep the developer registration statement current when account evidence changes.
+
+| Release | Summary for installers |
+| --- | --- |
+| [v1.1.1](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1) | Use the signed Android APK or [open the browser map](https://geosweep.app/app/). Android includes native GNSS diagnostics, PMTiles basemap recovery, and NOAA/NWS default Identify in supported US areas. Custom OGC API - EDR collections remain available. The release includes a CycloneDX software bill of materials. |
+| [v1.1.0](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.0) | Published January 1, 2027 at 02:53 UTC. [v1.1.1](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1) superseded this Android release 3 hours and 26 minutes later. Install v1.1.1. |
+| [v1.0.1](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1) | Fixed widget freshness and rendering, reduced playback flashes, improved redacted diagnostics, and addressed Android Auto startup and listing issues. New installations should use [v1.1.1](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1). |
+| [v1.0.0](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.0) | First public sideload release of `app.geosweep` for Android 8.0+ (minimum API 26, target API 36). Includes six-hour radar playback, Glance widgets, and passive Android Auto. Install [v1.1.1](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1) for the latest fixes. |
+
+### Verification Block
+
+Download the sideload APK and `SHA256SUMS.txt` from the same release. Set `tag` to the release you downloaded. Run these commands with Android SDK Build Tools on your path.
+
+```sh
+tag=v1.1.1
+apk="geosweep-${tag}-sideload-release.apk"
+grep -F "  $apk" SHA256SUMS.txt | sha256sum -c - && apksigner verify --verbose --print-certs "$apk"
+```
+
+Require an OK checksum and a successful signature check. Compare the signer certificate SHA-256 with the [Android App Links record](https://geosweep.app/.well-known/assetlinks.json), ignoring case and colons. All four sideload APKs above matched their respective checksum files and this signer on January 1, 2027.
+
+```text
+99:65:98:E8:4A:AE:A4:49:78:7C:F3:A1:3F:82:4E:8D:CF:C9:8C:38:37:B7:58:19:F2:59:37:F2:53:97:B1:C7
+```
+
+**Android Developer Verification** for `app.geosweep` remains unconfirmed as of January 1, 2027. Record the status and confirmation date only after checking the developer console. Signing and registration are separate checks.
+
+For Android Auto sideload discovery, open Android Auto on the phone, tap **Version** ten times, then enable **Unknown sources** in developer settings.
+
+### Repository Description
+
+GeoSweep is an open-standards, source-available radar and OGC viewer for Android (API 26+), Glance widgets, and Android Auto (API 30+), with a no-download browser map at https://geosweep.app/app/.
+
 ## 1. Play Upload Key vs. Google Play App Signing
 
-GeoSweep uses **Google Play App Signing**:
+Google Play distribution is deferred. The following key roles apply if the project enrolls in Play App Signing. Preserve the original sideload signer for GitHub updates. A Play upload key reset cannot replace that signer.
 
 - **App Signing Key (held by Google Play):** Google manages and secures the production APK/AAB distribution signing key used to sign deliverables delivered to end-user devices. Never share or attempt to extract this key.
 - **Play Upload Key (`geosweep-upload.jks`):** Held by the GeoSweep release engineering team and stored in the GitHub `production-release` environment secrets. Used exclusively to sign release `.aab` / `.apk` artifacts produced by CI (`:app:bundlePlayRelease`, `:app:assemblePlayRelease`, and `:app:assembleSideloadRelease`) before upload to Play Console.

@@ -3,7 +3,7 @@ Self-Hoster Recipe
 # Self-Hosting pygeoapi for GeoSweep
 
 Run your own OGC API - Tiles and OGC API - EDR server with Docker Compose
-and expose it privately to your Android phone and Android Auto head unit over HTTPS or Tailscale MagicDNS—with
+and expose it privately to Android, Android Auto, or the browser web app over HTTPS or Tailscale MagicDNS—with
 zero public port forwarding.
 
 ## 1. Minimal Docker Compose Stack
@@ -67,6 +67,12 @@ server:
     default_items: 25
     max_items: 100
 ```
+
+## Browser Web App Access & CORS
+
+The deployed browser app at [geosweep.app/app/](../app/) can connect to your HTTPS OGC endpoints only when the reverse proxy allows cross-origin browser requests. Return `Access-Control-Allow-Origin: https://geosweep.app`; authenticated services must also allow `Authorization` and/or `X-API-Key` in `Access-Control-Allow-Headers`. Keep credentials out of URLs.
+
+Tailscale MagicDNS endpoints remain private to your tailnet. The computer or phone using the browser app must also be connected to that tailnet for its browser to resolve and reach the service. The browser app does not inherit the Android app's VPN or network access.
 
 ## 4. Connect & Authenticate in GeoSweep
 
