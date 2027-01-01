@@ -82,7 +82,7 @@
       <span class="zoom-divider" aria-hidden="true"></span>
       <button id="zoom-out" class="zoom-button" type="button" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
       <button id="location" class="hud-button" type="button" aria-label="Center on my location" title="Center on my location" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM20.94 11A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
         <span id="recording" hidden>REC</span>
       </button>
     </nav>
@@ -94,7 +94,7 @@
       </button>
       <button id="rings" class="hud-button" aria-label="Distance rings" title="Distance rings" type="button" aria-pressed="true"><span class="rings-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <button id="identify" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Identify weather at map center" title="Identify weather at map center" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v6 M12 17v6 M1 12h6 M17 12h6"/><circle cx="12" cy="12" r="1"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-7 0a7 7 0 1 1 14 0 7 7 0 1 1-14 0M12 2v3M12 19v3M2 12h3M19 12h3M12 11v5"/><circle cx="12" cy="8.5" r="1"/></svg>
       </button>
     </nav>
 
@@ -373,7 +373,12 @@
     <div class="playback-card">
     <fieldset id="playback" class="timeline-panel" disabled aria-label="Radar playback controls">
       <div class="timeline-head">
-        <button id="play" class="timeline-play" type="button">Play</button>
+        <button id="play" class="timeline-play" type="button" aria-label="Play">
+          <svg class="timeline-play-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="timeline-play-triangle" d="M8 5.5v13L19 12z"/>
+            <path class="timeline-pause-bars" d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+          </svg>
+        </button>
         <output id="frame-time" class="timeline-time mono" aria-live="off">Latest</output>
         <button id="latest" class="timeline-latest" type="button">Now</button>
       </div>

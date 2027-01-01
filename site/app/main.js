@@ -145,7 +145,6 @@ function syncScrub() {
 function pause() {
   clearTimeout(seekTimer);
   playing = false;
-  el("play").textContent = "Play";
   el("play").setAttribute("aria-label", "Play");
   pool?.cancel();
 }
@@ -563,7 +562,6 @@ el("play").onclick = () => {
   follow = false;
   stopScan();
   playing = true;
-  el("play").textContent = "Pause";
   el("play").setAttribute("aria-label", "Pause");
   advance();
 };
