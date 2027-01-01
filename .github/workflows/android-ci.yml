@@ -92,6 +92,9 @@ jobs:
         run: |
           set -euo pipefail
           (
+            # The pinned Pillow security fix builds from source until wheels ship.
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends libjpeg-dev zlib1g-dev
             python3 -m venv .cache/quality
             .cache/quality/bin/python -m pip install -r requirements-dev.txt
           ) > "$RUNNER_TEMP/quality-install.log" 2>&1 &

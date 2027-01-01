@@ -42,6 +42,7 @@ import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.ThemeMode
 
 @Composable
+@Suppress("FunctionNaming")
 fun SignalLossChip(
     modifier: Modifier = Modifier,
     lastFixLabel: String? = null,

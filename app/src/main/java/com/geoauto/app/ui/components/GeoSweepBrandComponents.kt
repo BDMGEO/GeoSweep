@@ -343,6 +343,7 @@ fun HudStatusPill(
  * trailing action slot.
  */
 @Composable
+@Suppress("FunctionNaming")
 fun HudSectionHeader(
     title: String,
     modifier: Modifier = Modifier,

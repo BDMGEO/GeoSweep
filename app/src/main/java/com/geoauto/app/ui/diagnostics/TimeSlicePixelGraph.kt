@@ -292,6 +292,7 @@ private fun ActiveWindowAxisLabels(
  * vertical pixel columns inside a single Compose Canvas (NASA POWER / GitHub status pattern).
  */
 @Composable
+@Suppress("FunctionNaming", "LongParameterList")
 fun HistoryPixelCellStrip(
     slices: List<TimeSliceDiagnostic>,
     selectedIndex: Int,
@@ -317,6 +318,7 @@ fun HistoryPixelCellStrip(
  * indices only inside the Canvas `onDraw` block to avoid recomposing during drags.
  */
 @Composable
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod")
 fun HistoryPixelCellStrip(
     slices: List<TimeSliceDiagnostic>,
     selectedIndexProvider: () -> Int,

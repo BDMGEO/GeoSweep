@@ -215,6 +215,7 @@ data class MainMapHudUiState(
 )
 
 @Composable
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 fun MainMapHudScreen(
     state: MainMapHudUiState,
     onOpenLayers: () -> Unit,

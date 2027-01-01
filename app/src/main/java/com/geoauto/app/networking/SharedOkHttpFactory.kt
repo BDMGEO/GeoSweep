@@ -143,7 +143,9 @@ object SharedOkHttpFactory {
             } catch (error: Exception) {
                 // Keep the cache; the purge is retried on next process start.
                 runCatching {
-                    Timber.tag("SharedOkHttpFactory").w("private_response_purge_v1 failed: %s", error::class.java.simpleName)
+                    Timber.tag("SharedOkHttpFactory").w(
+                        "private_response_purge_v1 failed: %s", error::class.java.simpleName,
+                    )
                 }
             }
         }

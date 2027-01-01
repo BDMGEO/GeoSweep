@@ -528,8 +528,14 @@ private fun SelectedSliceInspectorBox(
                     overflow = TextOverflow.Ellipsis,
                 )
 
+                val tileCount = pluralStringResource(
+                    R.plurals.diag_time_slice_tiles_format,
+                    slice.totalTiles,
+                    slice.loadedTiles,
+                    slice.totalTiles,
+                )
                 Text(
-                    text = "${pluralStringResource(R.plurals.diag_time_slice_tiles_format, slice.totalTiles, slice.loadedTiles, slice.totalTiles)}  ·  $loadLabel  ·  $speedLabel",
+                    text = "$tileCount  ·  $loadLabel  ·  $speedLabel",
                     style = InspectorMetaTextStyle,
                     color = colors.textSecondary,
                     maxLines = 2,

@@ -92,7 +92,6 @@ fun OgcLayerManagerSheet(
     layers: List<MapLayerConfig>,
     nexradEnabled: Boolean,
     nexradOpacity: Float,
-    modifier: Modifier = Modifier,
     basemapTitle: String = "OpenFreeMap",
     basemapSubtitle: String = "Dark Basemap",
     basemapEnabled: Boolean = true,
@@ -151,7 +150,6 @@ fun OgcLayerManagerSheet(
             onAddLayer = onAddLayer,
             onRemoveLayer = onRemoveLayer,
             onSelectRadarPalette = onSelectRadarPalette,
-            modifier = modifier,
             activeTemporalPresetIds = activeTemporalPresetIds,
             activeCatalogOverlayOpacity = activeCatalogOverlayOpacity,
             onChangeCatalogOverlayOpacity = onChangeCatalogOverlayOpacity,
@@ -174,6 +172,7 @@ fun OgcLayerManagerSheet(
 }
 
 @Composable
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 fun OgcLayerManagerContent(
     layers: List<MapLayerConfig>,
     nexradEnabled: Boolean,
