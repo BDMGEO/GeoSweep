@@ -328,9 +328,9 @@ button:disabled { cursor: wait; opacity: .65; }
 /* Full map controls follow the two Android rails and shared playback card. */
 [data-mode="full"]:has(#map-launch[hidden]) .hud-top { display: flex; justify-content: center; }
 [data-mode="full"]:has(#map-launch[hidden]) :is(.hud-brand,.top-actions,.status-more) { display: none; }
-[data-mode="full"] #status { max-width: min(90vw,420px); min-height: 36px; padding: 6px 14px; font: 600 13px/1.25 Consolas,monospace; }
-[data-mode="full"] #status[data-state="stale"] { background: #f59e0b; color: #090f1a; }
-#status[data-state="stale"] .status-indicator { background: currentColor; }
+[data-mode="full"] #status { max-width: min(90vw, 420px); padding: 6px 16px; font-size: .8125rem; font-variant-numeric: tabular-nums; color: var(--hud-ink); }
+[data-mode="full"] #status[data-state="stale"] { border-color: #f59e0b; }
+[data-mode="full"] #status .status-indicator { box-shadow: 0 0 0 4px var(--hud-line); }
 [data-mode="full"] :is(.zoom-control,.map-tools) { display: grid; width: 50px; top: max(64px,calc(env(safe-area-inset-top) + 46px)); transform: none; gap: 0; background: none; overflow: visible; box-shadow: none; border: 0; backdrop-filter: none; }
 [data-mode="full"] :is(.zoom-button,.map-tools button,#location) { width: 50px; height: 50px; padding: 0; display: grid; place-items: center; background: var(--hud-panel); border: 1px solid var(--hud-line); box-shadow: none; }
 [data-mode="full"] :is(#zoom-in,#layers) { border-radius: 14px 14px 0 0; }

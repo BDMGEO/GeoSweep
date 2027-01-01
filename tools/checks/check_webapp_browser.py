@@ -40,7 +40,7 @@ def serve(route):
         return route.fulfill(json={"version": 8, "sources": {}, "layers": [
             {"id": "base", "type": "background", "paint": {"background-color": "#14263a"}}
         ]}, headers=CORS)
-    if url.hostname == "mesonet.agron.iastate.edu":
+    if url.hostname in {"mesonet.agron.iastate.edu", "iem.weather.im"}:
         if url.path.endswith(".json"):
             return route.fulfill(json={"meta": {
                 "site": "USCOMP", "product": "N0Q", "valid": "2026-01-01T12:00:00Z"

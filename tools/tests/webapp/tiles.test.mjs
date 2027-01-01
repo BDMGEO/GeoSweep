@@ -22,7 +22,7 @@ test("fetches the current IEM N0Q tile without cache or credentials", async () =
   };
   try {
     const { data } = await radarTile({ url: tile }, new AbortController());
-    assert.equal(request.url, "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png");
+    assert.equal(request.url, "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png");
     assert.equal(request.options.cache, "no-store");
     assert.equal(request.options.credentials, "omit");
     assert.ok(data instanceof ArrayBuffer);
