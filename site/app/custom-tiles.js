@@ -10,19 +10,15 @@ function customUrl(layer) {
 }
 
 function tileRequest(url) {
-  let parsed;
-  try { parsed = new URL(url); } catch { throw new TypeError("Invalid custom tile URL"); }
-  if (parsed.protocol !== "customogc:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) {
-    throw new TypeError("Invalid custom tile URL");
-  }
-  const match = /^\/(\d+)\/(\d+)\/(\d+)$/.exec(parsed.pathname);
-  const z = Number(match?.[1]);
-  const y = Number(match?.[2]);
-  const x = Number(match?.[3]);
-  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(parsed.hostname) || !match || !Number.isSafeInteger(z) || !Number.isSafeInteger(x) || !Number.isSafeInteger(y) || z > 22 || x >= 2 ** z || y >= 2 ** z) {
+  const match = /^customogc:\/\/([a-z0-9][a-z0-9-]{0,63})\/(\d+)\/(\d+)\/(\d+)$/.exec(url);
+  if (!match) throw new TypeError("Invalid custom tile URL");
+  const z = Number(match[2]);
+  const y = Number(match[3]);
+  const x = Number(match[4]);
+  if (![z, x, y].every(Number.isSafeInteger) || z > 22 || x >= 2 ** z || y >= 2 ** z) {
     throw new RangeError("Custom tile coordinates are outside the WebMercatorQuad matrix");
   }
-  return { id: parsed.hostname, z, y, x };
+  return { id: match[1], z, y, x };
 }
 
 export async function customTile(params, controller) {

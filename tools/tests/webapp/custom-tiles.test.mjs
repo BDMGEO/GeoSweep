@@ -45,7 +45,7 @@ test("rejects invalid or out-of-matrix tile protocol URLs before fetching", asyn
   const request = t.mock.method(globalThis, "fetch", async () => { throw new Error("fetch should not run"); });
   const map = mockMap();
   showCustom(map, raster);
-  for (const url of ["customogc://roads/2/4/0", "customogc://roads/31/0/0", "customogc://roads/2/0/0?x=1", "customogc://evil/2/0/0"]) {
+  for (const url of ["customogc://roads/2/4/0", "customogc://roads/31/0/0", "customogc://roads/2/0/0?x=1", "customogc://evil/2/0/0", "customogc://roads/3/2/../2/5"]) {
     await assert.rejects(customTile({ url }, new AbortController()));
   }
   assert.equal(request.mock.callCount(), 0);

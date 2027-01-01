@@ -76,6 +76,7 @@ test("rejects non-iem URLs and XYZ coordinates outside the zoom matrix", async (
   await assert.rejects(radarTile({ url: "iem://4/16/0.png" }), RangeError);
   await assert.rejects(radarTile({ url: "iem://4/3/16.png" }), RangeError);
   await assert.rejects(radarTile({ url: "iem://4/3/2.jpg" }), TypeError);
+  await assert.rejects(radarTile({ url: "iem://4/a/../4/6.png" }), TypeError);
 });
 
 test("does not fetch when an enqueued request is aborted", async () => {

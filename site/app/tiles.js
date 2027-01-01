@@ -24,17 +24,10 @@ function abortError() {
 }
 
 function parseTileUrl(value) {
-  let parsed;
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new TypeError("Invalid IEM tile URL");
-  }
-  const satellite = parsed.protocol === "goes:";
-  if ((!satellite && parsed.protocol !== "iem:") || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.port) {
-    throw new TypeError("Expected an IEM tile URL");
-  }
-  const frameMatch = !satellite && parsed.hostname === "frame" && /^\/(\d+)\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(parsed.pathname);
+  // Older Android Chrome treats custom schemes as opaque paths. Match the
+  // complete local protocol instead of relying on URL.hostname or normalization.
+  if (typeof value !== "string") throw new TypeError("Invalid IEM tile URL");
+  const frameMatch = /^iem:\/\/frame\/(\d+)\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(value);
   if (frameMatch) {
     const timestamp = Number(frameMatch[1]);
     const z = Number(frameMatch[2]);
@@ -59,11 +52,12 @@ function parseTileUrl(value) {
     })) request.searchParams.set(key, value);
     return request.toString();
   }
-  const match = /^\/(\d+)\/(\d+)\.png$/.exec(parsed.pathname);
-  if (!/^\d+$/.test(parsed.hostname) || !match) throw new TypeError("Expected iem://{z}/{x}/{y}.png or iem://frame/{epochMilliseconds}/{z}/{x}/{y}.png");
-  const z = Number(parsed.hostname);
-  const x = Number(match[1]);
-  const y = Number(match[2]);
+  const match = /^(iem|goes):\/\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(value);
+  if (!match) throw new TypeError("Expected an IEM tile URL");
+  const satellite = match[1] === "goes";
+  const z = Number(match[2]);
+  const x = Number(match[3]);
+  const y = Number(match[4]);
   if (![z, x, y].every(Number.isSafeInteger) || z > 30 || x >= 2 ** z || y >= 2 ** z) {
     throw new RangeError("IEM tile coordinates are outside the XYZ matrix");
   }
