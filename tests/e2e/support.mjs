@@ -21,6 +21,11 @@ function normalizeTheme(theme) {
 }
 
 export async function visit(page, route, theme = 'dark', { allowExternalConsoleErrors = false } = {}) {
+  // Keep localhost traffic out of analytics while preserving explicit page-level failure routes.
+  await page.context().route('https://static.cloudflareinsights.com/**', request =>
+    request.fulfill({ contentType: 'application/javascript', body: '', headers: {
+      'access-control-allow-origin': '*'
+    } }));
   const gsTheme = normalizeTheme(theme);
   const consoleErrors = [];
   const pageErrors = [];

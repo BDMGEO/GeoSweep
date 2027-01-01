@@ -24,7 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          # The synthetic PR merge has the base commit as its first parent.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+          persist-credentials: false
 
       - name: Classify changed paths
         id: filter
@@ -47,7 +49,7 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             base_ref="$PR_BASE_SHA"
-            diff_args=("${base_ref}...HEAD")
+            diff_args=("${base_ref}..HEAD")
           else
             base_ref="$BEFORE_SHA"
             diff_args=("${base_ref}..HEAD")
@@ -59,7 +61,7 @@ jobs:
             exit 0
           fi
 
-          changed_files="$(git diff --name-only "${diff_args[@]}")"
+          changed_files="$(git diff --no-renames --name-only "${diff_args[@]}")"
           if [[ -z "$changed_files" ]]; then
             set_android true "empty diff range; failing open"
             exit 0
@@ -67,14 +69,15 @@ jobs:
 
           # Paths that cannot affect Android compilation, tests, lint, or packaging.
           non_android_re='^(site/|docs/|library/|\.agents/|\.github/ISSUE_TEMPLATE/|\.github/(PULL_REQUEST_TEMPLATE|CODE_OF_CONDUCT|SUPPORT|ACCESSIBILITY)\.md$|tools/README\.md$|tools/checks/(validate_site|validate_repo_policy|check_contrast|check_live_headers)\.py$|tools/builders/(build_llms_corpus|build_press_kit|build_press_kit_manifest)\.py$|tools/tests/test_repo_policy\.py$|README\.md$|CONTRIBUTING\.md$|START-EMULATOR\.md$|AGENTS\.md$|PRIVACY\.md$|SECURITY\.md$|THIRD_PARTY_NOTICES\.md$|CITATION\.cff$|LICENSE$|NOTICE$)'
-          android_hits="$(printf '%s\n' "$changed_files" | grep -vE "$non_android_re" || true)"
+          review_only_re='^(tests/e2e/|playwright\.config\.mjs$|tools/tests/webapp/|contracts/|\.spectral\.yaml$|tools/checks/(validate_contracts|verify_pact_provider)\.py$|\.github/workflows/(a11y-check|contracts|deploy-pages|health-check)\.yml$)'
+          android_hits="$(printf '%s\n' "$changed_files" | grep -vE "$non_android_re|$review_only_re" || true)"
 
           if [[ -n "$android_hits" ]]; then
             first_hit="$(printf '%s\n' "$android_hits" | head -n 1)"
             hit_count="$(printf '%s\n' "$android_hits" | wc -l | tr -d ' ')"
             set_android true "${hit_count} non-docs/site file(s) changed, e.g. ${first_hit}"
           else
-            set_android false "only site/, docs/, library/, or community/legal Markdown changed"
+            set_android false "only non-Android paths changed"
           fi
 
   validate-docs-and-worker:
@@ -84,17 +87,29 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Run site checks while installing Python quality tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            python3 -m venv .cache/quality
+            .cache/quality/bin/python -m pip install -r requirements-dev.txt
+          ) > "$RUNNER_TEMP/quality-install.log" 2>&1 &
+          install_pid=$!
+          status=0
+          python3 tools/run_checks.py || status=1
+          if ! wait "$install_pid"; then
+            cat "$RUNNER_TEMP/quality-install.log"
+            exit 1
+          fi
+          exit "$status"
+
       - name: Check Python formatting, documentation, and types
         run: |
-          python3 -m venv .cache/quality
           . .cache/quality/bin/activate
-          python -m pip install -r requirements-dev.txt
           ruff check .
           ruff format --check .
           python tools/checks/check_python_contracts.py
-
-      - name: Run Python validation checks and regression tests
-        run: python3 tools/run_checks.py
 
       - name: Check generated docs mirrors and llms-full.txt are up to date
         run: |

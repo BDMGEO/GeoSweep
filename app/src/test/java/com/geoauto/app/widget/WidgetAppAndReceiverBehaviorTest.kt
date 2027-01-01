@@ -302,6 +302,23 @@ class WidgetAppAndReceiverBehaviorTest {
     }
 
     @Test
+    fun persistWidgetDimensions_coversAllFourResponsiveSizeBucketsIndependently() = runBlocking {
+        val buckets = listOf(110 to 110, 180 to 110, 250 to 110, 250 to 220)
+        buckets.forEachIndexed { index, (width, height) ->
+            val id = 800 + index
+            val options = Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, width)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height)
+            }
+            assertTrue("size bucket ${width}x$height must be published", persistWidgetDimensions(appContext, id, options))
+            val viewport = WidgetViewportStore.get(appContext, id)
+            // The render cache has a 240 x 180 pixel floor even for smaller Glance hosts.
+            assertEquals(maxOf(240, width), viewport.widthPx)
+            assertEquals(maxOf(180, height), viewport.heightPx)
+        }
+    }
+
+    @Test
     fun resolveStatusPillVisuals_coversZeroTimestampAndOfflineCachedVariants() {
         val clock = SimpleDateFormat("h:mm a", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")

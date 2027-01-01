@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "endpoints": [
+    {
+      "name": "Local EDR",
+      "url": "https://edr.example.org",
+      "collectionId": "weather"
+    }
+  ],
+  "layerPresets": [
+    {
+      "name": "NEXRAD Base Reflectivity (Live & 6h)",
+      "enabled": true,
+      "opacity": 0.72
+    },
+    {
+      "name": "GOES-East Band 13 Clean IR Cloud Imagery",
+      "enabled": false,
+      "opacity": 0.55
+    }
+  ],
+  "unitPreference": "IMPERIAL"
+}

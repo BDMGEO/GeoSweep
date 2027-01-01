@@ -60,6 +60,103 @@
           "ref": ""
         },
         "recorded_at": "2027-01-01T13:38:07Z"
+      },
+      {
+        "id": "chg_1a2bf8f2a957-01",
+        "section": "Fixes",
+        "kac_section": "Fixed",
+        "breaking": false,
+        "heading": "Mobile catalog overflow",
+        "description": "Wrap feed filters in `site/styles.css`.",
+        "locations": [
+          "site/styles.css"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "responsive layout fix",
+          "metrics": []
+        },
+        "provenance": {
+          "change_id": "chg_1a2bf8f2a957",
+          "commit_sha": null,
+          "commit_type": "test",
+          "commit_scope": null,
+          "ref": ""
+        },
+        "recorded_at": "2027-01-01T18:14:31Z"
+      },
+      {
+        "id": "chg_1a2bf8f2a957-02",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Hermetic review coverage",
+        "description": "Add browser and Android tests in `tests/e2e` and `app/src/test`.",
+        "locations": [
+          "tests/e2e",
+          "app/src/test"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "test coverage",
+          "metrics": []
+        },
+        "provenance": {
+          "change_id": "chg_1a2bf8f2a957",
+          "commit_sha": null,
+          "commit_type": "test",
+          "commit_scope": null,
+          "ref": ""
+        },
+        "recorded_at": "2027-01-01T18:14:31Z"
+      },
+      {
+        "id": "chg_1a2bf8f2a957-03",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "API contracts",
+        "description": "Add provider and consumer checks in `contracts`.",
+        "locations": [
+          "contracts"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "contract testing",
+          "metrics": []
+        },
+        "provenance": {
+          "change_id": "chg_1a2bf8f2a957",
+          "commit_sha": null,
+          "commit_type": "test",
+          "commit_scope": null,
+          "ref": ""
+        },
+        "recorded_at": "2027-01-01T18:14:31Z"
+      },
+      {
+        "id": "chg_1a2bf8f2a957-04",
+        "section": "Changes",
+        "kac_section": "Changed",
+        "breaking": false,
+        "heading": "Parallel review jobs",
+        "description": "Run independent checks and publish galleries in `.github/workflows`.",
+        "locations": [
+          ".github/workflows"
+        ],
+        "performance": {
+          "status": "na",
+          "na_reason": "CI orchestration",
+          "metrics": []
+        },
+        "provenance": {
+          "change_id": "chg_1a2bf8f2a957",
+          "commit_sha": null,
+          "commit_type": "test",
+          "commit_scope": null,
+          "ref": ""
+        },
+        "recorded_at": "2027-01-01T18:14:31Z"
       }
     ]
   },

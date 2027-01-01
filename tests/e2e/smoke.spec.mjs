@@ -8,6 +8,12 @@ import {
   assertNoHorizontalOverflow
 } from './support.mjs';
 
+test.afterEach(async ({ page }, info) => {
+  await info.attach('preview', {
+    body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png'
+  });
+});
+
 for (const route of coreRoutes) {
   test(`desktop smoke ${route}`, async ({ page }) => {
     await page.setViewportSize(desktopViewport);

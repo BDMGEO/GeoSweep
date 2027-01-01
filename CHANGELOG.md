@@ -12,10 +12,14 @@ This changelog follows structured Fixes, Changes, and Improvements sections insp
 ### Fixes
 
 - **Release verification**: Align the published release history and APK checks in `README.md`, `CHANGELOG.json`, and `site/beta.html` with GitHub Releases. Performance: N/A (documentation only).
+- **Mobile catalog overflow**: Wrap feed filters in `site/styles.css`. Performance: N/A (responsive layout fix).
 
 ### Changes
 
 - **Browser guidance**: Update the operator guides, navigation, policy disclosures, and generated mirrors under `site/`. Record remaining external checks in `docs/implementation-status.md`. Performance: N/A (static content and metadata only).
+- **Hermetic review coverage**: Add browser and Android tests in `tests/e2e` and `app/src/test`. Performance: N/A (test coverage).
+- **API contracts**: Add provider and consumer checks in `contracts`. Performance: N/A (contract testing).
+- **Parallel review jobs**: Run independent checks and publish galleries in `.github/workflows`. Performance: N/A (CI orchestration).
 
 ## [1.1.1] - 2027-01-01
 

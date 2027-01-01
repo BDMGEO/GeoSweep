@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://geosweep.app/schemas/portable-config.v1.schema.json",
+  "title": "GeoSweep PortableConfig Schema v1",
+  "description": "Sanitized, zero-credential export/import format for GeoSweep OGC endpoints, layer presets, and unit preferences.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "endpoints",
+    "layerPresets",
+    "unitPreference"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://[^@?#\\s]+$"
+          },
+          "collectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "layerPresets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "enabled",
+          "opacity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        }
+      }
+    },
+    "unitPreference": {
+      "type": "string",
+      "enum": [
+        "IMPERIAL",
+        "METRIC"
+      ]
+    }
+  }
+}

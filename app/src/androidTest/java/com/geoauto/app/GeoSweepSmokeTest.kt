@@ -1,6 +1,15 @@
 package com.geoauto.app
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.SurfaceView
+import androidx.core.view.descendants
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
 import android.net.ConnectivityManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -105,6 +114,43 @@ class GeoSweepSmokeTest {
         composeTestRule.onNodeWithContentDescription("Point identify").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Radar timeline scrubber")
             .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+    }
+
+    @Test
+    fun offlineMapProducesASurfaceFrameAndProtectsTheTimeline() {
+        assumeTrue("Requires API 36", android.os.Build.VERSION.SDK_INT >= 36)
+        val connectivity = composeTestRule.activity.getSystemService(ConnectivityManager::class.java)
+        assumeTrue("Requires the offline emulator", connectivity.activeNetwork == null)
+        dismissSafetyNotice()
+        val timeline = composeTestRule.onNodeWithContentDescription("Radar timeline scrubber")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val decor = composeTestRule.activity.window.decorView as android.view.ViewGroup
+        val surface = composeTestRule.runOnIdle {
+            val exclusion = (sequenceOf(decor) + decor.descendants)
+                .flatMap { it.systemGestureExclusionRects.asSequence() }
+                .firstOrNull { it.contains(timeline.center.x.toInt(), timeline.center.y.toInt()) }
+            assertTrue("Timeline center must be protected from back gestures", exclusion != null)
+            assertTrue(timeline.bottom <= decor.height && timeline.left >= 0 && timeline.right <= decor.width)
+            decor.descendants.filterIsInstance<SurfaceView>().first { it.isShown }
+        }
+        val frame = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        try {
+            var result = PixelCopy.ERROR_SOURCE_NO_DATA
+            composeTestRule.waitUntil(timeoutMillis = 15000) {
+                if (!surface.holder.surface.isValid) return@waitUntil false
+                val done = CountDownLatch(1)
+                PixelCopy.request(surface, frame, { status ->
+                    result = status
+                    done.countDown()
+                }, Handler(Looper.getMainLooper()))
+                assertTrue("PixelCopy timed out", done.await(2, TimeUnit.SECONDS))
+                result != PixelCopy.ERROR_SOURCE_NO_DATA
+            }
+            assertEquals(PixelCopy.SUCCESS, result)
+            assertTrue("Map frame is transparent", frame.getPixel(64, 64) ushr 24 > 0)
+        } finally {
+            frame.recycle()
+        }
     }
 
     private fun dismissSafetyNotice() {

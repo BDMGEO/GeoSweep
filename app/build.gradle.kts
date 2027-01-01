@@ -209,6 +209,8 @@ dependencies {
     testImplementation(libs.json)
     testImplementation(libs.coroutines.test)
     testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
+    testImplementation("androidx.glance:glance-appwidget-testing:1.1.1")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     if (visualTests) {

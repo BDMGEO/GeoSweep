@@ -246,7 +246,7 @@ class GeoMapAppWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun WidgetMapContent(
+internal fun WidgetMapContent(
     context: Context,
     appWidgetId: Int,
     viewport: WidgetViewport,

@@ -1,0 +1,170 @@
+{
+  "consumer": {
+    "name": "GeoSweepWeb"
+  },
+  "provider": {
+    "name": "GeoSweepEDR"
+  },
+  "interactions": [
+    {
+      "description": "fetches collections as JSON",
+      "request": {
+        "method": "GET",
+        "path": "/collections",
+        "query": {
+          "f": [
+            "json"
+          ]
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": {
+          "content": {
+            "collections": [
+              {
+                "id": "surface"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.collections": {
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.collections[*].id": {
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "identifies a CRS84 point and receives CoverageJSON",
+      "request": {
+        "method": "GET",
+        "path": "/collections/surface/position",
+        "query": {
+          "coords": [
+            "POINT(-75.56020 39.07070)"
+          ],
+          "f": [
+            "json"
+          ]
+        },
+        "headers": {
+          "Accept": [
+            "application/prs.coverage+json, application/json"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/prs.coverage+json"
+          ]
+        },
+        "body": {
+          "content": {
+            "type": "Coverage",
+            "domain": {
+              "type": "Domain",
+              "axes": {
+                "x": {
+                  "values": [
+                    -75.5602
+                  ]
+                },
+                "y": {
+                  "values": [
+                    39.0707
+                  ]
+                }
+              },
+              "domainType": "Point"
+            },
+            "parameters": {
+              "temperature": {
+                "type": "Parameter",
+                "description": {
+                  "en": "Air temperature"
+                },
+                "unit": {
+                  "symbol": {
+                    "value": "K"
+                  }
+                }
+              }
+            },
+            "ranges": {
+              "temperature": {
+                "type": "NdArray",
+                "axisNames": [],
+                "shape": [],
+                "values": [
+                  293.15
+                ]
+              }
+            }
+          },
+          "contentType": "application/prs.coverage+json",
+          "encoded": false
+        },
+        "matchingRules": {
+          "body": {
+            "$.domain.axes": {
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.parameters": {
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.ranges.temperature.values": {
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  }
+}

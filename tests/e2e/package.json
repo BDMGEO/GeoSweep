@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "review": "node review.mjs",
     "test": "playwright test --config ../../playwright.config.mjs"
   },
   "devDependencies": {

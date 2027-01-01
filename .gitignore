@@ -34,6 +34,7 @@ keystore.properties
 !app/src/test/resources/loopback-test-fixture.p12
 build-output/
 verification-reports/
+tests/e2e/__screenshots__/
 
 # Other
 __pycache__/

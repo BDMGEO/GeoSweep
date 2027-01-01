@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
+  web-behavior:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -35,6 +35,12 @@ jobs:
           node-version: '22'
       - name: Check web app behavior
         run: node --test tools/tests/webapp/*.test.mjs
+
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Run Python validation checks and regression tests
         run: python3 tools/run_checks.py
       - name: Check generated docs mirrors and llms-full.txt are up to date
@@ -43,7 +49,7 @@ jobs:
           git diff --exit-code site/docs site/llms-full.txt
 
   deploy:
-    needs: validate
+    needs: [validate, web-behavior]
     timeout-minutes: 5
     permissions:
       contents: read
