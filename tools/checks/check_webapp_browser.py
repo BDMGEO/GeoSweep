@@ -18,12 +18,24 @@ class LocalSite(SimpleHTTPRequestHandler):
     """Local HTTP handler for the intercepted Playwright smoke test."""
 
     def log_message(self, *_args: object) -> None:
-        """Suppress request logging from the local test server."""
+        """Suppress request logging from the local test server.
+
+        Parameters
+        ----------
+        *_args : object
+            Standard HTTP server logging arguments.
+        """
         pass
 
 
 def serve(route: Route) -> None:
-    """Allow only local site files and deterministic map and weather fixtures."""
+    """Allow only local site files and deterministic map and weather fixtures.
+
+    Parameters
+    ----------
+    route : Route
+        Playwright route that describes the requested URL.
+    """
     url = urlsplit(route.request.url)
     if url.hostname == "127.0.0.1":
         return route.continue_()
@@ -77,7 +89,20 @@ def serve(route: Route) -> None:
 
 
 def check(page: Page, port: int) -> None:
-    """Run the browser smoke assertions and fail with collected page errors."""
+    """Run the browser smoke assertions and fail with collected page errors.
+
+    Parameters
+    ----------
+    page : Page
+        Playwright page used for the smoke test.
+    port : int
+        Local HTTP server port.
+
+    Raises
+    ------
+    AssertionError
+        A rendered page or control does not match the smoke-test contract.
+    """
     errors: list[str] = []
     sent: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
