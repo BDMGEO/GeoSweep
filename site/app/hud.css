@@ -5,6 +5,7 @@
   --hud-dim: #94a3b8;
   --hud-line: rgb(148 163 184 / 24%);
   --hud-panel: rgb(9 15 26 / 88%);
+  --hud-playback-panel: rgb(9 15 26 / 50%);
   --hud-panel-soft: rgb(15 23 42 / 78%);
   --hud-accent: #38bdf8;
   --hud-live: #10b981;
@@ -94,7 +95,7 @@ button { color: inherit; }
 .safety-note { color: #f8fafc; font-weight: 650; }
 button:focus-visible, a:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
 
-:root[data-theme="day"] { color-scheme: light; --hud-accent: #0369a1; --hud-ink: #0f172a; --hud-muted: #334155; --hud-dim: #475569; --hud-line: rgb(51 65 85 / 25%); --hud-panel: rgb(248 250 252 / 94%); --hud-panel-soft: rgb(241 245 249 / 91%); --hud-shadow: 0 12px 38px rgb(15 23 42 / 17%); }
+:root[data-theme="day"] { color-scheme: light; --hud-accent: #0369a1; --hud-ink: #0f172a; --hud-muted: #334155; --hud-dim: #475569; --hud-line: rgb(51 65 85 / 25%); --hud-panel: rgb(248 250 252 / 94%); --hud-playback-panel: rgb(248 250 252 / 50%); --hud-panel-soft: rgb(241 245 249 / 91%); --hud-shadow: 0 12px 38px rgb(15 23 42 / 17%); }
 :root[data-theme="day"] .map-credits { background: rgb(248 250 252 / 91%); color: #334155; border-color: rgb(51 65 85 / 20%); }
 :root[data-theme="day"] .map-credits a { color: #075985; }
 :root[data-theme="day"] .safety-note { color: #0f172a; }
@@ -349,7 +350,7 @@ button:disabled { cursor: wait; opacity: .65; }
 #heading-indicator path { fill: #0284c7; stroke: #fff; stroke-width: 3.6; stroke-linejoin: round; }
 .playback-card { position: relative; justify-self: center; width: min(620px,100%); min-width: 0; pointer-events: auto; }
 .map-shell:not([data-mode="full"]) .playback-card, .map-shell:has(#map-launch:not([hidden])) :is(.playback-card,.map-tools,.zoom-control) { display: none; }
-#playback:not([hidden]) { width: 100%; display: grid; grid-template-columns: 50px minmax(0,1fr) 48px; grid-template-rows: 46px 34px; gap: 0 10px; padding: 7px 10px; border-radius: 23px; align-items: center; }
+#playback:not([hidden]) { width: 100%; display: grid; grid-template-columns: 50px minmax(0,1fr) 48px; grid-template-rows: 46px 34px; gap: 0 10px; padding: 7px 10px; border-radius: 23px; align-items: center; background: var(--hud-playback-panel); backdrop-filter: none; }
 #playback .timeline-head { display: contents; }
 #play { grid-area: 1 / 1 / 3; display: flex; align-items: center; justify-content: center; width: 48px; min-width: 48px; height: 48px; padding: 0; border: 1.5px solid var(--hud-accent); border-radius: 50%; color: var(--hud-accent); background: transparent; font-size: 0; }
 #play .timeline-play-icon { display: block; width: 22px; height: 22px; fill: currentColor; }

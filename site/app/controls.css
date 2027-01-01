@@ -98,7 +98,6 @@ input:checked ~ .activate::after { content: "Active"; }
 #quick-menu .menu-row::after, #layer-offline::after { content: "\203A"; margin-left: auto; color: var(--hud-muted); font-size: 1.4rem; }
 #quick-menu #settings-offline { border-bottom: 1px solid var(--hud-line); }
 #quick-menu #settings-diagnostics { border-top: 1px solid var(--hud-line); }
-#quick-menu .menu-close { color: var(--hud-accent); min-height: 44px; justify-content: end; }
 #layer-sheet #layer-offline, #layer-sheet .transfer > summary {
   border: 1px solid var(--hud-line); border-radius: 14px; background: var(--sheet-card); padding: 14px;
 }
