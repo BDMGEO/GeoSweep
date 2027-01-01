@@ -6,11 +6,12 @@ import { setupLocation } from "./location-panel.js";
 import { recordEvent, setupDiagnostics, recordFrame } from "./diagnostics.js";
 import { setupOffline } from "./offline-panel.js";
 import { offlineTile, regionStyle } from "./offline.js";
+import { configureMapLabels } from "./map-labels.js";
 import { loadCatalog } from "./catalog-repo.js";
 import { layers as bundled } from "./catalog.js";
 import { identify } from "./identify.js";
 import { decodeSettings, encodeSettings } from "./portable-config.js";
-import { rings } from "./rings.js";
+import { rings, visibleRingLabels } from "./rings.js";
 import { scanTime, scanLabel, radarNow, syncClock, clockOffset } from "./radar.js";
 import { bootGuard, recoveryReport } from "./safe-mode.js";
 import { clearHistory, radarTile } from "./tiles.js";
@@ -233,11 +234,17 @@ function updateCenter() {
   map.getSource("rings")?.setData(data);
   const center = map.getCenter();
   const labels = el("ring-labels").children;
-  data.features.forEach((feature, i) => {
-    const label = labels[i];
+  const points = data.features.map(feature => {
     const [x, y] = feature.properties.labelPosition;
     const point = map.project([x + 360 * Math.round((center.lng - x) / 360), y]);
-    label.hidden = !enabled("rings") || point.x < -80 || point.x > map.getContainer().clientWidth + 80 || point.y < -32 || point.y > map.getContainer().clientHeight + 32;
+    return point.x < -80 || point.x > map.getContainer().clientWidth + 80 ||
+      point.y < -32 || point.y > map.getContainer().clientHeight + 32 ? null : point;
+  });
+  const visible = visibleRingLabels(points, map.project(center));
+  data.features.forEach((feature, i) => {
+    const label = labels[i];
+    const point = points[i];
+    label.hidden = !enabled("rings") || !visible[i];
     if (!label.hidden) {
       label.textContent = feature.properties.label;
       label.style.transform = "translate(" + Math.round(point.x) + "px," +
@@ -260,6 +267,7 @@ el("basemap-toggle").onclick = () => {
 };
 el("basemap-opacity").oninput = syncBasemap;
 function loadLayers() {
+  configureMapLabels(map);
   map.addLayer({ id: "basemap-dimmer", type: "background", paint: {
     "background-color": day() ? "#f8fafc" : "#090f1a", "background-opacity": 0
   } });

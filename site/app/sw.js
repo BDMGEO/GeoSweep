@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "geosweep-app-shell-";
 // Bump this version when releasing changed shell assets.
-const CACHE_NAME = `${CACHE_PREFIX}v18`;
+const CACHE_NAME = `${CACHE_PREFIX}v20`;
 const SHELL_URLS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const SHELL_URLS = [
   "./health.css",
   "./offline-view.css",
   "./main.js",
+  "./map-labels.js",
   "./custom-services.js",
   "./credential-vault.js",
   "./custom-tiles.js",

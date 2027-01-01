@@ -35,6 +35,9 @@ test("both offline styles use only the local region protocol with no remote asse
     const style = regionStyle(region, day);
     assert.deepEqual(style.sources.saved.tiles, ["geosweep-offline://abc/{z}/{x}/{y}.pbf"]);
     assert.equal(style.sources.saved.maxzoom, 8);
+    const labels = style.layers.find(layer => layer.id === "places");
+    assert.equal(labels.layout["text-allow-overlap"], false);
+    assert.equal(labels.layout["text-ignore-placement"], false);
     assert.doesNotMatch(JSON.stringify(style), /https?:|glyphs|sprite|mesonet|weather\.gov/);
   }
 });

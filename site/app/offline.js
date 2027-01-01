@@ -158,7 +158,8 @@ export function regionStyle(region, day) {
       { id: "places", source: "saved", "source-layer": "place", type: "symbol",
         layout: {
           "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-          "text-font": ["Inter", "Roboto"], "text-size": 13, "text-padding": 5
+          "text-font": ["Inter", "Roboto"], "text-size": 13, "text-padding": 5,
+          "text-allow-overlap": false, "text-ignore-placement": false
         },
         paint: { "text-color": color("#182335", "#f8fafc"), "text-halo-color": color("#fff", "#0f172a"), "text-halo-width": 1.5 }
       }

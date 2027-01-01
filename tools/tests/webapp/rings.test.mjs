@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rings } from "../../../site/app/rings.js";
+import { rings, visibleRingLabels } from "../../../site/app/rings.js";
+
+test("ring labels disappear when crowded and return as the map zooms in", () => {
+  const center = { x: 0, y: 0 };
+  assert.deepEqual(visibleRingLabels([{ x: 2, y: 2 }, { x: 5, y: 5 }, { x: 10, y: 10 }], center), [false, false, false]);
+  assert.deepEqual(visibleRingLabels([{ x: 20, y: 20 }, { x: 35, y: 35 }, { x: 50, y: 50 }], center), [false, false, true]);
+  assert.deepEqual(visibleRingLabels([{ x: 40, y: 40 }, { x: 100, y: 100 }, { x: 200, y: 200 }], center), [true, true, true]);
+  assert.deepEqual(visibleRingLabels([{ x: 40, y: 40 }, null, { x: 50, y: 50 }], center), [false, false, true]);
+});
 
 test("72 geodesic steps close each ring and changing units preserves radii", () => {
   const { features } = rings(0, 0, false, false);

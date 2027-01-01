@@ -3,6 +3,20 @@ const miles = [1, 2.5, 5];
 const radians = Math.PI / 180;
 const steps = 72;
 
+// Reserve space for the longest ring label and its halo in CSS pixels.
+export function visibleRingLabels(points, center) {
+  const visible = points.map(() => false);
+  const accepted = [];
+  for (let i = points.length - 1; i >= 0; i--) {
+    const point = points[i];
+    if (!point || Math.hypot(point.x - center.x, point.y - center.y) < 24) continue;
+    if (accepted.some(other => Math.abs(point.x - other.x) < 80 && Math.abs(point.y - other.y) < 24)) continue;
+    visible[i] = true;
+    accepted.push(point);
+  }
+  return visible;
+}
+
 function destination(lon, lat, distance, bearing) {
   const angle = distance / 6371008.8;
   const sinLat = Math.sin(lat * radians);
