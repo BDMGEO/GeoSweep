@@ -30,6 +30,10 @@
   <meta name="twitter:image:alt" content="GeoSweep radar map interface." />
   <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
   <link rel="stylesheet" href="./hud.css" />
+  <link rel="stylesheet" href="./controls.css" />
+  <link rel="stylesheet" href="./sheets.css" />
+  <link rel="stylesheet" href="./health.css" />
+  <link rel="stylesheet" href="./offline-view.css" />
 </head>
 <body class="radar-hud">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -117,7 +121,7 @@
     </dialog>
 
     <dialog id="diagnostic-sheet" class="sheet" aria-labelledby="diagnostic-title">
-      <form method="dialog" class="sheet-heading"><h2 id="diagnostic-title">Network and Cache</h2><button>Close</button></form>
+      <form method="dialog" class="sheet-heading"><h2 id="diagnostic-title">Diagnostics</h2><button>Close</button></form>
       <p>Weather tile statistics for this tab. Reports exclude coordinates, region names, and request URLs.</p>
       <div id="diagnostic-cards"></div>
       <div class="diagnostic-actions">
@@ -134,8 +138,9 @@
       <form method="dialog" class="sheet-heading"><strong>Download Area</strong><button>Back</button></form>
     </dialog>
     <dialog id="offline-sheet" class="sheet" aria-labelledby="offline-title">
-      <form method="dialog" class="sheet-heading"><h2 id="offline-title">Offline Maps</h2><button>Done</button></form>
+      <form method="dialog" class="sheet-heading"><h2 id="offline-title">GeoSweep Offline Basemaps</h2><button>Done</button></form>
       <p id="offline-ready" role="status">Checking offline launch support...</p>
+      <div id="offline-overview"></div>
       <button id="return-online" type="button" hidden>Return to Online Map</button>
       <section id="new-region" hidden>
         <h3>Save Current View</h3>
@@ -167,30 +172,53 @@
 
     <dialog id="layer-sheet" class="sheet" aria-labelledby="layer-title">
       <form method="dialog" class="sheet-heading"><h2 id="layer-title">Map Layers</h2><button>Done</button></form>
-      <button id="radar" class="dock-toggle" type="button" aria-pressed="true"><span class="radar-glyph" aria-hidden="true"><i></i></span><span id="overlay-label">Radar</span></button>
-      <fieldset id="sources">
-        <legend>Choose one overlay</legend>
-        <label><input type="radio" name="overlay" value="0" checked> <span id="preset-0">NEXRAD Base Reflectivity</span></label>
-        <label><input type="radio" name="overlay" value="1"> <span id="preset-1">GOES-East Band 13 Infrared</span></label>
-        <label><input type="radio" name="overlay" value="-1"> Basemap Only</label>
-      </fieldset>
-      <p id="tile-active" hidden></p>
-      <p id="catalog-status">Bundled catalog</p>
-      <p id="source-info"></p>
-      <label class="opacity-label" for="opacity">Opacity <output id="opacity-value" class="mono" for="opacity"></output></label>
-      <input id="opacity" type="range" min="0" max="100" step="1">
-      <section id="radar-key" aria-labelledby="key-title">
-        <h3 id="key-title">Reflectivity (dBZ)</h3>
-        <ol class="legend"><li>5</li><li>20</li><li>35</li><li>45</li><li>55</li><li>65</li></ol>
-        <p id="palette-note" hidden>Color assist approximates intermediate radar colors using the nearest legend color.</p>
+      <section class="layer-card">
+        <button id="radar" class="layer-switch" type="button" aria-pressed="true">
+          <span><strong id="overlay-label">US NEXRAD</strong><small id="overlay-detail">Base Reflectivity</small></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <label class="level" for="opacity">Opacity
+          <input id="opacity" class="level-bar" type="range" min="0" max="100" step="1">
+          <output id="opacity-value" class="mono" for="opacity"></output>
+        </label>
+        <section id="radar-key" aria-label="Reflectivity in dBZ">
+          <ol class="legend"><li>5</li><li>20</li><li>35</li><li>45</li><li>55</li><li>65</li></ol>
+          <span>dBZ</span>
+        </section>
+        <p id="tile-active" hidden></p>
+        <p id="source-info"></p>
       </section>
-      <button id="palette" class="timeline-palette" type="button" aria-pressed="false">Color assist</button>
-      <button id="layer-offline" type="button">Offline Basemaps</button>
-      <section class="basemap-card" aria-label="Basemap">
-        <button type="button" id="basemap-toggle" aria-pressed="true">OpenFreeMap</button>
-        <label class="opacity-label" for="basemap-opacity">Basemap opacity <output id="base-value" for="basemap-opacity">100%</output></label>
-        <input type="range" id="basemap-opacity" min="0" max="100" value="100">
+      <section class="layer-card">
+        <button type="button" class="layer-switch" id="basemap-toggle" aria-pressed="true">
+          <span><strong>OpenFreeMap</strong><small id="base-style">Dark Basemap</small></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <label class="level" for="basemap-opacity">Opacity
+          <input class="level-bar" type="range" id="basemap-opacity" min="0" max="100" value="100">
+          <output id="base-value" for="basemap-opacity">100%</output>
+        </label>
       </section>
+      <section class="layer-card">
+        <div class="catalog-head"><strong id="catalog-title">Catalog</strong><span id="catalog-status">Bundled catalog</span></div>
+        <div id="sources" role="radiogroup" aria-labelledby="catalog-title">
+          <label><input type="radio" name="overlay" value="0" checked>
+            <span><strong id="preset-0">NEXRAD Base Reflectivity (Live &amp; 6h)</strong><small id="provider-0">NOAA / NWS</small></span>
+            <span class="activate" aria-hidden="true"></span>
+          </label>
+          <label><input type="radio" name="overlay" value="1">
+            <span><strong id="preset-1">GOES-East Band 13 Infrared</strong><small id="provider-1">NOAA GOES-East</small></span>
+            <span class="activate" aria-hidden="true"></span>
+          </label>
+          <label id="base-choice" hidden><input type="radio" name="overlay" value="-1"> Basemap Only</label>
+        </div>
+      </section>
+      <h3 id="palette-title">Radar Palette</h3>
+      <div class="segments" role="group" aria-labelledby="palette-title">
+        <button id="classic" type="button" aria-pressed="true">Classic NEXRAD</button>
+        <button id="palette" type="button" aria-pressed="false">Colorblind CUD</button>
+      </div>
+      <p id="palette-note" hidden>Color assist uses the nearest radar legend color.</p>
+      <button id="layer-offline" class="menu-row" type="button">Offline Basemaps</button>
       <details class="transfer" id="custom">
         <summary>Advanced &amp; Custom OGC Server</summary>
         <p>Use a public HTTPS server with CORS enabled. The server sees your IP address and the requested map area or point. Never put keys in URLs.</p>
@@ -245,24 +273,38 @@
 
     </dialog>
 
+    <dialog id="quick-menu" aria-label="Map settings">
+      <button type="button" id="settings-offline" class="menu-row"><span aria-hidden="true">&#x21E9;</span>Offline Basemaps</button>
+      <button type="button" id="open-settings" class="menu-row"><span aria-hidden="true">&#x2699;</span>Settings</button>
+      <label class="history-picker" for="quick-history"><span>Default History</span><output class="history-value mono" for="quick-history">-30 min</output>
+          <input class="level-bar" id="quick-history" type="range" min="0" max="6" step="1" value="6" dir="ltr"></label>
+      <button type="button" id="settings-diagnostics" class="menu-row"><span aria-hidden="true">&#x223F;</span>Diagnostics</button>
+      <form method="dialog"><button class="menu-close">Close</button></form>
+    </dialog>
     <dialog id="settings-sheet" class="sheet" aria-labelledby="settings-title">
-      <form method="dialog" class="sheet-heading"><h2 id="settings-title">Settings</h2><button>Done</button></form>
-      <div class="preferences">
-        <button type="button" id="settings-offline">Offline Basemaps</button>
-        <button type="button" id="settings-theme">Switch Theme</button>
-        <div>Distance Units <button id="units" class="units-button" type="button" aria-label="Distance units"><span class="unit-value">mi</span><span class="unit-chevron" aria-hidden="true">⌄</span></button></div>
+      <form method="dialog" class="sheet-heading"><h2 id="settings-title">Settings &amp; About</h2><button>Done</button></form>
+      <h3 class="section-title">Display &amp; Units</h3>
+      <section class="layer-card">
+        <strong>Theme</strong>
+        <div class="segments" id="theme-choice" role="group" aria-label="Theme">
+          <button type="button" data-scheme="auto">Auto</button>
+          <button type="button" data-scheme="night">Night HUD</button>
+          <button type="button" data-scheme="day">Daylight</button>
+        </div>
+        <strong>Units</strong>
+        <div class="segments" role="group" aria-label="Distance units">
+          <button type="button" id="imperial">Imperial (mi)</button>
+          <button type="button" id="units">Metric (km)</button>
+        </div>
         <div id="distances" class="distance-labels" aria-label="Distance ring labels"></div>
-        <label class="timeline-select-label" for="window"><span>Default History</span>
-          <select id="window" aria-label="Radar window" class="timeline-select">
-            <option value="30" selected>30 min</option>
-            <option value="60">60 min</option>
-            <option value="120">2 hr</option>
-            <option value="180">3 hr</option>
-            <option value="240">4 hr</option>
-            <option value="300">5 hr</option>
-            <option value="360">6 hr</option>
-          </select>
-        </label>
+      </section>
+      <h3 class="section-title">Radar Playback</h3>
+      <section class="layer-card">
+        <label class="history-picker" for="settings-history"><span>Default History</span><output class="history-value mono" for="settings-history">-30 min</output>
+          <input class="level-bar" id="settings-history" type="range" min="0" max="6" step="1" value="6" dir="ltr"></label>
+        <small>Live loop length in five-minute intervals.</small>
+      </section>
+      <div class="preferences">
         <details class="archive-details">
           <summary>Archive</summary>
           <div class="archive-popover">
@@ -274,7 +316,7 @@
         </details>
         <button type="button" id="settings-location">Location, Heading and Tracks</button>
         <button type="button" id="settings-wake" aria-pressed="false">Keep Screen Awake</button>
-        <button type="button" id="settings-diagnostics">Diagnostics</button>
+
       </div>
       <div class="coordinate-readout"><span class="readout-label">CENTER</span><span id="coords" class="mono coords-value">—</span></div>
       <details class="transfer">
@@ -289,7 +331,8 @@
         <input id="config-file" type="file" accept=".json,application/json">
         <p id="config-note" role="status"></p>
         <button id="apply-config" type="button" hidden>Apply Settings</button>
-      </details>      <details class="transfer">
+      </details>
+      <details class="transfer">
         <summary>About GeoSweep</summary>
         <p>Weather data can be delayed or incomplete. Follow official alerts. Never interact with the map while driving.</p>
         <p>GeoSweep is open-standards, source-available under PolyForm Noncommercial 1.0.0.</p>
@@ -335,7 +378,7 @@
         <button id="latest" class="timeline-latest" type="button">Now</button>
       </div>
       <label class="scrub-label" for="scrub">Radar frame</label>
-      <input id="scrub" class="timeline-scrub" type="range" min="0" max="5" value="5" dir="ltr" aria-label="Radar frame">
+      <input id="scrub" class="timeline-scrub level-bar" type="range" min="0" max="5" value="5" dir="ltr" aria-label="Radar frame">
       <div class="time-scale" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="timeline-options">
 
@@ -349,7 +392,7 @@
 
       </div>
     </fieldset>
-      <button id="settings" type="button" aria-haspopup="dialog" aria-label="Settings" title="Settings" disabled>
+      <button id="settings" type="button" aria-controls="quick-menu" aria-haspopup="dialog" aria-label="Settings" title="Settings" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.7 2.7 2.1 1.2 2.7-.7 2 3.5-2 2v2.6l2 2-2 3.5-2.7-.7-2.1 1.2L14 22h-4l-.7-2.7-2.1-1.2-2.7.7-2-3.5 2-2v-2.6l-2-2 2-3.5 2.7.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>

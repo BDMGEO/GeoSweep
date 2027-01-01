@@ -72,6 +72,7 @@ def check(page, port):
     page.click("#start")
     page.wait_for_selector("#settings:enabled")
     assert "40.200" in page.text_content("#coords")
+    page.wait_for_selector('#frame-time:text-is("Latest")', state="attached", timeout=20000)
     for width, height in [(320, 568), (390, 844), (844, 390), (1280, 800)]:
         page.set_viewport_size({"width": width, "height": height})
         left, right, player = [page.locator(selector).bounding_box()
@@ -80,11 +81,29 @@ def check(page, port):
         assert left["y"] + left["height"] < player["y"]
         assert player["y"] + player["height"] <= height
     page.click("#settings")
+    page.click("#settings-diagnostics")
+    page.wait_for_selector("#radar-health-title")
+    assert page.locator(".radar-health-chart.is-history button").count() == 72
+    page.keyboard.press("Escape")
+    page.click("#settings")
+    page.click("#settings-offline")
+    page.wait_for_selector("#offline-overview canvas:visible")
+    page.keyboard.press("Escape")
+    page.click("#settings")
+    page.locator("#quick-history").press("Home")
+    assert page.get_attribute("#quick-history", "aria-valuetext") == "360 minutes"
+    page.click("#open-settings")
     assert page.locator("#settings-sheet").bounding_box()["x"] < 50
-    page.select_option("#window", "120")
+    assert page.input_value("#settings-history") == "0"
+    page.locator("#settings-history").press("End")
+    assert page.get_attribute("#settings-history", "aria-valuetext") == "30 minutes"
     page.click("#units")
     page.click('#settings-sheet button:text("Done")')
     page.click("#layers")
+    page.click("#palette")
+    assert page.get_attribute("#palette", "aria-pressed") == "true"
+    page.click("#classic")
+    assert page.get_attribute("#palette", "aria-pressed") == "false"
     page.click("#custom summary")
     page.fill("#edr-base", "https://weather.example.org")
     page.click("#browse-edr")
@@ -110,7 +129,9 @@ def main():
     handler = partial(LocalSite, directory=str(SITE))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        options = {"firefox_user_prefs": {"webgl.force-enabled": True}} if args.browser == "firefox" else {}
         browser = getattr(playwright, args.browser).launch(
+            **options,
             executable_path=args.executable,
             args=["--enable-unsafe-swiftshader"] if args.browser == "chromium" else [],
         )

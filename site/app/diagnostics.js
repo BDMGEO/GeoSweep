@@ -2,6 +2,10 @@ import { clearHistory, tileStats } from "./tiles.js";
 import { listRegions } from "./region-store.js";
 
 const events = [];
+const FRAME_SLOT_MS = 5 * 60_000;
+const FRAME_HISTORY_SLOTS = 72;
+const frameSlots = new Map();
+let selectedFrameSlot = null;
 const messages = {
   frame: "Weather frame unavailable",
   scan: "Radar timestamp unavailable",
@@ -20,6 +24,50 @@ export function recordEvent(code) {
     events.unshift({ time: Date.now(), code, count: 1 });
     events.length = Math.min(events.length, 8);
   }
+}
+
+// Session-only radar frame observations. Times are normalized to the published
+// five-minute scan grid; cancelled loads do not count as failed scans.
+export function recordFrame(frameTime, state, ms) {
+  if (!Number.isFinite(frameTime)) return;
+  const slot = Math.round(frameTime / FRAME_SLOT_MS) * FRAME_SLOT_MS;
+  if (state === "cancelled") {
+    if (frameSlots.get(slot)?.state === "loading") frameSlots.delete(slot);
+    return;
+  }
+  if (!["loading", "ready", "gap"].includes(state)) return;
+  const duration = Number.isFinite(ms) && ms >= 0 ? ms : null;
+  // Evict by observation order so a newly selected archive can displace live samples.
+  frameSlots.delete(slot);
+  frameSlots.set(slot, { state, ms: duration });
+  if (frameSlots.size > FRAME_HISTORY_SLOTS) frameSlots.delete(frameSlots.keys().next().value);
+}
+
+export function radarHealth(end, minutes = 30, selected = selectedFrameSlot) {
+  const windowEnd = Number.isFinite(end) ? Math.floor(end / FRAME_SLOT_MS) * FRAME_SLOT_MS : null;
+  const activeSlots = Math.max(1, Math.min(FRAME_HISTORY_SLOTS, Math.ceil((number(minutes) || 30) / 5)));
+  const history = windowEnd === null ? [] : Array.from({ length: FRAME_HISTORY_SLOTS }, (_, index) => {
+    const time = windowEnd - (FRAME_HISTORY_SLOTS - index - 1) * FRAME_SLOT_MS;
+    return { time, ...(frameSlots.get(time) || { state: "unknown", ms: null }) };
+  });
+  const window = history.slice(-activeSlots);
+  const ready = window.filter(item => item.state === "ready").length;
+  const gaps = window.filter(item => item.state === "gap").length;
+  const durations = window.filter(item => item.state === "ready" && Number.isFinite(item.ms)).map(item => item.ms);
+  const target = Number.isFinite(selected) ? selected : windowEnd;
+  const item = history.find(entry => entry.time === target) ?? history.at(-1) ?? null;
+  return {
+    end: windowEnd,
+    activeSlots,
+    history,
+    window,
+    ready,
+    gaps,
+    measured: ready + gaps,
+    coverage: ready + gaps ? Math.round(ready * 100 / window.length) : null,
+    averageMs: durations.length ? durations.reduce((sum, value) => sum + value, 0) / durations.length : null,
+    selected: item
+  };
 }
 
 const number = value => Number.isFinite(value) && value >= 0 ? value : 0;
@@ -81,7 +129,16 @@ export function setupDiagnostics(snapshot) {
     title + "\n" + rows.map(row => row.join("  ")).join("\n"))].join("\n\n");
 
   function draw() {
-    el("diagnostic-cards").replaceChildren(...cards().map(([title, rows]) => {
+    const container = el("diagnostic-cards");
+    const focused = container.contains(document.activeElement) ? {
+      step: document.activeElement.dataset.step,
+      time: document.activeElement.dataset.frameTime,
+      chart: document.activeElement.dataset.chart
+    } : null;
+    const active = container.querySelector(".radar-health-chart");
+    const scroll = active?.scrollLeft;
+    const health = makeRadarHealth(snapshot());
+    container.replaceChildren(health, ...cards().map(([title, rows]) => {
       const section = document.createElement("section");
       const heading = document.createElement("h3");
       heading.textContent = title;
@@ -96,6 +153,104 @@ export function setupDiagnostics(snapshot) {
       section.append(heading, list);
       return section;
     }));
+    const next = container.querySelector(".radar-health-chart");
+    next.scrollLeft = scroll ?? next.scrollWidth;
+    if (focused?.step) container.querySelector('[data-step="' + focused.step + '"]')?.focus({ preventScroll: true });
+    if (focused?.time) container.querySelector(`[data-frame-time="${focused.time}"][data-chart="${focused.chart}"]`)?.focus();
+  }
+
+  function makeRadarHealth(state) {
+    const section = document.createElement("section");
+    section.className = "radar-health";
+    section.setAttribute("aria-labelledby", "radar-health-title");
+    const title = document.createElement("h3");
+    title.id = "radar-health-title";
+    title.textContent = "Radar Time-Slice Health";
+    const sub = document.createElement("p");
+    sub.className = "radar-health-subtitle";
+    sub.textContent = "NEXRAD Base Reflectivity · 5 min scans";
+    const health = radarHealth(state.end, state.minutes);
+    const summary = document.createElement("div");
+    summary.className = "radar-health-summary";
+    summary.setAttribute("aria-label", health.measured ? "Measured active window summary" : "No frame measurements in this session");
+    const metric = (label, value) => {
+      const block = document.createElement("div");
+      const name = document.createElement("span"); name.textContent = label;
+      const number = document.createElement("strong"); number.textContent = value;
+      block.append(name, number); summary.append(block);
+    };
+    metric("Coverage", health.coverage === null ? "—" : `${health.coverage}%`);
+    metric("Ready / Gaps", health.measured ? `${health.ready} / ${health.gaps}` : "— / —");
+    metric("Avg Load", health.averageMs === null ? "No samples" : `${(health.averageMs / 1000).toFixed(2)} s`);
+    const windowLabel = document.createElement("h4"); windowLabel.textContent = `${state.historical ? "Selected" : "Active"} Window (${state.minutes || 30} min)`;
+    const chart = makeFrameChart(health.window, health.selected?.time, "Active radar window", false, "active");
+    const historyLabel = document.createElement("h4"); historyLabel.textContent = "6h Scan History (72 slices)";
+    const history = makeFrameChart(health.history, health.selected?.time, "Six hour radar scan history", true, "history");
+    const detail = document.createElement("p");
+    detail.className = "radar-health-detail";
+    if (health.selected) {
+      const selectedTime = health.selected.time;
+      const stamp = new Date(selectedTime).toISOString().slice(11, 16);
+      const stateLabel = health.selected.state === "unknown" ? "No measurement" : health.selected.state[0].toUpperCase() + health.selected.state.slice(1);
+      const timeLabel = selectedTime === health.end ? (state.historical ? stamp + " UTC" : "Now") : stamp + " UTC";
+      detail.textContent = `Selected: ${timeLabel} · ${stateLabel}` +
+        (Number.isFinite(health.selected.ms) ? ` · ${(health.selected.ms / 1000).toFixed(2)} s` : "");
+    } else detail.textContent = "No radar time window available.";
+    const legend = document.createElement("p");
+    legend.className = "radar-health-legend";
+    legend.textContent = "Ready · Loading · Gap · No measurement";
+    const pager = document.createElement("div");
+    pager.className = "slice-pager";
+    for (const step of [-1, 1]) {
+      const control = document.createElement("button");
+      control.type = "button";
+      control.dataset.step = String(step);
+      control.textContent = step < 0 ? "Earlier" : "Later";
+      const index = health.history.indexOf(health.selected);
+      const target = health.history[index + step];
+      control.disabled = !target;
+      control.onclick = () => {
+        selectedFrameSlot = target.time;
+        draw();
+        const controls = el("diagnostic-cards");
+        const next = controls.querySelector('[data-step="' + step + '"]');
+        (next.disabled ? controls.querySelector(".slice-pager button:enabled") : next)?.focus();
+      };
+      pager.append(control);
+    }
+    section.append(title, sub, summary, windowLabel, chart, historyLabel, history, detail, pager, legend);
+    return section;
+  }
+
+  function makeFrameChart(items, selected, label, compact = false, chartId = "active") {
+    const chart = document.createElement("div");
+    chart.className = `radar-health-chart${compact ? " is-history" : ""}`;
+    chart.style.setProperty("--slice-count", String(Math.max(items.length, 1)));
+    chart.setAttribute("role", "group"); chart.setAttribute("aria-label", label);
+    for (const [index, item] of items.entries()) {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = `radar-slice is-${item.state}`;
+      button.dataset.frameTime = String(item.time); button.dataset.chart = chartId;
+      const date = new Date(item.time);
+      const caption = `${date.toISOString().slice(11, 16)} UTC, ${item.state === "unknown" ? "no measurement" : item.state}`;
+      button.setAttribute("aria-label", caption);
+      if (selected === item.time) { button.setAttribute("aria-pressed", "true"); button.classList.add("is-selected"); }
+      button.tabIndex = selected === item.time || (!items.some(entry => entry.time === selected) && index === 0) ? 0 : -1;
+      button.title = caption;
+      button.addEventListener("click", () => { selectedFrameSlot = item.time; draw(); });
+      button.addEventListener("keydown", event => {
+        const delta = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 :
+          event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+        if (!delta) return;
+        event.preventDefault();
+        const next = items[(index + delta + items.length) % items.length];
+        selectedFrameSlot = next.time;
+        draw();
+        el("diagnostic-cards").querySelector(`[data-frame-time="${next.time}"][data-chart="${chartId}"]`)?.focus();
+      });
+      chart.append(button);
+    }
+    return chart;
   }
 
   el("status").onclick = async () => {

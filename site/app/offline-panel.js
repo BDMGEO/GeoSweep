@@ -6,10 +6,90 @@ const sheet = el("offline-sheet");
 const note = el("download-note");
 const start = el("download");
 const progress = el("download-progress");
+const overview = el("offline-overview");
 const mib = bytes => (bytes / 1048576).toFixed(2) + " MiB";
 let controller;
 let area;
 let revision = 0;
+let previewMap;
+let previewListener;
+
+function stopMapPreview() {
+  if (previewMap && previewListener) previewMap.off("render", previewListener);
+  previewMap = null;
+  previewListener = null;
+}
+
+function prepareOverview() {
+  if (!overview || overview.childElementCount) return;
+  const frame = document.createElement("div");
+  frame.className = "offline-map-preview-frame";
+  const canvas = document.createElement("canvas");
+  canvas.className = "offline-map-preview-canvas";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Current map preview");
+  canvas.hidden = true;
+  frame.append(canvas);
+  const status = document.createElement("p");
+  status.className = "offline-map-preview-status";
+  status.textContent = "Map preview unavailable.";
+  const metrics = document.createElement("div");
+  metrics.className = "offline-storage-metrics";
+  const saved = document.createElement("p");
+  saved.dataset.offlineSaved = "";
+  const free = document.createElement("p");
+  free.dataset.offlineFree = "";
+  metrics.append(saved, free);
+  overview.append(frame, status, metrics);
+}
+
+function updateMapPreview(map) {
+  if (!overview) return;
+  const canvas = overview.querySelector("canvas");
+  const status = overview.querySelector(".offline-map-preview-status");
+  if (!canvas || !status) return;
+  if (!sheet.open) {
+    stopMapPreview();
+    return;
+  }
+  const source = map?.getCanvas?.();
+  if (!source || !source.width || !source.height) {
+    status.textContent = "Map preview unavailable.";
+    canvas.hidden = true;
+    return;
+  }
+  try {
+    const ratio = Math.min(1, 640 / source.width, 360 / source.height);
+    canvas.width = Math.max(1, Math.round(source.width * ratio));
+    canvas.height = Math.max(1, Math.round(source.height * ratio));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    canvas.hidden = false;
+    status.textContent = "Current map view";
+  } catch {
+    canvas.hidden = true;
+    status.textContent = "Map preview unavailable.";
+  }
+}
+
+async function updateStorageOverview(regions) {
+  if (!overview) return;
+  const savedBytes = regions.reduce((total, region) => total + (Number(region.bytes) || 0), 0);
+  const saved = overview.querySelector("[data-offline-saved]");
+  const free = overview.querySelector("[data-offline-free]");
+  if (saved) saved.textContent = mib(savedBytes) + " saved by GeoSweep";
+  if (!free) return;
+  try {
+    if (!navigator.storage?.estimate) throw new Error("Storage estimate unavailable");
+    const { quota, usage } = await navigator.storage.estimate();
+    if (!Number.isFinite(quota) || !Number.isFinite(usage)) throw new Error("Storage estimate unavailable");
+    free.textContent = mib(Math.max(0, quota - usage)) + " available in this browser";
+  } catch {
+    free.textContent = "Free browser storage unavailable";
+  }
+}
 
 function draft() {
   return {
@@ -47,6 +127,7 @@ function button(label, action) {
 
 export function setupOffline(getMap, current, select) {
   const ready = el("offline-ready");
+  prepareOverview();
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" })
       .then(registration => {
@@ -69,6 +150,7 @@ export function setupOffline(getMap, current, select) {
     list.replaceChildren();
     try {
       const regions = await listRegions();
+      await updateStorageOverview(regions);
       if (!regions.length) list.textContent = "No saved maps. Start the online map and frame an area to save.";
       for (const region of regions) {
         const row = document.createElement("article");
@@ -146,8 +228,17 @@ export function setupOffline(getMap, current, select) {
       el("region-name").value = "Map " + area.center.slice().reverse().map(x => x.toFixed(2)).join(", ");
     }
     sheet.showModal();
+    sheet.scrollTop = 0;
+    if (map) {
+      stopMapPreview();
+      previewMap = map;
+      previewListener = () => updateMapPreview(map);
+      map.on("render", previewListener);
+      map.triggerRepaint();
+    } else updateMapPreview(null);
     refresh();
   }
+  sheet.addEventListener("close", stopMapPreview);
   el("preview-area").onclick = () => {
     const map = getMap();
     if (!area || !map) return;

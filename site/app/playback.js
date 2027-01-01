@@ -21,7 +21,8 @@ export function frameLabel(ms) {
 // Keep the last complete frame visible while MapLibre loads one replacement.
 // Each request has its own ID so late events cannot promote a cancelled frame.
 export class FramePool {
-  constructor(map, onDisplay, onFailure) {
+  constructor(map, onDisplay, onFailure, onFrame = () => {}) {
+    this.onFrame = onFrame;
     this.map = map;
     this.onDisplay = onDisplay;
     this.onFailure = onFailure;
@@ -46,16 +47,17 @@ export class FramePool {
     if (this.map.getSource(frame.id)) this.map.removeSource(frame.id);
   }
 
-  cancel() {
+  cancel(state = "cancelled") {
     clearTimeout(this.timer);
     clearTimeout(this.deadline);
     const pending = this.pending;
     this.pending = null;
+    if (pending && !pending.satellite) this.onFrame(pending, state);
     this.remove(pending);
   }
 
   reject() {
-    this.cancel();
+    this.cancel("gap");
     this.onFailure();
   }
 
@@ -73,7 +75,9 @@ export class FramePool {
     const id = "radar-" + ++this.sequence;
     const prefix = satellite ? "goes://" : assist ? "assist://" : "iem://";
     const path = time === null ? "" : "frame/" + time + "/";
-    this.pending = { id, time, assist, satellite, due: performance.now() + delay };
+    const started = performance.now();
+    this.pending = { id, time, assist, satellite, started, due: started + delay };
+    if (!satellite) this.onFrame(this.pending, "loading");
     this.deadline = setTimeout(() => this.reject(), 60000);
     this.map.addSource(id, {
       type: "raster", tiles: [prefix + path + "{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 10
@@ -87,6 +91,7 @@ export class FramePool {
   promote(next) {
     clearTimeout(this.timer);
     // Defer mutations until MapLibre has finished dispatching source events.
+    const loaded = performance.now();
     this.timer = setTimeout(() => {
       if (this.pending !== next || !this.map.isSourceLoaded(next.id)) return;
       clearTimeout(this.deadline);
@@ -95,6 +100,7 @@ export class FramePool {
       const old = this.current;
       this.current = next;
       this.remove(old);
+      if (!next.satellite) this.onFrame(next, "ready", loaded - next.started);
       this.onDisplay(next.time);
     }, Math.max(0, next.due - performance.now()));
   }

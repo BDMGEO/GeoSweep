@@ -1,0 +1,84 @@
+/* Radar time-slice diagnostics; all selectors stay inside the diagnostic card. */
+#diagnostic-cards, #diagnostic-cards .radar-health { grid-template-columns: minmax(0, 1fr); }
+#diagnostic-cards .radar-health {
+  display: grid;
+  gap: 9px;
+  padding: 15px;
+  border-color: #334155;
+  background: #111c30;
+}
+#diagnostic-cards .radar-health h3 { margin: 0; font-size: 1.05rem; }
+#diagnostic-cards .radar-health h4 { margin: 5px 0 0; font-size: .82rem; }
+#diagnostic-cards .radar-health-subtitle,
+#diagnostic-cards .radar-health-detail,
+#diagnostic-cards .radar-health-legend { margin: 0; color: #cbd5e1; font-size: .76rem; }
+#diagnostic-cards .radar-health-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 10px 4px;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  background: #0b1220;
+  text-align: center;
+}
+#diagnostic-cards .radar-health-summary > div { display: grid; gap: 3px; min-width: 0; }
+#diagnostic-cards .radar-health-summary > div + div { border-left: 1px solid #334155; }
+#diagnostic-cards .radar-health-summary span { color: #cbd5e1; font-size: .7rem; }
+#diagnostic-cards .radar-health-summary strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#diagnostic-cards .radar-health-chart {
+  display: grid;
+  grid-template-columns: repeat(var(--slice-count, 6), minmax(0, 1fr));
+  gap: 5px;
+}
+#diagnostic-cards .radar-health-chart:not(.is-history) { --slice-count: 6; }
+#diagnostic-cards .radar-health-chart.is-history { --slice-count: 72; gap: 2px; }
+#diagnostic-cards .radar-slice {
+  min-width: 0;
+  min-height: 50px;
+  padding: 0;
+  border: 1px solid #334155;
+  border-radius: 7px;
+  background: #1e293b;
+  cursor: pointer;
+}
+#diagnostic-cards .is-history .radar-slice { min-height: 28px; border-radius: 2px; }
+#diagnostic-cards .radar-slice.is-ready { background: #10b981; border-color: #059669; }
+#diagnostic-cards .radar-slice.is-loading { background: #38bdf8; border-color: #0369a1; }
+#diagnostic-cards .radar-slice.is-gap { background: #ef4444; border-color: #b91c1c; }
+#diagnostic-cards .radar-slice.is-selected { outline: 2px solid #f8fafc; outline-offset: 1px; }
+#diagnostic-cards .radar-slice:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
+#diagnostic-cards .radar-health-detail { padding: 9px 10px; border-left: 3px solid #10b981; border-radius: 8px; background: #0b1220; font-variant-numeric: tabular-nums; }
+#diagnostic-cards .radar-health-legend { line-height: 1.6; }
+:root[data-theme="day"] #diagnostic-cards .radar-health { background: #f1f5f9; border-color: #94a3b8; }
+:root[data-theme="day"] #diagnostic-cards .radar-health-subtitle,
+:root[data-theme="day"] #diagnostic-cards .radar-health-detail,
+:root[data-theme="day"] #diagnostic-cards .radar-health-legend { color: #334155; }
+:root[data-theme="day"] #diagnostic-cards .radar-health-summary,
+:root[data-theme="day"] #diagnostic-cards .radar-health-detail { background: #fff; }
+:root[data-theme="day"] #diagnostic-cards .radar-health-summary span { color: #334155; }
+:root[data-theme="day"] #diagnostic-cards .radar-health-summary > div + div { border-color: #cbd5e1; }
+@media (max-width: 380px) {
+  #diagnostic-cards .radar-health { padding: 12px; }
+  #diagnostic-cards .radar-health-chart:not(.is-history) { gap: 3px; }
+  #diagnostic-cards .radar-health-summary strong { font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #diagnostic-cards .radar-slice { transition: none; }
+}
+@media (forced-colors: active) {
+  #diagnostic-cards .radar-slice { forced-color-adjust: none; border: 1px solid CanvasText; background: Canvas; }
+  #diagnostic-cards .radar-slice.is-ready { background: Highlight; }
+  #diagnostic-cards .radar-slice.is-loading { background: LinkText; }
+  #diagnostic-cards .radar-slice.is-gap { background: Mark; }
+  #diagnostic-cards .radar-slice.is-selected { outline-color: Highlight; }
+}
+@media print {
+  #diagnostic-cards .radar-health { color: #0f172a; background: #fff; border-color: #64748b; }
+}
+
+#diagnostic-cards .radar-health-chart { grid-template-columns: repeat(var(--slice-count, 6),minmax(38px,1fr)); overflow-x: auto; padding: 3px; }
+#diagnostic-cards .radar-health, #diagnostic-cards .radar-health-chart { min-width: 0; }
+#diagnostic-cards .radar-health-chart.is-history { grid-template-columns: repeat(72,minmax(0,1fr)); gap: 1px; }
+#diagnostic-cards .is-history .radar-slice { border: 0; }
+#diagnostic-cards .slice-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#diagnostic-cards .slice-pager button { min-height: 48px; flex: 1; font-size: .84rem; }

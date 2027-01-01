@@ -3,7 +3,7 @@ import { customTile, showCustom, clearCustom, setCustomOpacity } from "./custom-
 import { parseWebDeepLink } from "./deep-links.js";
 import { readPreferences, writePreferences } from "./preferences.js";
 import { setupLocation } from "./location-panel.js";
-import { recordEvent, setupDiagnostics } from "./diagnostics.js";
+import { recordEvent, setupDiagnostics, recordFrame } from "./diagnostics.js";
 import { setupOffline } from "./offline-panel.js";
 import { offlineTile, regionStyle } from "./offline.js";
 import { loadCatalog } from "./catalog-repo.js";
@@ -43,11 +43,12 @@ const ringIds = ["rings-0", "rings-1", "rings-2"];
 let map, pool, polling, request, lastScan, timeline, seekTimer;
 const preferences = readPreferences();
 let metric = preferences.metric;
-el("window").value = String(preferences.minutes);
+const historyOptions = [360, 300, 240, 180, 120, 60, 30];
+let historyMinutes = preferences.minutes;
 el("palette").setAttribute("aria-pressed", String(preferences.assist));
-document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
+syncUnits();
 function saveDisplay() {
-  writePreferences({ minutes: Number(el("window").value), assist: enabled("palette"), metric });
+  writePreferences({ minutes: historyMinutes, assist: enabled("palette"), metric });
 }
 // Only parse this page's query. The same static app can run on a project subpath.
 const linkTarget = parseWebDeepLink("https://geosweep.app/app/" + location.search);
@@ -84,6 +85,7 @@ function status() {
   el("simple-play").disabled = !weatherAvailable() || timeline.length < 2;
   el("simple-latest").disabled = el("simple-identify").disabled = !weatherAvailable();
   if (!weatherAvailable()) {
+    el("frame-time").removeAttribute("data-latest");
     statusCopy.textContent = savedRegion ? "Offline · " + savedRegion.name : "Offline · Weather paused";
     if (mapError) statusCopy.textContent = "Offline map incomplete";
     el("status").dataset.state = "stale";
@@ -91,6 +93,7 @@ function status() {
     return;
   }
   const shown = pool.current?.time;
+  el("frame-time").toggleAttribute("data-latest", shown == null);
   const label = customLayer ? customLayer.title : !enabled("radar") ? "Weather off"
     : radarError ? "Frame unavailable"
     : satellite() ? (pool.pending ? "Loading satellite…" : "GOES-East · Time unknown")
@@ -108,7 +111,7 @@ function status() {
 }
 
 function setWindow(end) {
-  const minutes = Number(el("window").value);
+  const minutes = historyMinutes;
   timeline = frames(end, minutes);
   document.querySelectorAll(".time-scale span").forEach((item, i) => {
     item.textContent = "-" + Math.round(minutes * (3 - i) / 3) + "m";
@@ -118,8 +121,13 @@ function setWindow(end) {
   syncScrub();
 }
 
+function paintRange(input) {
+  input.style.setProperty("--progress", (Number(input.value) / Math.max(1, Number(input.max))) * 100 + "%");
+}
+
 function syncScrub() {
   scrub.value = selected === null ? scrub.max : timeline.indexOf(selected);
+  paintRange(scrub);
   scrub.setAttribute("aria-valuetext", frameLabel(selected));
 }
 
@@ -225,8 +233,12 @@ function updateCenter() {
     label.hidden = !enabled("rings") || radius < 32 || radius > Math.min(innerHeight, innerWidth) * 0.62;
     if (!label.hidden) {
       label.textContent = feature.properties.label;
-      label.style.transform = "translate(" + Math.round(origin.x - radius * 0.68) + "px," +
-        Math.round(origin.y - radius * 0.74) + "px) translate(-50%,-50%)";
+      // Keep the label on the ring and clear of the left control rail.
+      const dx = Math.min(radius * 0.68, Math.max(0, origin.x - 100));
+      const dy = Math.sqrt(radius ** 2 - dx ** 2);
+      label.hidden = origin.y - dy < 70;
+      label.style.transform = "translate(" + Math.round(origin.x - dx) + "px," +
+        Math.round(origin.y - dy) + "px) translate(-50%,-50%)";
     }
   });
 }
@@ -243,6 +255,7 @@ function syncBasemap() {
   const visible = enabled("basemap-toggle");
   const amount = visible ? Number(el("basemap-opacity").value) : 0;
   el("basemap-opacity").disabled = !visible;
+  paintRange(el("basemap-opacity"));
   el("base-value").textContent = visible ? amount + "%" : "Off";
   if (map?.getLayer("basemap-dimmer")) map.setPaintProperty("basemap-dimmer", "background-opacity", 1 - amount / 100);
 }
@@ -263,7 +276,11 @@ function loadLayers() {
     paint: { "line-color": day() ? "#0369a1" : "#38bdf8", "line-width": 2, "line-dasharray": ringPattern(i) }
   }));
   updateCenter();
-  pool = new FramePool(map, displayed, unavailable);
+  pool = new FramePool(map, displayed, unavailable, (frame, state, duration) => {
+    // Keep a live frame in the same five-minute slot when metadata arrives late.
+    frame.healthTime ??= frame.time ?? liveEnd();
+    recordFrame(frame.healthTime, state, duration);
+  });
   simple.inert = false;
   controls.forEach(id => { el(id).disabled = false; });
   syncConnection();
@@ -323,7 +340,7 @@ el("clear-history").onclick = () => {
   el("recovery-result").textContent = "Cached radar frames cleared.";
 };
 el("reset-display").onclick = () => {
-  el("window").value = "30";
+  historyMinutes = 30;
   el("speed").value = "1";
   archive.value = "";
   selected = null;
@@ -331,7 +348,7 @@ el("reset-display").onclick = () => {
   metric = false;
   overlay = 0;
   opacity = layers.map(layer => layer.opacity);
-  document.querySelector(".unit-value").textContent = "mi";
+  syncUnits();
   for (const id of ["radar", "rings", "palette"]) {
     el(id).setAttribute("aria-pressed", String(id !== "palette"));
   }
@@ -389,8 +406,9 @@ setupDiagnostics(() => ({
   active: enabled("radar") && weatherAvailable() && !!pool,
   satellite: satellite(),
   scan: lastScan,
+  end: timeline.at(-1),
   historical: !follow,
-  minutes: Number(el("window").value),
+  minutes: historyMinutes,
   mounted: Number(!!pool?.current) + Number(!!pool?.pending),
   pending: !!pool?.pending
 }));
@@ -494,36 +512,46 @@ document.addEventListener("visibilitychange", () => {
 });
 el("zoom-in").onclick = () => map.zoomIn();
 el("zoom-out").onclick = () => map.zoomOut();
-el("units").onclick = () => {
-  metric = !metric;
+function syncUnits() {
+  el("units").setAttribute("aria-pressed", String(metric));
+  el("imperial").setAttribute("aria-pressed", String(!metric));
+}
+el("imperial").onclick = el("units").onclick = event => {
+  metric = event.currentTarget.id === "units";
   saveDisplay();
-  document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
+  syncUnits();
   updateCenter();
+};
+el("classic").onclick = () => {
+  if (enabled("palette")) toggleDisplay("palette");
 };
 for (const id of ["radar", "rings", "palette"]) {
   el(id).onclick = () => {
-    if (id === "radar" && customLayer) return switchLayer(-1);
-    el(id).setAttribute("aria-pressed", String(!enabled(id)));
-    if (id === "rings") {
-      ringIds.forEach(key => map.setLayoutProperty(key, "visibility", enabled(id) ? "visible" : "none"));
-      updateCenter();
-      return;
-    }
-    pause();
-    if (id === "palette") {
-      updatePatterns();
-      saveDisplay();
-    }
-    syncLayer();
-    if (enabled("radar")) {
-      show(selected);
-      checkScan();
-    } else {
-      stopScan();
-      pool.clear();
-    }
-    status();
+    if (id !== "palette" || !enabled("palette")) toggleDisplay(id);
   };
+}
+function toggleDisplay(id) {
+  if (id === "radar" && customLayer) return switchLayer(-1);
+  el(id).setAttribute("aria-pressed", String(!enabled(id)));
+  if (id === "rings") {
+    ringIds.forEach(key => map.setLayoutProperty(key, "visibility", enabled(id) ? "visible" : "none"));
+    updateCenter();
+    return;
+  }
+  pause();
+  if (id === "palette") {
+    updatePatterns();
+    saveDisplay();
+  }
+  syncLayer();
+  if (enabled("radar")) {
+    show(selected);
+    checkScan();
+  } else {
+    stopScan();
+    pool.clear();
+  }
+  status();
 }
 
 el("play").onclick = () => {
@@ -546,17 +574,33 @@ scrub.oninput = () => {
   follow = false;
   stopScan();
   const time = timeline[Number(scrub.value)];
+  paintRange(scrub);
   scrub.setAttribute("aria-valuetext", frameLabel(time));
   seekTimer = setTimeout(() => show(time), 100);
 };
-el("window").onchange = () => {
+function syncHistory() {
+  for (const id of ["quick-history", "settings-history"]) {
+    const range = el(id);
+    range.value = historyOptions.indexOf(historyMinutes);
+    range.disabled = el("playback").disabled;
+    range.setAttribute("aria-valuetext", historyMinutes + " minutes");
+    range.labels[0].querySelector("output").textContent = "-" + historyMinutes + " min";
+    paintRange(range);
+  }
+}
+function selectHistory(event) {
+  historyMinutes = historyOptions[event.target.value];
+  syncHistory();
   saveDisplay();
   pause();
   const end = follow ? liveEnd() : timeline.at(-1);
   setWindow(end);
   if (!follow && !timeline.includes(selected)) show(timeline[0]);
   else show(selected);
-};
+}
+for (const id of ["quick-history", "settings-history"]) {
+  el(id).oninput = selectHistory;
+}
 el("latest").onclick = () => {
   pause();
   follow = true;
@@ -589,14 +633,24 @@ function syncLayer() {
   el("playback").disabled = !weatherAvailable() || !active || satellite();
   el("playback").hidden = satellite() || !!customLayer;
   el("apply-archive").disabled = el("playback").disabled;
-  el("window").disabled = el("playback").disabled;
-  el("overlay-label").textContent = satellite() ? "Infrared" : "Radar";
+  syncHistory();
+  el("overlay-label").textContent = satellite() ? "GOES-East" : "US NEXRAD";
+  el("overlay-detail").textContent = satellite() ? "Band 13 Infrared" : "Base Reflectivity";
+  el("base-style").textContent = day() ? "Liberty Basemap" : "Dark Basemap";
+  el("classic").setAttribute("aria-pressed", String(!enabled("palette")));
+  el("base-choice").hidden = !customLayer;
+  el("radar").toggleAttribute("data-custom", !!customLayer);
+  layers.forEach((layer, i) => {
+    el("provider-" + i).textContent = layer.attribution;
+    el("preset-" + i).textContent = layer.title;
+  });
   el("opacity").disabled = !active;
   el("opacity").value = Math.round(opacity[overlay] * 100);
   el("opacity-value").textContent = active ? el("opacity").value + "%" : "Off";
   el("radar-key").hidden = !active || satellite();
   el("palette-note").hidden = !enabled("palette");
   el("radar-key").classList.toggle("assist", enabled("palette"));
+  el("source-info").hidden = active && !satellite();
   el("source-info").textContent = !active ? "Weather overlays are off."
     : layers[overlay].attribution + (satellite() ? ". Latest available cloud imagery. No playback." : ". Five-minute radar frames.");
   for (const input of el("sources").querySelectorAll("input")) {
@@ -608,11 +662,13 @@ function syncLayer() {
     for (const input of el("sources").querySelectorAll("input")) input.checked = false;
     el("tile-active").textContent = "Active layer · " + customLayer.title;
     el("custom-credit").textContent = el("source-info").textContent = customLayer.attribution;
-    el("overlay-label").textContent = "Remove Custom Tiles";
+    el("overlay-label").textContent = customLayer.title;
+    el("overlay-detail").textContent = "Remove Custom Tiles";
     el("opacity").disabled = false;
     el("opacity").value = Math.round(customLayer.opacity * 100);
     el("opacity-value").textContent = el("opacity").value + "%";
   }
+  paintRange(el("opacity"));
   pool.setOpacity(opacity[overlay]);
 }
 
@@ -641,8 +697,40 @@ el("opacity").oninput = () => {
   } else opacity[overlay] = Number(el("opacity").value) / 100;
   syncLayer();
 };
-el("settings").onclick = () => el("settings-sheet").showModal();
-el("settings-theme").onclick = () => el("theme-toggle").click();
+const menu = el("quick-menu");
+el("settings").onclick = () => { syncHistory(); menu.showModal(); };
+menu.onclick = event => {
+  if (event.target !== menu) return;
+  const box = menu.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) menu.close();
+};
+el("open-settings").onclick = () => {
+  menu.close();
+  el("settings-sheet").showModal();
+  el("settings-sheet").scrollTop = 0;
+};
+const daylight = matchMedia("(prefers-color-scheme: light)");
+let autoTheme = false;
+try { autoTheme = localStorage.getItem("geosweep.app.autoTheme") === "true"; } catch {}
+function reflectTheme() {
+  const current = autoTheme ? "auto" : day() ? "day" : "night";
+  for (const option of document.querySelectorAll("[data-scheme]")) {
+    option.setAttribute("aria-pressed", String(option.dataset.scheme === current));
+  }
+}
+function chooseTheme(choice) {
+  autoTheme = choice === "auto";
+  try { localStorage.setItem("geosweep.app.autoTheme", String(autoTheme)); } catch {}
+  if ((autoTheme ? daylight.matches : choice === "day") !== day()) el("theme-toggle").click();
+  reflectTheme();
+}
+for (const option of document.querySelectorAll("[data-scheme]")) {
+  option.onclick = () => chooseTheme(option.dataset.scheme);
+}
+window.addEventListener("geosweep:theme-change", reflectTheme);
+daylight.addEventListener("change", () => { if (autoTheme) chooseTheme("auto"); });
+if (autoTheme) chooseTheme("auto");
+else reflectTheme();
 for (const [button, target] of [["settings-offline", "regions"], ["layer-offline", "regions"],
   ["settings-location", "location"], ["settings-diagnostics", "status"]]) {
   el(button).onclick = () => {
@@ -653,6 +741,7 @@ for (const [button, target] of [["settings-offline", "regions"], ["layer-offline
 el("layers").onclick = () => {
   syncLayer();
   el("layer-sheet").showModal();
+  el("layer-sheet").scrollTop = 0;
 };
 el("identify").onclick = () => identify(map.getCenter().wrap(), [...services, ...custom.services()], metric);
 
@@ -739,7 +828,7 @@ el("apply-config").onclick = async () => {
   } finally { el("apply-config").disabled = false; }
   ({ metric, opacity } = applied);
   saveDisplay();
-  document.querySelector(".unit-value").textContent = metric ? "km" : "mi";
+  syncUnits();
   updateCenter();
   if (pool) switchLayer(applied.active);
   pasted.value = file.value = "";

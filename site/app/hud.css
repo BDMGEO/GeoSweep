@@ -334,7 +334,7 @@ button:disabled { cursor: wait; opacity: .65; }
 /* Full map controls follow the two Android rails and shared playback card. */
 [data-mode="full"]:has(#map-launch[hidden]) .hud-top { display: flex; justify-content: center; }
 [data-mode="full"]:has(#map-launch[hidden]) :is(.hud-brand,.top-actions,.status-more) { display: none; }
-[data-mode="full"] #status { max-width: min(64vw,420px); min-height: 36px; padding: 6px 14px; font: 600 13px/1.25 Consolas,monospace; }
+[data-mode="full"] #status { max-width: min(90vw,420px); min-height: 36px; padding: 6px 14px; font: 600 13px/1.25 Consolas,monospace; }
 [data-mode="full"] #status[data-state="stale"] { background: #f59e0b; color: #090f1a; }
 #status[data-state="stale"] .status-indicator { background: currentColor; }
 [data-mode="full"] :is(.zoom-control,.map-tools) { display: grid; width: 50px; top: max(64px,calc(env(safe-area-inset-top) + 46px)); transform: none; gap: 0; background: none; overflow: visible; box-shadow: none; border: 0; backdrop-filter: none; }

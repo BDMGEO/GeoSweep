@@ -41,7 +41,9 @@ test("only ready replacements displace the displayed frame, with one preload at 
     isSourceLoaded: () => true
   };
   let failures = 0;
-  const pool = new FramePool(map, time => shown.push(time), () => failures++);
+  const health = [];
+  const pool = new FramePool(map, time => shown.push(time), () => failures++,
+    (frame, state, duration) => health.push({ time: frame.time, state, duration }));
   const ready = id => events.get("sourcedata")({ sourceId: id, isSourceLoaded: true, sourceDataType: "content" });
   const flush = () => new Promise(resolve => setTimeout(resolve, 10));
   try {
@@ -69,6 +71,16 @@ test("only ready replacements displace the displayed frame, with one preload at 
     assert.deepEqual(shown, [null, end]);
     assert.equal(sources.size, 1);
     assert.equal(layers.has(live), false);
+    assert.deepEqual(health.map(sample => sample.state),
+      ["loading", "ready", "loading", "cancelled", "loading", "gap", "loading", "ready"]);
+    assert.equal(health.at(-1).time, end);
+    assert.ok(health.at(-1).duration >= 0);
+    events.get("error")({ sourceId: pool.current.id });
+    assert.equal(health.at(-1).state, "ready", "a late tile error preserves the recorded load");
+    pool.show(null, false, 0, false, true);
+    ready(pool.pending.id);
+    await flush();
+    assert.equal(health.length, 8, "satellite does not contribute to radar health");
   } finally {
     pool.dispose();
   }
