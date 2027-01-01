@@ -1497,13 +1497,18 @@ private fun GeoSweepPhoneRoot(
                     },
                     onRecenter = {
                         if (!state.hasGpsFix && !state.hasCachedLocation) return@MainMapHudScreen
-                        if (cameraFollowMode == CameraFollowMode.FREE_PAN) {
-                            cameraFollowMode = CameraFollowMode.HEADING_UP
+                        val nextMode = if (cameraFollowMode == CameraFollowMode.FREE_PAN) {
+                            CameraFollowMode.HEADING_UP
+                        } else if (cameraFollowMode == CameraFollowMode.HEADING_UP) {
+                            CameraFollowMode.NORTH_UP
+                        } else {
+                            CameraFollowMode.HEADING_UP
                         }
-                        val targetBearing = when (cameraFollowMode) {
-                            CameraFollowMode.NORTH_UP -> 0f.also { lockedCameraBearing = 0f }
-                            CameraFollowMode.HEADING_UP -> lockedCameraBearing
-                            CameraFollowMode.FREE_PAN -> return@MainMapHudScreen
+                        cameraFollowMode = nextMode
+                        val targetBearing = if (nextMode == CameraFollowMode.NORTH_UP) {
+                            0f.also { lockedCameraBearing = 0f }
+                        } else {
+                            lockedCameraBearing
                         }
                         // Always frame all three range rings when recentering / zooming to location.
                         val zoom = ringsFitZoom(mapView, state.latitude, unitSystem)
