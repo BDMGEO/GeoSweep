@@ -6,7 +6,7 @@ GitHub Pages HTTPS deployment (U-25) and the GitHub release signing pipeline wit
 
 On January 1, 2027, the public site, privacy, terms, legal, `/open/`, App Links record, browser map, and service worker returned HTTP 200. All four GitHub sideload APKs passed [checksum and signature verification](operations/release-signing-runbook.md#verification-block).
 
-## 2. Optional Hardware & DNS Gates (`U-21`â€“`U-23`, `U-27`, QA-33)
+## 2. Optional Hardware & DNS Gates (`U-21`–`U-23`, `U-27`, QA-33)
 
 These checks require a host, device, external service, or delivered-email evidence. They are independent of the completed website deployment and Android sideload release pipeline.
 
@@ -19,7 +19,7 @@ These checks require a host, device, external service, or delivered-email eviden
 
 ### Live Android Auto DHU and real-vehicle protocol (`U-21`)
 
-`GeoAuto_API_35` ships only `/product/priv-app/AndroidAutoStubPrebuilt` (`1.2.542030-stub`), which cannot host a DHU connection. On a physical Android 11â€“16 phone with full `com.google.android.projection.gearhead` (or Play-enabled emulator):
+`GeoAuto_API_35` ships only `/product/priv-app/AndroidAutoStubPrebuilt` (`1.2.542030-stub`), which cannot host a DHU connection. On a physical Android 11–16 phone with full `com.google.android.projection.gearhead` (or Play-enabled emulator):
 
 1. Enable Android Auto Developer Settings -> **Start head unit server**.
 2. Forward the DHU port and launch `desktop-head-unit.exe` (`%USERPROFILE%\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\desktop-head-unit.exe`):
@@ -29,12 +29,12 @@ These checks require a host, device, external service, or delivered-email eviden
    & "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\desktop-head-unit.exe"
    ```
 
-3. Install the signed v1.1.1 sideload APK from GitHub Releases and verify `hosts_allowlist_sample` host validation, `ParkedPhoneSetupScreen` handoff, sideload playback at simulated speeds 0 and 15 m/s (the park gate applies to the deferred Play flavor), Coolwalk `stableArea` clearance, Day/Night switching, rotary focus, 10Ã— reconnects, and 60-minute thermal soak.
+3. Install the signed v1.1.1 sideload APK from GitHub Releases and verify `hosts_allowlist_sample` host validation, `ParkedPhoneSetupScreen` handoff, sideload playback at simulated speeds 0 and 15 m/s (the park gate applies to the deferred Play flavor), Coolwalk `stableArea` clearance, Day/Night switching, rotary focus, 10× reconnects, and 60-minute thermal soak.
 
 ### Physical GNSS, 16 KB API 36 device & field stress tests (`U-22`, `U-23`)
 
 - **16 KB API 36 device/AVD (`U-23`)**: Install the signed v1.1.1 sideload APK from GitHub Releases on a 16 KB page-size API 36 AVD or physical Pixel and confirm cold launch + MapLibre rendering (`PT_LOAD p_align=0x4000` is already statically verified).
-- **Physical GNSS, magnetometer, tunnel & VPN handoff (`U-22`)**: Execute [QA_TEST_MATRIX.csv](QA_TEST_MATRIX.csv) (`QA-01`â€“`QA-28`) on physical Android 11â€“16 phones (stationarity/driving heading transitions, 3-minute tunnel loss without `(0, 0)` jump, Wi-Fi â†’ 5G â†’ VPN pool eviction, multi-instance launcher widget resizing on Pixel Launcher & One UI, and 10-minute 6h radar VRAM check).
+- **Physical GNSS, magnetometer, tunnel & VPN handoff (`U-22`)**: Execute [QA_TEST_MATRIX.csv](QA_TEST_MATRIX.csv) (`QA-01`–`QA-28`) on physical Android 11–16 phones (stationarity/driving heading transitions, 3-minute tunnel loss without `(0, 0)` jump, Wi-Fi → 5G → VPN pool eviction, multi-instance launcher widget resizing on Pixel Launcher & One UI, and 10-minute 6h radar VRAM check).
 
 ### Browser, response-header, and email checks (`QA-33`)
 
@@ -47,7 +47,7 @@ These checks require a host, device, external service, or delivered-email eviden
 Play App Signing enrollment and upload credentials (the Play portion of `U-26`) are deferred. Follow the [release-signing runbook](operations/release-signing-runbook.md) if this track resumes.
 
 1. **Legal/business decisions (`U-29`)**: Choose Organization (LLC + EIN + D-U-N-S) vs Personal Play account (root [`LICENSE`](../LICENSE) is finalized under PolyForm Noncommercial 1.0.0, and `geosweep.app` + `support@geosweep.app` are provisioned), finalize monetization/Trader status, and reserve trademark/social handles.
-2. **Demo & ASO captures (`U-24`)**: Capture 4â€“6 raw phone/widget screenshots (`1080Ã—1920`, 24-bit PNG), 2 generic DHU screenshots (`1280Ã—720`), and a 30â€“60 s YouTube promo/review video after hardware/DHU checks pass.
+2. **Demo & ASO captures (`U-24`)**: Capture 4–6 raw phone/widget screenshots (`1080×1920`, 24-bit PNG), 2 generic DHU screenshots (`1280×720`), and a 30–60 s YouTube promo/review video after hardware/DHU checks pass.
 3. **Play Console declarations (`U-28`)**: Submit [play-console-declarations-pack.md](play-track/play-console-declarations-pack.md) (`Data Safety`, `ACCESS_FINE_LOCATION`, `FOREGROUND_SERVICE_LOCATION`, IARC, Non-Gov, No-Ads, Trader status) and Android developer identity verification.
 4. **Closed Beta & Production Access (`U-30`)**: Run the 14-day / 12-tester rollout in [closed-beta-tracker.md](play-track/closed-beta-tracker.md), log issues in [tester-feedback-log.md](play-track/tester-feedback-log.md), and submit [play-production-access-submission.md](play-track/play-production-access-submission.md).
 
@@ -57,7 +57,7 @@ Play App Signing enrollment and upload credentials (the Play portion of `U-26`) 
 
 ## v1.1.1 Device and Head-Unit Evidence
 
-[!] Blocked on External Asset â€” Registration confirmation and real host tests need the owner's account and hardware. Record actual versions and outcomes before claiming compatibility. The emulator stub cannot verify projection.
+[!] Blocked on External Asset — Registration confirmation and real host tests need the owner's account and hardware. Record actual versions and outcomes before claiming compatibility. The emulator stub cannot verify projection.
 
 | Environment | Setup | Required checks | Result |
 | --- | --- | --- | --- |
