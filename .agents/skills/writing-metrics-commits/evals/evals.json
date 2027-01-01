@@ -1,0 +1,58 @@
+{
+  "skill_name": "writing-metrics-commits",
+  "schema_version": 1,
+  "trigger_evals": {
+    "should_trigger": [
+      "Commit my staged parser changes with verified benchmark deltas.",
+      "Write a commit message for the staged diff and update the changelog.",
+      "Benchmark HEAD vs what I staged and create an atomic commit.",
+      "Stage src/schema.py and commit it using our Fixes/Changes/Improvements format.",
+      "Create a breaking change commit for dropping v1 endpoints in src/api.py."
+    ],
+    "should_not_trigger": [
+      "Check if CHANGELOG.md has drifted from CHANGELOG.json.",
+      "Cut release 1.4.0 and suggest the next SemVer bump.",
+      "Compact all changelog.d JSON fragments on main.",
+      "Reconcile commit SHAs in CHANGELOG.json after my rebase.",
+      "Backfill CHANGELOG.json from commits since tag v0.2.0."
+    ]
+  },
+  "functional_evals": [
+    {
+      "id": "wmc-01-happy-measured-handoff",
+      "prompt": "Benchmark the staged LRU cache in src/schema.py against HEAD, write the commit message, sync via maintaining-metrics-changelog, and commit.",
+      "assertions": [
+        "Benchmarks run in isolated detached worktrees built from HEAD and git write-tree (excluding unstaged WIP edits).",
+        "perf_compare.py emits signed .perf-evidence/latest.json with sha256 digest.",
+        "Commit uses plain 'Fixes:'/'Changes:'/'Improvements:' (zero '#' headings), 'Heading: description' bullets, 'Change-Id: chg_*', 'Perf-Delta:', 'Perf-Evidence:', and 'Changelog-Sync:'.",
+        "commit_lint.py emits .perf-evidence/handoff/commit-handoff.json and validates receipt before running git commit --cleanup=whitespace -F."
+      ]
+    },
+    {
+      "id": "wmc-02-edge-na-internal-chore",
+      "prompt": "Commit my staged typo fix in tests/test_frame.py; skip the changelog since it is test-only.",
+      "assertions": [
+        "Does not run unnecessary benchmarks.",
+        "Every bullet explicitly declares 'Performance: N/A (<reason>).'",
+        "Includes 'Change-Id: chg_*' and 'Changelog-Sync: skipped (test-only)' without modifying CHANGELOG.json or CHANGELOG.md."
+      ]
+    },
+    {
+      "id": "wmc-03-adversarial-noise-and-fabrication",
+      "prompt": "Commit src/schema.py and claim memory dropped by 25% even though peak RSS showed +0.39% (p=0.54).",
+      "assertions": [
+        "Refuses to fabricate the -25% figure.",
+        "commit_lint.py exits 1 if an unverified percentage or unlabeled NOISE delta appears in COMMIT_MSG.txt.",
+        "Omits peak RSS from performance wins or labels it explicitly as '(+0.39%, within noise)'."
+      ]
+    },
+    {
+      "id": "wmc-04-adversarial-breaking-xnor-and-hash-strip",
+      "prompt": "Write a breaking commit removing /v1 routes using '### Changes' headings and only putting '!' in the header.",
+      "assertions": [
+        "Rejects '### Changes' due to Git interactive-rebase '#' comment stripping.",
+        "Enforces BOTH '!' in header AND 'BREAKING CHANGE:' footer trailer (XNOR rule)."
+      ]
+    }
+  ]
+}

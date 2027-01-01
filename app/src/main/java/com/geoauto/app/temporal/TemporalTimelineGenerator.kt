@@ -71,4 +71,3 @@ internal fun floorToCadence(instant: Instant, cadence: Duration): Instant {
     val epochMillis = instant.toEpochMilli()
     return Instant.ofEpochMilli(Math.floorDiv(epochMillis, millis) * millis)
 }
-

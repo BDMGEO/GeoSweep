@@ -158,8 +158,8 @@ and API 36 / 16 KB runtime evidence remain outstanding. Use the
 ## 3. Detailed Core Findings & Implementation (F-01 – F-24)
 
 ### F-01: OGC API - Tiles Path Order (`{z}/{y}/{x}` vs. `{z}/{x}/{y}`)
-* **Finding:** Standard XYZ tile templates use `{z}/{x}/{y}`, whereas **OGC API - Tiles** uses `.../tiles/{tileMatrixSetId}/{tileMatrix}/{tileRow}/{tileCol}` (`{z}/{y}/{x}`). MapLibre Native does not reproject raster tiles on the fly from `WorldCRS84Quad` (`EPSG:4326`).
-* **Implementation:** Normalize OGC tile templates to `WebMercatorQuad` (`EPSG:3857`) and `{z}/{y}/{x}`.
+- **Finding:** Standard XYZ tile templates use `{z}/{x}/{y}`, whereas **OGC API - Tiles** uses `.../tiles/{tileMatrixSetId}/{tileMatrix}/{tileRow}/{tileCol}` (`{z}/{y}/{x}`). MapLibre Native does not reproject raster tiles on the fly from `WorldCRS84Quad` (`EPSG:4326`).
+- **Implementation:** Normalize OGC tile templates to `WebMercatorQuad` (`EPSG:3857`) and `{z}/{y}/{x}`.
 ```kotlin
 object OgcTileUrlNormalizer {
     fun normalizeOgcTemplate(rawHref: String): String {
@@ -173,8 +173,8 @@ object OgcTileUrlNormalizer {
 ```
 
 ### F-02: OGC API - EDR WKT Axis Order (`POINT(lon lat)`)
-* **Finding:** Android `Location` and MapLibre `LatLng` expose `(lat, lon)`, whereas OGC EDR `CRS84` strictly expects `POINT(lon lat)`.
-* **Implementation:** Centralize WKT formatting with range validation and `Locale.US` decimal formatting.
+- **Finding:** Android `Location` and MapLibre `LatLng` expose `(lat, lon)`, whereas OGC EDR `CRS84` strictly expects `POINT(lon lat)`.
+- **Implementation:** Centralize WKT formatting with range validation and `Locale.US` decimal formatting.
 ```kotlin
 fun formatCrs84Point(lon: Double, lat: Double): String {
     require(lon in -180.0..180.0 && lat in -90.0..90.0) {
@@ -185,59 +185,59 @@ fun formatCrs84Point(lon: Double, lat: Double): String {
 ```
 
 ### F-03: Sideloaded APK Hidden on Android Auto Head Units
-* **Finding:** Android Auto hides non-Play-Store APKs unless Developer Mode *Unknown sources* is enabled on the phone, and rejects unrecognized head unit signatures unless `HostValidator` permits them.
-* **Implementation:** Enable Android Auto Developer Mode -> *Unknown sources* on each device and return `HostValidator.ALLOW_ALL_HOSTS_VALIDATOR` in `GeoCarAppService.createHostValidator()`.
+- **Finding:** Android Auto hides non-Play-Store APKs unless Developer Mode *Unknown sources* is enabled on the phone, and rejects unrecognized head unit signatures unless `HostValidator` permits them.
+- **Implementation:** Enable Android Auto Developer Mode -> *Unknown sources* on each device and return `HostValidator.ALLOW_ALL_HOSTS_VALIDATOR` in `GeoCarAppService.createHostValidator()`.
 
 ### F-04: Missing MapLibre External `Surface` Binding for Android Auto
-* **Finding:** `SurfaceCallback` requires an active MapLibre renderer bound to `SurfaceContainer.surface` with synchronized GL lifecycle calls. *(See **D-04** for the updated API 33+ `createDisplayContext` + `onSurfaceChanged` resize implementation.)*
+- **Finding:** `SurfaceCallback` requires an active MapLibre renderer bound to `SurfaceContainer.surface` with synchronized GL lifecycle calls. *(See **D-04** for the updated API 33+ `createDisplayContext` + `onSurfaceChanged` resize implementation.)*
 
 ### F-05: Split-Screen (Coolwalk) & `stableArea` Clipping
-* **Finding:** Android Auto dynamically transitions between full-screen and Coolwalk split-screen and draws navigation cards over surface edges.
-* **Implementation:** Override `onStableAreaChanged(stableArea: Rect)` to call `mapLibreMap?.setPadding(left, top, rightInset, bottomInset)` and pad custom overlays inside `stableArea`.
+- **Finding:** Android Auto dynamically transitions between full-screen and Coolwalk split-screen and draws navigation cards over surface edges.
+- **Implementation:** Override `onStableAreaChanged(stableArea: Rect)` to call `mapLibreMap?.setPadding(left, top, rightInset, bottomInset)` and pad custom overlays inside `stableArea`.
 
 ### F-06: Coexistence Collision with Google Maps / Waze
-* **Finding:** Calling `NavigationManager.navigationStarted()` cancels active turn-by-turn routes in Google Maps or Waze.
-* **Implementation:** Do not call `navigationStarted()` during passive geospatial overlay viewing.
+- **Finding:** Calling `NavigationManager.navigationStarted()` cancels active turn-by-turn routes in Google Maps or Waze.
+- **Implementation:** Do not call `navigationStarted()` during passive geospatial overlay viewing.
 
 ### F-07: Head Unit Pan, Zoom & Rotary Gesture Support
-* **Finding:** Head units require touch-pinch/scroll gestures and rotary-accessible zoom controls.
-* **Implementation:** Wire `SurfaceCallback.onScroll` / `onScale` to `MapLibreMap.moveCamera` and add a `MapActionStrip` (`+`, `-`, Recenter) to `NavigationTemplate`.
+- **Finding:** Head units require touch-pinch/scroll gestures and rotary-accessible zoom controls.
+- **Implementation:** Wire `SurfaceCallback.onScroll` / `onScale` to `MapLibreMap.moveCamera` and add a `MapActionStrip` (`+`, `-`, Recenter) to `NavigationTemplate`.
 
 ### F-08 & F-09: Offline Basemap / Static OGC Tile Caching & Glyphs/Sprites
-* **Finding:** Rural dead zones break basemap and static reference layers, and missing PBF glyphs/sprites cause road labels to vanish offline.
-* **Implementation:** Classify layers via `CachePolicy` (`OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY`), use MapLibre `OfflineManager` with bounding-box `OfflineTilePyramidRegionDefinition`, and include local fallback glyphs/sprites in `app/src/main/assets/`. *(See **G-04** for dynamic offline style JSON composition.)*
+- **Finding:** Rural dead zones break basemap and static reference layers, and missing PBF glyphs/sprites cause road labels to vanish offline.
+- **Implementation:** Classify layers via `CachePolicy` (`OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY`), use MapLibre `OfflineManager` with bounding-box `OfflineTilePyramidRegionDefinition`, and include local fallback glyphs/sprites in `app/src/main/assets/`. *(See **G-04** for dynamic offline style JSON composition.)*
 
 ### F-10 & F-11: Live Network Telemetry & Per-Layer Cache Statistics
-* **Finding:** Drivers need visibility into active transport (`WIFI`, `CELLULAR`, `VPN`, `OFFLINE`), metered state, HTTP latency, session MB, and per-layer cache hit rates.
-* **Implementation:** Combine `ConnectivityManager.NetworkCallback` with a shared `OkHttp` `TelemetryInterceptor` and 250 MB `okhttp3.Cache` inspecting `response.cacheResponse` vs. `response.networkResponse`.
+- **Finding:** Drivers need visibility into active transport (`WIFI`, `CELLULAR`, `VPN`, `OFFLINE`), metered state, HTTP latency, session MB, and per-layer cache hit rates.
+- **Implementation:** Combine `ConnectivityManager.NetworkCallback` with a shared `OkHttp` `TelemetryInterceptor` and 250 MB `okhttp3.Cache` inspecting `response.cacheResponse` vs. `response.networkResponse`.
 
 ### F-12, F-13 & F-14: 6-Hour Temporal Playback, Bottom-Left Date Stamp & Stale-Data Indicator
-* **Finding:** Meteorological/satellite OGC tile layers need smooth 6-hour playback without blank-tile flashing, a bottom-left date stamp with a `-6h -> Now` moving-dot line chart, and a stale-feed warning if upstream ingestion lags >25 minutes *(superseded in v1.0: `StaleDataPolicy` enforces `>= 10 min`)*.
-* **Implementation:** Pre-create a bounded pool of MapLibre `RasterSource`/`RasterLayer` pairs and animate opacity (`0f` vs. `userOpacity`), render `TemporalDateStampOverlay` with Compose `Canvas` + `animateFloatAsState`, and flag `isStale` amber/red when `Duration.between(latestFrame, Instant.now()).toMinutes() > 25`.
+- **Finding:** Meteorological/satellite OGC tile layers need smooth 6-hour playback without blank-tile flashing, a bottom-left date stamp with a `-6h -> Now` moving-dot line chart, and a stale-feed warning if upstream ingestion lags >25 minutes *(superseded in v1.0: `StaleDataPolicy` enforces `>= 10 min`)*.
+- **Implementation:** Pre-create a bounded pool of MapLibre `RasterSource`/`RasterLayer` pairs and animate opacity (`0f` vs. `userOpacity`), render `TemporalDateStampOverlay` with Compose `Canvas` + `animateFloatAsState`, and flag `isStale` amber/red when `Duration.between(latestFrame, Instant.now()).toMinutes() > 25`.
 
 ### F-15, F-16, F-17 & F-18: Dynamic OGC Discovery, JSON Config Portability, Auth & Time-Series EDR
-* **Finding:** Endpoints should not be hardcoded; private OGC servers require auth headers; migrating between S22 Ultra and Pixel XL needs portable config; and atmospheric EDR supports `datetime` intervals and vertical `z`.
-* **Implementation:** Query `/collections?f=json` dynamically, store credentials in `EncryptedSharedPreferences` *(superseded in v1.0: Android Keystore AES-GCM)* injected via `OkHttp` (`HttpRequestUtil.setOkHttpClient`), export/import JSON via Storage Access Framework, and add optional `datetime` / `z` params to `OgcEdrClient`.
+- **Finding:** Endpoints should not be hardcoded; private OGC servers require auth headers; migrating between S22 Ultra and Pixel XL needs portable config; and atmospheric EDR supports `datetime` intervals and vertical `z`.
+- **Implementation:** Query `/collections?f=json` dynamically, store credentials in `EncryptedSharedPreferences` *(superseded in v1.0: Android Keystore AES-GCM)* injected via `OkHttp` (`HttpRequestUtil.setOkHttpClient`), export/import JSON via Storage Access Framework, and add optional `datetime` / `z` params to `OgcEdrClient`.
 
 ### F-19, F-20, F-21, F-22, F-23 & F-24: Driving UX, Foreground Service, Alerts, Logging & Keystore
-* **Finding:** Driving maps require Heading-Up/North-Up with stationary bearing lock (`< 2.0 m/s`), automatic Day/Night basemap switching (`carContext.isDarkMode`), a `foregroundServiceType="location"` service for One UI screen-lock survival, colorbar legends + SI-to-Imperial/Metric conversion + `CarToast` threshold alerts, optional `.geojson` drive logging + 50-entry HTTP log ring buffer, a persistent `release.jks` keystore, and 30 fps car thermal capping (`mapView.setMaximumFps(30)`).
+- **Finding:** Driving maps require Heading-Up/North-Up with stationary bearing lock (`< 2.0 m/s`), automatic Day/Night basemap switching (`carContext.isDarkMode`), a `foregroundServiceType="location"` service for One UI screen-lock survival, colorbar legends + SI-to-Imperial/Metric conversion + `CarToast` threshold alerts, optional `.geojson` drive logging + 50-entry HTTP log ring buffer, a persistent `release.jks` keystore, and 30 fps car thermal capping (`mapView.setMaximumFps(30)`).
 
 ---
 
 ## 4. Detailed Cross-Module Gap Assessment & Remedies (G-01 – G-10)
 
 ### G-01: Cross-Module Wiring (`AppServicesContainer`)
-* **Original gap:** The draft archive and standalone widget/location handoff folders existed outside the app tree.
-* **Resolution:** The current app integrates the widget under `app/src/main/java/com/geoauto/app/widget/`, location and heading under `location/`, and map overlays/ring geometry under `map/`. These are the canonical implementations; the old handoff folders have been removed. `AppServicesContainer.kt` and `LiveGeoRepository.kt` provide shared services and state. Current structure and runtime limits are in [architecture](architecture.md) and [implementation status](implementation-status.md).
+- **Original gap:** The draft archive and standalone widget/location handoff folders existed outside the app tree.
+- **Resolution:** The current app integrates the widget under `app/src/main/java/com/geoauto/app/widget/`, location and heading under `location/`, and map overlays/ring geometry under `map/`. These are the canonical implementations; the old handoff folders have been removed. `AppServicesContainer.kt` and `LiveGeoRepository.kt` provide shared services and state. Current structure and runtime limits are in [architecture](architecture.md) and [implementation status](implementation-status.md).
 
 ### G-02: Gradle Wrapper & Build Verification
-* **Original gap:** The draft archive had no Gradle wrapper.
-* **Workspace setup:** Added the Gradle 8.9 wrapper, `gradle.properties` with `android.useAndroidX=true`, and VS Code build/install tasks.
-* **Verified:** OpenJDK 17 and Android SDK Platform 35 / Build-Tools 35.0.0 were installed and licensed in the `geoauto-android` Conda environment. Baseline `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and `:app:assembleDebug` passed. The final clean run of `:app:clean :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain` passed 59 tests across 15 suites and produced the debug APK. Emulator phone-UI smoke checks were performed; Android Auto host validation remains outstanding.
+- **Original gap:** The draft archive had no Gradle wrapper.
+- **Workspace setup:** Added the Gradle 8.9 wrapper, `gradle.properties` with `android.useAndroidX=true`, and VS Code build/install tasks.
+- **Verified:** OpenJDK 17 and Android SDK Platform 35 / Build-Tools 35.0.0 were installed and licensed in the `geoauto-android` Conda environment. Baseline `:app:compileDebugKotlin`, `:app:testDebugUnitTest` (25 tests), and `:app:assembleDebug` passed. The final clean run of `:app:clean :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug --console=plain` passed 59 tests across 15 suites and produced the debug APK. Emulator phone-UI smoke checks were performed; Android Auto host validation remains outstanding.
 
 ### G-03: Full `CoverageJSON` Parsing & Unit Metadata
-* **Gap:** `OgcEdrClient` currently reads only `ranges.<key>.values.opt(0)`.
-* **Decision & Implementation:** Parse `parameters.<key>.unit.symbol` (or `label.en`), handle `null` / `NaN` as `"--"`, and preserve full time-series arrays when `datetime` is an interval (`start/end`).
+- **Gap:** `OgcEdrClient` currently reads only `ranges.<key>.values.opt(0)`.
+- **Decision & Implementation:** Parse `parameters.<key>.unit.symbol` (or `label.en`), handle `null` / `NaN` as `"--"`, and preserve full time-series arrays when `datetime` is an interval (`start/end`).
 ```kotlin
 private fun parseCoverageJsonDetailed(raw: String): String {
     val root = JSONObject(raw)
@@ -263,40 +263,40 @@ private fun parseCoverageJsonDetailed(raw: String): String {
 ```
 
 ### G-04: Offline Caching for Runtime-Added Static OGC API - Tiles Layers
-* **Gap:** MapLibre `OfflineManager` caches sources declared inside the style JSON passed to `OfflineTilePyramidRegionDefinition`, not layers added imperatively later.
-* **Decision & Implementation:** Before downloading an offline region, synthesize a local JSON style file in `context.filesDir/offline_styles/{regionId}.json` merging the base style JSON with all enabled `OFFLINE_CACHEABLE` OGC `RasterSource`/`VectorSource` definitions, then pass `file://...` as the `styleUrl` to `OfflineTilePyramidRegionDefinition`.
+- **Gap:** MapLibre `OfflineManager` caches sources declared inside the style JSON passed to `OfflineTilePyramidRegionDefinition`, not layers added imperatively later.
+- **Decision & Implementation:** Before downloading an offline region, synthesize a local JSON style file in `context.filesDir/offline_styles/{regionId}.json` merging the base style JSON with all enabled `OFFLINE_CACHEABLE` OGC `RasterSource`/`VectorSource` definitions, then pass `file://...` as the `styleUrl` to `OfflineTilePyramidRegionDefinition`.
 
 ### G-05: 6-Hour Temporal Tile Preloading & Cadence Edge Cases
-* **Gap:** Upstream OGC tile servers often lag wall-clock time by 5–20 minutes and may return HTTP 404/204 for individual missing frames.
-* **Decision & Implementation:** Query `/collections/{id}?f=json` for `extent.temporal.interval` to anchor the latest available frame timestamp; bound the preloaded layer pool to `<= 36` frames (10–15 min cadence, or 20–30 min when `NetworkMonitor.isMetered == true`); and skip missing/errored frames smoothly during playback.
+- **Gap:** Upstream OGC tile servers often lag wall-clock time by 5–20 minutes and may return HTTP 404/204 for individual missing frames.
+- **Decision & Implementation:** Query `/collections/{id}?f=json` for `extent.temporal.interval` to anchor the latest available frame timestamp; bound the preloaded layer pool to `<= 36` frames (10–15 min cadence, or 20–30 min when `NetworkMonitor.isMetered == true`); and skip missing/errored frames smoothly during playback.
 
 ### G-06: Android Auto `stableArea` Overlay Inside `Presentation`
-* **Gap:** `CarMapRenderer` renders `MapView` inside a `Presentation`, while `NavigationTemplate` does not allow arbitrary Compose widgets over the map.
-* **Decision & Implementation:** Host a `FrameLayout` inside `CarMapRenderer`'s `Presentation` containing `MapView` as the base child and a lightweight custom `View` (`CarTimelineStampView`) anchored at `Gravity.BOTTOM or Gravity.START`, updating its margins whenever `onStableAreaChanged(stableArea: Rect)` fires.
+- **Gap:** `CarMapRenderer` renders `MapView` inside a `Presentation`, while `NavigationTemplate` does not allow arbitrary Compose widgets over the map.
+- **Decision & Implementation:** Host a `FrameLayout` inside `CarMapRenderer`'s `Presentation` containing `MapView` as the base child and a lightweight custom `View` (`CarTimelineStampView`) anchored at `Gravity.BOTTOM or Gravity.START`, updating its margins whenever `onStableAreaChanged(stableArea: Rect)` fires.
 
 ### G-07: Widget Touch-Target Isolation in Jetpack Glance
-* **Gap:** Outer `Box.clickable` combined with inner `Button`s can cause accidental app launches on small `2x2` widgets.
-* **Decision & Implementation:** Attach `clickable(actionStartActivity(openMapIntent))` only to the top status bar and map image area, leaving the bottom interactive button bar cleanly separated.
+- **Gap:** Outer `Box.clickable` combined with inner `Button`s can cause accidental app launches on small `2x2` widgets.
+- **Decision & Implementation:** Attach `clickable(actionStartActivity(openMapIntent))` only to the top status bar and map image area, leaving the bottom interactive button bar cleanly separated.
 
 ### G-08: Configurable Widget Basemap Source (OSM Fair-Use Compliance)
-* **Gap:** Hardcoding `tile.openstreetmap.org` in `WidgetSnapshotRenderer` risks rate-limiting on frequent refreshes.
-* **Decision & Implementation:** Store `basemapTileTemplateUrl` in `WidgetViewportStore` / `AppConfigProfile` so users can point the widget to their own tile server, MapTiler, or OGC endpoint with a descriptive `User-Agent`.
+- **Gap:** Hardcoding `tile.openstreetmap.org` in `WidgetSnapshotRenderer` risks rate-limiting on frequent refreshes.
+- **Decision & Implementation:** Store `basemapTileTemplateUrl` in `WidgetViewportStore` / `AppConfigProfile` so users can point the widget to their own tile server, MapTiler, or OGC endpoint with a descriptive `User-Agent`.
 
 ### G-09: Heading Mode Override (`AUTO`, `GPS_ONLY`, `COMPASS_ONLY`)
-* **Gap:** Magnetic phone mounts inside vehicles can perturb compass heading while stopped at traffic lights.
-* **Decision & Implementation:** Add `enum class HeadingMode { AUTO, GPS_ONLY, COMPASS_ONLY }` to `HeadingSensorFusion`, track `onAccuracyChanged` (`SENSOR_STATUS_UNRELIABLE`), and display a subtle `GPS` / `CMP` indicator in the HUD.
+- **Gap:** Magnetic phone mounts inside vehicles can perturb compass heading while stopped at traffic lights.
+- **Decision & Implementation:** Add `enum class HeadingMode { AUTO, GPS_ONLY, COMPASS_ONLY }` to `HeadingSensorFusion`, track `onAccuracyChanged` (`SENSOR_STATUS_UNRELIABLE`), and display a subtle `GPS` / `CMP` indicator in the HUD.
 
 ### G-10: Automated Unit Test Suite (`src/test`)
-* **Gap:** No automated tests currently verify geospatial math or OGC string formatting.
-* **Decision & Implementation:** Add JUnit 4/5 tests in `app/src/test/java/com/geoauto/app/` covering `OgcTileUrlNormalizer` (`{z}/{y}/{x}`), `formatCrs84Point` (`POINT(lon lat)`), `RangeRingGeometryBuilder` (`1.0`, `2.5`, `5.0 mi` haversine distance checks), `buildSixHourTimestamps` (`progress` bounds), and `parseCoverageJsonDetailed`.
+- **Gap:** No automated tests currently verify geospatial math or OGC string formatting.
+- **Decision & Implementation:** Add JUnit 4/5 tests in `app/src/test/java/com/geoauto/app/` covering `OgcTileUrlNormalizer` (`{z}/{y}/{x}`), `formatCrs84Point` (`POINT(lon lat)`), `RangeRingGeometryBuilder` (`1.0`, `2.5`, `5.0 mi` haversine distance checks), `buildSixHourTimestamps` (`progress` bounds), and `parseCoverageJsonDetailed`.
 
 ---
 
 ## 5. Detailed Deep Code-Level Assessment & Fixes (D-01 – D-10)
 
 ### D-01: Jetpack Glance API Mismatches (`GeoMapAppWidget.kt`)
-* **Root Cause:** In `androidx.glance:glance-appwidget:1.1.1`, `ImageProvider` does not have a `File` overload, and `androidx.glance.layout.Arrangement` does not define `spacedBy(...)`.
-* **Fix (applied and compile-verified):** Decode the cached PNG to a `Bitmap` (keeping max dimensions <= `720x540` or JPEG/PNG under ~400 KB to stay safely below the 1 MB `RemoteViews` binder ceiling), use `components.FilledButton`, resolve `GlanceAppWidgetManager` from `androidx.glance.appwidget`, and use explicit `Spacer` composables. `defaultWeight` is available only as a `RowScope`/`ColumnScope` member extension; Glance `Column` does not accept Compose's `verticalArrangement`:
+- **Root Cause:** In `androidx.glance:glance-appwidget:1.1.1`, `ImageProvider` does not have a `File` overload, and `androidx.glance.layout.Arrangement` does not define `spacedBy(...)`.
+- **Fix (applied and compile-verified):** Decode the cached PNG to a `Bitmap` (keeping max dimensions <= `720x540` or JPEG/PNG under ~400 KB to stay safely below the 1 MB `RemoteViews` binder ceiling), use `components.FilledButton`, resolve `GlanceAppWidgetManager` from `androidx.glance.appwidget`, and use explicit `Spacer` composables. `defaultWeight` is available only as a `RowScope`/`ColumnScope` member extension; Glance `Column` does not accept Compose's `verticalArrangement`:
 ```kotlin
 val bitmap = remember(snapshotFile.lastModified()) {
     if (snapshotFile.exists()) android.graphics.BitmapFactory.decodeFile(snapshotFile.absolutePath) else null
@@ -319,12 +319,12 @@ Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Cent
 ```
 
 ### D-02: Singleton State Collision in `LocationAndRangeOverlayManager`
-* **Root Cause:** `LocationAndRangeOverlayManager` was declared as an `object` storing `lastRingCenterLat` / `lastRingCenterLon`. When both Phone and Android Auto maps are active, the first map updates those shared fields and draws its rings; the second map sees `movedMeters == 0f` (`< 25f`) and skips ring generation.
-* **Fix:** Change `object LocationAndRangeOverlayManager` to `class LocationAndRangeOverlayManager` and instantiate one instance per `MapLibreMap` (`phoneOverlayManager` in `MainActivity` and `carOverlayManager` in `CarMapRenderer`).
+- **Root Cause:** `LocationAndRangeOverlayManager` was declared as an `object` storing `lastRingCenterLat` / `lastRingCenterLon`. When both Phone and Android Auto maps are active, the first map updates those shared fields and draws its rings; the second map sees `movedMeters == 0f` (`< 25f`) and skips ring generation.
+- **Fix:** Change `object LocationAndRangeOverlayManager` to `class LocationAndRangeOverlayManager` and instantiate one instance per `MapLibreMap` (`phoneOverlayManager` in `MainActivity` and `carOverlayManager` in `CarMapRenderer`).
 
 ### D-03: `MapView` Lifecycle Forwarding & Reactive Updates (`MainActivity.kt`)
-* **Root Cause:** `MainActivity.kt` created `MapView` inside `AndroidView` without forwarding Activity lifecycle events (`onStart`/`onResume`/`onPause`/`onStop`/`onDestroy`) and without observing `LiveGeoState` changes to update layers/camera.
-* **Fix:** Forward lifecycle via `DisposableEffect(lifecycleOwner)` and react to state changes via `LaunchedEffect`:
+- **Root Cause:** `MainActivity.kt` created `MapView` inside `AndroidView` without forwarding Activity lifecycle events (`onStart`/`onResume`/`onPause`/`onStop`/`onDestroy`) and without observing `LiveGeoState` changes to update layers/camera.
+- **Fix:** Forward lifecycle via `DisposableEffect(lifecycleOwner)` and react to state changes via `LaunchedEffect`:
 ```kotlin
 val lifecycleOwner = LocalLifecycleOwner.current
 val mapView = remember { MapView(context) }
@@ -363,8 +363,8 @@ LaunchedEffect(state.latitude, state.longitude, state.fusedHeadingDegrees, state
 ```
 
 ### D-04: `Presentation` Display Context & `onSurfaceChanged` Resize (`CarMapRenderer.kt`)
-* **Root Cause:** Creating `Presentation(carServiceContext, vd.display)` on API 33+ without a display-scoped context can throw `WindowManager.BadTokenException`, and omitting `virtualDisplay.resize(...)` in `onSurfaceChanged` stretches the map on Coolwalk split-screen transitions.
-* **Fix:**
+- **Root Cause:** Creating `Presentation(carServiceContext, vd.display)` on API 33+ without a display-scoped context can throw `WindowManager.BadTokenException`, and omitting `virtualDisplay.resize(...)` in `onSurfaceChanged` stretches the map on Coolwalk split-screen transitions.
+- **Fix:**
 ```kotlin
 val displayContext = context.createDisplayContext(vd.display)
 val pres = android.app.Presentation(displayContext, vd.display)
@@ -377,12 +377,12 @@ fun onSurfaceChanged(width: Int, height: Int, dpi: Int) {
 ```
 
 ### D-05: Shared `OkHttpClient` Singleton (`LiveGeoRepository.kt` & `OgcEdrClient.kt`)
-* **Root Cause:** Constructing `OgcEdrClient(baseUrl = ...)` with a default `OkHttpClient()` on every `identifyAt()` call leaks connection/thread pools and bypasses HTTP disk caching.
-* **Fix:** Build one `sharedHttpClient` in `AppServicesContainer` (with `Cache`, `TelemetryInterceptor`, and `AuthInterceptor`), register it with `HttpRequestUtil.setOkHttpClient(sharedHttpClient)`, and inject it into `OgcEdrClient` and `WidgetSnapshotRenderer`.
+- **Root Cause:** Constructing `OgcEdrClient(baseUrl = ...)` with a default `OkHttpClient()` on every `identifyAt()` call leaks connection/thread pools and bypasses HTTP disk caching.
+- **Fix:** Build one `sharedHttpClient` in `AppServicesContainer` (with `Cache`, `TelemetryInterceptor`, and `AuthInterceptor`), register it with `HttpRequestUtil.setOkHttpClient(sharedHttpClient)`, and inject it into `OgcEdrClient` and `WidgetSnapshotRenderer`.
 
 ### D-06: Reference-Counted GPS & Sensor Lifecycle (`LiveGeoRepository.kt`)
-* **Root Cause:** `startLocationUpdates()` never unregistered `LocationCallback`, keeping high-accuracy GPS active indefinitely after closing the app and disconnecting Android Auto.
-* **Fix:**
+- **Root Cause:** `startLocationUpdates()` never unregistered `LocationCallback`, keeping high-accuracy GPS active indefinitely after closing the app and disconnecting Android Auto.
+- **Fix:**
 ```kotlin
 private var activeConsumers = 0
 private var locationCallback: LocationCallback? = null
@@ -409,8 +409,8 @@ fun releaseLocationUpdates(context: Context) {
 ```
 
 ### D-07: Persist Widget Resize Dimensions (`GeoMapAppWidgetReceiver`)
-* **Root Cause:** `WidgetViewportStore.updateDimensions(...)` was never invoked when the user resized the home-screen widget.
-* **Fix:** Override `onAppWidgetOptionsChanged` in `GeoMapAppWidgetReceiver`:
+- **Root Cause:** `WidgetViewportStore.updateDimensions(...)` was never invoked when the user resized the home-screen widget.
+- **Fix:** Override `onAppWidgetOptionsChanged` in `GeoMapAppWidgetReceiver`:
 ```kotlin
 override fun onAppWidgetOptionsChanged(
     context: Context,
@@ -432,16 +432,15 @@ override fun onAppWidgetOptionsChanged(
 ```
 
 ### D-08: Concurrent Bounded Tile Fetching (`WidgetSnapshotRenderer.kt`)
-* **Root Cause:** Sequential `for (tx) for (ty)` downloads block large widgets for several seconds.
-* **Fix:** Use `coroutineScope` + `Semaphore(permits = 6)` + `async(Dispatchers.IO)` to fetch tile bitmaps in parallel, then draw them onto the `Canvas` sequentially in z-order.
+- **Root Cause:** Sequential `for (tx) for (ty)` downloads block large widgets for several seconds.
+- **Fix:** Use `coroutineScope` + `Semaphore(permits = 6)` + `async(Dispatchers.IO)` to fetch tile bitmaps in parallel, then draw them onto the `Canvas` sequentially in z-order.
 
 ### D-09: Android 13–16+ Permissions (`POST_NOTIFICATIONS` & Two-Step Background Location)
-* **Root Cause:** Foreground location services and alert notifications require `POST_NOTIFICATIONS` on Android 13+, and requesting `ACCESS_BACKGROUND_LOCATION` simultaneously with `ACCESS_FINE_LOCATION` is silently denied by Android.
-* **Fix:** Add `<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />` to `AndroidManifest.xml`, request foreground location first, and only request `ACCESS_BACKGROUND_LOCATION` in a separate opt-in prompt when background widget tracking is enabled.
+- **Root Cause:** Foreground location services and alert notifications require `POST_NOTIFICATIONS` on Android 13+, and requesting `ACCESS_BACKGROUND_LOCATION` simultaneously with `ACCESS_FINE_LOCATION` is silently denied by Android.
+- **Fix:** Add `<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />` to `AndroidManifest.xml`, request foreground location first, and only request `ACCESS_BACKGROUND_LOCATION` in a separate opt-in prompt when background widget tracking is enabled.
 
 ### D-10: URL-Encoded Temporal `datetime` & `Accept: image/png`
-* **Root Cause:** Unencoded ISO-8601 colons (`:`) in `?datetime=...` and missing `Accept` headers can fail on strict OGC proxies.
-* **Fix:** Always construct OGC tile and EDR URLs with `OkHttp`'s `HttpUrl.Builder.addQueryParameter(...)` and attach `.header("Accept", "image/png, image/webp")` on raster tile requests.
+- **Root Cause:** Unencoded ISO-8601 colons (`:`) in `?datetime=...` and missing `Accept` headers can fail on strict OGC proxies.
+- **Fix:** Always construct OGC tile and EDR URLs with `OkHttp`'s `HttpUrl.Builder.addQueryParameter(...)` and attach `.header("Accept", "image/png, image/webp")` on raster tile requests.
 
 ---
-

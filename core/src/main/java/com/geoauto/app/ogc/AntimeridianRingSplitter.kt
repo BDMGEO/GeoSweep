@@ -47,4 +47,3 @@ object AntimeridianRingSplitter {
         return segments
     }
 }
-

@@ -1,0 +1,852 @@
+{
+  "lineCovered": 23245,
+  "lineTotal": 26278,
+  "linePercent": 88.458,
+  "branchCovered": 11068,
+  "branchTotal": 14676,
+  "branchPercent": 75.4156,
+  "locked100Files": [
+    "app:com/geoauto/app/car/CarHostValidators.kt",
+    "app:com/geoauto/app/car/CarMapRenderPolicy.kt",
+    "app:com/geoauto/app/car/CarPalette.kt",
+    "app:com/geoauto/app/car/GeoCarAppService.kt",
+    "app:com/geoauto/app/car/GeoWeatherCarScreen.kt",
+    "app:com/geoauto/app/car/ParkedPhoneSetupScreen.kt",
+    "app:com/geoauto/app/catalog/CatalogLayerMapper.kt",
+    "app:com/geoauto/app/config/GeoSweepPreferencesStore.kt",
+    "app:com/geoauto/app/data/EdrEndpointResolverAndFallback.kt",
+    "app:com/geoauto/app/data/OgcConfigStore.kt",
+    "app:com/geoauto/app/diagnostics/BootHealth.kt",
+    "app:com/geoauto/app/diagnostics/CrashLoopSafeModeGuard.kt",
+    "app:com/geoauto/app/location/GnssStatusMonitor.kt",
+    "app:com/geoauto/app/location/HeadingFusionState.kt",
+    "app:com/geoauto/app/location/HeadingMath.kt",
+    "app:com/geoauto/app/location/PlatformLocationSource.kt",
+    "app:com/geoauto/app/map/LocationAndRangeOverlayManager.kt",
+    "app:com/geoauto/app/map/MapLibreTemporalLayerPortAdapter.kt",
+    "app:com/geoauto/app/map/OgcLayerStyleController.kt",
+    "app:com/geoauto/app/map/RadarColorPalette.kt",
+    "app:com/geoauto/app/map/WidgetBoundaryOverlayDrawer.kt",
+    "app:com/geoauto/app/map/WidgetLocationAndRingsDrawer.kt",
+    "app:com/geoauto/app/networking/IemRequestPacer.kt",
+    "app:com/geoauto/app/networking/OriginDns.kt",
+    "app:com/geoauto/app/offline/MapLayerConfig.kt",
+    "app:com/geoauto/app/offline/OfflineDownloadJobService.kt",
+    "app:com/geoauto/app/offline/OfflineModels.kt",
+    "app:com/geoauto/app/offline/OfflineStyleComposer.kt",
+    "app:com/geoauto/app/security/KeystoreAesGcmBox.kt",
+    "app:com/geoauto/app/temporal/IemRadarScanClient.kt",
+    "app:com/geoauto/app/temporal/TemporalClients.kt",
+    "app:com/geoauto/app/temporal/TemporalTimelineGenerator.kt",
+    "app:com/geoauto/app/ui/GeoSweepFtueGate.kt",
+    "app:com/geoauto/app/ui/MainActivityConfigActions.kt",
+    "app:com/geoauto/app/ui/MainViewModel.kt",
+    "app:com/geoauto/app/ui/OgcLayerValidation.kt",
+    "app:com/geoauto/app/ui/PhoneMapOverlayHelpers.kt",
+    "app:com/geoauto/app/ui/RangeRingLabelsOverlay.kt",
+    "app:com/geoauto/app/ui/SafeModeRecoveryScreen.kt",
+    "app:com/geoauto/app/ui/TimedOgcPointIdentifySheet.kt",
+    "app:com/geoauto/app/ui/components/GeoSweepBrandComponents.kt",
+    "app:com/geoauto/app/ui/components/HudQuickSettingsPopup.kt",
+    "app:com/geoauto/app/ui/components/LiveStatusPill.kt",
+    "app:com/geoauto/app/ui/components/NexradHistorySelector.kt",
+    "app:com/geoauto/app/ui/components/SegmentedOptionRow.kt",
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsAlertDismissStore.kt",
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsModels.kt",
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsReportExporter.kt",
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsReportFormatter.kt",
+    "app:com/geoauto/app/ui/diagnostics/TimeSliceHealthTheme.kt",
+    "app:com/geoauto/app/ui/map/overlays/FeedStatusBottomSheet.kt",
+    "app:com/geoauto/app/ui/map/overlays/HudFeedAlertModels.kt",
+    "app:com/geoauto/app/ui/map/overlays/HudFeedAlertResolver.kt",
+    "app:com/geoauto/app/ui/map/overlays/HudFeedStatusHost.kt",
+    "app:com/geoauto/app/ui/map/overlays/MapHudEdgeStateOverlays.kt",
+    "app:com/geoauto/app/ui/map/overlays/SingleLineFeedStatusPill.kt",
+    "app:com/geoauto/app/ui/offline/OfflineBasemapsHelpers.kt",
+    "app:com/geoauto/app/ui/offline/OfflineBasemapsModels.kt",
+    "app:com/geoauto/app/ui/ogc/CustomOgcServerScreen.kt",
+    "app:com/geoauto/app/ui/ogc/CustomOgcValidation.kt",
+    "app:com/geoauto/app/ui/settings/SettingsAboutScreen.kt",
+    "app:com/geoauto/app/ui/theme/GeoSweepIcons.kt",
+    "app:com/geoauto/app/ui/theme/Shape.kt",
+    "app:com/geoauto/app/ui/theme/Spacing.kt",
+    "app:com/geoauto/app/ui/theme/Type.kt",
+    "app:com/geoauto/app/widget/GeoMapAppWidgetReceiver.kt",
+    "app:com/geoauto/app/widget/GeoWidgetConfigActivity.kt",
+    "app:com/geoauto/app/widget/ToggleWidgetStatusAction.kt",
+    "app:com/geoauto/app/widget/WidgetInstallationQueries.kt",
+    "app:com/geoauto/app/widget/WidgetLocationOverlayRenderer.kt",
+    "app:com/geoauto/app/widget/WidgetResponsiveSizeBucketsAdapter.kt",
+    "app:com/geoauto/app/widget/WidgetSingleFrameTokens.kt",
+    "app:com/geoauto/app/widget/WidgetSnapshotWorker.kt",
+    "core:com/geoauto/app/car/CarPlaybackPolicy.kt",
+    "core:com/geoauto/app/car/RenderSurfaceArbiter.kt",
+    "core:com/geoauto/app/config/MeasurementSystem.kt",
+    "core:com/geoauto/app/config/NexradHistoryWindow.kt",
+    "core:com/geoauto/app/config/UnitConverter.kt",
+    "core:com/geoauto/app/data/CoverageJson.kt",
+    "core:com/geoauto/app/data/OgcCoordinateFormatter.kt",
+    "core:com/geoauto/app/data/network/OgcCredentialAesGcmCodec.kt",
+    "core:com/geoauto/app/data/network/OgcCredentialProvider.kt",
+    "core:com/geoauto/app/data/network/OgcEndpointDiscoveryClient.kt",
+    "core:com/geoauto/app/diagnostics/DiagnosticsLogger.kt",
+    "core:com/geoauto/app/format/Formatters.kt",
+    "core:com/geoauto/app/geo/GeoPoint.kt",
+    "core:com/geoauto/app/geo/WebMercator.kt",
+    "core:com/geoauto/app/map/ConusCoverageGuard.kt",
+    "core:com/geoauto/app/map/RangeRingGeometryBuilder.kt",
+    "core:com/geoauto/app/map/RangeRingOverlayCache.kt",
+    "core:com/geoauto/app/networking/HttpResponseSupport.kt",
+    "core:com/geoauto/app/networking/NetworkTelemetry.kt",
+    "core:com/geoauto/app/networking/OgcCredentialInterceptor.kt",
+    "core:com/geoauto/app/networking/ServerClockInterceptor.kt",
+    "core:com/geoauto/app/offline/OfflineRegionLedger.kt",
+    "core:com/geoauto/app/offline/OfflineRegionMetadata.kt",
+    "core:com/geoauto/app/offline/OfflineRegionSummary.kt",
+    "core:com/geoauto/app/ogc/AntimeridianRingSplitter.kt",
+    "core:com/geoauto/app/ogc/FairUseBackoffInterceptor.kt",
+    "core:com/geoauto/app/temporal/FrameWindowPlanner.kt",
+    "core:com/geoauto/app/temporal/SliceDurationAverage.kt",
+    "core:com/geoauto/app/temporal/StaleDataPolicy.kt",
+    "core:com/geoauto/app/temporal/TimeSliceHealthModels.kt",
+    "core:com/geoauto/app/temporal/TimelinePlan.kt",
+    "core:com/geoauto/app/tiles/TileTemplate.kt",
+    "core:com/geoauto/app/tiles/WidgetTilePlanner.kt",
+    "core:com/geoauto/app/widget/SnapshotPublicationPolicy.kt",
+    "core:com/geoauto/app/widget/WidgetSettingsModels.kt"
+  ],
+  "files": {
+    "app:com/geoauto/app/AppServicesContainer.kt": {
+      "covered": 74,
+      "total": 83
+    },
+    "app:com/geoauto/app/GeoAutoApplication.kt": {
+      "covered": 4,
+      "total": 8
+    },
+    "app:com/geoauto/app/car/CarHostValidators.kt": {
+      "covered": 9,
+      "total": 9
+    },
+    "app:com/geoauto/app/car/CarMapRenderPolicy.kt": {
+      "covered": 21,
+      "total": 21
+    },
+    "app:com/geoauto/app/car/CarMapRenderer.kt": {
+      "covered": 209,
+      "total": 588
+    },
+    "app:com/geoauto/app/car/CarMapRendererBridge.kt": {
+      "covered": 77,
+      "total": 84
+    },
+    "app:com/geoauto/app/car/CarMotionPlaybackGate.kt": {
+      "covered": 49,
+      "total": 50
+    },
+    "app:com/geoauto/app/car/CarPalette.kt": {
+      "covered": 9,
+      "total": 9
+    },
+    "app:com/geoauto/app/car/CarTimelineStampView.kt": {
+      "covered": 382,
+      "total": 385
+    },
+    "app:com/geoauto/app/car/GeoCarAppService.kt": {
+      "covered": 137,
+      "total": 137
+    },
+    "app:com/geoauto/app/car/GeoWeatherCarScreen.kt": {
+      "covered": 90,
+      "total": 90
+    },
+    "app:com/geoauto/app/car/ParkedPhoneSetupScreen.kt": {
+      "covered": 51,
+      "total": 51
+    },
+    "app:com/geoauto/app/catalog/CatalogLayerMapper.kt": {
+      "covered": 36,
+      "total": 36
+    },
+    "app:com/geoauto/app/catalog/CatalogModels.kt": {
+      "covered": 49,
+      "total": 51
+    },
+    "app:com/geoauto/app/catalog/CatalogRepository.kt": {
+      "covered": 147,
+      "total": 155
+    },
+    "app:com/geoauto/app/catalog/CatalogSignatureVerifier.kt": {
+      "covered": 41,
+      "total": 45
+    },
+    "app:com/geoauto/app/catalog/OgcCatalogParser.kt": {
+      "covered": 93,
+      "total": 96
+    },
+    "app:com/geoauto/app/config/GeoSweepPreferencesStore.kt": {
+      "covered": 110,
+      "total": 110
+    },
+    "app:com/geoauto/app/config/OgcMapConfiguration.kt": {
+      "covered": 57,
+      "total": 58
+    },
+    "app:com/geoauto/app/config/OgcMapConfigurationStore.kt": {
+      "covered": 32,
+      "total": 41
+    },
+    "app:com/geoauto/app/config/PortableConfig.kt": {
+      "covered": 139,
+      "total": 146
+    },
+    "app:com/geoauto/app/data/EdrEndpointResolverAndFallback.kt": {
+      "covered": 87,
+      "total": 87
+    },
+    "app:com/geoauto/app/data/LiveGeoModels.kt": {
+      "covered": 162,
+      "total": 165
+    },
+    "app:com/geoauto/app/data/LiveGeoRepository.kt": {
+      "covered": 138,
+      "total": 162
+    },
+    "app:com/geoauto/app/data/LocationSessionManager.kt": {
+      "covered": 326,
+      "total": 327
+    },
+    "app:com/geoauto/app/data/NwsPointTelemetryClient.kt": {
+      "covered": 288,
+      "total": 302
+    },
+    "app:com/geoauto/app/data/OgcConfigStore.kt": {
+      "covered": 27,
+      "total": 27
+    },
+    "app:com/geoauto/app/data/PointIdentifyService.kt": {
+      "covered": 118,
+      "total": 120
+    },
+    "app:com/geoauto/app/data/UsIdentifyBoundary.kt": {
+      "covered": 44,
+      "total": 45
+    },
+    "app:com/geoauto/app/data/network/AndroidKeystoreOgcCredentialProvider.kt": {
+      "covered": 198,
+      "total": 200
+    },
+    "app:com/geoauto/app/diagnostics/BootHealth.kt": {
+      "covered": 18,
+      "total": 18
+    },
+    "app:com/geoauto/app/diagnostics/CrashLoopSafeModeGuard.kt": {
+      "covered": 23,
+      "total": 23
+    },
+    "app:com/geoauto/app/diagnostics/DriveTrackLoggingController.kt": {
+      "covered": 80,
+      "total": 81
+    },
+    "app:com/geoauto/app/location/GnssStatusMonitor.kt": {
+      "covered": 79,
+      "total": 79
+    },
+    "app:com/geoauto/app/location/HeadingFusionState.kt": {
+      "covered": 76,
+      "total": 76
+    },
+    "app:com/geoauto/app/location/HeadingMath.kt": {
+      "covered": 34,
+      "total": 34
+    },
+    "app:com/geoauto/app/location/HeadingSensorFusion.kt": {
+      "covered": 76,
+      "total": 144
+    },
+    "app:com/geoauto/app/location/LocationForegroundService.kt": {
+      "covered": 130,
+      "total": 132
+    },
+    "app:com/geoauto/app/location/PlatformLocationSource.kt": {
+      "covered": 83,
+      "total": 83
+    },
+    "app:com/geoauto/app/map/LocationAndRangeOverlayManager.kt": {
+      "covered": 391,
+      "total": 391
+    },
+    "app:com/geoauto/app/map/MapLibreTemporalLayerPortAdapter.kt": {
+      "covered": 70,
+      "total": 70
+    },
+    "app:com/geoauto/app/map/OgcLayerStyleController.kt": {
+      "covered": 117,
+      "total": 117
+    },
+    "app:com/geoauto/app/map/PerfTrace.kt": {
+      "covered": 59,
+      "total": 64
+    },
+    "app:com/geoauto/app/map/RadarColorPalette.kt": {
+      "covered": 65,
+      "total": 65
+    },
+    "app:com/geoauto/app/map/ViewportTiles.kt": {
+      "covered": 0,
+      "total": 5
+    },
+    "app:com/geoauto/app/map/WidgetBoundaryOverlayDrawer.kt": {
+      "covered": 181,
+      "total": 181
+    },
+    "app:com/geoauto/app/map/WidgetLocationAndRingsDrawer.kt": {
+      "covered": 232,
+      "total": 232
+    },
+    "app:com/geoauto/app/networking/CacheStatsTracker.kt": {
+      "covered": 265,
+      "total": 266
+    },
+    "app:com/geoauto/app/networking/IemRequestPacer.kt": {
+      "covered": 52,
+      "total": 52
+    },
+    "app:com/geoauto/app/networking/LocalNetworkGuard.kt": {
+      "covered": 92,
+      "total": 95
+    },
+    "app:com/geoauto/app/networking/NetworkMonitor.kt": {
+      "covered": 104,
+      "total": 105
+    },
+    "app:com/geoauto/app/networking/OriginDns.kt": {
+      "covered": 23,
+      "total": 23
+    },
+    "app:com/geoauto/app/networking/SafeRedirectAndSizeInterceptor.kt": {
+      "covered": 52,
+      "total": 53
+    },
+    "app:com/geoauto/app/networking/SharedOkHttpFactory.kt": {
+      "covered": 125,
+      "total": 129
+    },
+    "app:com/geoauto/app/networking/SixHourImageryCacheInterceptor.kt": {
+      "covered": 98,
+      "total": 101
+    },
+    "app:com/geoauto/app/networking/TileReuseInterceptor.kt": {
+      "covered": 118,
+      "total": 125
+    },
+    "app:com/geoauto/app/offline/BasemapStore.kt": {
+      "covered": 155,
+      "total": 156
+    },
+    "app:com/geoauto/app/offline/MapLayerConfig.kt": {
+      "covered": 34,
+      "total": 34
+    },
+    "app:com/geoauto/app/offline/OfflineCacheManager.kt": {
+      "covered": 286,
+      "total": 507
+    },
+    "app:com/geoauto/app/offline/OfflineDownloadJobService.kt": {
+      "covered": 311,
+      "total": 311
+    },
+    "app:com/geoauto/app/offline/OfflineModels.kt": {
+      "covered": 38,
+      "total": 38
+    },
+    "app:com/geoauto/app/offline/OfflineStyleComposer.kt": {
+      "covered": 79,
+      "total": 79
+    },
+    "app:com/geoauto/app/offline/OfflineStyleFileServer.kt": {
+      "covered": 162,
+      "total": 176
+    },
+    "app:com/geoauto/app/offline/PmTiles.kt": {
+      "covered": 102,
+      "total": 103
+    },
+    "app:com/geoauto/app/security/KeystoreAesGcmBox.kt": {
+      "covered": 42,
+      "total": 42
+    },
+    "app:com/geoauto/app/temporal/IemRadarScanClient.kt": {
+      "covered": 46,
+      "total": 46
+    },
+    "app:com/geoauto/app/temporal/IemRadarTimeline.kt": {
+      "covered": 64,
+      "total": 65
+    },
+    "app:com/geoauto/app/temporal/PhonePlaybackCoordinator.kt": {
+      "covered": 46,
+      "total": 48
+    },
+    "app:com/geoauto/app/temporal/SlidingRasterFramePool.kt": {
+      "covered": 118,
+      "total": 127
+    },
+    "app:com/geoauto/app/temporal/TemporalCachePruneWorker.kt": {
+      "covered": 18,
+      "total": 29
+    },
+    "app:com/geoauto/app/temporal/TemporalClients.kt": {
+      "covered": 154,
+      "total": 154
+    },
+    "app:com/geoauto/app/temporal/TemporalModels.kt": {
+      "covered": 68,
+      "total": 69
+    },
+    "app:com/geoauto/app/temporal/TemporalPlaybackController.kt": {
+      "covered": 825,
+      "total": 847
+    },
+    "app:com/geoauto/app/temporal/TemporalTimelineGenerator.kt": {
+      "covered": 47,
+      "total": 47
+    },
+    "app:com/geoauto/app/temporal/TimeSliceHealthTracker.kt": {
+      "covered": 263,
+      "total": 266
+    },
+    "app:com/geoauto/app/temporal/TimeSliceTelemetryHooks.kt": {
+      "covered": 107,
+      "total": 109
+    },
+    "app:com/geoauto/app/ui/AboutGeoSweepSheet.kt": {
+      "covered": 371,
+      "total": 375
+    },
+    "app:com/geoauto/app/ui/DeepLinkParser.kt": {
+      "covered": 77,
+      "total": 78
+    },
+    "app:com/geoauto/app/ui/GeoSweepFtueGate.kt": {
+      "covered": 158,
+      "total": 158
+    },
+    "app:com/geoauto/app/ui/MainActivity.kt": {
+      "covered": 152,
+      "total": 1752
+    },
+    "app:com/geoauto/app/ui/MainActivityConfigActions.kt": {
+      "covered": 20,
+      "total": 20
+    },
+    "app:com/geoauto/app/ui/MainViewModel.kt": {
+      "covered": 49,
+      "total": 49
+    },
+    "app:com/geoauto/app/ui/OfflineViewportRequest.kt": {
+      "covered": 36,
+      "total": 50
+    },
+    "app:com/geoauto/app/ui/OgcLayerValidation.kt": {
+      "covered": 42,
+      "total": 42
+    },
+    "app:com/geoauto/app/ui/PhoneMapOverlayHelpers.kt": {
+      "covered": 24,
+      "total": 24
+    },
+    "app:com/geoauto/app/ui/RangeRingLabelsOverlay.kt": {
+      "covered": 60,
+      "total": 60
+    },
+    "app:com/geoauto/app/ui/SafeModeRecoveryScreen.kt": {
+      "covered": 209,
+      "total": 209
+    },
+    "app:com/geoauto/app/ui/TimedOgcPointIdentifySheet.kt": {
+      "covered": 43,
+      "total": 43
+    },
+    "app:com/geoauto/app/ui/components/GeoSweepBrandComponents.kt": {
+      "covered": 223,
+      "total": 223
+    },
+    "app:com/geoauto/app/ui/components/HudQuickSettingsPopup.kt": {
+      "covered": 84,
+      "total": 84
+    },
+    "app:com/geoauto/app/ui/components/LiveStatusPill.kt": {
+      "covered": 66,
+      "total": 66
+    },
+    "app:com/geoauto/app/ui/components/NexradHistorySelector.kt": {
+      "covered": 84,
+      "total": 84
+    },
+    "app:com/geoauto/app/ui/components/SegmentedOptionRow.kt": {
+      "covered": 43,
+      "total": 43
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsAlertBanners.kt": {
+      "covered": 479,
+      "total": 484
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsAlertDismissStore.kt": {
+      "covered": 73,
+      "total": 73
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsAlertModels.kt": {
+      "covered": 101,
+      "total": 102
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsMessagingCenter.kt": {
+      "covered": 250,
+      "total": 251
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsModels.kt": {
+      "covered": 59,
+      "total": 59
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsReportExporter.kt": {
+      "covered": 46,
+      "total": 46
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsReportFormatter.kt": {
+      "covered": 189,
+      "total": 189
+    },
+    "app:com/geoauto/app/ui/diagnostics/DiagnosticsSheet.kt": {
+      "covered": 821,
+      "total": 1088
+    },
+    "app:com/geoauto/app/ui/diagnostics/GnssDiagnosticsCard.kt": {
+      "covered": 75,
+      "total": 76
+    },
+    "app:com/geoauto/app/ui/diagnostics/TimeSliceHealthCard.kt": {
+      "covered": 435,
+      "total": 438
+    },
+    "app:com/geoauto/app/ui/diagnostics/TimeSliceHealthTheme.kt": {
+      "covered": 57,
+      "total": 57
+    },
+    "app:com/geoauto/app/ui/diagnostics/TimeSlicePixelGraph.kt": {
+      "covered": 298,
+      "total": 302
+    },
+    "app:com/geoauto/app/ui/ftue/GeoSweepFtueOverlay.kt": {
+      "covered": 277,
+      "total": 278
+    },
+    "app:com/geoauto/app/ui/identify/EdrTelemetryMapper.kt": {
+      "covered": 239,
+      "total": 240
+    },
+    "app:com/geoauto/app/ui/identify/OgcPointIdentifySheet.kt": {
+      "covered": 361,
+      "total": 362
+    },
+    "app:com/geoauto/app/ui/layers/OgcLayerManagerSheet.kt": {
+      "covered": 684,
+      "total": 685
+    },
+    "app:com/geoauto/app/ui/map/MainMapHudScreen.kt": {
+      "covered": 556,
+      "total": 557
+    },
+    "app:com/geoauto/app/ui/map/overlays/FeedStatusBottomSheet.kt": {
+      "covered": 209,
+      "total": 209
+    },
+    "app:com/geoauto/app/ui/map/overlays/HudFeedAlertModels.kt": {
+      "covered": 87,
+      "total": 87
+    },
+    "app:com/geoauto/app/ui/map/overlays/HudFeedAlertResolver.kt": {
+      "covered": 63,
+      "total": 63
+    },
+    "app:com/geoauto/app/ui/map/overlays/HudFeedStatusHost.kt": {
+      "covered": 48,
+      "total": 48
+    },
+    "app:com/geoauto/app/ui/map/overlays/MapHudEdgeStateOverlays.kt": {
+      "covered": 93,
+      "total": 93
+    },
+    "app:com/geoauto/app/ui/map/overlays/SingleLineFeedStatusPill.kt": {
+      "covered": 247,
+      "total": 247
+    },
+    "app:com/geoauto/app/ui/navigation/GeoSweepNavHost.kt": {
+      "covered": 25,
+      "total": 27
+    },
+    "app:com/geoauto/app/ui/offline/OfflineBasemapsHelpers.kt": {
+      "covered": 54,
+      "total": 54
+    },
+    "app:com/geoauto/app/ui/offline/OfflineBasemapsModels.kt": {
+      "covered": 27,
+      "total": 27
+    },
+    "app:com/geoauto/app/ui/offline/OfflineBasemapsScreen.kt": {
+      "covered": 846,
+      "total": 1050
+    },
+    "app:com/geoauto/app/ui/ogc/CustomOgcServerScreen.kt": {
+      "covered": 753,
+      "total": 753
+    },
+    "app:com/geoauto/app/ui/ogc/CustomOgcValidation.kt": {
+      "covered": 31,
+      "total": 31
+    },
+    "app:com/geoauto/app/ui/settings/BasemapSources.kt": {
+      "covered": 62,
+      "total": 64
+    },
+    "app:com/geoauto/app/ui/settings/DriveTrackExporter.kt": {
+      "covered": 75,
+      "total": 76
+    },
+    "app:com/geoauto/app/ui/settings/SettingsAboutScreen.kt": {
+      "covered": 597,
+      "total": 597
+    },
+    "app:com/geoauto/app/ui/theme/Color.kt": {
+      "covered": 169,
+      "total": 170
+    },
+    "app:com/geoauto/app/ui/theme/GeoSweepIcons.kt": {
+      "covered": 325,
+      "total": 325
+    },
+    "app:com/geoauto/app/ui/theme/Shape.kt": {
+      "covered": 6,
+      "total": 6
+    },
+    "app:com/geoauto/app/ui/theme/Spacing.kt": {
+      "covered": 9,
+      "total": 9
+    },
+    "app:com/geoauto/app/ui/theme/Theme.kt": {
+      "covered": 37,
+      "total": 41
+    },
+    "app:com/geoauto/app/ui/theme/Type.kt": {
+      "covered": 86,
+      "total": 86
+    },
+    "app:com/geoauto/app/widget/GeoMapAppWidget.kt": {
+      "covered": 265,
+      "total": 270
+    },
+    "app:com/geoauto/app/widget/GeoMapAppWidgetReceiver.kt": {
+      "covered": 28,
+      "total": 28
+    },
+    "app:com/geoauto/app/widget/GeoWidgetConfigActivity.kt": {
+      "covered": 75,
+      "total": 75
+    },
+    "app:com/geoauto/app/widget/GeoWidgetConfigScreen.kt": {
+      "covered": 517,
+      "total": 519
+    },
+    "app:com/geoauto/app/widget/ToggleWidgetStatusAction.kt": {
+      "covered": 31,
+      "total": 31
+    },
+    "app:com/geoauto/app/widget/WidgetInstallationQueries.kt": {
+      "covered": 4,
+      "total": 4
+    },
+    "app:com/geoauto/app/widget/WidgetLocationOverlayRenderer.kt": {
+      "covered": 21,
+      "total": 21
+    },
+    "app:com/geoauto/app/widget/WidgetResponsiveSizeBucketsAdapter.kt": {
+      "covered": 16,
+      "total": 16
+    },
+    "app:com/geoauto/app/widget/WidgetSingleFrameTokens.kt": {
+      "covered": 20,
+      "total": 20
+    },
+    "app:com/geoauto/app/widget/WidgetSnapshotPublisher.kt": {
+      "covered": 23,
+      "total": 24
+    },
+    "app:com/geoauto/app/widget/WidgetSnapshotRenderer.kt": {
+      "covered": 336,
+      "total": 348
+    },
+    "app:com/geoauto/app/widget/WidgetSnapshotWorker.kt": {
+      "covered": 220,
+      "total": 220
+    },
+    "app:com/geoauto/app/widget/WidgetViewportStore.kt": {
+      "covered": 345,
+      "total": 354
+    },
+    "core:com/geoauto/app/car/CarPlaybackPolicy.kt": {
+      "covered": 28,
+      "total": 28
+    },
+    "core:com/geoauto/app/car/RenderSurfaceArbiter.kt": {
+      "covered": 8,
+      "total": 8
+    },
+    "core:com/geoauto/app/config/MeasurementSystem.kt": {
+      "covered": 2,
+      "total": 2
+    },
+    "core:com/geoauto/app/config/NexradHistoryWindow.kt": {
+      "covered": 23,
+      "total": 23
+    },
+    "core:com/geoauto/app/config/UnitConverter.kt": {
+      "covered": 62,
+      "total": 62
+    },
+    "core:com/geoauto/app/data/CoverageJson.kt": {
+      "covered": 121,
+      "total": 121
+    },
+    "core:com/geoauto/app/data/OgcCoordinateFormatter.kt": {
+      "covered": 7,
+      "total": 7
+    },
+    "core:com/geoauto/app/data/OgcEdrClient.kt": {
+      "covered": 170,
+      "total": 171
+    },
+    "core:com/geoauto/app/data/SixHourTimeline.kt": {
+      "covered": 12,
+      "total": 13
+    },
+    "core:com/geoauto/app/data/network/OgcCredentialAesGcmCodec.kt": {
+      "covered": 14,
+      "total": 14
+    },
+    "core:com/geoauto/app/data/network/OgcCredentialProvider.kt": {
+      "covered": 1,
+      "total": 1
+    },
+    "core:com/geoauto/app/data/network/OgcEndpointDiscoveryClient.kt": {
+      "covered": 74,
+      "total": 74
+    },
+    "core:com/geoauto/app/diagnostics/DiagnosticsLogger.kt": {
+      "covered": 64,
+      "total": 64
+    },
+    "core:com/geoauto/app/format/Formatters.kt": {
+      "covered": 22,
+      "total": 22
+    },
+    "core:com/geoauto/app/geo/GeoPoint.kt": {
+      "covered": 2,
+      "total": 2
+    },
+    "core:com/geoauto/app/geo/WebMercator.kt": {
+      "covered": 52,
+      "total": 52
+    },
+    "core:com/geoauto/app/map/ConusCoverageGuard.kt": {
+      "covered": 8,
+      "total": 8
+    },
+    "core:com/geoauto/app/map/RangeRingGeometryBuilder.kt": {
+      "covered": 219,
+      "total": 219
+    },
+    "core:com/geoauto/app/map/RangeRingOverlayCache.kt": {
+      "covered": 11,
+      "total": 11
+    },
+    "core:com/geoauto/app/networking/HttpResponseSupport.kt": {
+      "covered": 11,
+      "total": 11
+    },
+    "core:com/geoauto/app/networking/NetworkTelemetry.kt": {
+      "covered": 134,
+      "total": 134
+    },
+    "core:com/geoauto/app/networking/OgcCredentialInterceptor.kt": {
+      "covered": 54,
+      "total": 54
+    },
+    "core:com/geoauto/app/networking/ServerClockInterceptor.kt": {
+      "covered": 38,
+      "total": 38
+    },
+    "core:com/geoauto/app/offline/OfflineRegionLedger.kt": {
+      "covered": 19,
+      "total": 19
+    },
+    "core:com/geoauto/app/offline/OfflineRegionMetadata.kt": {
+      "covered": 19,
+      "total": 19
+    },
+    "core:com/geoauto/app/offline/OfflineRegionSummary.kt": {
+      "covered": 36,
+      "total": 36
+    },
+    "core:com/geoauto/app/ogc/AntimeridianRingSplitter.kt": {
+      "covered": 25,
+      "total": 25
+    },
+    "core:com/geoauto/app/ogc/FairUseBackoffInterceptor.kt": {
+      "covered": 151,
+      "total": 151
+    },
+    "core:com/geoauto/app/ogc/RotatingGeoJsonlLogger.kt": {
+      "covered": 67,
+      "total": 68
+    },
+    "core:com/geoauto/app/temporal/FrameWindowPlanner.kt": {
+      "covered": 33,
+      "total": 33
+    },
+    "core:com/geoauto/app/temporal/SliceDurationAverage.kt": {
+      "covered": 26,
+      "total": 26
+    },
+    "core:com/geoauto/app/temporal/StaleDataPolicy.kt": {
+      "covered": 23,
+      "total": 23
+    },
+    "core:com/geoauto/app/temporal/TemporalFrameCacheStore.kt": {
+      "covered": 194,
+      "total": 202
+    },
+    "core:com/geoauto/app/temporal/TimeSliceHealthModels.kt": {
+      "covered": 83,
+      "total": 83
+    },
+    "core:com/geoauto/app/temporal/TimelinePlan.kt": {
+      "covered": 18,
+      "total": 18
+    },
+    "core:com/geoauto/app/tiles/TileTemplate.kt": {
+      "covered": 11,
+      "total": 11
+    },
+    "core:com/geoauto/app/tiles/WidgetTilePlanner.kt": {
+      "covered": 62,
+      "total": 62
+    },
+    "core:com/geoauto/app/widget/SnapshotPublicationPolicy.kt": {
+      "covered": 15,
+      "total": 15
+    },
+    "core:com/geoauto/app/widget/WidgetSettingsModels.kt": {
+      "covered": 23,
+      "total": 23
+    }
+  }
+}

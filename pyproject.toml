@@ -1,0 +1,61 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+include = ["*.py", "*.pyi"]
+extend-exclude = [
+  ".worktrees",
+  "verification-reports",
+  ".perf-evidence",
+  ".emulator-user",
+  ".gradle",
+  "build",
+  "node_modules",
+  ".git",
+  ".cache",
+  ".venv",
+]
+
+[tool.ruff.lint]
+# E/W: pycodestyle | F: Pyflakes | I: isort | B: bugbear
+# UP: pyupgrade | SIM: simplify | S: flake8-bandit security | PTH: pathlib
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "S", "PTH"]
+extend-select = ["ANN", "D", "D107", "RUF100"]
+ignore = [
+  "E501",  # handled by ruff-format; avoids fighting long regexes or HTML templates
+  "S603",  # local CLI tools intentionally call subprocess with vetted arg lists
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/tests/**/*.py" = ["S101"]  # allow assert statements in unit tests
+# These generators pass string paths to their asset pipelines.
+"library/0[1346]-*/**/generate_*.py" = ["PTH"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = false
+suppress-none-returning = false
+mypy-init-return = false
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = ["$MYPY_CONFIG_FILE_DIR/tools/checks", "$MYPY_CONFIG_FILE_DIR/tools/stubs"]
+show_error_codes = true
+exclude = '(^|/)(build|node_modules|verification-reports|all)/'
+
+[tool.bandit]
+targets = ["tools"]
+exclude_dirs = [
+  "tools/tests",
+  ".worktrees",
+  "verification-reports",
+  ".perf-evidence",
+  ".gradle",
+  "build",
+]
+skips = ["B404", "B603"]  # allow vetted subprocess calls in local CLI runners

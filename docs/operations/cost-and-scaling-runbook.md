@@ -24,7 +24,7 @@ GeoSweep is designed to launch with near-zero recurring backend cost while prese
 
 | Tier | Traffic Trigger Threshold | Infrastructure Stack & Action | Estimated Cost |
 | :--- | :--- | :--- | :--- |
-| **Tier 0 (Launch / Indie)** | `< 70,000` EDR requests/day and `< 10,000` widget refreshes/day | GitHub Pages (`geosweep.app` static site, Privacy, Terms, App Links) + Cloudflare DNS / Registrar + OpenFreeMap primary / VersaTiles failover basemaps + optional Cloudflare Worker Free Tier (100k req/day cap) for NWS-to-EDR bridge | **`$0/mo`** (+ `~$8–$14/yr` domain registration) |
+| **Tier 0 (Launch / Indie)** | `< 70,000` EDR requests/day and `< 10,000` widget refreshes/day | GitHub Pages (`geosweep.app` static site, Privacy, Terms, App Links) + Cloudflare DNS / Registrar + OpenFreeMap primary + local basemap recovery + direct NOAA/NWS Identify | **`$0/mo`** (+ `~$8–$14/yr` domain registration) |
 | **Tier 1 (Hardened Small-Scale)** | `>= 70,000` EDR requests/day **or** `> 10,000` widget refreshes/day | Upgrade Cloudflare Workers Paid (`$5/mo` for 10M requests) with aggressive edge caching (`Cache-Control` 60–300 s); deploy self-hosted Protomaps `.pmtiles` basemap archive on Cloudflare R2 (`$0.015/GB` storage, zero egress fees) to eliminate external widget/basemap tile rate-limit risk | **`~$5–$10/mo`** |
 | **Tier 2 (Commercial / Pro Tier)** | Monetization / Pro tier launch, enterprise OGC relay, or SLA commitments | Form LLC, migrate Google Play Developer account to Organization (D-U-N-S), enable commercial tile/EDR SLA or dedicated `pygeoapi` container hosting with WAF & monitoring | **`$20–$30+/mo`** (+ state LLC filing fees) |
 

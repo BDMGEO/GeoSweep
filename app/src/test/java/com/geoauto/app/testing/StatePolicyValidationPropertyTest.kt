@@ -146,7 +146,12 @@ class StatePolicyValidationPropertyTest {
             val plan = EdrEndpointResolverAndFallback.resolvePlan(configured, lon, lat)
             val baseline = EdrEndpointResolverAndFallback.resolvePlan(null, lon, lat)
             assertEquals("Trailing slashes / legacy defaults must match default plan", baseline.strategy, plan.strategy)
-            assertFalse("Must never route to legacy broken endpoint: ${plan.primaryUrl}", EdrEndpointResolverAndFallback.isLegacyBrokenDefault(plan.primaryUrl))
+            if (plan.strategy == EdrEndpointResolverAndFallback.IdentifyStrategy.UNSUPPORTED_REGION) {
+                assertTrue(plan.primaryUrl.isEmpty())
+            } else {
+                assertTrue(plan.primaryUrl.startsWith("https://api.weather.gov/points/"))
+                assertFalse(EdrEndpointResolverAndFallback.isLegacyBrokenDefault(plan.primaryUrl))
+            }
             assertTrue("WKT must use Locale.US dot decimal: ${plan.normalizedCoordsWkt}", !plan.normalizedCoordsWkt.contains(','))
         }
     }

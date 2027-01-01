@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Open-Source Notices &amp; Attributions — GeoSweep</title>
   <meta name="description" content="Open-source software libraries, Open Geospatial Consortium standards, and basemap and environmental data attributions used by GeoSweep." />
   <link rel="canonical" href="https://geosweep.app/notices.html" />
@@ -103,7 +103,7 @@
               <td>Background widget snapshot scheduling and local configuration persistence.</td>
             </tr>
             <tr>
-              <td><strong>Google Play Services Location</strong></td>
+              <td><strong>Google Play Services Location (v1.0.1 only)</strong></td>
               <td><code translate="no" class="notranslate">com.google.android.gms:play-services-location:21.4.0</code></td>
               <td>Google Play Services / Android SDK Terms</td>
               <td>Fused location provider client for on-device GPS coordinates, course-over-ground, and speed.</td>
@@ -178,6 +178,8 @@
         </table>
       </div>
 
+      <div class="callout-info"><strong>Release scope:</strong> the dependency and feed notices above describe the published v1.0.1 APK and currently used public feeds. v1.1.0 is unreleased. Its development work includes a bundled low-zoom boundaries PMTiles asset derived from GeoSweep's bundled boundary data; confirm the source-specific attribution and generated asset provenance in the release notices before distributing v1.1.0. No additional third-party service is being presented as a v1.1.0 runtime default here.</div>
+
       <h2>2. Open Geospatial Standards</h2>
       <ul>
         <li><strong translate="no" class="notranslate">OGC API - Tiles:</strong> Supports <code translate="no" class="notranslate">WebMercatorQuad</code> tile matrix sets with <code translate="no" class="notranslate">{z}/{y}/{x}</code> URL template ordering.</li>
@@ -187,9 +189,9 @@
       <h2>3. Basemap &amp; Environmental Feed Attributions</h2>
       <p>Specific attributions apply depending on the basemap style, preset, or user-configured server active in <span translate="no" class="notranslate">GeoSweep</span>:</p>
       <ul>
-        <li><strong>Basemap Tiles:</strong> <code translate="no" class="notranslate">&copy; OpenFreeMap</code> &bull; <code translate="no" class="notranslate">&copy; VersaTiles</code> &bull; <code translate="no" class="notranslate">&copy; OpenStreetMap contributors</code> (ODbL), or your configured MapLibre style provider.</li>
+        <li><strong>Basemap Tiles:</strong> <code translate="no" class="notranslate">&copy; OpenFreeMap</code>  &bull; <code translate="no" class="notranslate">&copy; OpenStreetMap contributors</code> (ODbL), or your configured MapLibre style provider.</li>
         <li><strong>Identify routing boundary:</strong> Derived from the <a href="https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html">U.S. Census Bureau 2024 cartographic state boundaries</a>, simplified for on-device use. It is not an NWS service-area map.</li>
-        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), Open-Meteo Global Surface Model (direct global and NOAA/NWS fallback), and user-hosted <code translate="no" class="notranslate">pygeoapi</code> or agency OGC services.</li>
+        <li><strong>Meteorological &amp; Earth Observation Feeds:</strong> NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), the published v1.0.1 Open-Meteo point-telemetry fallback (removed from current development defaults); and user-hosted <code translate="no" class="notranslate">pygeoapi</code> or agency OGC services.</li>
       </ul>
     </article>
   </main>

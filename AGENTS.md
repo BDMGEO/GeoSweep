@@ -19,6 +19,7 @@ Specialist prose modules remain in `.agents/` **only** for judgment calls that c
 - Web security & GEO judgment: [`.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md`](.agents/05_WEB_SECURITY_CSP_GEO_ZERO_COOKIE.md)
 - QA & anti-fabrication: [`.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md`](.agents/06_QA_EVIDENCE_AND_ANTI_FABRICATION.md)
 - Documentation maintenance workflow (skill): [`.agents/skills/geosweep-docs-maintenance/SKILL.md`](.agents/skills/geosweep-docs-maintenance/SKILL.md) (use when auditing, moving, or updating root/`docs/` Markdown; see [docs/AGENTS.md](docs/AGENTS.md))
+- Branch promotion & release workflow (skill): [`.agents/skills/promoting-develop-to-main/SKILL.md`](.agents/skills/promoting-develop-to-main/SKILL.md) (use when promoting `develop` to `main`, compacting `changelog.d/` pre-PR, squash-merging under `Protect main`, realigning `develop`, or tagging `v*` releases)
 
 ## Irreducible Non-Negotiables
 
@@ -27,6 +28,7 @@ Specialist prose modules remain in `.agents/` **only** for judgment calls that c
 - **Anti-Fabrication & Escalation:** Separate **implemented**, **build/test verified**, and **runtime verified**. Never fabricate SHA-256 fingerprints, logs, or hardware captures. Mark external gaps `[!] Blocked on External Asset`. Stop after **two failed verification attempts** and ask the owner.
 - **Shared Integration Points:** Avoid parallel edits to `LiveGeoRepository`, `AppServicesContainer`, `MainActivity`, `GeoCarAppService`/`CarMapRenderer`, `AndroidManifest.xml`, and Gradle files.
 - **Never Commit/Log Secrets:** Release signing reads `keystore.properties` (gitignored) or `GEOSWEEP_*` env vars; never enable global cleartext to bypass TLS.
+- **GitHub Rulesets:** `main` is protected by **Protect main** (ID `30951114`, `pull_request`-only admin bypass, linear squash-only PRs, `CodeQL` gate, and `Android CI` required checks; `android-quality.yml`'s `quality` check stays optional due to its `paths:` filter). Release tags `refs/tags/v*` are protected by **Protect release tags** (ID `30951115`, admin `always` bypass). See [docs/operations/release-signing-runbook.md](docs/operations/release-signing-runbook.md).
 
 ## Project Layout & Toolchain
 

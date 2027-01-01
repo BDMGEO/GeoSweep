@@ -15,7 +15,7 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 | **Android for Cars App Library** | `androidx.car.app:app:1.7.0`, `androidx.car.app:app-projected:1.7.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category passive coexistence (`MapWithContentTemplate`, `MapController`, `SurfaceCallback`, and `ActionStrip`). |
 | **Jetpack Glance** | `androidx.glance:glance-appwidget:1.1.1`, `androidx.glance:glance-material3:1.1.1` | Apache License 2.0 | Resizable interactive Android home-screen `AppWidget`. |
 | **AndroidX WorkManager & DataStore Preferences** | `androidx.work:work-runtime-ktx:2.12.0`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
-| **Google Play Services Location** | `com.google.android.gms:play-services-location:21.4.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
+| **Google Play Services Location (v1.0.1 only)** | `com.google.android.gms:play-services-location:21.4.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
 | **OkHttp** | `com.squareup.okhttp3:okhttp:5.5.1` | Apache License 2.0 | Shared HTTP/2 client, 250 MB tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
 | **Okio** | `com.squareup.okio:okio-jvm:3.6.0` | Apache License 2.0 | Buffered I/O for networking and storage. |
 | **Gson** | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |
@@ -50,12 +50,13 @@ GeoSweep is built on open geospatial standards from the Open Geospatial Consorti
 
 Specific attributions apply depending on the basemap style, catalog preset, or user-configured server active in GeoSweep:
 
-- **Basemap Tiles:** `© OpenFreeMap` · `© VersaTiles` · `© OpenStreetMap contributors` (Open Database License, ODbL), or your configured MapLibre style provider.
+- **Basemap Tiles:** `© OpenFreeMap` · `© OpenStreetMap contributors` (Open Database License, ODbL), or your configured MapLibre style provider.
+- **Offline reference map** — The v1.1.0 bundled boundaries archive derives from the Natural Earth coastlines, lakes, and borders in the widget data. Imported archives retain their providers’ attribution requirements.
 - **Identify routing boundary:** Derived from the [U.S. Census Bureau's 2024 1:500,000 cartographic state boundary files](https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html), simplified for on-device use. This approximate boundary is not an NWS service-area map.
 - **Meteorological & Earth Observation Feeds:**
   - NOAA / National Weather Service (NWS)
   - Environment and Climate Change Canada (ECCC MSC GeoMet OGC API)
-  - Open-Meteo Global Surface Model (direct global and NOAA/NWS fallback)
+  - Open-Meteo Global Surface Model (v1.0.1 only). The v1.1.0 default uses NOAA/NWS.
   - Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13 feeds)
   - User-hosted `pygeoapi` instances or agency OGC services configured in the app.
 

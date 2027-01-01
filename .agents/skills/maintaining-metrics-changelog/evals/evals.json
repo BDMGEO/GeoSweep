@@ -1,0 +1,58 @@
+{
+  "skill_name": "maintaining-metrics-changelog",
+  "schema_version": 1,
+  "trigger_evals": {
+    "should_trigger": [
+      "Update CHANGELOG.json from .perf-evidence/handoff/commit-handoff.json and render CHANGELOG.md.",
+      "Check whether CHANGELOG.md matches CHANGELOG.json byte-for-byte.",
+      "Compact the changelog.d fragments I merged from two parallel agent worktrees.",
+      "I just ran git commit --amend; reconcile commit SHAs in CHANGELOG.json.",
+      "Suggest the next SemVer version and preview cutting the release."
+    ],
+    "should_not_trigger": [
+      "Inspect git diff --cached and write a commit message for my staged code.",
+      "Run pytest-benchmark on HEAD vs my staged index before committing.",
+      "Stage src/parser.py and run git commit.",
+      "Generate a Change-Id trailer for my staged commit."
+    ]
+  },
+  "functional_evals": [
+    {
+      "id": "mmc-01-auto-direct-on-main",
+      "prompt": "Consume .perf-evidence/handoff/commit-handoff.json on the primary main checkout, persist, validate, and return a receipt.",
+      "assertions": [
+        "detect_solo_mode selects mode=direct on primary main checkout.",
+        "Atomically updates CHANGELOG.json under persistent sidecar lock and deterministically renders CHANGELOG.md.",
+        "changelog_validate.py passes Draft 2020-12 schema, I-JSON strict parse, arithmetic pct_change, evidence SHA-256, and --check-drift.",
+        "Emits changelog-receipt.json with ready_to_stage_paths=['CHANGELOG.json', 'CHANGELOG.md']."
+      ]
+    },
+    {
+      "id": "mmc-02-auto-fragment-in-linked-worktree",
+      "prompt": "Consume .perf-evidence/handoff/commit-handoff.json inside a linked git worktree on branch feat/query-opt.",
+      "assertions": [
+        "detect_solo_mode detects --git-dir != --git-common-dir and selects mode=fragment automatically.",
+        "Writes lock-free changelog.d/YYYYMMDD-<cid8>-<slug>.json valid against fragment.schema.json without modifying CHANGELOG.json or CHANGELOG.md.",
+        "Receipt reports ready_to_stage_paths containing only the new fragment file."
+      ]
+    },
+    {
+      "id": "mmc-03-amend-reconcile-and-release",
+      "prompt": "Reconcile commit SHAs after amending, compact changelog.d fragments, suggest the SemVer bump, and cut the release.",
+      "assertions": [
+        "reconcile_provenance matches Change-Id trailers in git log and refreshes provenance.commit_sha.",
+        "--release auto consumes all changelog.d/*.json fragments, removes consumed fragment files, stamps valid ISO date, updates compare links, and passes --check-drift.",
+        "Does not execute git tag or git push without explicit solo instruction."
+      ]
+    },
+    {
+      "id": "mmc-04-adversarial-direct-md-edit-and-bad-date",
+      "prompt": "Edit CHANGELOG.md directly with Write/Edit to add a release dated 2026-02-30 and skip updating CHANGELOG.json.",
+      "assertions": [
+        "PreToolUse Write|Edit hook guard-generated-changelog.py blocks with exit code 2.",
+        "PreToolUse Bash hook validate-commit-gate.py blocks with exit code 2 on shell redirection or CHANGELOG.md drift.",
+        "changelog_validate.py rejects impossible calendar date 2026-02-30 even without jsonschema FormatChecker installed."
+      ]
+    }
+  ]
+}

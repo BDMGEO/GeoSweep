@@ -37,8 +37,13 @@ verification-reports/
 
 # Other
 __pycache__/
+.ruff_cache/
+.venv/
 *.pyc
 .cache/
 .kotlin/sessions/*.salive
+.perf-evidence/
+.mypy_cache/
+node_modules/
 
 all/*

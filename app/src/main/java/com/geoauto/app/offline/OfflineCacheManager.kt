@@ -465,6 +465,8 @@ class OfflineCacheManager(
                 normalizeLoopbackStyleUrl(meta.styleUrl ?: localOfflineStyleUrl(File(it).name))
             },
             bounds = extractBounds(region),
+            minZoom = region.definition.minZoom,
+            maxZoom = region.definition.maxZoom,
             phase = if (error != null) OfflineRegionPhase.Failed(error) else OfflineRegionPhase.Idle,
         )
     }
@@ -768,4 +770,3 @@ class OfflineCacheManager(
         }
     }
 }
-

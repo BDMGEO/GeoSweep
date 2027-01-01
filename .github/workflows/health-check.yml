@@ -1,0 +1,27 @@
+name: Upstream Endpoint Health Check
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public endpoints
+        run: |
+          set -e
+          for url in \
+            "https://geosweep.app/" \
+            "https://tiles.openfreemap.org/styles/dark"; do
+            echo "Checking $url"
+            curl -fsSLI --max-time 20 "$url" > /dev/null
+            echo "PASS: $url"
+          done

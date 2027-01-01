@@ -6,7 +6,7 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 
 1. Generate the dedicated Play upload keystore (`geosweep-upload.jks`) offline following [release-signing-runbook.md](operations/release-signing-runbook.md) and store an encrypted backup in two independent vaults.
 2. Confirm [`.github/workflows/android-ci.yml`](../.github/workflows/android-ci.yml) passes on GitHub after pushing.
-3. In GitHub repository settings, create the `production-release` environment used by [`.github/workflows/release.yml`](../.github/workflows/release.yml) and configure:
+3. In GitHub repository settings, the `production-release` environment (required reviewer: `BDMGEO`) and active rulesets (**Protect main** `30951114` and **Protect release tags** `30951115`; see [release-signing-runbook.md](operations/release-signing-runbook.md)) are configured. Ensure the four secrets used by [`.github/workflows/release.yml`](../.github/workflows/release.yml) are set:
    - `GEOSWEEP_RELEASE_KEYSTORE_BASE64`
    - `GEOSWEEP_KEYSTORE_PASSWORD` (or `GEOSWEEP_STORE_PASSWORD`)
    - `GEOSWEEP_KEY_ALIAS`
@@ -55,3 +55,15 @@ This checklist covers the remaining **external, human-only, and target-hardware 
 ## 7. Google Drive mirror cleanup (`U-31`)
 
 - Purge compiled `app/build/`, `*.dex`, `*.class`, and `*.flat` artifacts from any synced Google Drive folders and quarantine conceptual v1.1 diagrams (`geosweep-protocol-compatibility-matrix`, `geosweep-georecipe-card`, `geosweep-edr-corridor-4d`) outside active v1.0 launch kits.
+
+## v1.1.0 Device and Head-Unit Evidence
+
+[!] Blocked on External Asset — Registration, signing, and real host tests need the owner's account and hardware. Record actual versions and outcomes before claiming compatibility. The emulator stub cannot verify projection.
+
+| Environment | Setup | Required checks | Result |
+| --- | --- | --- | --- |
+| Android Auto DHU | Full projection host, USB, record phone OS and host versions | Speed 0 and 15, day/night, split screen, navigation coexistence, outage recovery | Pending |
+| Vehicle head unit | Record model, firmware, phone OS and Android Auto version | Wired and wireless reconnects, six-hour playback, heading, cooldown and thermal behavior | Pending |
+| Phone without Play Services | Record OS, build and receiver | Coarse and precise location, GNSS status, imported PMTiles in airplane mode | Pending |
+
+For a sideload test open Android Auto settings on the phone, tap **Version** 10 times, then enable **Unknown sources** in Developer Settings. Use `adb shell dumpsys package app.geosweep` to record the installed build and `adb shell dumpsys package com.google.android.projection.gearhead` for the host version. Run `tools/android/verify_hardware_and_dhu.ps1` and complete QA-17 through QA-21 and QA-29 through QA-32. A pass requires each expected outcome on the recorded configuration. Record any untested connection separately. Confirm package and signing certificate registration in Android Developer Console before changing the release status.

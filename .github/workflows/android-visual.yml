@@ -3,7 +3,7 @@ name: Android Visual Regression
 on:
   pull_request:
     branches: [ main ]
-    paths: ['app/**', 'core/**', 'gradle/**', '*.gradle.kts', '.github/workflows/android-visual.yml']
+    paths: ['app/**', 'core/**', 'gradle/**', '*.gradle.kts', '.github/workflows/android-visual.yml', '.github/workflows/run-gradle-with-retry.sh']
   workflow_dispatch:
 
 permissions:
@@ -48,12 +48,14 @@ jobs:
           set -euo pipefail
           git worktree add --detach "$BASE_DIR" "$BASE_SHA"
           chmod +x "$BASE_DIR/gradlew"
-          cp app/build.gradle.kts "$BASE_DIR/app/build.gradle.kts"
+          if ! grep -q "roborazzi" "$BASE_DIR/app/build.gradle.kts"; then
+            cp app/build.gradle.kts "$BASE_DIR/app/build.gradle.kts"
+          fi
           mkdir -p "$BASE_DIR/app/src/visual"
           cp -a app/src/visual/. "$BASE_DIR/app/src/visual/"
           (
             cd "$BASE_DIR"
-            ./gradlew --no-daemon --stacktrace \
+            bash "$GITHUB_WORKSPACE/.github/workflows/run-gradle-with-retry.sh" \
               :app:recordRoborazziPlayDebug \
               -PvisualTests=true \
               -Proborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory
@@ -72,7 +74,7 @@ jobs:
       - name: Record baseline for manual run
         if: github.event_name == 'workflow_dispatch'
         run: |
-          ./gradlew --no-daemon --stacktrace \
+          bash .github/workflows/run-gradle-with-retry.sh \
             :app:recordRoborazziPlayDebug \
             -PvisualTests=true \
             -Proborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory
@@ -80,7 +82,7 @@ jobs:
       - name: Verify PR HUD screenshots and semantics
         if: github.event_name == 'pull_request'
         run: |
-          ./gradlew --no-daemon --stacktrace \
+          bash .github/workflows/run-gradle-with-retry.sh \
             :app:verifyRoborazziPlayDebug \
             -PvisualTests=true \
             -Proborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory

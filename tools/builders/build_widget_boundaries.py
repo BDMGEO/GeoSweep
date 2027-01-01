@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""
-Builds app/src/main/assets/widget_boundaries.bin (GSWB v1 compact vector boundary format,
+"""Build the GSWB v1 widget boundary asset from public-domain geometry.
+
+Generate app/src/main/assets/widget_boundaries.bin (GSWB v1 compact vector boundary format,
 consumed by app/src/main/java/com/geoauto/app/map/WidgetBoundaryOverlayDrawer.kt)
 from public-domain Natural Earth 1:50m coastlines, lakes, country borders, state/province
 borders, and US Census 20m cartographic county boundaries.
@@ -17,14 +18,36 @@ Example:
       --input-dir /path/to/boundary-inputs \
       --output app/src/main/assets/widget_boundaries.bin
 """
+
 import argparse
+from collections.abc import Iterable, Mapping, Sequence
 import json
 import math
-import os
+from pathlib import Path
 import struct
+from typing import cast
+
+Point = tuple[float, float]
+GridPoint = tuple[int, int]
+RawLine = list[list[float]]
 
 
-def rdp(points, eps):
+def rdp(points: list[Point], eps: float) -> list[Point]:
+    """Simplify an ordered line by retaining points beyond the segment tolerance.
+
+    Parameters
+    ----------
+    points : list[Point]
+        Longitude and latitude pairs in source order.
+    eps : float
+        Maximum perpendicular distance in degrees before a segment is subdivided.
+
+    Returns
+    -------
+    list[Point]
+        Retained vertices in input order. Lines of at most two vertices are returned
+        unchanged.
+    """
     if len(points) <= 2:
         return points
     keep = [False] * len(points)
@@ -57,10 +80,22 @@ def rdp(points, eps):
             keep[idx] = True
             stack.append((i, idx))
             stack.append((idx, j))
-    return [pt for pt, k in zip(points, keep) if k]
+    return [pt for pt, k in zip(points, keep, strict=False) if k]
 
 
-def split_antimeridian_and_large_steps(coords):
+def split_antimeridian_and_large_steps(coords: Sequence[Point]) -> list[list[Point]]:
+    """Split at longitude jumps over 180 degrees and interpolate long steps.
+
+    Parameters
+    ----------
+    coords : Sequence[Point]
+        Longitude and latitude pairs in degrees.
+
+    Returns
+    -------
+    list[list[Point]]
+        Parts with at least two points and steps of at most three degrees per axis.
+    """
     if len(coords) < 2:
         return []
     parts = []
@@ -82,29 +117,76 @@ def split_antimeridian_and_large_steps(coords):
     return parts
 
 
-def extract_lines(geom, include_polygons=False):
+def extract_lines(
+    geom: Mapping[str, object] | None, include_polygons: bool = False
+) -> list[RawLine]:
+    """Extract linear coordinate arrays and optionally polygon rings.
+
+    Parameters
+    ----------
+    geom : Mapping[str, object] | None
+        GeoJSON geometry with coordinate nesting matching its type, or None.
+    include_polygons : bool
+        Include exterior and interior rings for Polygon and MultiPolygon geometries.
+
+    Returns
+    -------
+    list[RawLine]
+        Lines in input order, or an empty list for absent or unsupported geometry.
+    """
     if not geom:
         return []
     t = geom.get("type")
     c = geom.get("coordinates", [])
     if t == "LineString":
-        return [c]
+        return [cast(RawLine, c)]
     if t == "MultiLineString":
-        return list(c)
+        return list(cast(list[RawLine], c))
     if include_polygons and t == "Polygon":
-        return list(c)
+        return list(cast(list[RawLine], c))
     if include_polygons and t == "MultiPolygon":
         out = []
-        for poly in c:
+        for poly in cast(list[list[RawLine]], c):
             out.extend(poly)
         return out
     return []
 
 
 def build_boundaries(input_dir: str, output_path: str) -> None:
-    records = []
+    """Simplify and quantize four boundary tiers into a GSWB v1 binary file.
 
-    def add_polylines(raw_lines, tier, eps):
+    Parameters
+    ----------
+    input_dir : str
+        Directory containing the five GeoJSON datasets listed in the module documentation.
+    output_path : str
+        Binary destination to create or overwrite, including missing parent directories.
+
+    Raises
+    ------
+    OSError
+        A source is unavailable or the destination cannot be written.
+    json.JSONDecodeError
+        An input contains invalid JSON.
+    KeyError
+        An input lacks the required features array.
+    """
+    records: list[tuple[int, list[GridPoint]]] = []
+
+    def add_polylines(
+        raw_lines: Iterable[Iterable[Sequence[float]]], tier: int, eps: float
+    ) -> None:
+        """Append bounded, delta-encodable chunks to the output records.
+
+        Parameters
+        ----------
+        raw_lines : Iterable[Iterable[Sequence[float]]]
+            Source lines with longitude and latitude as their first two coordinates.
+        tier : int
+            Boundary category used to determine drawing order.
+        eps : float
+            Simplification tolerance in degrees.
+        """
         for line in raw_lines:
             pts = [(float(p[0]), max(-85.05, min(85.05, float(p[1])))) for p in line if len(p) >= 2]
             for part in split_antimeridian_and_large_steps(pts):
@@ -112,49 +194,56 @@ def build_boundaries(input_dir: str, output_path: str) -> None:
                 if len(simp) < 2:
                     continue
                 for subpart in split_antimeridian_and_large_steps(simp):
-                    q = []
+                    q: list[GridPoint] = []
                     for lon, lat in subpart:
                         le4 = int(round(max(-180.0, min(180.0, lon)) * 10000))
                         la4 = int(round(max(-85.05, min(85.05, lat)) * 10000))
                         if not q or q[-1] != (le4, la4):
                             q.append((le4, la4))
                     for start in range(0, len(q) - 1, 3500):
-                        chunk = q[start:start + 3501]
+                        chunk = q[start : start + 3501]
                         if len(chunk) >= 2:
                             records.append((tier, chunk))
 
-    with open(os.path.join(input_dir, "coastline.geojson"), "r", encoding="utf-8") as f:
+    with (Path(input_dir) / "coastline.geojson").open(encoding="utf-8") as f:
         for feat in json.load(f)["features"]:
             add_polylines(extract_lines(feat.get("geometry")), tier=0, eps=0.005)
 
-    with open(os.path.join(input_dir, "lakes.geojson"), "r", encoding="utf-8") as f:
+    with (Path(input_dir) / "lakes.geojson").open(encoding="utf-8") as f:
         for feat in json.load(f)["features"]:
             sr = (feat.get("properties") or {}).get("scalerank")
             if sr is None or sr <= 3:
-                add_polylines(extract_lines(feat.get("geometry"), include_polygons=True), tier=0, eps=0.005)
+                add_polylines(
+                    extract_lines(feat.get("geometry"), include_polygons=True), tier=0, eps=0.005
+                )
 
-    with open(os.path.join(input_dir, "admin0_lines.geojson"), "r", encoding="utf-8") as f:
+    with (Path(input_dir) / "admin0_lines.geojson").open(encoding="utf-8") as f:
         for feat in json.load(f)["features"]:
             add_polylines(extract_lines(feat.get("geometry")), tier=1, eps=0.005)
 
-    with open(os.path.join(input_dir, "admin1_lines.geojson"), "r", encoding="utf-8") as f:
+    with (Path(input_dir) / "admin1_lines.geojson").open(encoding="utf-8") as f:
         for feat in json.load(f)["features"]:
             add_polylines(extract_lines(feat.get("geometry")), tier=2, eps=0.004)
 
-    with open(os.path.join(input_dir, "us_counties.json"), "r", encoding="utf-8") as f:
+    with (Path(input_dir) / "us_counties.json").open(encoding="utf-8") as f:
         counties = json.load(f)
 
-    edge_counts = {}
+    pts: Sequence[Point]
+    edge_counts: dict[tuple[Point, Point], int] = {}
     for feat in counties["features"]:
         for ring in extract_lines(feat.get("geometry"), include_polygons=True):
-            pts = [(round(float(p[0]), 4), round(max(-85.05, min(85.05, float(p[1]))), 4)) for p in ring if len(p) >= 2]
-            for a, b in zip(pts, pts[1:]):
+            pts = [
+                (round(float(p[0]), 4), round(max(-85.05, min(85.05, float(p[1]))), 4))
+                for p in ring
+                if len(p) >= 2
+            ]
+            for a, b in zip(pts, pts[1:], strict=False):
                 if a == b or abs(a[0] - b[0]) > 180.0:
                     continue
                 key = (a, b) if a < b else (b, a)
                 edge_counts[key] = edge_counts.get(key, 0) + 1
 
-    adj = {}
+    adj: dict[Point, list[Point]] = {}
     unused = set()
     for (a, b), cnt in edge_counts.items():
         if cnt >= 2:
@@ -162,7 +251,21 @@ def build_boundaries(input_dir: str, output_path: str) -> None:
             adj.setdefault(a, []).append(b)
             adj.setdefault(b, []).append(a)
 
-    def pop_edge(u, v):
+    def pop_edge(u: Point, v: Point) -> bool:
+        """Remove an undirected county edge once.
+
+        Parameters
+        ----------
+        u : Point
+            First endpoint in geographic degrees.
+        v : Point
+            Second endpoint in geographic degrees.
+
+        Returns
+        -------
+        bool
+            True if this edge was still available for chaining.
+        """
         key = (u, v) if u < v else (v, u)
         if key in unused:
             unused.remove(key)
@@ -225,9 +328,8 @@ def build_boundaries(input_dir: str, output_path: str) -> None:
             buf.extend(struct.pack(">hh", x - px, y - py))
             px, py = x, y
 
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    with open(output_path, "wb") as f:
-        f.write(buf)
+    Path(output_path).absolute().parent.mkdir(parents=True, exist_ok=True)
+    Path(output_path).write_bytes(buf)
 
 
 if __name__ == "__main__":

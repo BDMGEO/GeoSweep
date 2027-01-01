@@ -52,18 +52,16 @@ Log-Line "## 1. Upstream Endpoint Health Probes"
 if ($SkipEndpointProbes) {
     Log-Line "- Skipped via ``-SkipEndpointProbes``."
 } else {
+    $appVersion = [regex]::Match((Get-Content -Raw (Join-Path $PSScriptRoot '../../app/build.gradle.kts')), 'versionName\s*=\s*"([^"]+)"').Groups[1].Value
     $endpoints = @(
-        @{ Name = "Open-Meteo Forecast (EU/Berlin)"; Url = "https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC" },
-        @{ Name = "Open-Meteo Forecast (Canada/Toronto)"; Url = "https://api.open-meteo.com/v1/forecast?latitude=43.65&longitude=-79.38&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC" },
         @{ Name = "NOAA NWS Points (US)"; Url = "https://api.weather.gov/points/39.0707,-75.5602" },
         @{ Name = "IEM NEXRAD N0Q Tile"; Url = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/4/6.png" },
         @{ Name = "IEM GOES-East Ch13 Tile"; Url = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/goes_east_conus_ch13/4/4/6.png" },
-        @{ Name = "OpenFreeMap Dark Style"; Url = "https://tiles.openfreemap.org/styles/dark" },
-        @{ Name = "VersaTiles Eclipse Fallback"; Url = "https://tiles.versatiles.org/assets/styles/eclipse/style.json" }
+        @{ Name = "OpenFreeMap Dark Style"; Url = "https://tiles.openfreemap.org/styles/dark" }
     )
     foreach ($ep in $endpoints) {
         try {
-            $resp = Invoke-WebRequest -Uri $ep.Url -Headers @{ "User-Agent" = "GeoSweep/1.0.1 (+https://geosweep.app; support@geosweep.app)" } -TimeoutSec 15 -UseBasicParsing
+            $resp = Invoke-WebRequest -Uri $ep.Url -Headers @{ "User-Agent" = "GeoSweep/$appVersion (+https://geosweep.app; support@geosweep.app)" } -TimeoutSec 15 -UseBasicParsing
             Log-Line "- [PASS] $($ep.Name): HTTP $($resp.StatusCode) ($($resp.RawContentLength) bytes)"
         } catch {
             Log-Line "- [FAIL] $($ep.Name): $($_.Exception.Message)"

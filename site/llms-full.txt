@@ -50,13 +50,25 @@ Debuggable builds permit any car host for Desktop Head Unit (DHU) testing, where
 builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` so only
 verified Android Auto hosts can bind to `GeoCarAppService`.
 
+## Basemap Sources & Recovery (In Development)
+
+The planned Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is development scope, not a v1.0.1 capability.
+
+- Pinned PMTiles: accept PMTiles v3 raster archives, or vector archives whose `vector_layers` contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to `256 MiB`. Importing another file replaces the previous private copy; require `150 MiB` free space before transfer.
+
+- Recovery order: OpenFreeMap, an optional user-provided HTTPS style fallback on the same origin as the selected source, a completed offline pack matching the current view, the bundled Natural Earth PMTiles archive for zoom `0–5`, then a simple canvas map. A local fallback map does not provide fresh radar imagery.
+
+- Offline Maps stays separate: it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre `OfflineManager`; imported and remotely ranged PMTiles are a separate pinned source.
+
+These source choices, limits, and recovery behavior remain unshipped until implementation and release evidence are recorded. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
+
 ## Offline Basemaps & Static Layer Caching Policy
 
 Offline caching behavior for static basemaps versus live weather telemetry
 
 | Policy | Layer Types | Behavior in GeoSweep |
 | --- | --- | --- |
-| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap` and `VersaTiles`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (default `Z6–Z14`; `Z0–Z18` supported). |
+| `OFFLINE_CACHEABLE` | Basemaps (`OpenFreeMap`) and static OGC reference layers | Composed into MapLibre style v8 JSON over numeric loopback (`127.0.0.1`) and downloaded into isolated persistent regions (default `Z6–Z14`; `Z0–Z18` supported). |
 | `REALTIME_NETWORK_ONLY` | Live weather radar, satellite cloud streams, and OGC API - EDR point identify requests | Radar and active imagery stay separate from saved basemap regions. A previously viewed tile can remain available after restart. Check the scan time before interpreting an image. |
 
 ### Storage Limits & Metered-Network Guardrails
@@ -74,6 +86,60 @@ Offline region quotas and ephemeral disk cache caps
 - Two-tier storage isolation: Persistent offline basemaps (`filesDir/basemaps/` + `mbgl-offline.db`) stay completely separate from ephemeral tile caches (`cacheDir/ogc_shared_http_cache` and `cacheDir/ogc_tiles/`)—clearing ephemeral cache never deletes your saved offline regions.
 
 - Bounded offline quotas: Caps downloads at 8 regions, 256 MiB stored bytes, and 20,000 estimated tiles per region, with pre-flight free-space checks and a Wi-Fi and unmetered-network guard.
+
+
+---
+Source: https://geosweep.app/docs/ci-cd.html
+
+Engineering Delivery
+
+# CI/CD & Release Pipeline
+
+How repository automation validates source, builds Android artifacts, measures test coverage, and deploys the public site. Workflow outcomes apply only to their recorded commit.
+
+## Continuous Integration
+
+`android-ci.yml` runs on pushes and pull requests targeting `main`, and on manual dispatch. Its path filter skips Android builds for site/docs/policy-only changes, and fails open when the base diff cannot be determined. The documentation job runs Python formatting/contract checks, `tools/run_checks.py`, rebuilds Markdown mirrors and `llms-full.txt`, and checks for a clean generated diff.
+
+When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo coverage (including Robolectric-loaded classes), enforces the configured 80% floor and one-percentage-point regression guard, and uploads reports and badge artifacts for seven days. The lint and release job verifies `dependencyGuard` and `runtimeIntegrity`, runs full `lintPlayRelease` and `lintSideloadRelease` with SARIF upload, builds debug and unsigned release artifacts, and checks 16 KB ELF alignment and the 64 MiB APK budget. A successful main-branch job publishes the generated badge to `badges`.
+
+## Site Deployment
+
+`deploy-pages.yml` validates site content, contrast, and generated corpus before deploying `site/` to GitHub Pages. A successful run reports deployment completion for that commit; it does not certify third-party service availability.
+
+## Release & Specialist Workflows
+
+The release workflow triggers on `v*.*.*` tags and manual dispatch; it verifies that the tag matches `versionName`, checks `runtimeIntegrity`, runs core and both flavor unit tests, full `lintPlayRelease` and `lintSideloadRelease`, builds the Play bundle and signed release APKs, and verifies APK metadata, signatures, and 16 KB ELF alignment. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
+
+Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.0.1 remains the current public app; v1.1.0 is unreleased.
+
+See [Coverage & Testing](./coverage-and-testing.html), [Install & Releases](../beta.html), and [Changelog & Roadmap](../changelog.html).
+
+
+---
+Source: https://geosweep.app/docs/coverage-and-testing.html
+
+Test Strategy
+
+# Coverage & Testing
+
+A guide to site checks, Android unit tests, JaCoCo coverage, release builds, and the boundary between automated checks and runtime evidence.
+
+## Site & Repository Gates
+
+`python tools/run_checks.py` runs the Python validation suite. Site checks include `validate_site.py` and `check_contrast.py`; they cover links, metadata, headers/CSP, static script rules, and CSS contrast. They do not check live production behavior or upstream uptime. The corpus builder regenerates Markdown mirrors and `site/llms-full.txt`; CI requires no resulting diff.
+
+## JaCoCo Coverage
+
+Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDebugUnitTest`, and `:jacocoMergedReport` (merging `:core:jacocoTestReport`, `:app:jacocoPlayDebugReport`, and `:app:jacocoSideloadDebugReport` so Robolectric-loaded classes are counted). It generates coverage JSON and SVG, requires at least 80% combined line coverage, and limits a decline to one percentage point below the previous badge value when available. Coverage is a repository gate, not proof that every behavior is covered. CI uploads test and coverage reports for seven days, and publishes the badge from successful main runs.
+
+This page does not state a current percentage. The badge is generated data and can change with each run.
+
+## Build & Runtime Boundaries
+
+Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.
+
+Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are v1.1.0 development and remain unreleased. Runtime evidence and final release verification are pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).
 
 
 ---
@@ -154,13 +220,8 @@ Point Identify runs only on explicit user action—when you tap the map in Ident
 or press Identify on Android Auto. Automatic background
 or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
 
-With the default endpoint active, GeoSweep routes US coordinates (tightened CONUS polygon plus Alaska, Hawaii, Puerto Rico/USVI, Guam/CNMI, and American Samoa) directly through live NOAA/NWS
-(`https://api.weather.gov/points/{lat},{lon}`) for station observations and
-hourly forecasts. Coordinates outside the approximate US coverage boundary, and US requests where NOAA/NWS returns HTTP 404, 5xx, or empty results, go directly to
-Open-Meteo (`https://api.open-meteo.com/v1/forecast`, rounded to 0.01° grid precision,
-`Cache-Control: no-store`, 512 KiB cap). You can also configure a regional meteorological agency or self-hosted
-`pygeoapi` OGC API - EDR server in Custom OGC Server so
-`OgcEdrClient` queries it directly over HTTPS.
+In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The current development policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes remain development work until released.
+Point responses use `Cache-Control: no-store`. Users can configure a regional agency or self-hosted `pygeoapi` OGC API - EDR server in Custom OGC Server.
 
 `OgcCoordinateFormatter.formatCrs84Point(lon, lat)` validates finite bounds
 (`lon` in `-180.0..180.0` and `lat` in
@@ -249,7 +310,7 @@ and colorblind-safe radar palettes on Android 8.0+ (API 26–36).
 Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
 
 Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.1 shipping capabilities
-from v1.1+ roadmap proposals. Check the [Capability Matrix](../features.html#capability-matrix)
+from v1.1.0 development and later proposals. v1.1.0 is unreleased. Check the [Capability Matrix](../features.html#capability-matrix)
 or [Changelog & Roadmap](../changelog.html) for current release status.
 
 ## User & Operator Guides
@@ -288,7 +349,17 @@ Zero-secret `PortableConfig` v1 JSON and QR migration across devices with Androi
 
 ### [Science & Geodesic Accuracy](./science-and-accuracy.html)
 
-Server-anchored `≥ 10 min` `STALE` calibration, IEM N0Q dBZ reflectivity scales, and WGS84 ±180° antimeridian ring splitting.
+Server-anchored `≥ 10 min` `STALE` calibration, IEM N0Q dBZ reflectivity scales, and spherical great-circle rings and ±180° antimeridian splitting.
+
+## Engineering & Verification
+
+### [CI/CD & Release Pipeline](./ci-cd.html)
+
+GitHub Actions triggers, Android and site validation, release builds, coverage artifacts, and Pages deployment.
+
+### [Coverage & Testing](./coverage-and-testing.html)
+
+JaCoCo scope, enforced repository thresholds, generated reports, and limits of automated verification.
 
 ## Policy, Security, & Release Resources
 
@@ -537,7 +608,7 @@ Geodesy & Atmospheric Data
 # Meteorological Science & Geodesic Accuracy
 
 A transparent breakdown of how GeoSweep handles radar scan latency, reflectivity color ramps,
-and true spherical and WGS84 distance rings across all latitudes.
+and spherical great-circle range rings across all latitudes.
 
 ## 1. Volume-Scan Lag vs. Wall-Clock Time (STALE ≥ 10 min)
 
@@ -550,10 +621,10 @@ and switches the HUD pill from `LIVE` to amber `STALE` whenever the newest frame
 
 - IEM N0Q Base Reflectivity: 8-bit 0.5 dBZ CONUS composite capped at `maxZoom = 10` with `rasterFadeDuration = 0` for crisp frame swaps. Both Classic NEXRAD and Color Universal Design (Okabe-Ito CUD) palettes are supported.
 
-## 3. WGS84 Geodesic Rings & ±180° Antimeridian Splitting
+## 3. Spherical Great-Circle Rings & ±180° Antimeridian Splitting
 
 Planar Web Mercator (`EPSG:3857`) circles inflate distance errors by `sec(latitude)`—at 45° N, a naive pixel circle is over 40% off in real-world miles.
-`RangeRingGeometryBuilder` computes 72-vertex great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, within 0.5% of the WGS84 ellipsoid) at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `2 km, 5 km, and 10 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
+`RangeRingGeometryBuilder` computes 72-vertex spherical great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, using a spherical Earth model; no global error bound against the WGS84 ellipsoid is claimed) at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `1.6 km, 4.0 km, and 8.0 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
 
 
 ---
@@ -677,15 +748,15 @@ The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / 
 
 - Static iconography: Home-screen widgets always use the static Supercell v2 mark and respect launcher dark and light contrast.
 
-## WGS84 Geodesic Range Rings & Heading Fusion
+## Spherical Great-Circle Range Rings & Heading Fusion
 
-- True geodesic distance: `RangeRingGeometryBuilder` computes 72-vertex spherical-Earth rings at `1 mi, 2.5 mi, and 5 mi` (or `2 km, 5 km, and 10 km` when Metric units are selected in Settings & About).
+- True geodesic distance: `RangeRingGeometryBuilder` computes 72-vertex spherical great-circle rings at `1 mi, 2.5 mi, and 5 mi` (or `1.6 km, 4.0 km, and 8.0 km` when Metric units are selected in Settings & About).
 
 - ±180° Antimeridian splitting: Rings crossing the International Date Line split cleanly into `MultiLineString` segments so lines never stretch horizontally across the world map.
 
 - Stationary-to-driving heading fusion: Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground with dual-threshold hysteresis (`2.2 / 1.2 m/s`, `α = 0.25` angular smoothing).
 
-- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from `FusedLocationProviderClient.lastLocation` before the first live GNSS callback—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
+- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; unreleased v1.1.0 development uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
 
 ## Colorblind-Safe (CUD) Radar Palette & Accessibility
 
@@ -730,6 +801,8 @@ Open-Standards Earth Observation • v1.0.1
 Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi great-circle range rings,
 and zero ad trackers. Built on MapLibre Native, OGC API - Tiles, and
 OGC API - EDR so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
+
+Release status: v1.0.1 remains the latest public download. v1.1.0 is unreleased development; see the [development changelog](./changelog.html#v1.1.0-unreleased).
 
 [Install Guide (v1.0.1)](./beta.html)
 [Connect an OGC Server](./docs/ogc-setup.html)
@@ -912,6 +985,8 @@ GeoSweep targets Android 8.0+ (API 26–36) on top of MapLibre Native 13.8.1, OG
 and OGC API - Environmental Data Retrieval (EDR). Below is a technical breakdown of each surface,
 geospatial calculation, resilience guard, and shipping vs. roadmap scope.
 
+Release status: v1.0.1 remains the latest public APK. v1.1.0 is unreleased development; capability rows marked v1.1.0 do not describe the downloadable v1.0.1 app.
+
 Protocol & Capability Matrix
 [Operator Documentation](./docs/)
 [Changelog & Roadmap](./changelog.html)
@@ -978,14 +1053,14 @@ STALE UTC/local readout.
 Disk Cache
 -6hr to -30 min Live
 
-## WGS84 Geodesic Range Rings & Heading Fusion
+## Spherical Great-Circle Range Rings & Heading Fusion
 
-Accurate distance estimation at every latitude and zoom level, paired with seamless stationary-to-driving heading transitions.
+Spherical great-circle distance rings with explicit model limits, paired with stationary-to-driving heading transitions.
 
-### 1 mi, 2.5 mi, and 5 mi Geodesic Rings
+### 1 mi, 2.5 mi, and 5 mi Spherical Great-Circle Rings
 
-`RangeRingGeometryBuilder` computes 72-vertex spherical great-circle range rings (using mean-Earth radius approximation rather than ellipsoidal WGS84 geodesic math) at
-1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or 2 km, 5 km, and 10 km in Metric mode) in GeoJSON `[lon, lat]`
+`RangeRingGeometryBuilder` computes 72-vertex spherical great-circle range rings (using a mean-Earth radius; no global error bound against WGS84 ellipsoidal distance is claimed) at
+1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or 1.6 km, 4.0 km, and 8.0 km in Metric mode) in GeoJSON `[lon, lat]`
 order, with high-contrast and distinct solid/dashed/dotted stroke options.
 `AntimeridianRingSplitter` cleanly splits rings crossing ±180° longitude into `MultiLineString` segments.
 
@@ -1043,22 +1118,25 @@ ETag caching and a 512 KiB cap, failing closed to the bundled schema-v2 catalog 
 
 ## Protocol & Capability Matrix
 
-Transparent separation of v1.0 shipping capabilities and v1.1+ roadmap proposals. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
+Separates published v1.0.1 capabilities from v1.1.0 development and later proposals. v1.1.0 is not released. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
 
 | Protocol / Capability | Release Track | Details & Operational Scope |
 | --- | --- | --- |
 | OGC API - TilesWebMercatorQuad {z}/{y}/{x} | v1.0 Supported | Strict `{z}/{y}/{x}` tile matrix ordering for raster and vector tile layers, including agency raster/vector feeds and self-hosted `pygeoapi` endpoints. |
 | OGC API - EDR PositionCRS84 POINT(lon lat), f=json | v1.0 Supported | Explicit user-triggered position queries in longitude-first CRS84 formatting with `CoverageJSON` parsing, Imperial/Metric conversion, and bounded HUD summaries. Availability depends on the configured upstream EDR server. |
 | IEM N0Q WMS-T Radar & 6-Hour Playback | v1.0 Supported | 5-minute UTC cadence, 3-minute safety offset, configurable -6hr to -30 min live rolling window, 1/3/6-hour historical archive picker (2012+), opacity-swapped layer pool, disk cache reuse across app restarts, and `LIVE` / `STALE` lag detection. |
-| Location, Heading Fusion & 1 / 2.5 / 5 mi Rings | v1.0 Supported | 72-vertex WGS84 geodesic rings with ±180° antimeridian splitting, stationary-to-driving compass/GPS heading fusion, and non-blocking denied-GPS browsing. |
+| Location, Heading Fusion & 1 / 2.5 / 5 mi Rings | v1.0 Supported | 72-vertex spherical great-circle range rings with ±180° antimeridian splitting, stationary-to-driving compass/GPS heading fusion, and non-blocking denied-GPS browsing. |
 | Offline Basemaps & Static Caching | v1.0 Supported | Viewport-framed MapLibre offline regions (default `Z6–Z14`; `Z0–Z18` supported) over numeric loopback (`127.0.0.1`) with Wi-Fi / unmetered guards and strict isolation from ephemeral radar caches. |
 | Glance Home-Screen WidgetSizeMode.Responsive | v1.0 Supported | Full-bleed radar snapshot (`110×110`–`250×220 dp`) with per-widget `appWidgetId` state isolation, interactive `LIVE / PAUSED / STALE` status pill, preview-map setup activity, offline fallback, and tap-to-open map launch. |
 | Android Auto CoexistenceWEATHER / MapWithContentTemplate | v1.0 Supported | Dual-flavor source architecture (`sideload` distributed via GitHub Releases; `play` source-only), `CarMotionPlaybackGateTest`, `CarAccessibilityTest`, Coolwalk `stableArea` insets, Day/Night basemaps, and release host allowlist pass unit/lint checks; undergoing real-vehicle DHU and field validation. |
 | Safe Mode, 429 Backoff, .geojsonl & Keystore AES-GCM | v1.0 Supported | 3-strike crash recovery, per-host `Retry-After` cooldowns, opt-in local drive tracks in Settings & About, and Keystore-encrypted credentials excluded from cloud backups. |
-| PMTiles Direct Archive Reader | v1.1+ Roadmap | Planned single-file vector/raster basemap archive support via MapLibre `pmtiles://` once storage and range-request budgets are finalized. |
-| GeoJSON / OGC API - Features Ingestion | v1.1+ Roadmap | Planned user-imported vector overlays and local hazard polygon geofencing. |
-| STAC API, COG / TiTiler & FlatGeobuf | v1.1+ Roadmap | Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers. |
-| GeoRecipe Deep Links & EDR Corridor / 4D | v1.1+ Roadmap | Planned shareable multi-layer recipe links, heading-projected `LINESTRING` corridor queries, and vertical `z`-level selectors. |
+| Native Platform Location & GNSS Diagnostics | v1.1.0 Development — Unreleased | Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Requires device and battery/runtime verification before release. |
+| NOAA/NWS-Only Default Point Identify | v1.1.0 Development — Unreleased | Planned default routing is bounded to the supported US boundary; outside it, show a local unsupported-region result unless the user selected a custom OGC API - EDR collection. Open-Meteo removal and custom failure handling are not in the published v1.0.1 behavior. |
+| Basemap Sources & Recovery | v1.1.0 Development — Unreleased | OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0–5, then a simple canvas. Offline Maps remains separate and does not download PMTiles. |
+| PMTiles Direct Archive Reader | v1.1.0 Development — Unreleased | Development proposal: pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0–5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based. |
+| GeoJSON / OGC API - Features Ingestion | Future Proposal (not in v1.1.0) | Planned user-imported vector overlays and local hazard polygon geofencing. |
+| STAC API, COG / TiTiler & FlatGeobuf | Future Proposal (not in v1.1.0) | Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers. |
+| GeoRecipe Deep Links & EDR Corridor / 4D | Future Proposal (not in v1.1.0) | Planned shareable multi-layer recipe links, heading-projected `LINESTRING` corridor queries, and vertical `z`-level selectors. |
 
 
 ---
@@ -1112,26 +1190,25 @@ XYZ_TEMPORAL
 REALTIME_NETWORK_ONLY
 NOAA GOES-East • IEM
 
-### NOAA / NWS & Direct Open-Meteo Point Telemetry
+### NOAA / NWS Point Telemetry
 
-Starter Default
+Published v1.0.1
 
-US Point Identify queries live NOAA/NWS (`api.weather.gov`) directly first (approximate Census-derived US land boundary). Non-US points—and US requests where NWS returns HTTP 404, 5xx, or empty observations—fall back directly to Open-Meteo (`api.open-meteo.com`, rounded to 0.01° grid precision, `no-store`). Users can also configure any regional or self-hosted OGC API - EDR server.
+The published v1.0.1 app routes default point Identify requests to NOAA / NWS in supported US regions, with the legacy Open-Meteo path documented in that release's privacy notes. In the unreleased v1.1.0 development work, that fallback is removed: future default requests use NOAA / NWS only in its supported boundary, and custom OGC API - EDR requests remain explicit. No v1.1.0 routing behavior is shipped until a release is published.
 
 ```text
 https://api.weather.gov/points/{lat},{lon}
-https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m&wind_speed_unit=ms&timezone=UTC
 ```
 
-CoverageJSON
 NOAA / NWS (US)
-Open-Meteo (Global)
+Custom OGC API - EDR
+Explicit Identify
 
 ### Regional EU & Global OGC Presets (Custom Server)
 
 Non-CONUS Compatible
 
-Outside North America, GeoSweep supports global VersaTiles and OpenFreeMap basemaps, NOAA GOES-East IR, ECCC MSC GeoMet, and any regional `OGC API - Tiles` (`{z}/{y}/{x}`) or `OGC API - EDR` (`pygeoapi` or meteorological agency) endpoint configured in Custom OGC Server.
+Outside North America, GeoSweep supports OpenFreeMap basemaps, NOAA GOES-East IR, ECCC MSC GeoMet, and any regional `OGC API - Tiles` (`{z}/{y}/{x}`) or `OGC API - EDR` (`pygeoapi` or meteorological agency) endpoint configured in Custom OGC Server.
 
 ```text
 https://your-regional-ogc.example/collections/{collection}/tiles/WebMercatorQuad/{z}/{y}/{x}
@@ -1170,26 +1247,12 @@ https://tiles.openfreemap.org/styles/liberty
 OFFLINE_CACHEABLE
 © OpenFreeMap • OSM
 
-### VersaTiles Vector Failover Basemaps
-
-Automatic Failover
-
-Open vector tile infrastructure serving as automatic fallback if primary basemap endpoints return HTTP 5xx or timeouts.
-
-```text
-https://tiles.versatiles.org/assets/styles/colorful-dark/style.json
-https://tiles.versatiles.org/assets/styles/colorful/style.json
-```
-
-OFFLINE_CACHEABLE
-© VersaTiles • OSM
-
 Built-in `XYZ_TEMPORAL` Presets vs. Custom `OGC API - Tiles`:
 IEM radar and GOES-East satellite presets above use slippy `{z}/{x}/{y}` ordering as built-in temporal presets and cannot be pasted directly into Custom OGC Tiles, which strictly requires OGC `WebMercatorQuad` `{z}/{y}/{x}` ordering.
 
 Upstream Attribution & Fair-Use Compliance: Basemap tiles require attribution to
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via
-OpenFreeMap and VersaTiles. Meteorological feeds are served directly from
+OpenFreeMap. Meteorological feeds are served directly from
 Iowa Environmental Mesonet (IEM), NOAA / NWS,
 and ECCC MSC GeoMet under their respective public fair-use policies (GeoSweep honors HTTP `429`, `502`, and `503` cooldowns, including `Retry-After`, and trips a cooldown after 3 consecutive network failures). See [Open-Source & Data Notices](./notices.html).
 
@@ -1214,6 +1277,7 @@ Verify SHA-256 & apksigner
 [Report an Issue](https://github.com/BDMGEO/GeoSweep/issues/new/choose)
 [View Release Notes](./changelog.html)
 
+v1.1.0 is unreleased: Work is in progress and no v1.1.0 APK is available. The signed v1.0.1 APK linked above remains the current public download. See the [unreleased development record](./changelog.html#v1.1.0-unreleased).
 v1.0.1 Published: Download `geosweep-v1.0.1-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.0.1)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.0.1), then verify the SHA-256 checksum and signature below before installing. Subscribe to the [Atom Release Feed](./changelog.xml) for future updates.
 
 Testing Outside CONUS? US NEXRAD (IEM N0Q) covers North America; international testers can validate GOES-East IR, ECCC MSC GeoMet, and self-hosted `pygeoapi` endpoints in the [Public Feeds Directory](./catalog.html).
@@ -1316,9 +1380,11 @@ GeoSweep ("the App", package ID `app.geosweep`) is built for real-time Earth obs
 
 Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates are used locally for map positioning. Point coordinates are sent to OGC API - Environmental Data Retrieval (EDR) endpoints only on an explicit Point Identify request. Tile requests may reveal the viewed map area.
 
+Version scope: v1.0.1 is the currently published app and the provider behavior below describes that release. The unreleased v1.1.0 development plan removes Open-Meteo from default Identify routing and adds on-demand platform GNSS diagnostics and optional PMTiles basemap sources. Those changes are not effective app behavior until v1.1.0 is released. See the [development changelog](./changelog.html#v1.1.0-unreleased).
+
 ## 1. Information the App Accesses
 
-- Precise & Approximate Location (GPS): Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, and 5 mi), and—only on an explicit user Identify tap or explicit opt-in—query your configured OGC API - EDR endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration sends the selected point directly to NOAA/NWS (`api.weather.gov`) for US coordinates and directly to Open-Meteo (`api.open-meteo.com`, rounded to 0.01° grid precision) for coordinates outside an approximate US coverage boundary, or when NOAA/NWS returns HTTP 404, 5xx, or empty results. An HTTP 429 or offline error from the initial NOAA/NWS request does not trigger fallback. Border points may be classified incorrectly. The catalog can select Open-Meteo directly for the current session. Point responses are marked `no-store` and bypass the local disk cache. Provider request logs are subject to their respective retention policies.
+- Precise & Approximate Location (GPS): Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, and 5 mi), and—only on an explicit user Identify tap or explicit opt-in—query your configured OGC API - EDR endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration sends the selected point directly to NOAA/NWS (`api.weather.gov`) for US coordinates and to Open-Meteo in the published v1.0.1 app (`api.open-meteo.com`, rounded to 0.01° grid precision) for coordinates outside an approximate US coverage boundary, or when NOAA/NWS returns HTTP 404, 5xx, or empty results. An HTTP 429 or offline error from the initial NOAA/NWS request does not trigger fallback. Border points may be classified incorrectly. The v1.0.1 catalog can select Open-Meteo directly for the current session. In current development, Open-Meteo is being removed from the default provider catalog and routing. Point responses are marked `no-store` and bypass the local disk cache. Provider request logs are subject to their respective retention policies.
 
 - Device Sensors (Rotation Vector / Compass): Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.
 
@@ -1346,11 +1412,11 @@ GeoSweep does not operate cloud user accounts or store location history on GeoSw
 
 ## 4. Third-Party & User-Configured Servers
 
-When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, VersaTiles, OpenStreetMap contributors, NOAA/NWS, Open-Meteo, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy.
+When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy. In the published v1.0.1 app, Open-Meteo was an Identify fallback; the current development plan removes it from default routing. The planned NOAA-only default behavior is not yet a published app claim.
 
 ## 5. Website Privacy & Zero-Cookie Analytics (geosweep.app)
 
-The public documentation website at [https://geosweep.app/](https://geosweep.app/) sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click Run Live Endpoint Check on [Feed Status](./status.html) or Launch Live Radar Preview on the homepage, your browser loads the MapLibre GL JS library from unpkg.com and connects directly to third-party providers (OpenFreeMap, VersaTiles, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies.
+The public documentation website at [https://geosweep.app/](https://geosweep.app/) sets zero browser cookies and uses cookie-free Cloudflare Web Analytics strictly for aggregate page-view and performance metrics, without cross-site tracking, advertising pixels, or device fingerprinting. If you explicitly click Run Live Endpoint Check on [Feed Status](./status.html) or Launch Live Radar Preview on the homepage, your browser loads the MapLibre GL JS library from unpkg.com and connects directly to third-party providers (OpenFreeMap, Iowa Environmental Mesonet, NOAA/NWS, and ECCC MSC GeoMet) under their respective privacy policies.
 
 ## 6. Children's Privacy & Contact
 
@@ -1424,6 +1490,8 @@ Important Safety Notice: Never interact with your smartphone while driving. Weat
 
 Independent Application & Non-Affiliation Disclaimer: GeoSweep is an independent geospatial visualization app and is not affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS), NASA, OpenStreetMap, or any government agency.
 
+Version scope: the available download is v1.0.1. v1.1.0 appears on the roadmap as unreleased development and does not change these terms or describe an available build. Check [Install & Releases](./beta.html) for the current APK and [the development record](./changelog.html#v1.1.0-unreleased) for pending work.
+
 ## 1. Driving Safety
 
 - Never configure OGC servers, manage layers, download offline maps, or interact with GeoSweep on your smartphone while operating a vehicle.
@@ -1471,7 +1539,7 @@ Notice Scope: Individual third-party open-source library licenses listed below a
 | Android for Cars App Library | `androidx.car.app:app:1.7.0`, `androidx.car.app:app-projected:1.7.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category, `MapWithContentTemplate`, `SurfaceCallback`, Coolwalk insets, and `ActionStrip` integration. |
 | Jetpack Glance | `androidx.glance:glance-appwidget:1.1.1` | Apache License 2.0 | Responsive Android home-screen `AppWidget` (`SizeMode.Responsive`, `110×110` to `250×220 dp`). |
 | AndroidX WorkManager & DataStore Preferences | `androidx.work:work-runtime-ktx:2.12.0`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
-| Google Play Services Location | `com.google.android.gms:play-services-location:21.4.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
+| Google Play Services Location (v1.0.1 only) | `com.google.android.gms:play-services-location:21.4.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
 | OkHttp | `com.squareup.okhttp3:okhttp:5.5.1` | Apache License 2.0 | Shared HTTP/2 client, tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
 | Okio | `com.squareup.okio:okio-jvm:3.6.0` | Apache License 2.0 | Buffered I/O for networking and storage. |
 | Gson | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |
@@ -1484,6 +1552,8 @@ Notice Scope: Individual third-party open-source library licenses listed below a
 | Kotlin Coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
 | Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` | Apache License 2.0 | Kotlin standard runtime compiled into `sideloadReleaseRuntimeClasspath` (no third-party QR or analytics SDKs). |
 
+Release scope: the dependency and feed notices above describe the published v1.0.1 APK and currently used public feeds. v1.1.0 is unreleased. Its development work includes a bundled low-zoom boundaries PMTiles asset derived from GeoSweep's bundled boundary data; confirm the source-specific attribution and generated asset provenance in the release notices before distributing v1.1.0. No additional third-party service is being presented as a v1.1.0 runtime default here.
+
 ## 2. Open Geospatial Standards
 
 - OGC API - Tiles: Supports `WebMercatorQuad` tile matrix sets with `{z}/{y}/{x}` URL template ordering.
@@ -1494,8 +1564,8 @@ Notice Scope: Individual third-party open-source library licenses listed below a
 
 Specific attributions apply depending on the basemap style, preset, or user-configured server active in GeoSweep:
 
-- Basemap Tiles: `© OpenFreeMap` • `© VersaTiles` • `© OpenStreetMap contributors` (ODbL), or your configured MapLibre style provider.
+- Basemap Tiles: `© OpenFreeMap`  • `© OpenStreetMap contributors` (ODbL), or your configured MapLibre style provider.
 
 - Identify routing boundary: Derived from the [U.S. Census Bureau 2024 cartographic state boundaries](https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html), simplified for on-device use. It is not an NWS service-area map.
 
-- Meteorological & Earth Observation Feeds: NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), Open-Meteo Global Surface Model (direct global and NOAA/NWS fallback), and user-hosted `pygeoapi` or agency OGC services.
+- Meteorological & Earth Observation Feeds: NOAA / National Weather Service (NWS), Environment and Climate Change Canada (ECCC MSC GeoMet OGC API), Iowa Environmental Mesonet (IEM N0Q radar and GOES-East Band 13), the published v1.0.1 Open-Meteo point-telemetry fallback (removed from current development defaults); and user-hosted `pygeoapi` or agency OGC services.

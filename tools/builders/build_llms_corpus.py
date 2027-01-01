@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""
-GeoSweep LLM Corpus & Markdown Mirror Generator (AUD-30).
+"""Generate the GeoSweep documentation corpus and Markdown mirrors (AUD-30).
+
 - Converts HTML tables into GFM tables while preserving inline <code> backticks and <a href> links.
 - Preserves ordered lists (<ol> -> 1., 2., ...), unordered lists (<ul> -> - ), and headings h1-h6.
 - Strips embedded GitHub edit/issue chrome including 'View this page on GitHub'.
 - Emits site/docs/*.md mirrors and site/llms-full.txt (including core trust pages).
 """
+
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+from typing import cast
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SITE_DIR = REPO_ROOT / "site"
@@ -32,7 +34,46 @@ STRIP_CHROME = {
 
 
 class CleanArticleMarkdownExtractor(HTMLParser):
+    """Convert selected HTML article content into Markdown fragments.
+
+    Attributes
+    ----------
+    target_mode : str
+        Select doc articles or main and legal content.
+    in_article : bool
+        Whether the selected container is open.
+    depth : int
+        Open element count inside that container.
+    skip_depth : int
+        Open element count for a suppressed subtree.
+    chunks : list[str]
+        Markdown fragments emitted outside captured cells, captions, and links.
+    in_table : bool
+        Whether table markup is being collected.
+    table_rows : list[list[str]]
+        Completed nonempty rows of the active table.
+    table_caption : list[str]
+        Text fragments for the current caption.
+    in_caption : bool
+        Whether text belongs to the caption.
+    cur_row : list[str] or None
+        Cells committed to the active row.
+    cur_cell : list[str] or None
+        Text fragments in the active cell.
+    list_stack : list[list[str or int]]
+        Open list tags paired with item counters.
+    link_stack : list[tuple[str, list[str]]]
+        Link destinations paired with pending label fragments.
+    """
+
     def __init__(self, target_mode: str = "doc") -> None:
+        """Initialize HTML parsing and empty the Markdown buffers.
+
+        Parameters
+        ----------
+        target_mode : str
+            Use doc for documentation articles or main for main and legal containers.
+        """
         super().__init__(convert_charrefs=True)
         self.target_mode = target_mode
         self.in_article = False
@@ -45,10 +86,17 @@ class CleanArticleMarkdownExtractor(HTMLParser):
         self.in_caption = False
         self.cur_row: list[str] | None = None
         self.cur_cell: list[str] | None = None
-        self.list_stack: list[list] = []  # [tag, counter]
+        self.list_stack: list[list[str | int]] = []  # [tag, counter]
         self.link_stack: list[tuple[str, list[str]]] = []
 
     def _emit(self, text: str) -> None:
+        """Route text to the innermost link, caption, cell, or output buffer.
+
+        Parameters
+        ----------
+        text : str
+            Markdown fragment to retain.
+        """
         if self.link_stack:
             self.link_stack[-1][1].append(text)
         elif self.in_caption:
@@ -59,15 +107,27 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             self.chunks.append(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Open an article, suppress navigation, or start a Markdown construct.
+
+        Parameters
+        ----------
+        tag : str
+            HTML element name.
+        attrs : list[tuple[str, str | None]]
+            Attribute pairs including optional values for boolean attributes.
+        """
         tag = tag.lower()
         attr_map = {k.lower(): (v or "") for k, v in attrs}
         cls = attr_map.get("class", "")
 
         if not self.in_article:
-            if self.target_mode == "doc" and tag == "article" and "doc-article" in cls:
-                self.in_article = True
-                self.depth = 1
-            elif self.target_mode == "main" and (tag == "main" or (tag == "article" and "legal-shell" in cls)):
+            if (
+                self.target_mode == "doc"
+                and tag == "article"
+                and "doc-article" in cls
+                or self.target_mode == "main"
+                and (tag == "main" or (tag == "article" and "legal-shell" in cls))
+            ):
                 self.in_article = True
                 self.depth = 1
             return
@@ -111,7 +171,7 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             self.list_stack.append([tag, 0])
         elif tag == "li":
             if self.list_stack and self.list_stack[-1][0] == "ol":
-                self.list_stack[-1][1] += 1
+                self.list_stack[-1][1] = cast(int, self.list_stack[-1][1]) + 1
                 self._emit(f"\n{self.list_stack[-1][1]}. ")
             else:
                 self._emit("\n- ")
@@ -123,6 +183,13 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             self._emit("\n\n")
 
     def handle_endtag(self, tag: str) -> None:
+        """Flush completed links, cells, tables, or block delimiters.
+
+        Parameters
+        ----------
+        tag : str
+            Name of the closing HTML element.
+        """
         tag = tag.lower()
         if not self.in_article:
             return
@@ -166,7 +233,13 @@ class CleanArticleMarkdownExtractor(HTMLParser):
                 if self.table_rows:
                     col_count = max(len(r) for r in self.table_rows)
                     norm = [r + [""] * (col_count - len(r)) for r in self.table_rows]
-                    lines = ["\n\n" + (f"{caption}\n\n" if caption else "") + "| " + " | ".join(norm[0]) + " |"]
+                    lines = [
+                        "\n\n"
+                        + (f"{caption}\n\n" if caption else "")
+                        + "| "
+                        + " | ".join(norm[0])
+                        + " |"
+                    ]
                     lines.append("| " + " | ".join(["---"] * col_count) + " |")
                     for row in norm[1:]:
                         lines.append("| " + " | ".join(row) + " |")
@@ -194,6 +267,13 @@ class CleanArticleMarkdownExtractor(HTMLParser):
             self.in_article = False
 
     def handle_data(self, data: str) -> None:
+        """Keep article text outside skipped elements and GitHub controls.
+
+        Parameters
+        ----------
+        data : str
+            Decoded text node supplied by the HTML parser.
+        """
         if not self.in_article or self.skip_depth > 0:
             return
         if data.strip() in STRIP_CHROME:
@@ -202,6 +282,18 @@ class CleanArticleMarkdownExtractor(HTMLParser):
 
 
 def normalize_markdown(raw: str) -> str:
+    """Collapse blank lines and trim surrounding space outside fenced blocks.
+
+    Parameters
+    ----------
+    raw : str
+        Markdown assembled from parser fragments.
+
+    Returns
+    -------
+    str
+        Normalized content ending in a single newline.
+    """
     out: list[str] = []
     in_fence = False
     prev_blank = True
@@ -227,6 +319,20 @@ def normalize_markdown(raw: str) -> str:
 
 
 def extract_markdown(html_path: Path, target_mode: str = "doc") -> str:
+    """Extract the selected HTML container and remove isolated bullet separators.
+
+    Parameters
+    ----------
+    html_path : Path
+        UTF-8 page to read.
+    target_mode : str
+        Use doc for a documentation article or main for a core page.
+
+    Returns
+    -------
+    str
+        Normalized Markdown ending with a newline.
+    """
     parser = CleanArticleMarkdownExtractor(target_mode=target_mode)
     parser.feed(html_path.read_text(encoding="utf-8"))
     raw = "".join(parser.chunks)
@@ -235,6 +341,13 @@ def extract_markdown(html_path: Path, target_mode: str = "doc") -> str:
 
 
 def main() -> None:
+    """Overwrite Markdown mirrors and assemble the full corpus with source URLs.
+
+    Raises
+    ------
+    SystemExit
+        The documentation directory contains no HTML sources.
+    """
     full_sections = ["# GeoSweep Full Documentation Corpus\n"]
     count = 0
     html_files = sorted(DOCS_DIR.glob("*.html"))
@@ -243,7 +356,9 @@ def main() -> None:
     for html_file in html_files:
         md_text = extract_markdown(html_file, target_mode="doc")
         html_file.with_suffix(".md").write_text(md_text, encoding="utf-8")
-        full_sections.append(f"\n---\nSource: https://geosweep.app/docs/{html_file.name}\n\n{md_text}")
+        full_sections.append(
+            f"\n---\nSource: https://geosweep.app/docs/{html_file.name}\n\n{md_text}"
+        )
         count += 1
 
     core_count = 0
@@ -256,7 +371,9 @@ def main() -> None:
                 core_count += 1
 
     (SITE_DIR / "llms-full.txt").write_text("\n".join(full_sections), encoding="utf-8")
-    print(f"Generated clean llms-full.txt ({count} docs + {core_count} core pages) and {count} Markdown mirrors with GFM tables.")
+    print(
+        f"Generated clean llms-full.txt ({count} docs + {core_count} core pages) and {count} Markdown mirrors with GFM tables."
+    )
 
 
 if __name__ == "__main__":

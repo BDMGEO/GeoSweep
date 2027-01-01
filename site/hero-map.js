@@ -16,14 +16,9 @@
       night: "https://tiles.openfreemap.org/styles/dark",
       day: "https://tiles.openfreemap.org/styles/liberty"
     },
-    fallback: {
-      night: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
-      day: "https://tiles.versatiles.org/assets/styles/colorful/style.json"
-    }
   };
   var mapInstance = null;
   var currentUnit = "imperial";
-  var usingFallback = false;
   var tileErrors = 0;
   var radarErrors = 0;
 
@@ -93,8 +88,7 @@
   }
 
   function currentStyleUrl() {
-    var tier = usingFallback ? STYLES.fallback : STYLES.primary;
-    return tier[currentThemeKey()];
+    return STYLES.primary[currentThemeKey()];
   }
 
   function mountOverlays() {
@@ -122,8 +116,12 @@
   }
 
   function syncUnitLabels() {
-    if (ringsReadout) ringsReadout.textContent = currentUnit === "metric" ? "Rings: 2 / 5 / 10 km" : "Rings: 1 / 2.5 / 5 mi";
-    if (unitToggle) unitToggle.textContent = currentUnit === "metric" ? "Metric (km)" : "Imperial (mi)";
+    if (ringsReadout) ringsReadout.textContent = currentUnit === "metric" ? "Rings: 1.6 / 4.0 / 8.0 km" : "Rings: 1 / 2.5 / 5 mi";
+    if (unitToggle) {
+      var unitLabel = currentUnit === "metric" ? "Metric (km)" : "Imperial (mi)";
+      unitToggle.textContent = unitLabel;
+      unitToggle.setAttribute("aria-label", unitLabel + " — toggle distance units");
+    }
     if (mapInstance && mapInstance.getSource("range-rings")) mapInstance.getSource("range-rings").setData(buildRingsData(currentUnit));
   }
 
@@ -140,7 +138,7 @@
 
   window.addEventListener("geosweep:theme-change", function () {
     if (!mapInstance) return;
-    mapInstance.setStyle(currentStyleUrl());
+    try { mapInstance.setStyle(currentStyleUrl()); } catch (ignore) {}
   });
 
   mountBtn.addEventListener("click", async function () {
@@ -148,7 +146,6 @@
     mountBtn.textContent = "Loading Live Radar…";
     tileErrors = 0;
     radarErrors = 0;
-    usingFallback = false;
     var loadTimer = null;
 
     function showFallbackState(msg) {
@@ -189,7 +186,7 @@
         })
       ]);
       if (!window.maplibregl || (typeof window.maplibregl.supported === "function" && !window.maplibregl.supported())) {
-        showFallbackState("Interactive WebGL radar preview is unavailable in this browser; showing simulated radar instead.");
+        showFallbackState("Interactive WebGL radar preview is unavailable in this browser; showing a local static map illustration instead.");
         return;
       }
 
@@ -197,7 +194,7 @@
       var styleLoaded = false;
       loadTimer = setTimeout(function () {
         if (!styleLoaded) {
-          showFallbackState("Live radar timed out connecting to map tiles; showing simulated radar.");
+          showFallbackState("Live radar timed out connecting to map tiles; showing a local static map illustration.");
         }
       }, 10000);
 
@@ -237,11 +234,6 @@
           }
           return;
         }
-        if (!usingFallback) {
-          usingFallback = true;
-          mapInstance.setStyle(currentStyleUrl());
-          return;
-        }
         if (status === 429 || ++tileErrors >= 5) {
           clearTimeout(loadTimer);
           var reason = status === 429
@@ -251,7 +243,7 @@
         }
       });
     } catch (err) {
-      showFallbackState("Live WebGL radar preview could not initialize on this device; showing simulated radar.");
+      showFallbackState("Live WebGL radar preview could not initialize on this device; showing a local static map illustration.");
     }
   });
 })();

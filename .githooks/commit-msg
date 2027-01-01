@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+_extra=""
+for _dir in \
+  "$HOME/miniforge3" \
+  "$HOME/miniforge3/Scripts" \
+  "$HOME/miniforge3/Library/bin" \
+  "$HOME/mambaforge" \
+  "$HOME/mambaforge/Scripts" \
+  "$HOME/miniconda3" \
+  "$HOME/miniconda3/Scripts" \
+  "$HOME/anaconda3" \
+  "$HOME/anaconda3/Scripts"; do
+  if [ -d "$_dir" ]; then
+    case ":$PATH:" in
+      *":$_dir:"*) ;;
+      *) _extra="$_extra$_dir:" ;;
+    esac
+  fi
+done
+[ -n "$_extra" ] && PATH="$_extra$PATH"
+export PATH
+
+LINT=".agents/skills/writing-metrics-commits/scripts/commit_lint.py"
+[[ -f "$LINT" ]] || exit 0
+if command -v python3 >/dev/null 2>&1 && python3 --version >/dev/null 2>&1; then
+  PYTHON_BIN=python3
+elif command -v python >/dev/null 2>&1 && python --version >/dev/null 2>&1; then
+  PYTHON_BIN=python
+elif [[ -x "$HOME/miniforge3/python.exe" ]]; then
+  PYTHON_BIN="$HOME/miniforge3/python.exe"
+elif [[ -x "$HOME/miniforge3/python" ]]; then
+  PYTHON_BIN="$HOME/miniforge3/python"
+else
+  printf '%s\n' 'Python 3 is required to run commit message validation.' >&2
+  exit 1
+fi
+ARGS=(--commit-msg "$1")
+[[ -f ".perf-evidence/latest.json" ]] && ARGS+=(--evidence ".perf-evidence/latest.json")
+if [[ -f ".perf-evidence/handoff/changelog-receipt.json" ]] && ! grep -q "Changelog-Sync: skipped" "$1"; then
+  ARGS+=(--receipt ".perf-evidence/handoff/changelog-receipt.json")
+fi
+"$PYTHON_BIN" "$LINT" "${ARGS[@]}"

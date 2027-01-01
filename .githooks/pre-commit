@@ -1,0 +1,57 @@
+#!/usr/bin/env sh
+set -eu
+_extra=""
+for _dir in \
+  "$HOME/miniforge3" \
+  "$HOME/miniforge3/Scripts" \
+  "$HOME/miniforge3/Library/bin" \
+  "$HOME/mambaforge" \
+  "$HOME/mambaforge/Scripts" \
+  "$HOME/miniconda3" \
+  "$HOME/miniconda3/Scripts" \
+  "$HOME/anaconda3" \
+  "$HOME/anaconda3/Scripts"; do
+  if [ -d "$_dir" ]; then
+    case ":$PATH:" in
+      *":$_dir:"*) ;;
+      *) _extra="$_extra$_dir:" ;;
+    esac
+  fi
+done
+[ -n "$_extra" ] && PATH="$_extra$PATH"
+export PATH
+
+find_python() {
+  if command -v python3 >/dev/null 2>&1 && python3 --version >/dev/null 2>&1; then
+    printf '%s\n' "python3"
+  elif command -v python >/dev/null 2>&1 && python --version >/dev/null 2>&1; then
+    printf '%s\n' "python"
+  elif [ -x "$HOME/miniforge3/python.exe" ]; then
+    printf '%s\n' "$HOME/miniforge3/python.exe"
+  elif [ -x "$HOME/miniforge3/python" ]; then
+    printf '%s\n' "$HOME/miniforge3/python"
+  else
+    return 1
+  fi
+}
+
+PYTHON_BIN="$(find_python)" || {
+  printf '%s\n' 'Python 3 is required to run pre-commit checks.' >&2
+  exit 1
+}
+
+VAL=".agents/skills/maintaining-metrics-changelog/scripts/changelog_validate.py"
+if [ -f "$VAL" ] && [ -f "CHANGELOG.json" ]; then
+  if [ -d "changelog.d" ]; then
+    "$PYTHON_BIN" "$VAL" --json-path CHANGELOG.json --md-path CHANGELOG.md --check-drift --fragments-dir changelog.d
+  else
+    "$PYTHON_BIN" "$VAL" --json-path CHANGELOG.json --md-path CHANGELOG.md --check-drift
+  fi
+fi
+
+if command -v pre-commit >/dev/null 2>&1; then
+  exec pre-commit run --hook-stage pre-commit
+fi
+
+printf '%s\n' 'Notice: pre-commit was not found on PATH; falling back to python tools/run_checks.py.' >&2
+exec "$PYTHON_BIN" tools/run_checks.py

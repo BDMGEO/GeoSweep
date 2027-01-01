@@ -100,6 +100,7 @@ import com.geoauto.app.offline.MapLayerType
 import com.geoauto.app.car.CarMotionPlaybackGate
 import com.geoauto.app.map.LocationAndRangeOverlayManager
 import com.geoauto.app.map.OgcLayerStyleController
+import com.geoauto.app.offline.BasemapRecovery
 import com.geoauto.app.map.RadarColorMode
 import com.geoauto.app.map.RadarColorPalette
 import com.geoauto.app.map.RadarColorPaletteRepository
@@ -465,6 +466,18 @@ private fun GeoSweepPhoneRoot(
 
     var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var activeStyle by remember { mutableStateOf<Style?>(null) }
+    val basemapStore = AppServicesContainer.basemapStore
+    val mapOptions by basemapStore.options.collectAsState()
+    val savedRegions by AppServicesContainer.offlineCacheManager.regions.collectAsState()
+    var basemapTitle by remember { mutableStateOf("OpenFreeMap") }
+    var viewport by remember { mutableStateOf<CameraPosition?>(null) }
+    val region = viewport?.let { pos ->
+        pos.target?.let { BasemapRecovery.matchingRegion(savedRegions, it.latitude, it.longitude, pos.zoom) }
+    }
+    val styleCooldown = activeBackoff?.takeIf { it.host == com.geoauto.app.data.DefaultEndpoints.OPENFREEMAP_HOST }
+    LaunchedEffect(Unit) {
+        runCatching { AppServicesContainer.offlineCacheManager.refresh() }
+    }
     var pendingAutoPlay by remember { mutableStateOf(false) }
     var temporalPlaybackController by remember {
         mutableStateOf<TemporalPlaybackController?>(null)
@@ -791,22 +804,29 @@ private fun GeoSweepPhoneRoot(
         }
     }
 
-    LaunchedEffect(useDarkTheme) {
+    LaunchedEffect(useDarkTheme, mapOptions, isOffline, styleCooldown, region?.id) {
         styleRetryJob?.cancel()
         styleRetryJob = null
         styleLoadRetries = 0
     }
 
-    LaunchedEffect(mapLibreMap, useDarkTheme, styleRetryNonce) {
+    LaunchedEffect(mapLibreMap, useDarkTheme, styleRetryNonce, mapOptions, isOffline, styleCooldown, region?.id) {
         val map = mapLibreMap ?: return@LaunchedEffect
-        val styleUri = if (useDarkTheme) DARK_STYLE_URI else LIGHT_STYLE_URI
+        val pos = map.cameraPosition
+        val matching = pos.target?.let {
+            BasemapRecovery.matchingRegion(savedRegions, it.latitude, it.longitude, pos.zoom)
+        }
+        val choice = BasemapRecovery.select(basemapStore, mapOptions, useDarkTheme,
+            networkState.value.transport, matching, styleLoadRetries)
+        if (mapViewDisposed) return@LaunchedEffect
+        styleLoadRetries = choice.step
+        basemapTitle = choice.title
         val requestGeneration = ++styleLoadGeneration
         styleRetryJob?.cancel()
         styleRetryJob = null
         activeStyle = null
-        map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
+        map.setStyle(choice.builder()) { style ->
             if (requestGeneration != styleLoadGeneration || mapViewDisposed) return@setStyle
-            styleLoadRetries = 0
             styleRetryJob?.cancel()
             styleRetryJob = null
             ogcLayerStyleController.reset()
@@ -1609,7 +1629,13 @@ private fun GeoSweepPhoneRoot(
                                                     val scheduledIsDarkTheme = latestUseDarkTheme.value
                                                     val attempt = ++styleLoadRetries
                                                     styleRetryJob = compositionScope.launch {
-                                                        delay(attempt * 2_000L)
+                                                        delay(
+                                                            if (attempt == 1) {
+                                                                INITIAL_STYLE_RETRY_DELAY_MS
+                                                            } else {
+                                                                SUBSEQUENT_STYLE_RETRY_DELAY_MS
+                                                            },
+                                                        )
                                                         if (!mapViewDisposed &&
                                                             latestActiveStyle.value == null &&
                                                             styleLoadGeneration == scheduledGeneration &&
@@ -1693,6 +1719,7 @@ private fun GeoSweepPhoneRoot(
                                             map.addOnCameraIdleListener {
                                                 cameraProjectionTick += 1L
                                                 val pos = map.cameraPosition
+                                                viewport = pos
                                                 currentZoom = pos.zoom
                                                 pos.target?.let { target ->
                                                     mainViewModel.updateCamera(
@@ -1880,8 +1907,14 @@ private fun GeoSweepPhoneRoot(
                     layers = state.ogcLayers,
                     nexradEnabled = nexradEnabled,
                     nexradOpacity = nexradOpacity,
-                    basemapTitle = "OpenFreeMap",
-                    basemapSubtitle = if (useDarkTheme) "Dark Basemap" else "Bright Basemap",
+                    basemapTitle = basemapTitle,
+                    basemapSubtitle = if (basemapTitle == "PMTiles") {
+                        mapOptions.metadata?.attribution.orEmpty().ifBlank { "PMTiles archive" }
+                    } else if (useDarkTheme) {
+                        "Dark Basemap"
+                    } else {
+                        "Bright Basemap"
+                    },
                     basemapEnabled = basemapEnabled,
                     basemapOpacity = basemapOpacity,
                     radarColorMode = radarColorMode,
@@ -1890,7 +1923,11 @@ private fun GeoSweepPhoneRoot(
                     catalogRepository = AppServicesContainer.catalogRepository,
                     activeEdrBaseUrl = state.edrBaseUrl,
                     onSelectEdrPreset = { endpoint ->
-                        LiveGeoRepository.configureEdrEndpoint(endpoint.baseCollectionUrl, endpoint.id)
+                        LiveGeoRepository.configureEdrEndpoint(
+                            endpoint.baseCollectionUrl,
+                            endpoint.id,
+                            catalogEndpoint = endpoint,
+                        )
                     },
                     onToggleNexrad = { enabled ->
                         nexradEnabled = enabled
@@ -2356,4 +2393,6 @@ private const val CAMERA_ANIMATION_MS = 480
 private const val DEFAULT_FOLLOW_ZOOM = 9.8
 private const val LIGHT_STYLE_URI = com.geoauto.app.data.DefaultEndpoints.LIGHT_STYLE_URL
 private const val DARK_STYLE_URI = com.geoauto.app.data.DefaultEndpoints.DARK_STYLE_URL
-private const val MAX_STYLE_LOAD_RETRIES = 3
+private const val MAX_STYLE_LOAD_RETRIES = 4
+private const val INITIAL_STYLE_RETRY_DELAY_MS = 1_000L
+private const val SUBSEQUENT_STYLE_RETRY_DELAY_MS = 250L

@@ -129,6 +129,8 @@ sealed interface LocationState {
         val speedMps: Float = 0f,
         val fixTimestampMs: Long = 0L,
         val gnssProfile: GnssProfile = GnssProfile.DRIVING,
+        val accuracyMeters: Float? = null,
+        val provider: String? = null,
     ) : LocationState
 
     data class Stale(

@@ -8,14 +8,51 @@ emulator/DHU/hardware helpers, release/signing scripts, and Python tests for
 > Brand, social, and print asset generators live alongside their asset suites
 > under `library/` (see [Related tools outside `tools/`](#related-tools-outside-tools)).
 
+## Python Quality Checks
+
+Use Python 3.11 or later. Install the pinned development tools in a local
+environment and activate it before committing. In PowerShell, run
+
+~~~powershell
+python -m venv .cache/quality
+.\.cache\quality\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+pre-commit install
+~~~
+
+If Git already uses the repository's [.githooks](../.githooks/) directory,
+keep that configuration and skip the install command. On Linux, activate
+the environment with `source .cache/quality/bin/activate`.
+
+Ruff fixes safe lint findings and formats staged Python files. Review the
+changes and stage them again before retrying the commit. The contract check
+compares tracked files against Ruff discovery, validates NumPy docstrings,
+and runs strict mypy across the project, including hidden automation scripts.
+CI runs the following read-only checks.
+
+~~~shell
+ruff check .
+ruff format --check .
+python tools/checks/check_python_contracts.py
+python tools/run_checks.py
+~~~
+
+Use typed parameters and return values, including for private functions.
+Document public APIs with an imperative summary and NumPy sections for
+parameters, attributes, returned or yielded values, and raised exceptions
+as applicable. Review the meaning of those descriptions against callers and tests.
+The type stubs support static checks. Running asset generators still requires
+their runtime dependencies and source assets.
+
 ## Directory Layout
 
 | Path | Contents |
 | --- | --- |
 | [`tools/`](./) | Root inventory (`README.md`) and unified check entrypoint (`run_checks.py`) |
-| [`checks/`](checks/) | Site, repo-policy, contrast, live HTTP header, and 16 KB ELF alignment checks |
+| [`checks/`](checks/) | Site, repo-policy, docs/web hygiene, change-scope, icon SVG, contrast, live HTTP header, and 16 KB ELF alignment checks |
 | [`builders/`](builders/) | Static docs/LLM corpus, press kit, manifest, and offline widget boundary builders |
 | [`android/`](android/) | Windows emulator, Android Auto DHU, and physical-device QA PowerShell helpers |
+| [`automation/`](automation/) | Local CI runner and Windows automation helpers |
 | [`release/`](release/) | Offline Ed25519 catalog signer and local GitHub Release publishing fallback |
 | [`tests/`](tests/) | Python unit and property-based tests for tooling checks |
 
@@ -23,7 +60,7 @@ emulator/DHU/hardware helpers, release/signing scripts, and Python tests for
 
 ---
 
-## Full File Inventory (20 tracked files)
+## Full File Inventory
 
 Status legend:
 - **Active (CI)** — executed or imported directly/indirectly in GitHub Actions workflows.
@@ -44,6 +81,11 @@ Status legend:
 | [`checks/validate_repo_policy.py`](checks/validate_repo_policy.py) | Active (CI) | Imported by `run_checks.py` and `tests/test_repo_policy.py`; `deploy-pages.yml` `paths:` | Validates public-doc editorial rules, `OGC API - Tiles`/`EDR` spaced hyphens, `docs/QA_TEST_MATRIX.csv` parity, BOM-free `default_ogc_catalog.json`, and backticked paths in agent docs |
 | [`checks/check_contrast.py`](checks/check_contrast.py) | Active (CI) | Imported by `run_checks.py`; `deploy-pages.yml` `paths:` | Checks WCAG 2.x AA (`>= 4.5:1`) contrast ratios for Night HUD / Daylight tokens and same-rule CSS pairs in `site/` |
 | [`checks/check_live_headers.py`](checks/check_live_headers.py) | Manual / conditional | Referenced by `checks/validate_site.py` warning output | Sends HTTP `HEAD` to `https://geosweep.app/` (or custom URL arg) to verify live security headers (not run in offline CI) |
+| [`checks/check_docs_hygiene.py`](checks/check_docs_hygiene.py) | Manual / conditional | `docs/README.md`, `tools/automation/run-ci-local.ps1` | Validates Markdown structure, heading hierarchy, and repository documentation hygiene |
+| [`checks/check_web_hygiene.py`](checks/check_web_hygiene.py) | Manual / conditional | `tools/automation/run-ci-local.ps1` | Checks `site/` HTML/CSS/asset hygiene rules beyond core `validate_site.py` checks |
+| [`checks/check_changes.py`](checks/check_changes.py) | Manual / conditional | Local pre-commit / PR triage | Reports newly added files over the configured size limit |
+| [`checks/check_python_contracts.py`](checks/check_python_contracts.py) | Active (CI) | Pre-commit and Android CI | Checks Python file discovery, public API documentation, and strict typing |
+| [`checks/check_icons.mjs`](checks/check_icons.mjs) | Manual / conditional | `docs/checklists/media-pipeline.md` | Validates SVG icon cleanliness, metadata stripping, and safe inline markup via Node.js |
 | [`checks/verify_16kb_elf_alignment.py`](checks/verify_16kb_elf_alignment.py) | Active (CI) | Executed by `android-ci.yml` and `release.yml`; imported by `tests/test_16kb_alignment.py` and `tests/test_tooling_properties.py`; called by `android/verify_hardware_and_dhu.ps1` and `release/publish_github_release.ps1` | Verifies strict 16 KB (`0x4000`) ELF64 `PT_LOAD`, `PT_GNU_RELRO`, and APK `ZIP_STORED` offsets inside `.apk` / `.aab` artifacts |
 
 ### Builders (`tools/builders/`)
@@ -64,6 +106,12 @@ Status legend:
 | [`android/start_android_auto.ps1`](android/start_android_auto.ps1) | Manual / conditional | `.vscode/tasks.json` (`Android Auto: Start all`), `START-EMULATOR.md`, `docs/performance.md` | Sets up/starts `GeoAuto_Play_API_35`, builds/installs debug APK, forwards `tcp:5277`, launches Desktop Head Unit (DHU) |
 | [`android/verify_hardware_and_dhu.ps1`](android/verify_hardware_and_dhu.ps1) | Manual / conditional | Open hardware/DHU gates (`docs/manual-steps.md` `U-21`–`U-23`) | Optional endpoint probes, 16 KB check, deep links, 2.0x font scale (auto-restored), soak capture, opt-in API 36+ `RESTRICT_LOCAL_NETWORK` (auto-reset), DHU -> `verification-reports/<timestamp>/VERIFICATION_EVIDENCE.md` (gitignored) |
 
+### Automation (`tools/automation/`)
+
+| File | Status | Primary Caller / Evidence | Purpose (Inputs -> Outputs) |
+| --- | --- | --- | --- |
+| [`automation/run-ci-local.ps1`](automation/run-ci-local.ps1) | Manual / conditional | Local Windows pre-PR verification | Runs local CI validation checks (repo policy, site/web/docs hygiene, and Gradle/test gates) |
+
 ### Release & Signing (`tools/release/`)
 
 | File | Status | Primary Caller / Evidence | Purpose (Inputs -> Outputs) |
@@ -78,6 +126,8 @@ Status legend:
 | [`tests/test_16kb_alignment.py`](tests/test_16kb_alignment.py) | Active (CI) | Discovered by `run_checks.py`; `deploy-pages.yml` `paths:` (`tools/tests/test_*.py`) | Unit tests for `checks/verify_16kb_elf_alignment.py` (`relro_page_safe`) |
 | [`tests/test_repo_policy.py`](tests/test_repo_policy.py) | Active (CI) | Discovered by `run_checks.py`; `deploy-pages.yml` `paths:` (`tools/tests/test_*.py`) | Mutation/negative unit tests for `checks/validate_repo_policy.py` |
 | [`tests/test_tooling_properties.py`](tests/test_tooling_properties.py) | Active (CI) | Discovered by `run_checks.py`; `deploy-pages.yml` `paths:` (`tools/tests/test_*.py`) | Property-based tests for `checks/validate_site.py` and `checks/verify_16kb_elf_alignment.py` |
+| [`tests/test_docs_hygiene.py`](tests/test_docs_hygiene.py) | Active (CI) | Discovered by `run_checks.py`; `deploy-pages.yml` `paths:` (`tools/tests/test_*.py`) | Unit tests for `checks/check_docs_hygiene.py` |
+| [`tests/test_web_hygiene.py`](tests/test_web_hygiene.py) | Active (CI) | Discovered by `run_checks.py`; `deploy-pages.yml` `paths:` (`tools/tests/test_*.py`) | Unit tests for `checks/check_web_hygiene.py` |
 
 ---
 

@@ -1,0 +1,25 @@
+{
+  "config": {
+    "default": true,
+    // Allow long lines in prose, tables, URLs, and fenced code blocks
+    "MD013": false,
+    // Allow repeated subheadings across distinct parent sections (e.g., CHANGELOG.md)
+    "MD024": { "siblings_only": true },
+    // Allow standard GitHub-safe inline HTML tags
+    "MD033": {
+      "allowed_elements": ["details", "summary", "br", "kbd", "sub", "sup", "a", "img"]
+    },
+    // Enforce ATX headings (#), consistent '-' bullets, language-tagged fences, and top H1
+    "MD003": { "style": "atx" },
+    "MD004": { "style": "dash" },
+    "MD040": true,
+    "MD041": true
+  },
+  "ignores": [
+    "node_modules/**",
+    "verification-reports/**",
+    ".worktrees/**",
+    ".perf-evidence/**",
+    "site/docs/**"
+  ]
+}

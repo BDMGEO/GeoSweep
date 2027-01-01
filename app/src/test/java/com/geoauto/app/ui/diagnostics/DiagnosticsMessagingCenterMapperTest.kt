@@ -74,4 +74,3 @@ class DiagnosticsMessagingCenterMapperTest {
         assertTrue(mapped.detail.contains("edr.geosweep.app"))
     }
 }
-

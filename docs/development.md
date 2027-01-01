@@ -139,3 +139,7 @@ The GitHub Actions release workflow
 - `GEOSWEEP_KEY_PASSWORD` — key password
 
 See [release signing runbook](operations/release-signing-runbook.md) for upload-key escrow, v2/v3 signing, and Play App Signing reset steps. Never commit `*.jks`, `*.keystore`, `*.pem`, `offline-keys/`, or `keystore.properties`.
+
+## Automation and Coverage
+
+See the [CI/CD guide](../site/docs/ci-cd.html) for workflow triggers, release checks, and artifacts. The [testing and coverage guide](../site/docs/coverage-and-testing.html) covers the combined report and badge. Run both debug test variants and `:core:test` before `:jacocoMergedReport` (which merges `:core:jacocoTestReport`, `:app:jacocoPlayDebugReport`, and `:app:jacocoSideloadDebugReport` with Robolectric `isIncludeNoLocationClasses = true`). The CI line coverage threshold is the greater of 80% and the previous badge percentage minus one percentage point. Hardware checks remain separate in the [manual checklist](manual-steps.md).

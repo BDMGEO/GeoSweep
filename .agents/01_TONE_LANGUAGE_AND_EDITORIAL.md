@@ -13,7 +13,7 @@
 ## Licensing & Safety Positioning
 - License is **PolyForm Noncommercial 1.0.0** — describe as **"open-standards, source-available"**, never `"open source"`, `"FOSS"`, or `"license undecided"`.
 - Commercial/fleet/enterprise inquiries go to `support@geosweep.app`; brand marks remain **All Rights Reserved**.
-- Never imply GeoSweep replaces official NOAA/NWS warnings, aviation instrumentation, or life-safety tools. State non-affiliation with NOAA, NWS, and NASA on legal/attribution surfaces, and credit OpenStreetMap contributors, OpenFreeMap, VersaTiles, and IEM (ISU) / NOAA NWS.
+- Never imply GeoSweep replaces official NOAA/NWS warnings, aviation instrumentation, or life-safety tools. State non-affiliation with NOAA, NWS, and NASA on legal/attribution surfaces, and credit OpenStreetMap contributors, OpenFreeMap, Natural Earth, applicable custom sources, and IEM (ISU) / NOAA NWS.
 - Primary CTAs target the active distribution track (GitHub Releases APK download & verification), not raw `mailto:` links or unconfirmed pricing.
 
 ## Shipping vs. Quarantined Scope

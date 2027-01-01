@@ -43,4 +43,3 @@ Legend: **Wired** = integrated in `com.geoauto.app`; **Present** = app already c
 
 - Addendum moved to [Master_ADR_Policy_Reconciliation_Addendum.md](../../library/03-android-engineering/proposals/Master_ADR_Policy_Reconciliation_Addendum.md); historical, non-binding.
 - `01-architecture-and-git-migration/` docs remain in the suite folder with fixed links.
-

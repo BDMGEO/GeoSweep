@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.net.URI
+import com.geoauto.app.catalog.CatalogEdrEndpoint
 
 /**
  * Stateless point-identify executor returning an [IdentifyState] directly to its caller.
@@ -28,6 +29,7 @@ class PointIdentifyService(
         edrBaseUrl: String,
         edrCollectionId: String,
         point: GeoPoint,
+        catalogEndpoint: CatalogEdrEndpoint? = null,
     ): ResolvedPlan {
         val normalizedBase = edrBaseUrl.trim().trimEnd('/')
         val configuredCollectionUrl = when {
@@ -36,28 +38,42 @@ class PointIdentifyService(
                 EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL,
                 ignoreCase = true,
             ) -> EdrEndpointResolverAndFallback.NOAA_NWS_BASE_URL
-            normalizedBase.equals(
-                EdrEndpointResolverAndFallback.OPEN_METEO_BASE_URL,
-                ignoreCase = true,
-            ) || normalizedBase.equals(
-                EdrEndpointResolverAndFallback.OPEN_METEO_FORECAST_URL,
-                ignoreCase = true,
-            ) -> EdrEndpointResolverAndFallback.OPEN_METEO_FORECAST_URL
             else -> "$normalizedBase/collections/${edrCollectionId.trim()}"
         }
+        val collectionUrl = catalogEndpoint?.baseCollectionUrl?.trim()?.trimEnd('/') ?: configuredCollectionUrl
         val plan = EdrEndpointResolverAndFallback.resolvePlan(
-            configuredCollectionUrl = configuredCollectionUrl,
+            configuredCollectionUrl = collectionUrl,
             lon = point.longitude,
             lat = point.latitude,
+            spatialExtent = catalogEndpoint?.spatialExtent,
         )
         val initialAttribution = when (plan.strategy) {
             EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR ->
-                runCatching { URI(edrBaseUrl).host }.getOrNull() ?: edrBaseUrl
-            EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_OPEN_METEO -> null
-            EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT ->
-                OpenMeteoTelemetryClient.ATTRIBUTION
+                catalogEndpoint?.attribution?.takeIf { it.isNotBlank() }
+                    ?: runCatching { URI(edrBaseUrl).host }.getOrNull() ?: edrBaseUrl
+            EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_ONLY -> null
+            EdrEndpointResolverAndFallback.IdentifyStrategy.UNSUPPORTED_REGION -> null
         }
-        return ResolvedPlan(point, edrBaseUrl, edrCollectionId, plan, initialAttribution)
+        val (effectiveBaseUrl, effectiveCollectionId) = if (catalogEndpoint != null &&
+            plan.strategy == EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR) {
+            splitCollectionUrl(collectionUrl, edrCollectionId)
+        } else edrBaseUrl to edrCollectionId
+        return ResolvedPlan(point, effectiveBaseUrl, effectiveCollectionId, plan, initialAttribution)
+    }
+
+    private fun splitCollectionUrl(collectionUrl: String, fallbackId: String): Pair<String, String> {
+        val parsed = collectionUrl.toHttpUrlOrNull()
+        val segments = parsed?.pathSegments.orEmpty()
+        val collectionsIndex = segments.indexOfLast { it.equals("collections", ignoreCase = true) }
+        return if (parsed != null && collectionsIndex >= 0 && collectionsIndex == segments.lastIndex - 1) {
+            val collectionId = segments.last()
+            val base = parsed.newBuilder().encodedPath(
+                "/" + segments.take(collectionsIndex).joinToString("/"),
+            ).query(null).fragment(null).build().toString().trimEnd('/')
+            base to collectionId
+        } else {
+            collectionUrl to fallbackId
+        }
     }
 
     suspend fun identify(resolved: ResolvedPlan, requestId: Long = 0L): IdentifyState {
@@ -65,16 +81,18 @@ class PointIdentifyService(
         val lon = resolved.point.longitude
         val (result, attribution) = try {
             when (resolved.plan.strategy) {
-                EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_PRIMARY_THEN_OPEN_METEO -> {
+                EdrEndpointResolverAndFallback.IdentifyStrategy.NWS_ONLY -> {
                     val response = NwsPointTelemetryClient(httpClient = httpClient)
                         .queryPoint(lon = lon, lat = lat)
                     response.result to response.attribution
                 }
-                EdrEndpointResolverAndFallback.IdentifyStrategy.OPEN_METEO_DIRECT -> {
-                    val response = OpenMeteoTelemetryClient(httpClient = httpClient)
-                        .queryPoint(lon = lon, lat = lat)
-                    response.result to response.attribution
-                }
+                EdrEndpointResolverAndFallback.IdentifyStrategy.UNSUPPORTED_REGION ->
+                    EdrResult.UpstreamError(
+                        httpCode = java.net.HttpURLConnection.HTTP_NOT_FOUND,
+                        message = "No supported Identify source covers this point. " +
+                            "Add a custom OGC API - EDR server in Map Layers.",
+                        retryable = false,
+                    ) to null
                 EdrEndpointResolverAndFallback.IdentifyStrategy.CUSTOM_OGC_EDR -> {
                     val parsedBase = resolved.edrBaseUrl.toHttpUrlOrNull()
                     if (parsedBase == null || !parsedBase.isHttps ||

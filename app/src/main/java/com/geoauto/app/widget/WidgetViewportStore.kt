@@ -47,7 +47,8 @@ object WidgetViewportStore {
     const val DEFAULT_APP_WIDGET_ID = AppWidgetManager.INVALID_APPWIDGET_ID
     const val DEFAULT_BASEMAP_TILE_TEMPLATE_URL =
         "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
-    const val DEFAULT_USER_AGENT = "GeoSweep/1.0.1 (Android; app.geosweep home-screen widget)"
+    val DEFAULT_USER_AGENT =
+        "GeoSweep/${com.geoauto.app.BuildConfig.VERSION_NAME} (Android; app.geosweep home-screen widget)"
 
     fun frameFile(
         context: Context,

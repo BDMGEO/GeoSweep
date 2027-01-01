@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing Metrics Commits"
+  short_description: "Benchmark staged diffs, enforce Fixes/Changes/Improvements commits, and emit signed handoffs"
+  default_prompt: "Use $writing-metrics-commits to benchmark my staged changes, draft a verified metrics commit, sync via maintaining-metrics-changelog, and commit."

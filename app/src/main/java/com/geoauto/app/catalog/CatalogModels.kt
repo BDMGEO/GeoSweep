@@ -66,4 +66,6 @@ data class CatalogEdrEndpoint(
      */
     val format: String = "json",
     val attribution: String,
+    /** CRS84 bbox [west, south, east, north]. west > east denotes antimeridian crossing. */
+    val spatialExtent: List<Double>? = null,
 )

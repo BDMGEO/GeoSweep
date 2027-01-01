@@ -1,0 +1,13 @@
+<resources>
+    <string name="basemap_sources">Basemap Sources</string>
+    <string name="basemap_help">OpenFreeMap is the default. A fallback style can receive map requests if it fails. A PMTiles archive replaces the primary map on phone and Android Auto. Use HTTPS URLs without credentials or query strings.</string>
+    <string name="basemap_backup">Fallback style JSON URL</string>
+    <string name="basemap_archive">Remote PMTiles URL</string>
+    <string name="basemap_imported">A private archive is selected.</string>
+    <string name="basemap_file_help">Import replaces the selected archive immediately. One private copy up to 256 MiB is kept. Switching sources deletes that copy. Saved OpenFreeMap regions are managed separately.</string>
+    <string name="basemap_import">Import PMTiles File</string>
+    <string name="basemap_reset">Use OpenFreeMap</string>
+    <string name="basemap_busy">Checking the archive…</string>
+    <string name="basemap_failed">Could not save. Check the HTTPS URL, byte-range support, PMTiles v3 format, and free space.</string>
+    <string name="basemap_apply">Apply</string>
+</resources>

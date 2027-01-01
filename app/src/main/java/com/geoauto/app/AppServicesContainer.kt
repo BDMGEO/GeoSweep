@@ -50,6 +50,8 @@ object AppServicesContainer {
         private set
     lateinit var networkMonitor: NetworkMonitor
         private set
+    internal lateinit var basemapStore: com.geoauto.app.offline.BasemapStore
+        private set
     lateinit var offlineCacheManager: OfflineCacheManager
         private set
     lateinit var credentialProvider: AndroidKeystoreOgcCredentialProvider
@@ -118,6 +120,7 @@ object AppServicesContainer {
             it.start()
         }
         offlineCacheManager = OfflineCacheManager(appContext)
+        basemapStore = com.geoauto.app.offline.BasemapStore(appContext, httpClient)
         catalogRepository = CatalogRepository(
             httpClient = httpClient,
             onLayersResolved = SharedOkHttpFactory.iemPacer::configure,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-GeoSweep Approved Supercell v2 Brand & Animated Asset Suite Generator
----------------------------------------------------------------------
+GeoSweep Supercell v2 brand asset generator.
+
 Builds the complete production asset suite from the approved GeoSweep v2
 stepped NEXRAD supercell emblem (larger 9:00-side footprint, 6 crisp stepped
 reflectivity bands: Light Green -> Rich Green -> Yellow -> Vivid Orange ->
@@ -27,14 +27,30 @@ Usage:
 """
 
 import argparse
+from collections.abc import Callable
 import math
 import os
 import xml.etree.ElementTree as ET
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 
-def load_font(size: int, bold: bool = False):
+def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Load a platform font at the requested size.
+
+    Parameters
+    ----------
+    size : int
+        Requested font size in pixels.
+    bold : bool
+        Select the bold font face when true.
+
+    Returns
+    -------
+    ImageFont.FreeTypeFont | ImageFont.ImageFont
+        Font selected from the available system faces, or Pillow's built-in default.
+    """
     candidates = (
         [
             "/usr/share/fonts/truetype/inter/Inter-Bold.ttf",
@@ -57,17 +73,63 @@ def load_font(size: int, bold: bool = False):
 
 
 def polar_to_cartesian(cx: float, cy: float, r: float, angle_deg: float) -> tuple[float, float]:
+    """Convert a bearing and radius to image coordinates.
+
+    Parameters
+    ----------
+    cx : float
+        Horizontal center coordinate in pixels.
+    cy : float
+        Vertical center coordinate in pixels.
+    r : float
+        Circle radius in pixels.
+    angle_deg : float
+        Bearing in degrees clockwise from north.
+
+    Returns
+    -------
+    tuple[float, float]
+        A pair containing the calculated horizontal and vertical coordinates.
+    """
     rad = math.radians(angle_deg - 90.0)
     return cx + r * math.cos(rad), cy + r * math.sin(rad)
 
 
-def make_radial_bg(w: int, h: int, cx_ratio: float = 0.5, cy_ratio: float = 0.5,
-                   c_inner=(22, 42, 74), c_outer=(9, 15, 26)) -> Image.Image:
+def make_radial_bg(
+    w: int,
+    h: int,
+    cx_ratio: float = 0.5,
+    cy_ratio: float = 0.5,
+    c_inner: tuple[int, int, int] = (22, 42, 74),
+    c_outer: tuple[int, int, int] = (9, 15, 26),
+) -> Image.Image:
+    """Create a radial background image with an RGBA gradient.
+
+    Parameters
+    ----------
+    w : int
+        Width in pixels or normalized diagram units.
+    h : int
+        Height in pixels or normalized diagram units.
+    cx_ratio : float
+        Gradient center position as a fraction of image width.
+    cy_ratio : float
+        Gradient center position as a fraction of image height.
+    c_inner : tuple[int, int, int]
+        RGB color at the center of the radial gradient.
+    c_outer : tuple[int, int, int]
+        RGB color at the outer edge of the radial gradient.
+
+    Returns
+    -------
+    Image.Image
+        RGBA image containing the radial color gradient.
+    """
     y, x = np.ogrid[:h, :w]
     cx, cy = w * cx_ratio, h * cy_ratio
     max_r = math.hypot(max(cx, w - cx), max(cy, h - cy))
     dist = np.clip(np.hypot(x - cx, y - cy) / max_r, 0.0, 1.0)
-    t = dist ** 1.15
+    t = dist**1.15
     arr = np.zeros((h, w, 4), dtype=np.uint8)
     for ch in range(3):
         arr[:, :, ch] = (c_inner[ch] * (1.0 - t) + c_outer[ch] * t).astype(np.uint8)
@@ -75,16 +137,62 @@ def make_radial_bg(w: int, h: int, cx_ratio: float = 0.5, cy_ratio: float = 0.5,
     return Image.fromarray(arr, mode="RGBA")
 
 
-def composite_layer(base_img: Image.Image, draw_fn) -> Image.Image:
+def composite_layer(
+    base_img: Image.Image, draw_fn: Callable[[ImageDraw.ImageDraw], None]
+) -> Image.Image:
+    """Draw a callback onto a transparent overlay and composite it over the base image.
+
+    Parameters
+    ----------
+    base_img : Image.Image
+        Base image receiving the rendered layers.
+    draw_fn : Callable[[ImageDraw.ImageDraw], None]
+        Callback that draws into a transparent RGBA overlay.
+
+    Returns
+    -------
+    Image.Image
+        New image with the drawing callback composited over the base image.
+    """
     overlay = Image.new("RGBA", base_img.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay, "RGBA")
     draw_fn(draw)
     return Image.alpha_composite(base_img, overlay)
 
 
-def draw_dashed_circle(draw, cx, cy, r, color, width, dash_deg=10, gap_deg=7):
+def draw_dashed_circle(
+    draw: ImageDraw.ImageDraw,
+    cx: float,
+    cy: float,
+    r: float,
+    color: tuple[int, ...],
+    width: int,
+    dash_deg: float = 10,
+    gap_deg: float = 7,
+) -> None:
+    """Draw a circle from separated arc segments.
+
+    Parameters
+    ----------
+    draw : ImageDraw.ImageDraw
+        Pillow drawing context used to render or measure text.
+    cx : float
+        Horizontal center coordinate in pixels.
+    cy : float
+        Vertical center coordinate in pixels.
+    r : float
+        Circle radius in pixels.
+    color : tuple[int, ...]
+        Hexadecimal color string used for the arrow.
+    width : int
+        Stroke width in pixels.
+    dash_deg : float
+        Angular length of each arc segment in degrees.
+    gap_deg : float
+        Angular gap between arc segments in degrees.
+    """
     bbox = [cx - r, cy - r, cx + r, cy + r]
-    angle = 0
+    angle: float = 0.0
     while angle < 360:
         end_angle = min(angle + dash_deg, 360)
         draw.arc(bbox, start=angle, end=end_angle, fill=color, width=width)
@@ -92,12 +200,40 @@ def draw_dashed_circle(draw, cx, cy, r, color, width, dash_deg=10, gap_deg=7):
 
 
 def build_static_rings_layer(w: int, h: int, cx: float, cy: float, outer_r: float) -> Image.Image:
+    """Build the static outer, middle, and inner range rings.
+
+    Parameters
+    ----------
+    w : int
+        Width in pixels or normalized diagram units.
+    h : int
+        Height in pixels or normalized diagram units.
+    cx : float
+        Horizontal center coordinate in pixels.
+    cy : float
+        Vertical center coordinate in pixels.
+    outer_r : float
+        Outer radar radius in pixels.
+
+    Returns
+    -------
+    Image.Image
+        Transparent RGBA image containing the three static range rings.
+    """
     r3, r2, r1 = outer_r, outer_r * 0.67, outer_r * 0.36
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer, "RGBA")
-    draw_dashed_circle(d, cx, cy, r3, (56, 189, 248, 135), max(2, int(outer_r * 0.032)), dash_deg=10, gap_deg=7)
-    draw_dashed_circle(d, cx, cy, r2, (56, 189, 248, 200), max(2, int(outer_r * 0.036)), dash_deg=12, gap_deg=7)
-    d.ellipse([cx - r1, cy - r1, cx + r1, cy + r1], outline=(56, 189, 248, 235), width=max(2, int(outer_r * 0.036)))
+    draw_dashed_circle(
+        d, cx, cy, r3, (56, 189, 248, 135), max(2, int(outer_r * 0.032)), dash_deg=10, gap_deg=7
+    )
+    draw_dashed_circle(
+        d, cx, cy, r2, (56, 189, 248, 200), max(2, int(outer_r * 0.036)), dash_deg=12, gap_deg=7
+    )
+    d.ellipse(
+        [cx - r1, cy - r1, cx + r1, cy + r1],
+        outline=(56, 189, 248, 235),
+        width=max(2, int(outer_r * 0.036)),
+    )
     return layer
 
 
@@ -116,7 +252,42 @@ def build_stepped_supercell_layer(
     evolution_phase: float = 0.0,
     clip_to_radar: bool = True,
 ) -> Image.Image:
-    """Approved stepped NEXRAD supercell reflectivity layer."""
+    """Render the stepped supercell reflectivity field into an RGBA image.
+
+    Parameters
+    ----------
+    w : int
+        Width in pixels or normalized diagram units.
+    h : int
+        Height in pixels or normalized diagram units.
+    radar_cx : float
+        Horizontal center of the radar circle in pixels.
+    radar_cy : float
+        Vertical center of the radar circle in pixels.
+    outer_r : float
+        Outer radar radius in pixels.
+    storm_cx : float
+        Horizontal center of the storm field in pixels.
+    storm_cy : float
+        Vertical center of the storm field in pixels.
+    scale : float
+        Scale factor applied to the storm field.
+    sweep_deg : float | None
+        Radar sweep bearing in degrees.
+    global_alpha : float
+        Opacity multiplier for the storm layer.
+    rotation_deg : float
+        Storm rotation angle in degrees.
+    evolution_phase : float
+        Storm evolution progress from zero to one.
+    clip_to_radar : bool
+        Fade storm pixels at the circular radar boundary when true.
+
+    Returns
+    -------
+    Image.Image
+        RGBA image containing the stepped reflectivity field.
+    """
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
 
     s = outer_r * scale
@@ -137,52 +308,103 @@ def build_stepped_supercell_layer(
 
     core_x = 0.115 * (1.0 + 0.10 * core_pulse)
     core_y = 0.095 * (1.0 - 0.08 * core_pulse)
-    f_core = (1.12 * (1.0 + 0.18 * core_pulse)
-              * np.exp(-0.5 * (((rx + 0.03 - 0.025 * development) / core_x) ** 2
-                               + ((ry - 0.01 + 0.015 * development) / core_y) ** 2)))
+    f_core = (
+        1.12
+        * (1.0 + 0.18 * core_pulse)
+        * np.exp(
+            -0.5
+            * (
+                ((rx + 0.03 - 0.025 * development) / core_x) ** 2
+                + ((ry - 0.01 + 0.015 * development) / core_y) ** 2
+            )
+        )
+    )
 
     ffd_x = 0.23 * (1.0 + 0.30 * development)
     ffd_y = 0.14 * (1.0 + 0.12 * development)
-    f_ffd = (0.78 * (1.0 + 0.12 * core_pulse)
-             * np.exp(-0.5 * (((rx - 0.16 - 0.07 * development) / ffd_x) ** 2
-                              + ((ry + 0.06 + 0.025 * development) / ffd_y) ** 2)))
+    f_ffd = (
+        0.78
+        * (1.0 + 0.12 * core_pulse)
+        * np.exp(
+            -0.5
+            * (
+                ((rx - 0.16 - 0.07 * development) / ffd_x) ** 2
+                + ((ry + 0.06 + 0.025 * development) / ffd_y) ** 2
+            )
+        )
+    )
 
     shield_x = 0.35 * (1.0 + 0.24 * development)
     shield_y = 0.23 * (1.0 + 0.16 * development)
-    f_shield = (0.52 * (1.0 + 0.08 * core_pulse)
-                * np.exp(-0.5 * (((rx - 0.18 + 0.06 * development) / shield_x) ** 2
-                                 + ((ry + 0.03 + 0.035 * development) / shield_y) ** 2)))
+    f_shield = (
+        0.52
+        * (1.0 + 0.08 * core_pulse)
+        * np.exp(
+            -0.5
+            * (
+                ((rx - 0.18 + 0.06 * development) / shield_x) ** 2
+                + ((ry + 0.03 + 0.035 * development) / shield_y) ** 2
+            )
+        )
+    )
 
     hook_x = 0.08 * (1.0 + 0.32 * development)
     hook_y = 0.09 * (1.0 + 0.14 * development)
-    f_hook = (0.72 * (1.0 + 0.18 * core_pulse)
-              * np.exp(-0.5 * (((rx + 0.18 + 0.035 * development) / hook_x) ** 2
-                               + ((ry - 0.16 - 0.05 * development) / hook_y) ** 2)))
+    f_hook = (
+        0.72
+        * (1.0 + 0.18 * core_pulse)
+        * np.exp(
+            -0.5
+            * (
+                ((rx + 0.18 + 0.035 * development) / hook_x) ** 2
+                + ((ry - 0.16 - 0.05 * development) / hook_y) ** 2
+            )
+        )
+    )
     tip_x = 0.068 * (1.0 + 0.22 * development)
     tip_y = 0.058 * (1.0 + 0.18 * development)
-    f_hook_tip = (0.56 * (1.0 + 0.20 * core_pulse)
-                  * np.exp(-0.5 * (((rx + 0.10 + 0.045 * development) / tip_x) ** 2
-                                   + ((ry - 0.23 - 0.07 * development) / tip_y) ** 2)))
+    f_hook_tip = (
+        0.56
+        * (1.0 + 0.20 * core_pulse)
+        * np.exp(
+            -0.5
+            * (
+                ((rx + 0.10 + 0.045 * development) / tip_x) ** 2
+                + ((ry - 0.23 - 0.07 * development) / tip_y) ** 2
+            )
+        )
+    )
     notch_x = 0.068 * (1.0 + 0.35 * development)
     notch_y = 0.068 * (1.0 + 0.20 * development)
-    f_notch = (0.46 * (1.0 + 0.22 * development)
-               * np.exp(-0.5 * (((rx + 0.01 + 0.035 * development) / notch_x) ** 2
-                                + ((ry - 0.18 - 0.045 * development) / notch_y) ** 2)))
+    f_notch = (
+        0.46
+        * (1.0 + 0.22 * development)
+        * np.exp(
+            -0.5
+            * (
+                ((rx + 0.01 + 0.035 * development) / notch_x) ** 2
+                + ((ry - 0.18 - 0.045 * development) / notch_y) ** 2
+            )
+        )
+    )
 
     # Embedded cells pulse along the leading edge as the storm advances.
     cell_a_x = 0.34 + 0.10 * development
     cell_a_y = -0.03 - 0.06 * development
-    cell_a = (0.62 * development
-              * np.exp(-0.5 * (((rx - cell_a_x) / 0.09) ** 2
-                               + ((ry - cell_a_y) / 0.075) ** 2)))
+    cell_a = (
+        0.62
+        * development
+        * np.exp(-0.5 * (((rx - cell_a_x) / 0.09) ** 2 + ((ry - cell_a_y) / 0.075) ** 2))
+    )
     cell_b_x = -0.29 + 0.12 * development
     cell_b_y = 0.22 + 0.04 * development
-    cell_b = (0.42 * development
-              * np.exp(-0.5 * (((rx - cell_b_x) / 0.075) ** 2
-                               + ((ry - cell_b_y) / 0.065) ** 2)))
+    cell_b = (
+        0.42
+        * development
+        * np.exp(-0.5 * (((rx - cell_b_x) / 0.075) ** 2 + ((ry - cell_b_y) / 0.065) ** 2))
+    )
 
-    main_echo = (f_core + f_ffd + f_shield + f_hook + f_hook_tip
-                 + cell_a + cell_b - f_notch)
+    main_echo = f_core + f_ffd + f_shield + f_hook + f_hook_tip + cell_a + cell_b - f_notch
     dissipation = float(np.clip((development - 0.30) / 0.35, 0.0, 1.0))
     dissipation = dissipation * dissipation * (3.0 - 2.0 * dissipation)
     fragment_ramp = float(np.clip((development - 0.32) / 0.22, 0.0, 1.0))
@@ -194,35 +416,68 @@ def build_stepped_supercell_layer(
 
     # As the broad echo breaks apart, smaller convective returns separate,
     # drift forward, and shrink. They are zero in the baseline frame.
-    fragment_a = (0.74 * fragment_strength
-                  * np.exp(-0.5 * (((rx - (0.25 + 0.45 * development)) / (0.052 * fragment_size)) ** 2
-                                   + ((ry + 0.12 + 0.18 * development) / (0.048 * fragment_size)) ** 2)))
-    fragment_b = (0.62 * fragment_strength
-                  * np.exp(-0.5 * (((rx + 0.10 + 0.20 * development) / (0.046 * fragment_size)) ** 2
-                                   + ((ry - 0.28 - 0.35 * development) / (0.042 * fragment_size)) ** 2)))
-    fragment_c = (0.48 * fragment_strength
-                  * np.exp(-0.5 * (((rx + 0.25 + 0.30 * development) / (0.038 * fragment_size)) ** 2
-                                   + ((ry + 0.25 + 0.20 * development) / (0.035 * fragment_size)) ** 2)))
+    fragment_a = (
+        0.74
+        * fragment_strength
+        * np.exp(
+            -0.5
+            * (
+                ((rx - (0.25 + 0.45 * development)) / (0.052 * fragment_size)) ** 2
+                + ((ry + 0.12 + 0.18 * development) / (0.048 * fragment_size)) ** 2
+            )
+        )
+    )
+    fragment_b = (
+        0.62
+        * fragment_strength
+        * np.exp(
+            -0.5
+            * (
+                ((rx + 0.10 + 0.20 * development) / (0.046 * fragment_size)) ** 2
+                + ((ry - 0.28 - 0.35 * development) / (0.042 * fragment_size)) ** 2
+            )
+        )
+    )
+    fragment_c = (
+        0.48
+        * fragment_strength
+        * np.exp(
+            -0.5
+            * (
+                ((rx + 0.25 + 0.30 * development) / (0.038 * fragment_size)) ** 2
+                + ((ry + 0.25 + 0.20 * development) / (0.035 * fragment_size)) ** 2
+            )
+        )
+    )
 
-    texture = (0.035 * np.sin(rx * 16.0 + ry * 8.0 + phase)
-               * np.cos(ry * 14.0 - rx * 6.0 - phase * 0.7)
-               + 0.075 * development
-               * np.sin(rx * 31.0 + ry * 19.0 + phase * 1.3)
-               * np.cos(ry * 27.0 - rx * 22.0 - phase))
-    breakup_holes = (0.30 * dissipation
-                     * np.maximum(0.0, np.sin(rx * 22.0 + phase)
-                                  * np.cos(ry * 19.0 - phase * 0.8)))
-    field = np.clip(main_echo * (1.0 - 0.88 * dissipation)
-                    + fragment_a + fragment_b + fragment_c
-                    + texture - breakup_holes, 0.0, 1.6)
+    texture = 0.035 * np.sin(rx * 16.0 + ry * 8.0 + phase) * np.cos(
+        ry * 14.0 - rx * 6.0 - phase * 0.7
+    ) + 0.075 * development * np.sin(rx * 31.0 + ry * 19.0 + phase * 1.3) * np.cos(
+        ry * 27.0 - rx * 22.0 - phase
+    )
+    breakup_holes = (
+        0.30
+        * dissipation
+        * np.maximum(0.0, np.sin(rx * 22.0 + phase) * np.cos(ry * 19.0 - phase * 0.8))
+    )
+    field = np.clip(
+        main_echo * (1.0 - 0.88 * dissipation)
+        + fragment_a
+        + fragment_b
+        + fragment_c
+        + texture
+        - breakup_holes,
+        0.0,
+        1.6,
+    )
 
     bands = [
-        (0.22, 74, 222, 128, 195),   # Bright Light Green
-        (0.38, 22, 163, 74, 232),    # Rich Radar Green
-        (0.56, 250, 204, 21, 245),   # Bright Yellow
-        (0.74, 249, 115, 22, 250),   # Vivid Orange
-        (0.94, 239, 68, 68, 255),    # Bright Red
-        (1.16, 185, 28, 28, 255),    # Deep Crimson Core
+        (0.22, 74, 222, 128, 195),  # Bright Light Green
+        (0.38, 22, 163, 74, 232),  # Rich Radar Green
+        (0.56, 250, 204, 21, 245),  # Bright Yellow
+        (0.74, 249, 115, 22, 250),  # Vivid Orange
+        (0.94, 239, 68, 68, 255),  # Bright Red
+        (1.16, 185, 28, 28, 255),  # Deep Crimson Core
     ]
 
     rgba = np.zeros((h, w, 4), dtype=np.float32)
@@ -262,6 +517,18 @@ def build_stepped_supercell_layer(
 
 
 def pointer_bearing_at(t: float) -> float:
+    """Calculate the animated pointer bearing for a normalized time.
+
+    Parameters
+    ----------
+    t : float
+        Normalized animation time from zero to one.
+
+    Returns
+    -------
+    float
+        Pointer bearing in degrees, normalized from zero through 360.
+    """
     return (
         25.0 * math.sin(2.0 * math.pi * t)
         + 85.0 * math.sin(2.0 * math.pi * t - 0.8)
@@ -288,11 +555,59 @@ def render_supercell_v2(
     storm_evolution_phase: float = 0.0,
     clip_storm_to_radar: bool = True,
 ) -> Image.Image:
+    """Composite the storm, sweep, rings, halo, and location pointer.
+
+    Parameters
+    ----------
+    base_img : Image.Image
+        Base image receiving the rendered layers.
+    static_rings : Image.Image
+        Pre-rendered static range ring layer.
+    cx : float
+        Horizontal center coordinate in pixels.
+    cy : float
+        Vertical center coordinate in pixels.
+    outer_r : float
+        Outer radar radius in pixels.
+    sweep_deg : float
+        Radar sweep bearing in degrees.
+    pointer_deg : float
+        Pointer rotation angle in degrees.
+    storm_cx : float
+        Horizontal center of the storm field in pixels.
+    storm_cy : float
+        Vertical center of the storm field in pixels.
+    storm_scale : float
+        Scale factor applied to the storm field.
+    storm_alpha : float
+        Opacity multiplier applied to the storm field.
+    pulse_phase : float
+        Normalized phase of the location halo pulse.
+    apply_sweep_boost : bool
+        Brighten returns near the sweep bearing when true.
+    storm_rotation_deg : float
+        Rotation angle applied to the storm field.
+    storm_evolution_phase : float
+        Storm evolution progress from zero to one.
+    clip_storm_to_radar : bool
+        Clip storm pixels to the radar circle when true.
+
+    Returns
+    -------
+    Image.Image
+        Composited RGBA frame of the animated emblem.
+    """
     w, h = base_img.size
     img = base_img.copy()
 
     storm_layer = build_stepped_supercell_layer(
-        w, h, cx, cy, outer_r, storm_cx, storm_cy,
+        w,
+        h,
+        cx,
+        cy,
+        outer_r,
+        storm_cx,
+        storm_cy,
         scale=storm_scale,
         sweep_deg=sweep_deg if apply_sweep_boost else None,
         global_alpha=storm_alpha,
@@ -305,7 +620,14 @@ def render_supercell_v2(
     trail_deg = 70.0
     steps = 56
 
-    def _wedge(d):
+    def _wedge(d: ImageDraw.ImageDraw) -> None:
+        """Draw the translucent radar sweep wedge.
+
+        Parameters
+        ----------
+        d : ImageDraw.ImageDraw
+            Pillow drawing context receiving the overlay elements.
+        """
         bbox = [cx - outer_r, cy - outer_r, cx + outer_r, cy + outer_r]
         for i in range(steps):
             frac = i / float(steps)
@@ -319,8 +641,19 @@ def render_supercell_v2(
 
     bx_end, by_end = polar_to_cartesian(cx, cy, outer_r, sweep_deg)
 
-    def _beam(d):
-        d.line([(cx, cy), (bx_end, by_end)], fill=(125, 211, 252, 245), width=max(3, int(outer_r * 0.040)))
+    def _beam(d: ImageDraw.ImageDraw) -> None:
+        """Draw the leading radar beam.
+
+        Parameters
+        ----------
+        d : ImageDraw.ImageDraw
+            Pillow drawing context receiving the overlay elements.
+        """
+        d.line(
+            [(cx, cy), (bx_end, by_end)],
+            fill=(125, 211, 252, 245),
+            width=max(3, int(outer_r * 0.040)),
+        )
 
     img = composite_layer(img, _beam)
 
@@ -328,16 +661,46 @@ def render_supercell_v2(
     halo_r = outer_r * (0.23 + 0.04 * pulse)
     halo_alpha = int(62 + 30 * (1.0 - pulse))
 
-    def _halo(d):
-        d.ellipse([cx - halo_r, cy - halo_r, cx + halo_r, cy + halo_r], fill=(56, 189, 248, halo_alpha))
+    def _halo(d: ImageDraw.ImageDraw) -> None:
+        """Draw the pulsing location halo.
+
+        Parameters
+        ----------
+        d : ImageDraw.ImageDraw
+            Pillow drawing context receiving the overlay elements.
+        """
+        d.ellipse(
+            [cx - halo_r, cy - halo_r, cx + halo_r, cy + halo_r], fill=(56, 189, 248, halo_alpha)
+        )
 
     img = composite_layer(img, _halo)
 
-    def _puck(d):
+    def _puck(d: ImageDraw.ImageDraw) -> None:
+        """Draw the location pointer and center puck.
+
+        Parameters
+        ----------
+        d : ImageDraw.ImageDraw
+            Pillow drawing context receiving the overlay elements.
+        """
         rad = math.radians(pointer_deg)
         cos_a, sin_a = math.cos(rad), math.sin(rad)
 
-        def rot(dx, dy):
+        def rot(dx: float, dy: float) -> tuple[float, float]:
+            """Rotate an offset and translate it around the emblem center.
+
+            Parameters
+            ----------
+            dx : float
+                Horizontal offset from the image center.
+            dy : float
+                Vertical offset from the image center.
+
+            Returns
+            -------
+            tuple[float, float]
+                Pair of translated image coordinates.
+            """
             return (cx + dx * cos_a - dy * sin_a, cy + dx * sin_a + dy * cos_a)
 
         pts = [
@@ -364,7 +727,13 @@ def render_supercell_v2(
 
 
 def generate_stepped_svg(out_path: str) -> None:
-    """Crisp stepped-contour SVG 1.1 matching the approved v2 supercell icon."""
+    """Validate and write the static stepped emblem SVG.
+
+    Parameters
+    ----------
+    out_path : str
+        Destination path for the generated file.
+    """
     cx = cy = 256.0
     r3 = 189.44
     r2 = r3 * 0.67
@@ -409,8 +778,8 @@ def generate_stepped_svg(out_path: str) -> None:
   <path d="M {cx:.2f},{cy:.2f} L {x0:.2f},{y0:.2f} A {r3:.2f},{r3:.2f} 0 0,1 {x1:.2f},{y1:.2f} Z" fill="url(#sweepGrad)"/>
 
   <!-- Concentric range rings -->
-  <circle cx="256" cy="256" r="{r3:.2f}" fill="none" stroke="#38BDF8" stroke-width="6.0" stroke-opacity="0.52" stroke-dasharray="{circ3/22*0.58:.2f} {circ3/22*0.42:.2f}" stroke-linecap="round"/>
-  <circle cx="256" cy="256" r="{r2:.2f}" fill="none" stroke="#38BDF8" stroke-width="6.8" stroke-opacity="0.78" stroke-dasharray="{circ2/18*0.62:.2f} {circ2/18*0.38:.2f}" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="{r3:.2f}" fill="none" stroke="#38BDF8" stroke-width="6.0" stroke-opacity="0.52" stroke-dasharray="{circ3 / 22 * 0.58:.2f} {circ3 / 22 * 0.42:.2f}" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="{r2:.2f}" fill="none" stroke="#38BDF8" stroke-width="6.8" stroke-opacity="0.78" stroke-dasharray="{circ2 / 18 * 0.62:.2f} {circ2 / 18 * 0.38:.2f}" stroke-linecap="round"/>
   <circle cx="256" cy="256" r="{r1:.2f}" fill="none" stroke="#38BDF8" stroke-width="6.8" stroke-opacity="0.92"/>
 
   <!-- Leading radar beam at 68 deg -->
@@ -422,12 +791,24 @@ def generate_stepped_svg(out_path: str) -> None:
   <circle cx="256" cy="256" r="25.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="8.5"/>
 </svg>
 """
-    ET.fromstring(svg)
+    ET.fromstring(svg)  # noqa: S314 -- validate only this internally generated SVG string.
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(svg)
 
 
 def apply_circle_mask(im: Image.Image) -> Image.Image:
+    """Apply a circular alpha mask to an image.
+
+    Parameters
+    ----------
+    im : Image.Image
+        Image receiving the alpha mask.
+
+    Returns
+    -------
+    Image.Image
+        New RGBA image with transparency outside the circular mask.
+    """
     m = Image.new("L", im.size, 0)
     ImageDraw.Draw(m).ellipse([0, 0, im.size[0] - 1, im.size[1] - 1], fill=255)
     out = Image.new("RGBA", im.size, (0, 0, 0, 0))
@@ -436,15 +817,34 @@ def apply_circle_mask(im: Image.Image) -> Image.Image:
 
 
 def apply_rounded_mask(im: Image.Image, radius: int) -> Image.Image:
+    """Apply a rounded-rectangle alpha mask to an image.
+
+    Parameters
+    ----------
+    im : Image.Image
+        Image receiving the alpha mask.
+    radius : int
+        Rounded corner radius in pixels.
+
+    Returns
+    -------
+    Image.Image
+        New RGBA image with transparency outside the rounded-rectangle mask.
+    """
     m = Image.new("L", im.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle([0, 0, im.size[0] - 1, im.size[1] - 1], radius=radius, fill=255)
+    ImageDraw.Draw(m).rounded_rectangle(
+        [0, 0, im.size[0] - 1, im.size[1] - 1], radius=radius, fill=255
+    )
     out = Image.new("RGBA", im.size, (0, 0, 0, 0))
     out.paste(im, (0, 0), m)
     return out
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Generate approved GeoSweep Supercell v2 asset suite.")
+def main() -> None:
+    """Parse CLI options and write the Supercell v2 brand assets."""
+    parser = argparse.ArgumentParser(
+        description="Generate approved GeoSweep Supercell v2 asset suite."
+    )
     parser.add_argument("--out", default="./supercell-v2-suite", help="Output directory")
     parser.add_argument("--frames", type=int, default=72, help="Animation frames (default 72)")
     parser.add_argument("--fps", type=int, default=24, help="Animation FPS (default 24)")
@@ -457,13 +857,20 @@ def main():
     bg_s = make_radial_bg(S, S)
     rings_s = build_static_rings_layer(S, S, S / 2, S / 2, r_s)
     icon_hi = render_supercell_v2(
-        bg_s, rings_s, S / 2, S / 2, r_s,
-        sweep_deg=68.0, pointer_deg=0.0,
-        storm_cx=S / 2 - r_s * 0.44, storm_cy=S / 2 + r_s * 0.14,
-        storm_scale=1.28, storm_alpha=1.0,
+        bg_s,
+        rings_s,
+        S / 2,
+        S / 2,
+        r_s,
+        sweep_deg=68.0,
+        pointer_deg=0.0,
+        storm_cx=S / 2 - r_s * 0.44,
+        storm_cy=S / 2 + r_s * 0.14,
+        storm_scale=1.28,
+        storm_alpha=1.0,
     )
     p_icon_512 = os.path.join(args.out, "geosweep-supercell-v2-icon-512x512.png")
-    icon_hi.resize((512, 512), Image.LANCZOS).save(p_icon_512, format="PNG")
+    icon_hi.resize((512, 512), Image.Resampling.LANCZOS).save(p_icon_512, format="PNG")
 
     # 2. Static 432x432 Adaptive Icon Foreground (within 66/108 safe zone)
     AF = 864
@@ -471,12 +878,19 @@ def main():
     fg_empty = Image.new("RGBA", (AF, AF), (0, 0, 0, 0))
     rings_af = build_static_rings_layer(AF, AF, AF / 2, AF / 2, r_af)
     fg_hi = render_supercell_v2(
-        fg_empty, rings_af, AF / 2, AF / 2, r_af,
-        sweep_deg=68.0, pointer_deg=0.0,
-        storm_cx=AF / 2 - r_af * 0.44, storm_cy=AF / 2 + r_af * 0.14,
-        storm_scale=1.28, storm_alpha=1.0,
+        fg_empty,
+        rings_af,
+        AF / 2,
+        AF / 2,
+        r_af,
+        sweep_deg=68.0,
+        pointer_deg=0.0,
+        storm_cx=AF / 2 - r_af * 0.44,
+        storm_cy=AF / 2 + r_af * 0.14,
+        storm_scale=1.28,
+        storm_alpha=1.0,
     )
-    fg_432 = fg_hi.resize((432, 432), Image.LANCZOS)
+    fg_432 = fg_hi.resize((432, 432), Image.Resampling.LANCZOS)
     p_fg_432 = os.path.join(args.out, "geosweep-supercell-v2-adaptive-fg-432x432.png")
     fg_432.save(p_fg_432, format="PNG")
 
@@ -486,10 +900,17 @@ def main():
     sp_empty = Image.new("RGBA", (SP, SP), (0, 0, 0, 0))
     rings_sp = build_static_rings_layer(SP, SP, SP / 2, SP / 2, r_sp)
     sp_img = render_supercell_v2(
-        sp_empty, rings_sp, SP / 2, SP / 2, r_sp,
-        sweep_deg=68.0, pointer_deg=0.0,
-        storm_cx=SP / 2 - r_sp * 0.44, storm_cy=SP / 2 + r_sp * 0.14,
-        storm_scale=1.28, storm_alpha=1.0,
+        sp_empty,
+        rings_sp,
+        SP / 2,
+        SP / 2,
+        r_sp,
+        sweep_deg=68.0,
+        pointer_deg=0.0,
+        storm_cx=SP / 2 - r_sp * 0.44,
+        storm_cy=SP / 2 + r_sp * 0.14,
+        storm_scale=1.28,
+        storm_alpha=1.0,
     )
     p_splash = os.path.join(args.out, "geosweep-supercell-v2-splash-icon-288dp.png")
     sp_img.save(p_splash, format="PNG")
@@ -498,13 +919,20 @@ def main():
     bg_432 = make_radial_bg(432, 432)
     comp_adaptive = Image.alpha_composite(bg_432, fg_432)
     crop_m = int(432 * (18.0 / 108.0))
-    vis_200 = comp_adaptive.crop((crop_m, crop_m, 432 - crop_m, 432 - crop_m)).resize((200, 200), Image.LANCZOS)
+    vis_200 = comp_adaptive.crop((crop_m, crop_m, 432 - crop_m, 432 - crop_m)).resize(
+        (200, 200), Image.Resampling.LANCZOS
+    )
 
     proof = Image.new("RGB", (980, 360), (15, 23, 42))
     pdraw = ImageDraw.Draw(proof)
     f_hdr = load_font(24, bold=True)
     f_lbl = load_font(20, bold=True)
-    pdraw.text((40, 22), "GeoSweep Supercell v2 — Adaptive Launcher Mask Preview", font=f_hdr, fill=(248, 250, 252))
+    pdraw.text(
+        (40, 22),
+        "GeoSweep Supercell v2 — Adaptive Launcher Mask Preview",
+        font=f_hdr,
+        fill=(248, 250, 252),
+    )
     masks = [
         ("Pixel (Circle)", apply_circle_mask(vis_200)),
         ("One UI (Squircle)", apply_rounded_mask(vis_200, radius=68)),
@@ -522,9 +950,18 @@ def main():
 
     # 5. Feature Graphic (1024x500, 24-bit RGB PNG NO ALPHA, 2x supersampled)
     FW, FH = 2048, 1000
-    banner = make_radial_bg(FW, FH, cx_ratio=0.26, cy_ratio=0.50, c_inner=(22, 45, 78), c_outer=(9, 15, 26))
+    banner = make_radial_bg(
+        FW, FH, cx_ratio=0.26, cy_ratio=0.50, c_inner=(22, 45, 78), c_outer=(9, 15, 26)
+    )
 
-    def _grid(d):
+    def _grid(d: ImageDraw.ImageDraw) -> None:
+        """Draw the cyan grid lines.
+
+        Parameters
+        ----------
+        d : ImageDraw.ImageDraw
+            Pillow drawing context receiving the overlay elements.
+        """
         for gx in range(0, FW, 128):
             d.line([(gx, 0), (gx, FH)], fill=(56, 189, 248, 18), width=2)
         for gy in range(0, FH, 128):
@@ -534,10 +971,17 @@ def main():
     emblem_cx, emblem_cy, emblem_r = 480.0, 500.0, 285.0
     rings_b = build_static_rings_layer(FW, FH, emblem_cx, emblem_cy, emblem_r)
     banner = render_supercell_v2(
-        banner, rings_b, emblem_cx, emblem_cy, emblem_r,
-        sweep_deg=68.0, pointer_deg=0.0,
-        storm_cx=emblem_cx - emblem_r * 0.44, storm_cy=emblem_cy + emblem_r * 0.14,
-        storm_scale=1.28, storm_alpha=1.0,
+        banner,
+        rings_b,
+        emblem_cx,
+        emblem_cy,
+        emblem_r,
+        sweep_deg=68.0,
+        pointer_deg=0.0,
+        storm_cx=emblem_cx - emblem_r * 0.44,
+        storm_cy=emblem_cy + emblem_r * 0.14,
+        storm_scale=1.28,
+        storm_alpha=1.0,
     )
 
     f_title = load_font(156, bold=True)
@@ -549,15 +993,39 @@ def main():
     tx0, tx1, ty = card_x0 + 36, card_x1 - 36, card_y0 + 112
     dot_x = tx0 + int((tx1 - tx0) * 0.78)
 
-    def _banner_ui(d):
+    def _banner_ui(d: ImageDraw.ImageDraw) -> None:
+        """Draw the title, subtitle, and playback controls in the banner.
+
+        Parameters
+        ----------
+        d : ImageDraw.ImageDraw
+            Pillow drawing context receiving the overlay elements.
+        """
         d.text((864, 245), "GeoSweep", font=f_title, fill=(248, 250, 252, 255))
         d.text((870, 442), "Real-Time Earth Observation", font=f_sub, fill=(56, 189, 248, 255))
-        d.rounded_rectangle([card_x0, card_y0, card_x1, card_y1], radius=24,
-                            fill=(15, 23, 42, 232), outline=(51, 65, 85, 255), width=3)
-        d.text((card_x0 + 34, card_y0 + 26), "RADAR  •  CLOUDS  •  OGC EDR", font=f_pill, fill=(226, 232, 240, 255))
-        d.rounded_rectangle([card_x1 - 166, card_y0 + 20, card_x1 - 28, card_y0 + 68], radius=18,
-                            fill=(16, 185, 129, 46), outline=(16, 185, 129, 170), width=2)
-        d.ellipse([card_x1 - 148, card_y0 + 36, card_x1 - 132, card_y0 + 52], fill=(52, 211, 153, 255))
+        d.rounded_rectangle(
+            [card_x0, card_y0, card_x1, card_y1],
+            radius=24,
+            fill=(15, 23, 42, 232),
+            outline=(51, 65, 85, 255),
+            width=3,
+        )
+        d.text(
+            (card_x0 + 34, card_y0 + 26),
+            "RADAR  •  CLOUDS  •  OGC EDR",
+            font=f_pill,
+            fill=(226, 232, 240, 255),
+        )
+        d.rounded_rectangle(
+            [card_x1 - 166, card_y0 + 20, card_x1 - 28, card_y0 + 68],
+            radius=18,
+            fill=(16, 185, 129, 46),
+            outline=(16, 185, 129, 170),
+            width=2,
+        )
+        d.ellipse(
+            [card_x1 - 148, card_y0 + 36, card_x1 - 132, card_y0 + 52], fill=(52, 211, 153, 255)
+        )
         d.text((card_x1 - 120, card_y0 + 27), "LIVE", font=f_axis, fill=(52, 211, 153, 255))
         d.line([(tx0, ty), (tx1, ty)], fill=(51, 65, 85, 255), width=10)
         d.line([(tx0, ty), (dot_x, ty)], fill=(56, 189, 248, 255), width=10)
@@ -565,11 +1033,22 @@ def main():
         d.text((tx1 - 70, ty + 18), "Now", font=f_axis, fill=(148, 163, 184, 255))
 
     banner = composite_layer(banner, _banner_ui)
-    banner = composite_layer(banner, lambda d: d.ellipse([dot_x - 24, ty - 24, dot_x + 24, ty + 24], fill=(56, 189, 248, 75)))
-    banner = composite_layer(banner, lambda d: d.ellipse([dot_x - 13, ty - 13, dot_x + 13, ty + 13], fill=(56, 189, 248, 255), outline=(255, 255, 255, 255), width=4))
+    banner = composite_layer(
+        banner,
+        lambda d: d.ellipse([dot_x - 24, ty - 24, dot_x + 24, ty + 24], fill=(56, 189, 248, 75)),
+    )
+    banner = composite_layer(
+        banner,
+        lambda d: d.ellipse(
+            [dot_x - 13, ty - 13, dot_x + 13, ty + 13],
+            fill=(56, 189, 248, 255),
+            outline=(255, 255, 255, 255),
+            width=4,
+        ),
+    )
 
     p_banner = os.path.join(args.out, "geosweep-supercell-v2-feature-graphic-1024x500.png")
-    banner.resize((1024, 500), Image.LANCZOS).convert("RGB").save(p_banner, format="PNG")
+    banner.resize((1024, 500), Image.Resampling.LANCZOS).convert("RGB").save(p_banner, format="PNG")
 
     # 6. Static Stepped SVG
     p_svg = os.path.join(args.out, "geosweep-supercell-v2-icon-512x512.svg")
@@ -585,7 +1064,7 @@ def main():
     # completely to leave a clear radar display at the end of the sequence.
     baseline_x = R / 2 - r_a * 0.44
     baseline_y = R / 2 + r_a * 0.14
-    baseline_frame = icon_hi.resize((R, R), Image.LANCZOS).convert("RGB")
+    baseline_frame = icon_hi.resize((R, R), Image.Resampling.LANCZOS).convert("RGB")
 
     frames_rgb = []
     frames_256 = []
@@ -597,7 +1076,7 @@ def main():
         sweep_deg = (68.0 + t * 360.0) % 360.0
         pointer_deg = (pointer_bearing_at(t) - pointer_bearing_at(0.0)) % 360.0
 
-        travel = t ** 1.8
+        travel = t**1.8
         sx = baseline_x + r_a * 2.0 * travel
         sy = baseline_y - r_a * 1.6 * travel
         breakup = min(1.0, max(0.0, (t - 0.30) / 0.55))
@@ -609,11 +1088,19 @@ def main():
         storm_alpha = 1.0 - fade
 
         frame = render_supercell_v2(
-            bg_a, rings_a, R / 2, R / 2, r_a,
-            sweep_deg=sweep_deg, pointer_deg=pointer_deg,
-            storm_cx=sx, storm_cy=sy,
-            storm_scale=storm_scale, storm_alpha=storm_alpha,
-            pulse_phase=t, apply_sweep_boost=True,
+            bg_a,
+            rings_a,
+            R / 2,
+            R / 2,
+            r_a,
+            sweep_deg=sweep_deg,
+            pointer_deg=pointer_deg,
+            storm_cx=sx,
+            storm_cy=sy,
+            storm_scale=storm_scale,
+            storm_alpha=storm_alpha,
+            pulse_phase=t,
+            apply_sweep_boost=True,
             storm_rotation_deg=storm_rotation,
             storm_evolution_phase=t,
             clip_storm_to_radar=False,
@@ -622,37 +1109,58 @@ def main():
         if t == 0.0:
             rgb = baseline_frame.copy()
         frames_rgb.append(rgb)
-        frames_256.append(rgb.resize((256, 256), Image.LANCZOS))
+        frames_256.append(rgb.resize((256, 256), Image.Resampling.LANCZOS))
         if i in sample_indices:
-            sample_frames.append((i, sweep_deg, pointer_deg, rgb.resize((200, 200), Image.LANCZOS)))
+            sample_frames.append(
+                (i, sweep_deg, pointer_deg, rgb.resize((200, 200), Image.Resampling.LANCZOS))
+            )
 
     duration_ms = int(round(1000.0 / args.fps))
 
     p_webp = os.path.join(args.out, "geosweep-supercell-v2-animated-512x512.webp")
     frames_rgb[0].save(
-        p_webp, format="WEBP", save_all=True, append_images=frames_rgb[1:],
-        duration=duration_ms, loop=0, quality=88, method=4,
+        p_webp,
+        format="WEBP",
+        save_all=True,
+        append_images=frames_rgb[1:],
+        duration=duration_ms,
+        loop=0,
+        quality=88,
+        method=4,
     )
 
     p_gif512 = os.path.join(args.out, "geosweep-supercell-v2-animated-512x512.gif")
     frames_rgb[0].save(
-        p_gif512, save_all=True, append_images=frames_rgb[1:],
-        duration=duration_ms, loop=0, optimize=True,
+        p_gif512,
+        save_all=True,
+        append_images=frames_rgb[1:],
+        duration=duration_ms,
+        loop=0,
+        optimize=True,
     )
 
     p_gif256 = os.path.join(args.out, "geosweep-supercell-v2-animated-256x256.gif")
     frames_256_p = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT) for f in frames_256]
     frames_256_p[0].save(
-        p_gif256, save_all=True, append_images=frames_256_p[1:],
-        duration=duration_ms, loop=0, optimize=True,
+        p_gif256,
+        save_all=True,
+        append_images=frames_256_p[1:],
+        duration=duration_ms,
+        loop=0,
+        optimize=True,
     )
 
     strip = Image.new("RGB", (1340, 290), (15, 23, 42))
     sdraw = ImageDraw.Draw(strip)
     f_shdr = load_font(22, bold=True)
     f_slbl = load_font(15, bold=False)
-    sdraw.text((24, 14), "GeoSweep Supercell v2 Animated Logo — Moving Stepped Supercell + Radar Sweep", font=f_shdr, fill=(248, 250, 252))
-    for idx, (f_idx, sw, pt, thumb) in enumerate(sample_frames):
+    sdraw.text(
+        (24, 14),
+        "GeoSweep Supercell v2 Animated Logo — Moving Stepped Supercell + Radar Sweep",
+        font=f_shdr,
+        fill=(248, 250, 252),
+    )
+    for idx, (_f_idx, sw, pt, thumb) in enumerate(sample_frames):
         px = 24 + idx * 218
         py = 52
         strip.paste(thumb, (px, py))
@@ -663,7 +1171,18 @@ def main():
     p_strip = os.path.join(args.out, "geosweep-supercell-v2-animated-preview-strip.png")
     strip.save(p_strip, format="PNG")
 
-    for p in [p_icon_512, p_fg_432, p_splash, p_mask, p_banner, p_svg, p_webp, p_gif512, p_gif256, p_strip]:
+    for p in [
+        p_icon_512,
+        p_fg_432,
+        p_splash,
+        p_mask,
+        p_banner,
+        p_svg,
+        p_webp,
+        p_gif512,
+        p_gif256,
+        p_strip,
+    ]:
         print(f"Created {os.path.basename(p)}: {os.path.getsize(p):,} bytes")
 
 

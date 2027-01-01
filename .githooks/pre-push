@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+set -eu
+
+# GUI clients on Windows may start outside the Miniforge environment.
+for _dir in \
+  "$HOME/miniforge3" \
+  "$HOME/miniforge3/Scripts" \
+  "$HOME/miniforge3/Library/bin" \
+  "$HOME/mambaforge" \
+  "$HOME/mambaforge/Scripts" \
+  "$HOME/miniconda3" \
+  "$HOME/miniconda3/Scripts" \
+  "$HOME/anaconda3" \
+  "$HOME/anaconda3/Scripts"; do
+  if [ -d "$_dir" ]; then
+    case ":$PATH:" in
+      *":$_dir:"*) ;;
+      *) PATH="$_dir:$PATH" ;;
+    esac
+  fi
+done
+export PATH
+
+if command -v python3 >/dev/null 2>&1 && python3 --version >/dev/null 2>&1; then
+  PYTHON_BIN=python3
+elif command -v python >/dev/null 2>&1 && python --version >/dev/null 2>&1; then
+  PYTHON_BIN=python
+elif [ -x "$HOME/miniforge3/python.exe" ]; then
+  PYTHON_BIN="$HOME/miniforge3/python.exe"
+elif [ -x "$HOME/miniforge3/python" ]; then
+  PYTHON_BIN="$HOME/miniforge3/python"
+else
+  printf '%s\n' 'Python 3 is required to run the GeoSweep pre-push checks.' >&2
+  exit 1
+fi
+
+exec "$PYTHON_BIN" tools/run_checks.py </dev/null

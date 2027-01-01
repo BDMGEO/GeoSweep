@@ -1,0 +1,14 @@
+# Python 3.11+ quality checks. Optional artwork and GIS runtimes are separate.
+pre-commit==4.6.0
+ruff==0.15.15
+mypy==2.1.0
+cryptography==51.0.0
+matplotlib==3.11.2
+numpy==2.3.5
+pillow==11.3.0
+types-geopandas==1.2.1.20261226
+types-jsonschema==4.26.0.20261230
+# Newer rpds stubs use Python 3.12 type parameter syntax.
+rpds-py==0.27.1
+types-reportlab==5.1.3.20261229
+types-shapely==2.2.0.20261229

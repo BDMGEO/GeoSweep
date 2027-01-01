@@ -4,18 +4,23 @@
 from __future__ import annotations
 
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
+from pathlib import Path
 import re
 import sys
+from typing import TypedDict, cast
 import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
-from html.parser import HTMLParser
-from pathlib import Path
 
 REQUIRED_SITE_FILES = (
     ".nojekyll",
+    "docs/ci-cd.html",
+    "docs/ci-cd.md",
+    "docs/coverage-and-testing.html",
+    "docs/coverage-and-testing.md",
     "index.html",
     "features.html",
     "compare.html",
@@ -102,9 +107,7 @@ REQUIRED_SITE_FILES = (
     "schemas/portable-config.v1.schema.json",
 )
 
-SITEMAP_BASE_URLS = (
-    "https://geosweep.app/",
-)
+SITEMAP_BASE_URLS = ("https://geosweep.app/",)
 
 IGNORED_LINK_SCHEMES = (
     "http://",
@@ -152,7 +155,7 @@ REL_ASSET_404_RE = re.compile(r'(?:href|src)="\./(?:assets/|styles\.css|app\.js)
 CLOUDFLARE_BEACON_SNIPPET = (
     "<!-- Cloudflare Web Analytics -->"
     "<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' "
-    "data-cf-beacon='{\"token\": \"b8aab094006b4e148442457b24854258\"}'>"
+    'data-cf-beacon=\'{"token": "b8aab094006b4e148442457b24854258"}\'>'
     "</script><!-- End Cloudflare Web Analytics -->"
 )
 CLOUDFLARE_SCRIPT_ORIGIN = "https://static.cloudflareinsights.com"
@@ -164,10 +167,60 @@ MARKDOWN_INLINE_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 HEADING_STRIP_RE = re.compile(r"[^\w\s-]", re.UNICODE)
 
 
+class _FileStamp(TypedDict):
+    mtime_ns: int
+    size: int
+
+
+class _HtmlEntry(_FileStamp):
+    links: list[tuple[str, str, str | None]]
+
+
+class _SiteCache(TypedDict, total=False):
+    validator_sig: list[int]
+    html: dict[str, _HtmlEntry]
+    press_kit_zip: _FileStamp
+
+
 class SiteHtmlParser(HTMLParser):
-    """Collect title, meta description, text, href/src attributes, and JSON-LD blocks."""
+    """Collect page metadata, visible text, scripts, and links for policy checks.
+
+    Attributes
+    ----------
+    in_title : bool
+        Whether the title element is open.
+    title_chunks : list[str]
+        Text from title elements.
+    meta_descriptions : list[str]
+        Trimmed description metadata.
+    text_chunks : list[str]
+        Text outside script and style elements.
+    links : list[tuple[str, str, str or None]]
+        Tag, attribute name, and raw href or src value.
+    in_ld_json : bool
+        Whether a structured data script is open.
+    ld_json_chunks : list[str]
+        Pending JSON-LD text fragments.
+    ld_json_blocks : list[str]
+        Completed JSON-LD payloads.
+    in_exec_script : bool
+        Whether a non-JSON-LD script is open.
+    exec_script_chunks : list[str]
+        Pending executable script text.
+    inline_exec_scripts : list[str]
+        Nonempty inline script bodies.
+    is_redirect : bool
+        Whether the page contains a refresh directive.
+    csp_values : list[str]
+        Content security policies in source order.
+    has_style_tag : bool
+        Whether any style element was seen.
+    inline_style_count : int
+        Number of elements with a style attribute.
+    """
 
     def __init__(self) -> None:
+        """Initialize an empty page scan with character reference conversion enabled."""
         super().__init__(convert_charrefs=True)
         self.in_title = False
         self.title_chunks: list[str] = []
@@ -187,6 +240,15 @@ class SiteHtmlParser(HTMLParser):
         self._skip_text_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Record metadata and links and enter script, style, or title contexts.
+
+        Parameters
+        ----------
+        tag : str
+            HTML element name.
+        attrs : list[tuple[str, str | None]]
+            Attribute names and optional raw values.
+        """
         tag_lower = tag.lower()
         attr_map = {k.lower(): v for k, v in attrs}
 
@@ -222,6 +284,13 @@ class SiteHtmlParser(HTMLParser):
                 self.links.append((tag_lower, attr_name, attr_map[attr_name]))
 
     def handle_endtag(self, tag: str) -> None:
+        """Close a title or style context or commit a complete script body.
+
+        Parameters
+        ----------
+        tag : str
+            Name of the closed HTML element.
+        """
         tag_lower = tag.lower()
         if tag_lower == "title":
             self.in_title = False
@@ -238,11 +307,17 @@ class SiteHtmlParser(HTMLParser):
                     self.inline_exec_scripts.append(inline_body)
                 self.exec_script_chunks = []
                 self.in_exec_script = False
-        elif tag_lower == "style":
-            if self._skip_text_depth > 0:
-                self._skip_text_depth -= 1
+        elif tag_lower == "style" and self._skip_text_depth > 0:
+            self._skip_text_depth -= 1
 
     def handle_data(self, data: str) -> None:
+        """Append text to the active metadata, script, and visible text buffers.
+
+        Parameters
+        ----------
+        data : str
+            Character data emitted by the HTML parser.
+        """
         if self.in_title:
             self.title_chunks.append(data)
         if self.in_ld_json:
@@ -254,7 +329,20 @@ class SiteHtmlParser(HTMLParser):
 
 
 def _entry_is_file(path: Path, cache: dict[Path, dict[str, bool]] | None) -> bool | None:
-    """True for files, False for directories and None for missing entries."""
+    """Classify a filesystem entry, optionally caching its parent directory.
+
+    Parameters
+    ----------
+    path : Path
+        Candidate file or directory.
+    cache : dict[Path, dict[str, bool]] | None
+        Mutable directory listings, or None for direct filesystem checks.
+
+    Returns
+    -------
+    bool or None
+        True for a file, False for a directory, or None for an unavailable entry.
+    """
     if cache is None:
         return True if path.is_file() else False if path.is_dir() else None
     parent = path.parent
@@ -263,7 +351,8 @@ def _entry_is_file(path: Path, cache: dict[Path, dict[str, bool]] | None) -> boo
             with os.scandir(parent) as entries:
                 cache[parent] = {
                     entry.name: entry.is_file()
-                    for entry in entries if entry.is_file() or entry.is_dir()
+                    for entry in entries
+                    if entry.is_file() or entry.is_dir()
                 }
         except OSError:
             return None
@@ -272,6 +361,20 @@ def _entry_is_file(path: Path, cache: dict[Path, dict[str, bool]] | None) -> boo
 
 def _resolve_path(base: Path, relative: str) -> Path:
     # Resolve before traversing ".." even on Windows, which normalizes it lexically.
+    """Resolve symlinks before following each parent traversal.
+
+    Parameters
+    ----------
+    base : Path
+        Directory containing the referencing document.
+    relative : str
+        Decoded path from the link.
+
+    Returns
+    -------
+    Path
+        Resolved filesystem location, which may be outside the starting directory.
+    """
     target = base
     for part in Path(relative).parts:
         target = target.resolve().parent if part == ".." else target / part
@@ -287,7 +390,32 @@ def resolve_site_target(
     resolve_cache: dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
 ) -> tuple[Path | None, str | None]:
-    """Resolve a relative href/src inside site/ and verify it exists."""
+    """Resolve a local site reference and check directory indexes and containment.
+
+    Parameters
+    ----------
+    base_dir : Path
+        Directory containing the referring HTML or manifest.
+    site_dir : Path
+        Directory containing the published site.
+    raw_ref : str
+        Unmodified href or src attribute.
+    allow_root_relative : bool
+        Permit leading slashes and resolve them against the site root.
+    site_resolved : Path | None
+        Resolved site root for containment checks, computed on demand if omitted.
+    resolve_cache : dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None
+        Optional shared cache of classified targets keyed by base, reference, and root
+        policy.
+    dir_entries_cache : dict[Path, dict[str, bool]] | None
+        Optional directory listing cache updated as paths are visited.
+
+    Returns
+    -------
+    tuple[Path or None, str or None]
+        Resolved file and diagnostic. Ignored fragments and external URLs yield two None
+        values. Invalid targets yield only a diagnostic.
+    """
     ref = raw_ref.strip()
     if not ref:
         return None, "empty reference"
@@ -310,7 +438,11 @@ def resolve_site_target(
             return None, f"reference escapes site/ directory: {raw_ref!r}"
         # Preserve the supplied spelling for the directory cache on Windows.
         name = Path(relative).name
-        candidate = target.with_name(name) if name and name != ".." and name.casefold() == target.name.casefold() else target
+        candidate = (
+            target.with_name(name)
+            if name and name != ".." and name.casefold() == target.name.casefold()
+            else target
+        )
         is_file = _entry_is_file(candidate, dir_entries_cache)
         if is_file:
             return target, None
@@ -348,7 +480,19 @@ def resolve_site_target(
 def check_cloudflare_analytics(
     rel_html: str, content: str, parser: SiteHtmlParser, errors: list[str]
 ) -> None:
-    """Enforce exact Cloudflare Web Analytics beacon and CSP origins on content pages."""
+    """Check beacon counts and required CSP origins on non-redirect pages.
+
+    Parameters
+    ----------
+    rel_html : str
+        Page path relative to the site root.
+    content : str
+        Original HTML including beacon comments.
+    parser : SiteHtmlParser
+        Parsed redirect and policy metadata.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
     if parser.is_redirect:
         return
 
@@ -360,9 +504,7 @@ def check_cloudflare_analytics(
 
     beacon_refs = content.count("beacon.min.js")
     if beacon_refs != 1:
-        errors.append(
-            f"site/{rel_html}: expected 1 beacon.min.js reference, found {beacon_refs}"
-        )
+        errors.append(f"site/{rel_html}: expected 1 beacon.min.js reference, found {beacon_refs}")
 
     start_comments = content.count("<!-- Cloudflare Web Analytics -->")
     end_comments = content.count("<!-- End Cloudflare Web Analytics -->")
@@ -374,16 +516,21 @@ def check_cloudflare_analytics(
     if parser.csp_values:
         csp = parser.csp_values[-1]
         if CLOUDFLARE_SCRIPT_ORIGIN not in csp:
-            errors.append(
-                f"site/{rel_html}: CSP missing {CLOUDFLARE_SCRIPT_ORIGIN}"
-            )
+            errors.append(f"site/{rel_html}: CSP missing {CLOUDFLARE_SCRIPT_ORIGIN}")
         if CLOUDFLARE_CONNECT_ORIGIN not in csp:
-            errors.append(
-                f"site/{rel_html}: CSP missing {CLOUDFLARE_CONNECT_ORIGIN}"
-            )
+            errors.append(f"site/{rel_html}: CSP missing {CLOUDFLARE_CONNECT_ORIGIN}")
 
 
 def check_cloudflare_headers(site_dir: Path, errors: list[str]) -> None:
+    """Check an existing headers file for required origins and unsafe inline access.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
     headers_path = site_dir / "_headers"
     if not headers_path.is_file():
         return
@@ -401,13 +548,24 @@ def check_cloudflare_headers(site_dir: Path, errors: list[str]) -> None:
 
 
 def check_required_files(site_dir: Path, errors: list[str]) -> None:
+    """Check site inventory and root-relative error-page assets and warn about hosting.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
     four_oh_four = site_dir / "404.html"
     if four_oh_four.exists():
         f_txt = four_oh_four.read_text(encoding="utf-8")
         if REL_ASSET_404_RE.search(f_txt):
             errors.append("404.html must use root-relative / paths instead of ./ (404_REL_ASSET)")
     if (site_dir / "CNAME").exists() and (site_dir / "_headers").exists():
-        print("WARN: site/_headers is ignored by GitHub Pages; verify live headers with python tools/checks/check_live_headers.py (AUD-01).")
+        print(
+            "WARN: site/_headers is ignored by GitHub Pages; verify live headers with python tools/checks/check_live_headers.py (AUD-01)."
+        )
     for rel in REQUIRED_SITE_FILES:
         path = site_dir / rel
         if not path.is_file():
@@ -420,8 +578,31 @@ def check_html_files(
     site_resolved: Path | None = None,
     resolve_cache: dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
-    incremental_cache: dict | None = None,
+    incremental_cache: _SiteCache | None = None,
 ) -> int:
+    """Validate HTML content, metadata, script policy, and local references.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    site_resolved : Path | None
+        Resolved site root for containment checks, computed on demand if omitted.
+    resolve_cache : dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None
+        Optional shared cache of classified targets keyed by base, reference, and root
+        policy.
+    dir_entries_cache : dict[Path, dict[str, bool]] | None
+        Optional directory listing cache updated as paths are visited.
+    incremental_cache : _SiteCache | None
+        Mutable cache of successful checks, or None to force a fresh scan.
+
+    Returns
+    -------
+    int
+        Number of HTML files discovered, including cached and unreadable pages.
+    """
     html_files = sorted(site_dir.rglob("*.html"))
     if not html_files:
         errors.append("No HTML files found under site/")
@@ -433,7 +614,9 @@ def check_html_files(
         resolve_cache = {}
     if dir_entries_cache is None:
         dir_entries_cache = {}
-    cached_html = incremental_cache.setdefault("html", {}) if incremental_cache is not None else None
+    cached_html = (
+        incremental_cache.setdefault("html", {}) if incremental_cache is not None else None
+    )
 
     for html_path in html_files:
         rel_html = html_path.relative_to(site_dir).as_posix()
@@ -466,7 +649,7 @@ def check_html_files(
                     )
                     if err:
                         errors.append(
-                            f"site/{rel_html}: <{tag_name} {attr_name}=\"{raw_val}\"> -> {err}"
+                            f'site/{rel_html}: <{tag_name} {attr_name}="{raw_val}"> -> {err}'
                         )
                 continue
 
@@ -480,15 +663,13 @@ def check_html_files(
         lower_content = content.lower()
         for banned, banned_lower in BANNED_HTML_TERMS_LOWER:
             if banned_lower in lower_content:
-                errors.append(
-                    f"site/{rel_html}: contains banned or inaccurate term {banned!r}"
-                )
+                errors.append(f"site/{rel_html}: contains banned or inaccurate term {banned!r}")
 
         parser = SiteHtmlParser()
         try:
             parser.feed(content)
             parser.close()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             errors.append(f"site/{rel_html}: HTML parse error ({exc})")
             continue
 
@@ -497,9 +678,7 @@ def check_html_files(
             errors.append(f"site/{rel_html}: missing or empty <title>")
 
         if not any(desc for desc in parser.meta_descriptions):
-            errors.append(
-                f"site/{rel_html}: missing or empty <meta name=\"description\">"
-            )
+            errors.append(f'site/{rel_html}: missing or empty <meta name="description">')
 
         visible_text = "".join(parser.text_chunks)
         if "GeoSweep" not in visible_text:
@@ -512,16 +691,29 @@ def check_html_files(
                 f"site/{rel_html}: found {len(parser.inline_exec_scripts)} inline executable <script> block(s) violating CSP script-src"
             )
         if parser.has_style_tag:
-            errors.append(f"site/{rel_html}: inline <style> block violates zero-'unsafe-inline' CSP")
+            errors.append(
+                f"site/{rel_html}: inline <style> block violates zero-'unsafe-inline' CSP"
+            )
         if parser.inline_style_count:
-            errors.append(f"site/{rel_html}: {parser.inline_style_count} inline style=\"...\" attribute(s) violate zero-'unsafe-inline' CSP")
+            errors.append(
+                f"site/{rel_html}: {parser.inline_style_count} inline style=\"...\" attribute(s) violate zero-'unsafe-inline' CSP"
+            )
         for csp in parser.csp_values:
             if "'unsafe-inline'" in csp:
                 errors.append(f"site/{rel_html}: meta CSP must not contain 'unsafe-inline'")
             if rel_html != "index.html" and "unpkg.com" in csp:
-                errors.append(f"site/{rel_html}: unpkg.com CSP origin should be scoped to index.html only")
-        if not parser.is_redirect and rel_html != "404.html" and not rel_html.startswith("docs/") and not rel_html.startswith("open/"):
-            hrefs = {val for tag, attr, val in parser.links if tag == "a" and attr == "href" and val}
+                errors.append(
+                    f"site/{rel_html}: unpkg.com CSP origin should be scoped to index.html only"
+                )
+        if (
+            not parser.is_redirect
+            and rel_html != "404.html"
+            and not rel_html.startswith("docs/")
+            and not rel_html.startswith("open/")
+        ):
+            hrefs = {
+                val for tag, attr, val in parser.links if tag == "a" and attr == "href" and val
+            }
             if "./legal.html" not in hrefs:
                 errors.append(f"site/{rel_html}: footer missing ./legal.html disambiguation link")
 
@@ -529,22 +721,18 @@ def check_html_files(
             stripped_block = block.strip()
             if not stripped_block:
                 errors.append(
-                    f"site/{rel_html}: empty <script type=\"application/ld+json\"> block #{idx}"
+                    f'site/{rel_html}: empty <script type="application/ld+json"> block #{idx}'
                 )
                 continue
             try:
                 json.loads(stripped_block)
             except json.JSONDecodeError as exc:
-                errors.append(
-                    f"site/{rel_html}: invalid JSON-LD block #{idx} ({exc})"
-                )
+                errors.append(f"site/{rel_html}: invalid JSON-LD block #{idx} ({exc})")
 
         allow_root_relative = rel_html == "404.html"
         for tag_name, attr_name, raw_val in parser.links:
             if raw_val is None or not raw_val.strip():
-                errors.append(
-                    f"site/{rel_html}: <{tag_name} {attr_name}> is empty"
-                )
+                errors.append(f"site/{rel_html}: <{tag_name} {attr_name}> is empty")
                 continue
             _, err = resolve_site_target(
                 html_path.parent,
@@ -556,9 +744,7 @@ def check_html_files(
                 dir_entries_cache=dir_entries_cache,
             )
             if err:
-                errors.append(
-                    f"site/{rel_html}: <{tag_name} {attr_name}=\"{raw_val}\"> -> {err}"
-                )
+                errors.append(f'site/{rel_html}: <{tag_name} {attr_name}="{raw_val}"> -> {err}')
 
         if cached_html is not None and file_stat is not None:
             if len(errors) == file_error_start:
@@ -580,6 +766,22 @@ def check_json_configs(
     resolve_cache: dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
 ) -> None:
+    """Check web manifest icon targets and the Android asset links array.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    site_resolved : Path | None
+        Resolved site root for containment checks, computed on demand if omitted.
+    resolve_cache : dict[tuple[Path, str, bool], tuple[Path | None, str | None]] | None
+        Optional shared cache of classified targets keyed by base, reference, and root
+        policy.
+    dir_entries_cache : dict[Path, dict[str, bool]] | None
+        Optional directory listing cache updated as paths are visited.
+    """
     manifest_path = site_dir / "site.webmanifest"
     if manifest_path.is_file():
         try:
@@ -593,9 +795,7 @@ def check_json_configs(
             else:
                 for idx, icon in enumerate(icons):
                     if not isinstance(icon, dict) or not isinstance(icon.get("src"), str):
-                        errors.append(
-                            f"site/site.webmanifest: icon #{idx} missing 'src' string"
-                        )
+                        errors.append(f"site/site.webmanifest: icon #{idx} missing 'src' string")
                         continue
                     _, err = resolve_site_target(
                         site_dir,
@@ -618,9 +818,7 @@ def check_json_configs(
             errors.append(f"site/.well-known/assetlinks.json: invalid JSON ({exc})")
         else:
             if not isinstance(assetlinks, list) or not assetlinks:
-                errors.append(
-                    "site/.well-known/assetlinks.json: expected a non-empty JSON array"
-                )
+                errors.append("site/.well-known/assetlinks.json: expected a non-empty JSON array")
 
 
 def check_sitemap(
@@ -628,12 +826,28 @@ def check_sitemap(
     errors: list[str],
     site_resolved: Path | None = None,
 ) -> int:
+    """Check canonical sitemap locations against files under the site root.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    site_resolved : Path | None
+        Resolved site root for containment checks, computed on demand if omitted.
+
+    Returns
+    -------
+    int
+        Number of location elements, or zero for an absent or unreadable sitemap.
+    """
     sitemap_path = site_dir / "sitemap.xml"
     if not sitemap_path.is_file():
         return 0
 
     try:
-        tree = ET.parse(sitemap_path)
+        tree = ET.parse(sitemap_path)  # noqa: S314 - local repository sitemap
     except (OSError, ET.ParseError) as exc:
         errors.append(f"site/sitemap.xml: XML parse error ({exc})")
         return 0
@@ -664,7 +878,7 @@ def check_sitemap(
             )
             continue
 
-        rel = loc_text[len(matched_base):]
+        rel = loc_text[len(matched_base) :]
         rel = urllib.parse.unquote(urllib.parse.urlsplit(rel).path)
         if rel == "" or rel.endswith("/"):
             rel = f"{rel}index.html"
@@ -676,19 +890,26 @@ def check_sitemap(
             target_cache[rel] = cached
         in_site, is_file = cached
         if not in_site:
-            errors.append(
-                f"site/sitemap.xml: <loc>{loc_text}</loc> escapes site/"
-            )
+            errors.append(f"site/sitemap.xml: <loc>{loc_text}</loc> escapes site/")
         elif not is_file:
-            errors.append(
-                f"site/sitemap.xml: <loc>{loc_text}</loc> -> missing site/{rel}"
-            )
+            errors.append(f"site/sitemap.xml: <loc>{loc_text}</loc> -> missing site/{rel}")
 
     return len(locs)
 
 
 def strip_markdown_code(text: str) -> str:
-    """Remove fenced code blocks and inline code spans before scanning links."""
+    """Remove fenced blocks and inline code spans before scanning links.
+
+    Parameters
+    ----------
+    text : str
+        Markdown document with possible backtick or tilde fences.
+
+    Returns
+    -------
+    str
+        Remaining lines joined by newline characters.
+    """
     lines: list[str] = []
     in_fence = False
     fence_marker = ""
@@ -708,6 +929,15 @@ def strip_markdown_code(text: str) -> str:
 
 
 def validate_press_kit_manifest(site_dir: Path, errors: list[str]) -> None:
+    """Compare the recorded size and SHA-256 with the archive when both files exist.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
     zip_path = site_dir / "press-kit.zip"
     manifest_path = site_dir / "press-kit.json"
     if not zip_path.is_file() or not manifest_path.is_file():
@@ -741,8 +971,19 @@ def validate_press_kit_manifest(site_dir: Path, errors: list[str]) -> None:
 def validate_press_kit_zip(
     site_dir: Path,
     errors: list[str],
-    incremental_cache: dict | None = None,
+    incremental_cache: _SiteCache | None = None,
 ) -> None:
+    """Check ZIP integrity and required press assets unless a valid stamp matches.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    incremental_cache : _SiteCache | None
+        Mutable cache of successful checks, or None to force a fresh scan.
+    """
     zip_path = site_dir / "press-kit.zip"
     if not zip_path.is_file():
         return
@@ -801,7 +1042,18 @@ def validate_press_kit_zip(
 
 
 def extract_markdown_anchors(text: str) -> set[str]:
-    """Extract GitHub-style heading anchor slugs from Markdown text."""
+    """Build heading slugs and suffix duplicate headings in document order.
+
+    Parameters
+    ----------
+    text : str
+        Markdown source including any fenced code examples.
+
+    Returns
+    -------
+    set[str]
+        Heading anchors outside code fences, with numeric suffixes on duplicates.
+    """
     anchors: set[str] = set()
     seen: dict[str, int] = {}
     in_fence = False
@@ -837,6 +1089,24 @@ def check_markdown_links(
     repo_resolved: Path | None = None,
     dir_entries_cache: dict[Path, dict[str, bool]] | None = None,
 ) -> tuple[int, int]:
+    """Check local Markdown paths and heading fragments outside code spans.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the source files.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    repo_resolved : Path | None
+        Resolved repository directory used to identify generated build paths.
+    dir_entries_cache : dict[Path, dict[str, bool]] | None
+        Optional directory listing cache updated as paths are visited.
+
+    Returns
+    -------
+    tuple[int, int]
+        Number of documents selected and local links or anchors encountered.
+    """
     md_files: list[Path] = []
     for root_doc in ("README.md", "PRIVACY.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
         doc_path = repo_root / root_doc
@@ -891,7 +1161,7 @@ def check_markdown_links(
             if not raw_target:
                 continue
             if raw_target.startswith("<") and ">" in raw_target:
-                target = raw_target[1:raw_target.index(">")].strip()
+                target = raw_target[1 : raw_target.index(">")].strip()
             else:
                 target = raw_target.split()[0]
 
@@ -929,14 +1199,27 @@ def check_markdown_links(
                 continue
             if not exists:
                 errors.append(f"{rel_md}: broken Markdown link ({target})")
-            elif fragment and resolved.suffix.lower() == ".md" and resolved.is_file():
-                if fragment not in _get_anchors(resolved):
-                    errors.append(f"{rel_md}: broken Markdown anchor ({target})")
+            elif (
+                fragment
+                and resolved.suffix.lower() == ".md"
+                and resolved.is_file()
+                and fragment not in _get_anchors(resolved)
+            ):
+                errors.append(f"{rel_md}: broken Markdown anchor ({target})")
 
     return len(md_files), link_count
 
 
 def check_no_duplicate_library_configs(repo_root: Path, errors: list[str]) -> None:
+    """Report duplicated canonical configuration and Kotlin text handoffs.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the source files.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
     lib_dir = repo_root / "library"
     if not lib_dir.is_dir():
         return
@@ -957,6 +1240,17 @@ def check_no_duplicate_library_configs(repo_root: Path, errors: list[str]) -> No
 
 
 def check_hardened_repo_hygiene(repo_root: Path, site_dir: Path, errors: list[str]) -> None:
+    """Check corpus size, DOM usage, Android attribution, and catalog encoding.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the source files.
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
     llms_txt = site_dir / "llms.txt"
     if llms_txt.is_file():
         llms_size = llms_txt.stat().st_size
@@ -974,7 +1268,9 @@ def check_hardened_repo_hygiene(repo_root: Path, site_dir: Path, errors: list[st
 
     strings_xml = repo_root / "app" / "src" / "main" / "res" / "values" / "strings.xml"
     if strings_xml.is_file() and "Security Crypto" in strings_xml.read_text(encoding="utf-8"):
-        errors.append("app/src/main/res/values/strings.xml: stale 'Security Crypto' attribution found")
+        errors.append(
+            "app/src/main/res/values/strings.xml: stale 'Security Crypto' attribution found"
+        )
 
     catalog_json = repo_root / "app" / "src" / "main" / "assets" / "default_ogc_catalog.json"
     if catalog_json.is_file():
@@ -988,7 +1284,21 @@ def check_hardened_repo_hygiene(repo_root: Path, site_dir: Path, errors: list[st
                 errors.append(f"default_ogc_catalog.json: invalid JSON ({exc})")
 
 
-def _load_incremental_cache(cache_path: Path, script_path: Path) -> dict:
+def _load_incremental_cache(cache_path: Path, script_path: Path) -> _SiteCache:
+    """Reuse cached checks only when the validator size and modification time match.
+
+    Parameters
+    ----------
+    cache_path : Path
+        JSON cache file to inspect.
+    script_path : Path
+        Validator script used to invalidate stale entries.
+
+    Returns
+    -------
+    _SiteCache
+        Matching cache, newly initialized state, or an empty mapping if stat fails.
+    """
     try:
         st = script_path.stat()
         sig = [st.st_mtime_ns, st.st_size]
@@ -998,13 +1308,22 @@ def _load_incremental_cache(cache_path: Path, script_path: Path) -> dict:
         try:
             data = json.loads(cache_path.read_text(encoding="utf-8"))
             if isinstance(data, dict) and data.get("validator_sig") == sig:
-                return data
+                return cast(_SiteCache, data)
         except (OSError, json.JSONDecodeError):
             pass
     return {"validator_sig": sig, "html": {}}
 
 
-def _save_incremental_cache(cache_path: Path, data: dict) -> None:
+def _save_incremental_cache(cache_path: Path, data: _SiteCache) -> None:
+    """Persist successful checks when the cache directory is writable.
+
+    Parameters
+    ----------
+    cache_path : Path
+        Output JSON location.
+    data : _SiteCache
+        Validator signature and successful HTML and archive checks.
+    """
     try:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         cache_path.write_text(json.dumps(data), encoding="utf-8")
@@ -1012,7 +1331,51 @@ def _save_incremental_cache(cache_path: Path, data: dict) -> None:
         pass
 
 
+def check_current_sources(site_dir: Path, errors: list[str]) -> None:
+    # Keep historical release notes and v1.0.1 privacy disclosures intact.
+    """Find retired request origins and obsolete product claims on current pages.
+
+    Parameters
+    ----------
+    site_dir : Path
+        Directory containing the published site.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
+    retired = re.compile(
+        r"(?:tiles\.versatiles\.org|api\.open-meteo\.com|edr\.geosweep\.app)", re.I
+    )
+    for rel in ("hero-map.js", "status.js", "_headers"):
+        path = site_dir / rel
+        if path.is_file() and retired.search(path.read_text(encoding="utf-8")):
+            errors.append(f"{rel}: retired provider in an active web request or CSP")
+    for path in site_dir.rglob("*.html"):
+        page = path.read_text(encoding="utf-8")
+        for meta in re.findall(r"<meta[^>]+Content-Security-Policy[^>]+>", page, re.I):
+            if retired.search(meta):
+                errors.append(f"{path.name}: retired CSP origin")
+        if path.name in {
+            "features.html",
+            "index.html",
+            "science-and-accuracy.html",
+            "widget-and-hud.html",
+        } and re.search(
+            r"11\.8\.0|2\.9\.1|SatCORPS|WGS84 geodesic (?:range )?rings|2 km, 5 km, and 10 km",
+            page,
+            re.I,
+        ):
+            errors.append(f"{path.name}: stale version, feed, or range-ring claim")
+
+
 def main() -> int:
+    """Run site and Markdown validation and print counts and diagnostics.
+
+    Returns
+    -------
+    int
+        One for a missing site or validation errors, otherwise zero. Local runs refresh
+        the cache unless --full is supplied.
+    """
     repo_root = Path(__file__).resolve().parent.parent.parent
     site_dir = repo_root / "site"
     errors: list[str] = []
@@ -1028,9 +1391,7 @@ def main() -> int:
     )
     cache_path = repo_root / ".cache" / "validate_site.json"
     incremental_cache = (
-        _load_incremental_cache(cache_path, Path(__file__).resolve())
-        if use_cache
-        else None
+        _load_incremental_cache(cache_path, Path(__file__).resolve()) if use_cache else None
     )
 
     site_resolved = site_dir.resolve()
@@ -1038,6 +1399,7 @@ def main() -> int:
     dir_entries_cache: dict[Path, dict[str, bool]] = {}
 
     check_required_files(site_dir, errors)
+    check_current_sources(site_dir, errors)
     check_cloudflare_headers(site_dir, errors)
     validate_press_kit_zip(site_dir, errors, incremental_cache=incremental_cache)
     validate_press_kit_manifest(site_dir, errors)

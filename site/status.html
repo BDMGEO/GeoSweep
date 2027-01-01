@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Live Upstream Feed Status — GeoSweep</title>
-  <meta name="description" content="Client-side reachability and latency check for GeoSweep's default public basemap, radar, satellite, NOAA/NWS, and MSC GeoMet endpoints." />
+  <meta name="description" content="Client-side reachability check for selected public feeds. It does not measure app coverage or service reliability." />
   <link rel="canonical" href="https://geosweep.app/status.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/status.html" />
   <meta name="theme-color" content="#090F1A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org https://tiles.versatiles.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://tiles.versatiles.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
@@ -87,15 +87,15 @@
     <section id="endpoints">
       <div class="container">
         <div class="section-head">
-          <h2>Upstream Endpoint Reachability Matrix</h2>
-          <p>Live probes execute directly from your browser using CORS-safe HTTP GET requests; planned endpoints remain skipped so unprovisioned routes never trigger false failure alerts.</p>
+          <h2>Selected Upstream Reachability Checks</h2>
+          <p>These opt-in spot checks issue browser GET requests to selected public feeds. They describe the request from this browser only; they do not measure app-side health, geographic coverage, or an upstream service guarantee.</p>
         </div>
         <noscript>
           <p class="callout-info">Live browser reachability probes require JavaScript. You can verify any HTTPS probe URL directly from a terminal using a GET request with an identifying User-Agent header, e.g. <code translate="no" class="notranslate">curl -sS -o /dev/null -w "%{http_code}\n" -A "GeoSweep-Status-Check/1.0" &lt;URL&gt;</code>.</p>
         </noscript>
         <div class="table-wrap" role="region" aria-label="Upstream Endpoint Status Table" tabindex="0">
           <table>
-            <caption class="sr-only">Live browser reachability status for GeoSweep upstream services</caption>
+            <caption class="sr-only">Browser reachability status for selected GeoSweep upstream feeds</caption>
             <thead>
               <tr>
                 <th scope="col">Service</th>
@@ -110,12 +110,6 @@
                 <td>Primary Night HUD Basemap</td>
                 <td><code class="tnum notranslate" translate="no">tiles.openfreemap.org/styles/dark</code></td>
                 <td id="status-ofm"><span class="status-pill badge-implemented">Ready to check</span></td>
-              </tr>
-              <tr id="row-versa">
-                <th scope="row">VersaTiles Colorful Dark</th>
-                <td>Automatic Failover Basemap</td>
-                <td><code class="tnum notranslate" translate="no">tiles.versatiles.org/assets/styles/colorful-dark/style.json</code></td>
-                <td id="status-versa"><span class="status-pill badge-implemented">Ready to check</span></td>
               </tr>
               <tr id="row-iem">
                 <th scope="row">IEM NEXRAD N0Q</th>
@@ -134,12 +128,6 @@
                 <td>Canadian &amp; North American OGC Coverages Discovery</td>
                 <td><code class="tnum notranslate" translate="no">api.weather.gc.ca/collections?f=json</code></td>
                 <td id="status-geomet"><span class="status-pill badge-implemented">Ready to check</span></td>
-              </tr>
-              <tr id="row-open-meteo">
-                <th scope="row">Open-Meteo Forecast API</th>
-                <td>Direct Global &amp; NWS 404/5xx Fallback Point Telemetry</td>
-                <td><code class="tnum notranslate" translate="no">api.open-meteo.com/v1/forecast</code></td>
-                <td id="status-open-meteo"><span class="status-pill badge-implemented">App-side fallback (not probed in browser)</span></td>
               </tr>
             </tbody>
           </table>

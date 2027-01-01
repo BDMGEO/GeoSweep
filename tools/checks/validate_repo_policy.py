@@ -8,9 +8,8 @@ deterministic checks runnable locally and in CI.
 from __future__ import annotations
 
 import csv
-import re
-import sys
 from pathlib import Path
+import re
 
 PUBLIC_DOC_FILES = (
     "README.md",
@@ -38,7 +37,10 @@ BANNED_PUBLIC_DOC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("bdmgeo.github.io", re.compile(r"bdmgeo\.github\.io", re.IGNORECASE)),
     ("targetSdk 35", re.compile(r"targetSdk\s*=?\s*35\b")),
     ("OGC API Tiles (missing spaced hyphen)", re.compile(r"OGC\s+API(?:\s+|-)(?:Tiles|EDR)\b")),
-    ("single-module claim (repo has :core and :app)", re.compile(r"\bsingle[- ]module\b|\bSingle\s+`:app`", re.IGNORECASE)),
+    (
+        "single-module claim (repo has :core and :app)",
+        re.compile(r"\bsingle[- ]module\b|\bSingle\s+`:app`", re.IGNORECASE),
+    ),
 )
 
 AGENT_DOC_PATH_RE = re.compile(
@@ -49,11 +51,36 @@ UTF8_BOM = b"\xef\xbb\xbf"
 
 
 def strip_fenced_and_inline_code_for_terms(text: str) -> str:
-    """Keep inline code for exact technical tokens, strip fenced code blocks."""
+    """Remove triple-backtick blocks while preserving inline technical tokens.
+
+    Parameters
+    ----------
+    text : str
+        Markdown source to scan for stale terminology.
+
+    Returns
+    -------
+    str
+        Text with matched fenced blocks removed.
+    """
     return re.sub(r"```.*?```", "", text, flags=re.S)
 
 
 def check_public_doc_terms(repo_root: Path, errors: list[str]) -> int:
+    """Scan public documentation and site mirrors for retired terminology.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the policy inputs.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+
+    Returns
+    -------
+    int
+        Number of Markdown documents scanned after exclusions.
+    """
     targets: list[Path] = []
     for rel in PUBLIC_DOC_FILES:
         path = repo_root / rel
@@ -81,10 +108,25 @@ def check_public_doc_terms(repo_root: Path, errors: list[str]) -> int:
 
 
 def check_qa_matrix_parity(repo_root: Path, errors: list[str]) -> int:
+    """Check required QA rows and reject obsolete security and freshness claims.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the policy inputs.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+
+    Returns
+    -------
+    int
+        Number of distinct test identifiers read, or zero for a missing matrix.
+    """
     matrix_path = repo_root / "docs" / "QA_TEST_MATRIX.csv"
     if not matrix_path.is_file():
         errors.append("docs/QA_TEST_MATRIX.csv is missing")
         return 0
+    row: dict[str, str] | None
     rows_by_id: dict[str, dict[str, str]] = {}
     with matrix_path.open("r", encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
@@ -93,16 +135,24 @@ def check_qa_matrix_parity(repo_root: Path, errors: list[str]) -> int:
     required_checks = [
         ("QA-05", "API 30+", "Android Auto minimum must stay API 30+"),
         ("QA-07", ">= 10 min", "STALE threshold must stay >= 10 min"),
-        ("QA-16", "Android Keystore AES-GCM", "Credential storage must stay Android Keystore AES-GCM"),
+        (
+            "QA-16",
+            "Android Keystore AES-GCM",
+            "Credential storage must stay Android Keystore AES-GCM",
+        ),
         ("QA-19a", "ENFORCE_CAR_PARK_GATE=true", "play flavor must enforce park gate"),
         ("QA-19b", "ENFORCE_CAR_PARK_GATE=false", "sideload flavor must keep playback unlocked"),
     ]
     for test_id, row in rows_by_id.items():
         combined = " ".join(str(v) for v in row.values() if v is not None)
         if "EncryptedSharedPreferences" in combined:
-            errors.append(f"docs/QA_TEST_MATRIX.csv:{test_id}: must not reference EncryptedSharedPreferences")
+            errors.append(
+                f"docs/QA_TEST_MATRIX.csv:{test_id}: must not reference EncryptedSharedPreferences"
+            )
         if re.search(r">\s*25\s*min", combined):
-            errors.append(f"docs/QA_TEST_MATRIX.csv:{test_id}: legacy > 25 min stale threshold detected")
+            errors.append(
+                f"docs/QA_TEST_MATRIX.csv:{test_id}: legacy > 25 min stale threshold detected"
+            )
     for test_id, needle, message in required_checks:
         row = rows_by_id.get(test_id)
         if not row:
@@ -115,6 +165,15 @@ def check_qa_matrix_parity(repo_root: Path, errors: list[str]) -> int:
 
 
 def check_catalog_no_bom(repo_root: Path, errors: list[str]) -> None:
+    """Report a missing bundled catalog or a leading UTF-8 byte order mark.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the policy inputs.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+    """
     catalog_path = repo_root / "app" / "src" / "main" / "assets" / "default_ogc_catalog.json"
     if not catalog_path.is_file():
         errors.append("app/src/main/assets/default_ogc_catalog.json is missing")
@@ -125,6 +184,20 @@ def check_catalog_no_bom(repo_root: Path, errors: list[str]) -> None:
 
 
 def check_agent_doc_references(repo_root: Path, errors: list[str]) -> int:
+    """Check recognized backticked paths in repository guidance and agent skills.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the policy inputs.
+    errors : list[str]
+        Mutable diagnostic list extended with each violation.
+
+    Returns
+    -------
+    int
+        Number of path occurrences checked, including repeated references.
+    """
     agent_files: list[Path] = []
     for rel in ("AGENTS.md", "docs/AGENTS.md"):
         p = repo_root / rel
@@ -148,6 +221,18 @@ def check_agent_doc_references(repo_root: Path, errors: list[str]) -> int:
 
 
 def validate_repo(repo_root: Path) -> tuple[list[str], dict[str, int]]:
+    """Run the editorial, QA, catalog, and agent-reference checks.
+
+    Parameters
+    ----------
+    repo_root : Path
+        Repository root containing the policy inputs.
+
+    Returns
+    -------
+    tuple[list[str], dict[str, int]]
+        Diagnostics and counts of public documents, QA rows, agent references, and errors.
+    """
     errors: list[str] = []
     public_docs = check_public_doc_terms(repo_root, errors)
     qa_rows = check_qa_matrix_parity(repo_root, errors)
@@ -163,6 +248,13 @@ def validate_repo(repo_root: Path) -> tuple[list[str], dict[str, int]]:
 
 
 def main() -> int:
+    """Print repository policy totals and each violation.
+
+    Returns
+    -------
+    int
+        One for any policy violation, otherwise zero.
+    """
     repo_root = Path(__file__).resolve().parent.parent.parent
     errors, stats = validate_repo(repo_root)
     print(

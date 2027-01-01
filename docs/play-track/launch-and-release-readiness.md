@@ -15,7 +15,7 @@ This guide consolidates GeoSweep's Google Play compliance, ASO store metadata, Q
 | Item | Current codebase state | Play Store / launch target | Status & required action |
 | :--- | :--- | :--- | :--- |
 | Android `applicationId` / `namespace` | `applicationId = "app.geosweep"` (`namespace = "com.geoauto.app"`, `.debug` suffix on debug builds) | `app.geosweep` (aligned with [`site/.well-known/assetlinks.json`](../../site/.well-known/assetlinks.json)) | **Code aligned.** Keep `app.geosweep` locked before first Play Console upload. |
-| App version | `versionCode = 10001`, `versionName = "1.0.1"` | `1.0.1` current release baseline | **Code aligned.** Increment `versionCode` for future (`1.0.2+`) iterations. |
+| App version | `versionCode = 10100`, `versionName = "1.1.0"` | `1.1.0` development baseline | **Code aligned.** Increment `versionCode` for future (`1.1.1+`) iterations. |
 | `compileSdk` / `targetSdk` | `compileSdk = 37.2`, `targetSdk = 36`, `minSdk = 26` (Android 8.0+ / API 26+) | `compileSdk = 36`, `targetSdk = 36` (mandatory since August 31, 2026) | **Code aligned.** Runtime API 36 device/emulator verification (`RESTRICT_LOCAL_NETWORK`, edge-to-edge, FGS): **Pending external execution**. |
 | MapLibre & Car App dependencies | `org.maplibre.gl:android-sdk:13.8.1`, `androidx.car.app:app:1.7.0`, `app-projected:1.7.0` | 16 KB ELF `LOAD` / `GNU_RELRO` page alignment (`0x4000`) & Car App 1.7.0+ | **Dependencies updated.** Inspect `.aab` `.so` alignment with `llvm-readelf` and verify on 16 KB AVD/device: **Pending external execution**. |
 | R8 / release shrinking | `isMinifyEnabled = true` and `isShrinkResources = true` in `release` build type with [`app/proguard-rules.pro`](../../app/proguard-rules.pro) | `isMinifyEnabled = true` with [`app/proguard-rules.pro`](../../app/proguard-rules.pro) | **Code aligned.** Validate signed `play` `.aab` (`:app:bundlePlayRelease`, `QA-25`) on target hardware: **Pending external execution**. |
@@ -66,7 +66,7 @@ Designed for Android Auto
 
 Precision Location & Geodesic Range Rings
 • Track your live position with a blue location dot and directional heading arrow that fuses device compass orientation (when stationary) with GPS travel course (when driving).
-• Judge storm proximity accurately at any zoom level with true geodesic concentric rings at 1 mi, 2.5 mi, and 5 mi.
+• Judge storm proximity accurately at any zoom level with spherical great-circle rings at 1 mi, 2.5 mi, and 5 mi.
 
 Offline Maps & Interactive Home-Screen Widget
 • Pre-download basemaps and static OGC reference layers by viewport and zoom range to stay oriented through rural cellular dead zones.
@@ -139,6 +139,6 @@ Do **not** capture store screenshots, publish promo videos, or submit to Product
 | **Live Android Auto DHU / head unit** | `QA-17`–`QA-21` | **Pending external execution.** `GeoAuto_API_35` ships only `AndroidAutoStubPrebuilt`; test on a Play-enabled emulator or physical phone with full `com.google.android.projection.gearhead`, verify passive coexistence (`RoutingInfo` clean), and verify Park-only playback gating (`> 0.5 m/s`). |
 | **Offline region downloads & cutover** | `QA-12`, `QA-13` | **Pending external execution.** Verify numeric `127.0.0.1` loopback offline download reaches `100%`, pauses/resumes cleanly, and renders in Airplane Mode. |
 | **IEM N0Q 6-hour radar playback** | `QA-06`, `QA-07` | **Unit-test verified only.** Visually verify live 2-hour and 1/3/6-hour archive tile rendering, scrubbing, and `>= 10 min` server-clock `STALE` badge on hardware. |
-| **OGC API - EDR & authenticated endpoints** | `QA-09`, `QA-16` | **Upstream / credential verification pending.** Verify live `NwsPointTelemetryClient` (`api.weather.gov` primary), direct `OpenMeteoTelemetryClient` (`api.open-meteo.com/v1/forecast` non-US & 404/5xx fallback), and custom EDR handling (`HTTP 200`, `429` backoff, `500` retry UX), plus live Bearer/API-key request headers against a credentialed server. |
+| **OGC API - EDR & authenticated endpoints** | `QA-09`, `QA-16` | **Upstream / credential verification pending.** Verify live `NwsPointTelemetryClient` (`api.weather.gov` primary), zero-network uncovered points, and custom EDR handling (`HTTP 200`, `429` backoff, `500` retry UX), plus live Bearer/API-key request headers against a credentialed server. |
 | **Physical GNSS & compass sensors** | `QA-10`, `QA-11` | **Pending external execution.** Validate stationary compass vs. `>= 2.0 m/s` driving course transitions and `1 / 2.5 / 5 mi` rings on physical hardware. |
 | **R8 `.aab`, 16 KB alignment, Glance widget, & web deployment** | `QA-22`–`QA-28` | **Pending external execution.** Validate signed `:app:bundlePlayRelease`, verify `0x4000` ELF alignment, test multi-widget/resizing on Pixel Launcher and One UI, deploy `geosweep.app` over HTTPS with real `assetlinks.json` fingerprints, and complete Play Console declarations + 14-day Closed Beta. |

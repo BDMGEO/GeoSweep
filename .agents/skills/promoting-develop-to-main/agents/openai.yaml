@@ -1,0 +1,4 @@
+interface:
+  display_name: "Promoting Develop to Main"
+  short_description: "Compact changelog fragments, verify CI gates, squash-merge develop to main, resync develop, and emit a compact stats table"
+  default_prompt: "Use $promoting-develop-to-main to validate develop, compact changelog fragments, open or merge the squash PR to main, realign develop, and summarize with the Promotion Stats Report table."

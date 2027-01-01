@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maintaining Metrics Changelog"
+  short_description: "Manage canonical CHANGELOG.json, auto-route worktree fragments, render CHANGELOG.md, and cut releases"
+  default_prompt: "Use $maintaining-metrics-changelog to update CHANGELOG.json, render CHANGELOG.md, check drift, or cut a release."

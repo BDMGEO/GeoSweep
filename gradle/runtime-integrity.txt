@@ -85,10 +85,6 @@ playRelease androidx.window:window-core-android:1.5.0 window-core.aar d0d50db075
 playRelease androidx.window:window:1.5.0 window-1.5.0.aar 5de2d48aa578402f46deb5294a955cee62f0c7d8c1840ef626fc7afb8abe22f9
 playRelease androidx.work:work-runtime-ktx:2.12.0 work-runtime-ktx-2.12.0.aar 3289cd418c15179fd0a4e61c4985a691dd9004e3394baba39969f808ae362d78
 playRelease androidx.work:work-runtime:2.12.0 work-runtime-2.12.0.aar a967c776d2c2ff9a7a541679d2fb51cefdc78d4010fcf68f3fdd4c57c29e89dc
-playRelease com.google.android.gms:play-services-base:18.9.0 play-services-base-18.9.0.aar a071d2f2b09a81182db7b10fe62f5ce24ec8646529400ff1423f9be1178c2cb5
-playRelease com.google.android.gms:play-services-basement:18.9.0 play-services-basement-18.9.0.aar c6ed7236b1b3ce0296b508a5c0a09108fd52d83559d35cad2639505cd04ab255
-playRelease com.google.android.gms:play-services-location:21.4.0 play-services-location-21.4.0.aar d01c5cbb18c46309b1980535acd7b9d49062537a0c666ab2946c9aabc6b4dcbd
-playRelease com.google.android.gms:play-services-tasks:18.4.0 play-services-tasks-18.4.0.aar e3f7666ca0532142ab7c0c3f4e2dbf34113d590c3542845ce03ce79ea6b83d29
 playRelease com.google.code.findbugs:jsr305:3.0.2 jsr305-3.0.2.jar 766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7
 playRelease com.google.code.gson:gson:2.10.1 gson-2.10.1.jar 4241c14a7727c34feea6507ec801318a3d4a90f070e4525681079fb94ee4c593
 playRelease com.google.errorprone:error_prone_annotations:2.11.0 error_prone_annotations-2.11.0.jar 721cb91842b46fa056847d104d5225c8b8e1e8b62263b993051e1e5a0137b7ec
@@ -199,10 +195,6 @@ sideloadRelease androidx.window:window-core-android:1.5.0 window-core.aar d0d50d
 sideloadRelease androidx.window:window:1.5.0 window-1.5.0.aar 5de2d48aa578402f46deb5294a955cee62f0c7d8c1840ef626fc7afb8abe22f9
 sideloadRelease androidx.work:work-runtime-ktx:2.12.0 work-runtime-ktx-2.12.0.aar 3289cd418c15179fd0a4e61c4985a691dd9004e3394baba39969f808ae362d78
 sideloadRelease androidx.work:work-runtime:2.12.0 work-runtime-2.12.0.aar a967c776d2c2ff9a7a541679d2fb51cefdc78d4010fcf68f3fdd4c57c29e89dc
-sideloadRelease com.google.android.gms:play-services-base:18.9.0 play-services-base-18.9.0.aar a071d2f2b09a81182db7b10fe62f5ce24ec8646529400ff1423f9be1178c2cb5
-sideloadRelease com.google.android.gms:play-services-basement:18.9.0 play-services-basement-18.9.0.aar c6ed7236b1b3ce0296b508a5c0a09108fd52d83559d35cad2639505cd04ab255
-sideloadRelease com.google.android.gms:play-services-location:21.4.0 play-services-location-21.4.0.aar d01c5cbb18c46309b1980535acd7b9d49062537a0c666ab2946c9aabc6b4dcbd
-sideloadRelease com.google.android.gms:play-services-tasks:18.4.0 play-services-tasks-18.4.0.aar e3f7666ca0532142ab7c0c3f4e2dbf34113d590c3542845ce03ce79ea6b83d29
 sideloadRelease com.google.code.findbugs:jsr305:3.0.2 jsr305-3.0.2.jar 766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7
 sideloadRelease com.google.code.gson:gson:2.10.1 gson-2.10.1.jar 4241c14a7727c34feea6507ec801318a3d4a90f070e4525681079fb94ee4c593
 sideloadRelease com.google.errorprone:error_prone_annotations:2.11.0 error_prone_annotations-2.11.0.jar 721cb91842b46fa056847d104d5225c8b8e1e8b62263b993051e1e5a0137b7ec

@@ -1,3 +1,5 @@
+"""Exercise site target resolution and ELF alignment invariants."""
+
 from io import BytesIO
 from pathlib import Path
 import random
@@ -11,11 +13,11 @@ CHECKS_DIR = Path(__file__).resolve().parent.parent / "checks"
 if str(CHECKS_DIR) not in sys.path:
     sys.path.insert(0, str(CHECKS_DIR))
 
-import validate_site
-from verify_16kb_elf_alignment import (
+import validate_site  # noqa: E402
+from verify_16kb_elf_alignment import (  # noqa: E402
+    ELF_MAGIC,
     ELFCLASS64,
     ELFDATA2LSB,
-    ELF_MAGIC,
     MIN_PAGE_ALIGN,
     PT_LOAD,
     check_apk_so_zip_offset,
@@ -26,14 +28,18 @@ from verify_16kb_elf_alignment import (
 )
 
 
-def _build_elf64(e_phentsize: int, phdrs: list[tuple[int, int, int, int, int, int, int, int]]) -> bytes:
+def _build_elf64(
+    e_phentsize: int, phdrs: list[tuple[int, int, int, int, int, int, int, int]]
+) -> bytes:
     e_phoff = 64
     e_phnum = len(phdrs)
     header = bytearray(64)
     header[0:4] = ELF_MAGIC
     header[4] = ELFCLASS64
     header[5] = ELFDATA2LSB
-    struct.pack_into("<HHIQQQIHHHHHH", header, 16, 3, 183, 1, 0, e_phoff, 0, 0, 64, e_phentsize, e_phnum, 0, 0, 0)
+    struct.pack_into(
+        "<HHIQQQIHHHHHH", header, 16, 3, 183, 1, 0, e_phoff, 0, 0, 64, e_phentsize, e_phnum, 0, 0, 0
+    )
     body = bytearray()
     for fields in phdrs:
         entry = bytearray(max(e_phentsize, 0))
@@ -44,25 +50,31 @@ def _build_elf64(e_phentsize: int, phdrs: list[tuple[int, int, int, int, int, in
 
 
 class ToolingPropertyTests(unittest.TestCase):
-    def test_directory_requires_index_file_with_and_without_cache(self):
+    """Check path containment, Markdown links, and binary layout properties."""
+
+    def test_directory_requires_index_file_with_and_without_cache(self) -> None:
+        """Verify directory requires index file with and without cache."""
         with tempfile.TemporaryDirectory() as directory:
             site = Path(directory).resolve()
             (site / "bad" / "index.html").mkdir(parents=True)
             (site / "good").mkdir()
             index = site / "good" / "index.html"
             index.touch()
-            for cache in ({}, None):
+            caches: tuple[dict[Path, dict[str, bool]] | None, ...] = ({}, None)
+            for cache in caches:
                 result, error = validate_site.resolve_site_target(
                     site, site, "bad/", dir_entries_cache=cache
                 )
                 self.assertIsNone(result)
+                assert error is not None
                 self.assertIn("missing index.html", error)
                 self.assertEqual(
                     validate_site.resolve_site_target(site, site, "good/", dir_entries_cache=cache),
                     (index, None),
                 )
 
-    def test_directory_and_parent_links_cannot_escape_site(self):
+    def test_directory_and_parent_links_cannot_escape_site(self) -> None:
+        """Verify directory and parent links cannot escape site."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             site = root / "site"
@@ -77,11 +89,15 @@ class ToolingPropertyTests(unittest.TestCase):
             except OSError as exc:
                 self.skipTest(f"Symlinks unavailable: {exc}")
             for ref in ("link/../index.html", "docs/"):
-                result, error = validate_site.resolve_site_target(site, site, ref, dir_entries_cache={})
+                result, error = validate_site.resolve_site_target(
+                    site, site, ref, dir_entries_cache={}
+                )
                 self.assertIsNone(result)
+                assert error is not None
                 self.assertIn("escapes site", error)
 
-    def test_zip_offset_reads_local_filename_and_extra_lengths(self):
+    def test_zip_offset_reads_local_filename_and_extra_lengths(self) -> None:
+        """Verify zip offset reads local filename and extra lengths."""
         stream = BytesIO()
         info = zipfile.ZipInfo("lib/arm64-v8a/test.so")
         info.extra = struct.pack("<HH", 123, 0)
@@ -93,8 +109,9 @@ class ToolingPropertyTests(unittest.TestCase):
         with self.assertRaises(zipfile.BadZipFile):
             check_apk_so_zip_offset(BytesIO(b""), info)
 
-    def test_parse_elf64_rejects_short_phentsize(self):
-        rng = random.Random(0x6E05_F1F0)
+    def test_parse_elf64_rejects_short_phentsize(self) -> None:
+        """Verify parse elf64 rejects short phentsize."""
+        rng = random.Random(0x6E05_F1F0)  # noqa: S311 - deterministic property-test samples
         for phentsize in list(range(0, 56)) + [rng.randint(1, 55) for _ in range(20)]:
             elf = _build_elf64(
                 e_phentsize=phentsize,
@@ -104,8 +121,9 @@ class ToolingPropertyTests(unittest.TestCase):
             self.assertTrue(errors, f"Expected error for e_phentsize={phentsize}")
             self.assertTrue(any("e_phentsize" in err for err in errors), errors)
 
-    def test_page_rounding_invariants(self):
-        rng = random.Random(0xC0DE_164B)
+    def test_page_rounding_invariants(self) -> None:
+        """Verify page rounding invariants."""
+        rng = random.Random(0xC0DE_164B)  # noqa: S311 - deterministic property-test samples
         for _ in range(250):
             addr = rng.randint(0, 0x1000_0000)
             down = page_down(addr)
@@ -120,8 +138,9 @@ class ToolingPropertyTests(unittest.TestCase):
                 self.assertEqual(down, addr)
                 self.assertEqual(up, addr)
 
-    def test_relro_page_safe_never_accepts_empty_or_unaligned_overlap(self):
-        rng = random.Random(0xBEEF_164B)
+    def test_relro_page_safe_never_accepts_empty_or_unaligned_overlap(self) -> None:
+        """Verify relro page safe never accepts empty or unaligned overlap."""
+        rng = random.Random(0xBEEF_164B)  # noqa: S311 - deterministic property-test samples
         for _ in range(200):
             start = rng.randint(1, 32) * 0x1000
             memsz = rng.randint(0, 0x8000)
@@ -136,11 +155,13 @@ class ToolingPropertyTests(unittest.TestCase):
             else:
                 self.assertTrue(relro_page_safe(relro, [load]))
 
-    def test_required_site_files_has_no_duplicates(self):
+    def test_required_site_files_has_no_duplicates(self) -> None:
+        """Verify required site files has no duplicates."""
         files = validate_site.REQUIRED_SITE_FILES
         self.assertEqual(len(files), len(set(files)), "Duplicate entries in REQUIRED_SITE_FILES")
 
-    def test_markdown_anchor_validation_and_root_agent_coverage(self):
+    def test_markdown_anchor_validation_and_root_agent_coverage(self) -> None:
+        """Verify markdown anchor validation and root agent coverage."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             for name in ("README.md", "PRIVACY.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
@@ -174,7 +195,8 @@ class ToolingPropertyTests(unittest.TestCase):
             self.assertTrue(any("SKILL.md" in e and "#missing-local" in e for e in errors), errors)
             self.assertTrue(any("SKILL.md" in e and "#not-a-heading" in e for e in errors), errors)
 
-    def test_is_target_so_matches_only_64bit_abis(self):
+    def test_is_target_so_matches_only_64bit_abis(self) -> None:
+        """Verify is target so matches only 64bit abis."""
         from verify_16kb_elf_alignment import is_target_so
 
         for abi in ("arm64-v8a", "x86_64"):
@@ -186,8 +208,9 @@ class ToolingPropertyTests(unittest.TestCase):
         self.assertFalse(is_target_so("lib/arm64-v8a/not-a-library.txt"))
         self.assertFalse(is_target_so("assets/libmaplibre.so"))
 
-    def test_non_power_of_two_alignment_check(self):
-        rng = random.Random(0xA116_164B)
+    def test_non_power_of_two_alignment_check(self) -> None:
+        """Verify non power of two alignment check."""
+        rng = random.Random(0xA116_164B)  # noqa: S311 - deterministic property-test samples
         for _ in range(100):
             power = 1 << rng.randint(14, 20)
             self.assertTrue(power > 0 and (power & (power - 1)) == 0)

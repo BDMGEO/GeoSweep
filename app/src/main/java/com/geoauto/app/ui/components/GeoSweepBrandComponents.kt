@@ -384,4 +384,3 @@ fun HudSectionHeader(
         }
     }
 }
-
