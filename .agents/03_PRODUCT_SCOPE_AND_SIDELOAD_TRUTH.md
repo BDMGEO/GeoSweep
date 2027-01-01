@@ -15,3 +15,6 @@
 4. What the top-right **Filter** icon on the Offline Maps screen controls.
 
 Confirm the `geosweep://import` vs. `geosweep://preset` contract before adding new custom-scheme deep links; keep `https://geosweep.app/open` degrading gracefully when the app is absent.
+
+## Browser App Scope (v1.1.1)
+- The no-download browser app in site/app/ is a v1.1.1 feature; the Android sideload APK remains the v1.0 distribution track. Never describe the browser app as part of the v1.0.1 APK or claim deployment or runtime verification until QA-33 has evidence. Browser storage and permissions are separate from Android. Do not claim widgets, Android Auto, background services, or native GNSS diagnostics for the browser. See [docs/components/browser-app.md](../docs/components/browser-app.md).

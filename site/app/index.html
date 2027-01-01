@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, follow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <title>GeoSweep Radar Map</title>
+  <meta name="description" content="Interactive GeoSweep radar map with weather overlays and distance rings." />
+  <link rel="canonical" href="https://geosweep.app/app/" />
+  <link rel="alternate" hreflang="en" href="https://geosweep.app/app/" />
+  <meta name="theme-color" content="#090F1A" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon-180x180.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GeoSweep" />
+  <meta property="og:title" content="GeoSweep Radar Map" />
+  <meta property="og:description" content="Interactive GeoSweep radar map with weather overlays and distance rings." />
+  <meta property="og:url" content="https://geosweep.app/app/" />
+  <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="GeoSweep radar map interface." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GeoSweep Radar Map" />
+  <meta name="twitter:description" content="Interactive GeoSweep radar map with weather overlays and distance rings." />
+  <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
+  <meta name="twitter:image:alt" content="GeoSweep radar map interface." />
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="./hud.css" />
+  <link rel="stylesheet" href="./controls.css" />
+  <link rel="stylesheet" href="./sheets.css" />
+  <link rel="stylesheet" href="./health.css" />
+  <link rel="stylesheet" href="./offline-view.css" />
+</head>
+<body class="radar-hud">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content" class="map-shell">
+    <div id="map" class="map-canvas" role="region" aria-label="Interactive weather radar map"></div>
+    <div id="ring-labels" aria-hidden="true"><span hidden></span><span hidden></span><span hidden></span></div>
+    <span id="heading-indicator" role="img" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3.5 41 20.5 32 16.5 23 20.5Z" /></svg></span>
+    <div class="map-reticle" aria-hidden="true"></div>
+    <section id="map-launch" class="launch-card" hidden aria-labelledby="launch-title">
+      <span class="launch-kicker">GeoSweep Radar</span>
+      <h1 id="launch-title">Explore Radar</h1>
+      <p id="launch-note">Load map tiles from OpenFreeMap and radar imagery from IEM for the area you view.</p>
+      <nav class="layout-choice" aria-label="Display mode">
+        <a href="./?mode=full" data-layout="full">Full Map</a>
+        <a href="./?mode=car" data-layout="car">Car</a>
+        <a href="./?mode=widget" data-layout="widget">Compact</a>
+      </nav>
+      <p id="parked" hidden>For parked or passenger use. No speed lockout.</p>
+      <button id="start" class="launch-button" type="button">Start Map</button>
+      <button id="saved" class="launch-button" type="button" aria-haspopup="dialog">Offline Maps</button>
+      <div id="recovery" hidden>
+        <button id="clear-history" type="button">Clear Ephemeral Tile Cache</button>
+        <button id="reset-display" type="button">Reset Map Controls</button>
+        <button id="export-report" type="button">Export Crash Diagnostics</button>
+        <button id="restart" type="button">Restart GeoSweep</button>
+        <p id="recovery-result" role="status"></p>
+      </div>
+    </section>
+
+    <header class="hud-top" aria-label="Map controls">
+      <a class="hud-brand" href="../" aria-label="GeoSweep home">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="../assets/icons.svg#geosweep-mark-v2"></use></svg>
+        <span class="brand-name">GeoSweep</span>
+      </a>
+      <button id="status" class="status-pill" type="button" title="Open network and radar diagnostics" aria-haspopup="dialog" aria-controls="diagnostic-sheet"><span class="status-indicator" aria-hidden="true"></span><span class="status-copy" aria-live="polite">Map not started</span><span class="status-more" aria-hidden="true">Details</span></button>
+      <div class="top-actions">
+        <button id="regions" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Offline maps" title="Offline maps" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        </button>
+        <button id="theme-toggle" class="hud-button theme-button" type="button" aria-pressed="false" aria-label="Toggle Day and Night HUD theme"><span class="theme-glyph" aria-hidden="true">◐</span><span id="theme-toggle-label">Day</span></button>
+      </div>
+    </header>
+
+    <nav class="zoom-control" aria-label="Zoom and location">
+      <button id="zoom-in" class="zoom-button" type="button" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
+      <span class="zoom-divider" aria-hidden="true"></span>
+      <button id="zoom-out" class="zoom-button" type="button" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
+      <button id="location" class="hud-button" type="button" aria-label="Center on my location" title="Center on my location" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 12m-7 0a7 7 0 1 1 14 0 7 7 0 1 1-14 0M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          <path class="location-direction" d="M12 8 15.5 16 12 14 8.5 16Z"/>
+        </svg>
+        <span id="recording" hidden>REC</span>
+      </button>
+    </nav>
+
+    <nav class="map-tools" aria-label="Weather tools">
+
+      <button id="layers" class="hud-button" type="button" aria-haspopup="dialog" aria-label="Map layers" title="Map layers" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg>
+      </button>
+      <button id="rings" class="hud-button" aria-label="Distance rings" title="Distance rings" type="button" aria-pressed="true"><span class="rings-glyph" aria-hidden="true"><i></i><i></i><i></i></span></button>
+      <button id="identify" class="hud-button" type="button" aria-pressed="false" aria-label="Identify weather on map" title="Identify weather on map" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-7 0a7 7 0 1 1 14 0 7 7 0 1 1-14 0M12 2v3M12 19v3M2 12h3M19 12h3M12 11v5"/><circle cx="12" cy="8.5" r="1"/></svg>
+      </button>
+    </nav>
+
+    <p id="location-feedback" role="status" hidden></p>
+    <p id="identify-feedback" role="status" hidden></p>
+
+    <dialog id="diagnostic-sheet" class="sheet" aria-labelledby="diagnostic-title">
+      <form method="dialog" class="sheet-heading">
+        <h2 id="diagnostic-title">Diagnostics</h2>
+        <span id="diagnostic-connection"></span>
+        <button>Done</button>
+      </form>
+      <div id="diagnostic-cards"></div>
+      <section class="diagnostic-report" aria-labelledby="report-heading">
+        <h3 id="report-heading">Session Report</h3>
+        <p>Reports cover this tab and exclude coordinates, region names, and request URLs.</p>
+        <div class="diagnostic-actions">
+          <button id="copy-diagnostics" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>Copy Report
+          </button>
+          <button id="save-diagnostics" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download Report
+          </button>
+        </div>
+      </section>
+      <div class="diagnostic-actions">
+        <button id="clear-radar" type="button">Clear Radar History</button>
+        <button id="clear-events" type="button">Dismiss Events</button>
+      </div>
+      <p id="diagnostic-note" role="status"></p>
+    </dialog>
+    <dialog id="area-preview" class="sheet" aria-label="Selected map area">
+      <form method="dialog" class="sheet-heading"><strong>Download Area</strong><button>Back</button></form>
+    </dialog>
+    <dialog id="offline-sheet" class="sheet" aria-labelledby="offline-title">
+      <form method="dialog" class="sheet-heading"><h2 id="offline-title">GeoSweep Offline Basemaps</h2><button>Done</button></form>
+      <p id="offline-ready" role="status">Checking offline launch support...</p>
+      <div id="offline-overview"></div>
+      <button id="return-online" type="button" hidden>Return to Online Map</button>
+      <section id="new-region" hidden>
+        <h3>Save Current View</h3>
+        <p id="area" class="mono"></p>
+        <p>The download covers the current viewport. Close this panel and move or zoom the map to change the area.</p>
+        <button id="preview-area" type="button">Preview Area</button>
+        <label for="region-name">Region name</label>
+        <input id="region-name" type="text" maxlength="48" autocomplete="off">
+        <div class="zoom-range">
+          <label>Min zoom<input id="min-zoom" type="number" min="0" max="14" required></label>
+          <label>Max zoom<input id="max-zoom" type="number" min="0" max="14" required></label>
+        </div>
+        <p id="estimate" role="status"></p>
+        <button type="button" id="download" disabled>Download Basemap</button>
+      </section>
+      <p id="download-note" role="status"></p>
+      <progress id="download-progress" hidden aria-label="Basemap tiles saved"></progress>
+      <button type="button" id="pause-download" hidden>Pause Download</button>
+      <h3>Saved Regions</h3>
+      <div id="region-list"></div>
+      <p>Save up to 8 regions, 20,000 tiles, and 256 MiB in this browser. Downloads reserve 150 MiB of free space. Radar and forecasts require a connection.</p>
+      <details class="transfer">
+        <summary>Keep Maps on This Device</summary>
+        <p>Browsers can remove stored maps. On iPhone or iPad, add GeoSweep to the Home Screen and save regions from there.</p>
+        <button id="persist" type="button">Request Persistent Storage</button>
+        <p id="persistence" role="status"></p>
+      </details>
+    </dialog>
+
+    <dialog id="layer-sheet" class="sheet" aria-labelledby="layer-title">
+      <form method="dialog" class="sheet-heading"><h2 id="layer-title">Map Layers</h2><button>Done</button></form>
+      <section class="layer-card">
+        <button id="radar" class="layer-switch" type="button" aria-pressed="true">
+          <span><strong id="overlay-label">US NEXRAD</strong><small id="overlay-detail">Base Reflectivity</small></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <label class="level" for="opacity">Opacity
+          <input id="opacity" class="level-bar" type="range" min="0" max="100" step="1">
+          <output id="opacity-value" class="mono" for="opacity"></output>
+        </label>
+        <section id="radar-key" aria-label="Reflectivity in dBZ">
+          <ol class="legend"><li>5</li><li>20</li><li>35</li><li>45</li><li>55</li><li>65</li></ol>
+          <span>dBZ</span>
+        </section>
+        <p id="tile-active" hidden></p>
+        <p id="source-info"></p>
+      </section>
+      <section class="layer-card">
+        <button type="button" class="layer-switch" id="basemap-toggle" aria-pressed="true">
+          <span><strong>OpenFreeMap</strong><small id="base-style">Dark Basemap</small></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <label class="level" for="basemap-opacity">Opacity
+          <input class="level-bar" type="range" id="basemap-opacity" min="0" max="100" value="100">
+          <output id="base-value" for="basemap-opacity">100%</output>
+        </label>
+      </section>
+      <section class="layer-card">
+        <div class="catalog-head"><strong id="catalog-title">Catalog</strong><span id="catalog-status">Bundled catalog</span></div>
+        <div id="sources" role="radiogroup" aria-labelledby="catalog-title">
+          <label><input type="radio" name="overlay" value="0" checked>
+            <span><strong id="preset-0">NEXRAD Base Reflectivity (Live &amp; 6h)</strong><small id="provider-0">NOAA / NWS</small></span>
+            <span class="activate" aria-hidden="true"></span>
+          </label>
+          <label><input type="radio" name="overlay" value="1">
+            <span><strong id="preset-1">GOES-East Band 13 Infrared</strong><small id="provider-1">NOAA GOES-East</small></span>
+            <span class="activate" aria-hidden="true"></span>
+          </label>
+          <label id="base-choice" hidden><input type="radio" name="overlay" value="-1"> Basemap Only</label>
+        </div>
+      </section>
+      <h3 id="palette-title">Radar Palette</h3>
+      <div class="segments" role="group" aria-labelledby="palette-title">
+        <button id="classic" type="button" aria-pressed="true">Classic NEXRAD</button>
+        <button id="palette" type="button" aria-pressed="false">Colorblind CUD</button>
+      </div>
+      <p id="palette-note" hidden>Color assist uses the nearest radar legend color.</p>
+      <button id="layer-offline" class="menu-row" type="button">Offline Basemaps</button>
+      <details class="transfer" id="custom">
+        <summary>Advanced &amp; Custom OGC Server</summary>
+        <p>Use a public HTTPS server with CORS enabled. The server sees your IP address and the requested map area or point. Never put keys in URLs.</p>
+        <label for="custom-type">Service type</label>
+        <select id="custom-type"><option value="edr">EDR point data</option><option value="raster">Raster tiles</option><option value="vector">Vector tiles</option></select>
+        <label for="custom-name">Display name</label>
+        <input type="text" id="custom-name" maxlength="128" autocomplete="off">
+        <div id="edr-fields">
+          <label for="edr-base">API base URL</label>
+          <input id="edr-base" type="url" placeholder="https://weather.example.org/edr" autocomplete="off" maxlength="1024">
+          <button type="button" id="browse-edr">Browse Public Collections</button>
+          <p id="browse-status" role="status"></p>
+          <select aria-label="Discovered collections" id="edr-results" hidden></select>
+          <label for="collection-id">Collection ID</label>
+          <input type="text" id="collection-id" maxlength="128" autocomplete="off">
+          <label for="auth-type">Authentication</label>
+          <select id="auth-type"><option value="">None</option><option value="bearer">Bearer token</option><option value="apiKey">X-API-Key</option></select>
+          <div id="auth-fields" hidden>
+            <label for="secret">Credential for this collection</label>
+            <input id="secret" autocomplete="off" type="password" maxlength="8192">
+            <label><input id="persist-key" type="checkbox"> Remember encrypted credential on this device</label>
+            <p>The server must allow the Authorization or X-API-Key header in CORS. By default the credential stays in memory until reload. Encryption protects saved data at rest. A malicious script on this site could still use it.</p>
+          </div>
+          <p>Saved collections appear in Point Identify. Only Request Data sends coordinates.</p>
+        </div>
+        <div id="tile-fields" hidden>
+          <label for="tile-template">WebMercatorQuad template</label>
+          <input type="text" id="tile-template" placeholder="https://tiles.example.org/{z}/{y}/{x}.png" maxlength="1024">
+          <label for="tile-credit">Required attribution</label>
+          <input type="text" id="tile-credit" maxlength="160">
+          <div id="vector-fields" hidden>
+            <label for="source-layer">Vector source layer</label><input id="source-layer" type="text" maxlength="120">
+            <label for="geometry">Geometry</label><select id="geometry"><option>line</option><option>fill</option><option>circle</option></select>
+          </div>
+        </div>
+        <button id="custom-add" type="button">Save Collection</button>
+        <p id="custom-note" role="status"></p>
+        <div id="saved-services"></div>
+        <button id="wipe-vault" type="button">Wipe Local Credentials</button>
+      </details>
+
+    </dialog>
+
+    <dialog id="quick-menu" aria-label="Map settings">
+      <button type="button" id="settings-offline" class="menu-row"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></span>Offline Basemaps</button>
+      <button type="button" id="open-settings" class="menu-row"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 2h4l.7 2.7 2.1 1.2 2.7-.7 2 3.5-2 2v2.6l2 2-2 3.5-2.7-.7-2.1 1.2L14 22h-4l-.7-2.7-2.1-1.2-2.7.7-2-3.5 2-2v-2.6l-2-2 2-3.5 2.7.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3"/></svg></span>Settings</button>
+      <label class="history-picker" for="quick-history"><span>Default History</span><output class="history-value mono" for="quick-history">-30 min</output>
+          <input class="level-bar" id="quick-history" type="range" min="0" max="6" step="1" value="6" dir="ltr"></label>
+      <button type="button" id="settings-diagnostics" class="menu-row"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h3l2-4 3 8 2-4h6"/></svg></span>Diagnostics</button>
+    </dialog>
+    <dialog id="settings-sheet" class="sheet" aria-labelledby="settings-title">
+      <form method="dialog" class="sheet-heading"><h2 id="settings-title">Settings &amp; About</h2><button>Done</button></form>
+      <h3 class="section-title">Display &amp; Units</h3>
+      <section class="layer-card">
+        <strong>Theme</strong>
+        <div class="segments" id="theme-choice" role="group" aria-label="Theme">
+          <button type="button" data-scheme="auto">Auto</button>
+          <button type="button" data-scheme="night">Night HUD</button>
+          <button type="button" data-scheme="day">Daylight</button>
+        </div>
+        <strong>Units</strong>
+        <div class="segments" role="group" aria-label="Distance units">
+          <button type="button" id="imperial">Imperial (mi)</button>
+          <button type="button" id="units">Metric (km)</button>
+        </div>
+        <div id="distances" class="distance-labels" aria-label="Distance ring labels"></div>
+      </section>
+      <h3 class="section-title">Radar Playback</h3>
+      <section class="layer-card">
+        <label class="history-picker" for="settings-history"><span>Default History</span><output class="history-value mono" for="settings-history">-30 min</output>
+          <input class="level-bar" id="settings-history" type="range" min="0" max="6" step="1" value="6" dir="ltr"></label>
+        <small>Live loop length in five-minute intervals.</small>
+      </section>
+      <div class="preferences">
+        <details class="archive-details">
+          <summary>Archive</summary>
+          <div class="archive-popover">
+            <label for="archive">Archive End Time</label>
+            <select id="archive-zone" class="timeline-select" aria-label="Archive time zone">
+              <option value="local">Device time</option>
+              <option value="utc">UTC</option>
+            </select>
+            <input id="archive" type="datetime-local" step="300" aria-describedby="archive-hint">
+            <span id="archive-hint" class="archive-hint">Use five-minute intervals.</span>
+            <button id="apply-archive" class="timeline-latest" type="button">Load Archive</button>
+          </div>
+        </details>
+        <button type="button" id="settings-wake" aria-pressed="false">Keep Screen Awake</button>
+
+      </div>
+      <div class="coordinate-readout"><span class="readout-label">CENTER</span><span id="coords" class="mono coords-value">—</span></div>
+      <details class="transfer">
+        <summary>Portable Settings</summary>
+        <p>Share built-in presets, units and public collection URLs. Credentials and custom tile templates are excluded. Applying a file replaces your saved collections and removes credentials for collections left out.</p>
+        <button id="export-config" type="button">Export JSON</button>
+        <button id="copy-config" type="button">Copy JSON</button>
+        <label for="config-text">Paste settings JSON</label>
+        <textarea id="config-text" rows="4" spellcheck="false" autocomplete="off"></textarea>
+        <button id="preview-config" type="button">Preview JSON</button>
+        <label for="config-file">Select a settings file</label>
+        <input id="config-file" type="file" accept=".json,application/json">
+        <p id="config-note" role="status"></p>
+        <button id="apply-config" type="button" hidden>Apply Settings</button>
+      </details>
+      <details class="transfer">
+        <summary>About GeoSweep</summary>
+        <p>Weather data can be delayed or incomplete. Follow official alerts. Never interact with the map while driving.</p>
+        <p>GeoSweep is open-standards, source-available under PolyForm Noncommercial 1.0.0.</p>
+        <p>Map data © OpenStreetMap contributors, OpenFreeMap and OpenMapTiles. Weather from NOAA, NWS and the Iowa Environmental Mesonet.</p>
+        <p><a href="../legal.html">License</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="../notices.html">Notices</a> · <a href="./vendor/LICENSE.txt">MapLibre license</a></p>
+      </details>
+      <h3 class="section-title">Web Location, Heading and Tracks</h3>
+      <section class="layer-card">
+      <p>Use your location once to center the map. Online map and radar providers can see which area you view.</p>
+      <button type="button" id="locate">Center on Me</button>
+      <h3>Heading</h3>
+      <label for="heading-mode">Heading source</label>
+      <select id="heading-mode" class="timeline-select"><option value="AUTO">Automatic</option><option value="GPS_ONLY">GPS course</option><option value="COMPASS_ONLY">Compass</option></select>
+      <p>Heading can use your location and motion sensors while this tab is visible.</p>
+      <button type="button" id="heading-enable">Enable Heading</button>
+      <p id="heading-status" role="status"></p>
+      <h3>Drive Tracks</h3>
+      <p>Only use these controls while parked or as a passenger. Recording saves precise location, time, and available speed and heading in this browser. It stops when you leave or hide this tab.</p>
+      <button type="button" id="record-track">Start Recording</button>
+      <p id="location-note" role="status"></p>
+      <p id="track-count"></p>
+      <div class="diagnostic-actions">
+        <button type="button" id="export-tracks" disabled>Export Tracks</button>
+        <button type="button" id="delete-tracks" disabled>Delete All Tracks</button>
+      </div>
+      <p>Exported files contain precise locations. Deleting saved points here leaves downloaded files intact.</p>
+      </section>
+      <a class="home-link" href="../">GeoSweep home</a>
+    </dialog>
+
+    <dialog id="identify-sheet" class="sheet" aria-labelledby="identify-title">
+      <form method="dialog" class="sheet-heading"><h2 id="identify-title">Point Identify</h2><button>Close</button></form>
+      <p id="point" class="mono"></p>
+      <label id="service-label" hidden>Weather service
+        <select id="service" class="timeline-select"><option value="">National Weather Service</option></select>
+      </label>
+      <div id="readings" hidden></div>
+      <p id="identify-note" role="status"></p>
+      <section id="forecast" hidden>
+        <h3 id="place"></h3>
+        <p id="valid" class="mono"></p>
+        <p id="temperature" class="mono"></p>
+        <p id="conditions"></p>
+        <p id="wind"></p>
+      </section>
+      <p id="nws-credit">Hourly forecast from the National Weather Service. Forecast times are independent of radar playback.</p>
+      <button id="query" type="button">Request Forecast</button>
+    </dialog>
+
+    <div class="hud-stack">
+    <nav id="simple-bar" aria-label="Quick map controls" hidden>
+      <button type="button" id="simple-play">Play</button>
+      <button type="button" id="simple-latest">Latest</button>
+      <button type="button" id="simple-identify" aria-pressed="false">Identify</button>
+      <button type="button" id="recenter">Recenter</button>
+      <button type="button" id="wake" aria-pressed="false">Stay Awake</button>
+      <button type="button" id="expand">Full Map</button>
+    </nav>
+    <div class="playback-card">
+    <fieldset id="playback" class="timeline-panel" disabled aria-label="Radar playback controls">
+      <div class="timeline-head">
+        <button id="play" class="timeline-play" type="button" aria-label="Play">
+          <svg class="timeline-play-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="timeline-play-triangle" d="M8 5.5v13L19 12z"/>
+            <path class="timeline-pause-bars" d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+          </svg>
+        </button>
+        <output id="frame-time" class="timeline-time mono" aria-live="off">Latest</output>
+        <button id="latest" class="timeline-latest" type="button">Now</button>
+      </div>
+      <label class="scrub-label" for="scrub">Radar frame</label>
+      <input id="scrub" class="timeline-scrub level-bar" type="range" min="0" max="5" value="5" dir="ltr" aria-label="Radar frame">
+      <div class="time-scale" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="timeline-options">
+
+        <button id="speed" type="button" class="timeline-select" value="1" aria-label="Playback speed: 1×. Change speed">1×</button>
+
+      </div>
+    </fieldset>
+      <button id="settings" type="button" aria-controls="quick-menu" aria-haspopup="dialog" aria-label="Settings" title="Settings" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.7 2.7 2.1 1.2 2.7-.7 2 3.5-2 2v2.6l2 2-2 3.5-2.7-.7-2.1 1.2L14 22h-4l-.7-2.7-2.1-1.2-2.7.7-2-3.5 2-2v-2.6l-2-2 2-3.5 2.7.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+
+    </div>
+  </main>
+  <script src="../app.js" defer></script>
+  <script src="./main.js" type="module"></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b8aab094006b4e148442457b24854258"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "GeoSweep Radar Map",
+  "short_name": "GeoSweep",
+  "description": "Interactive GeoSweep radar map with weather overlays and distance rings.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090F1A",
+  "theme_color": "#090F1A",
+  "icons": [
+    {
+      "src": "../icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-512x512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

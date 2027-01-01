@@ -2,6 +2,7 @@ package com.geoauto.app.config
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.geoauto.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +42,11 @@ class GeoSweepPreferencesStore(
 
     private val _nexradEnabled = MutableStateFlow(
         if (_activeTemporalOverlayIds.value.isNotEmpty()) {
-            false.also { prefs.edit().putBoolean(KEY_NEXRAD_ENABLED, false).apply() }
+            false.also {
+                prefs.edit {
+                    putBoolean(KEY_NEXRAD_ENABLED, false)
+                }
+            }
         } else {
             prefs.getBoolean(KEY_NEXRAD_ENABLED, true)
         },
@@ -67,21 +72,21 @@ class GeoSweepPreferencesStore(
 
     fun setThemeMode(mode: ThemeMode) {
         synchronized(lock) {
-            prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+            prefs.edit { putString(KEY_THEME_MODE, mode.name) }
             _themeMode.value = mode
         }
     }
 
     fun setUnitSystem(system: MeasurementSystem) {
         synchronized(lock) {
-            prefs.edit().putString(KEY_UNIT_SYSTEM, system.name).apply()
+            prefs.edit { putString(KEY_UNIT_SYSTEM, system.name) }
             _unitSystem.value = system
         }
     }
 
     fun setNexradHistoryWindow(window: NexradHistoryWindow) {
         synchronized(lock) {
-            prefs.edit().putString(KEY_NEXRAD_HISTORY_WINDOW, window.name).apply()
+            prefs.edit { putString(KEY_NEXRAD_HISTORY_WINDOW, window.name) }
             _nexradHistoryWindow.value = window
         }
     }
@@ -89,11 +94,12 @@ class GeoSweepPreferencesStore(
     fun setNexradEnabled(enabled: Boolean) {
         synchronized(lock) {
             val clearOverlays = enabled && _activeTemporalOverlayIds.value.isNotEmpty()
-            val editor = prefs.edit().putBoolean(KEY_NEXRAD_ENABLED, enabled)
-            if (clearOverlays) {
-                editor.putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, emptySet())
+            prefs.edit {
+                putBoolean(KEY_NEXRAD_ENABLED, enabled)
+                if (clearOverlays) {
+                    putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, emptySet())
+                }
             }
-            editor.apply()
             _nexradEnabled.value = enabled
             if (clearOverlays) {
                 _activeTemporalOverlayIds.value = emptySet()
@@ -104,14 +110,14 @@ class GeoSweepPreferencesStore(
     fun setNexradOpacity(opacity: Float) {
         val clamped = clampOpacity(opacity, DEFAULT_NEXRAD_OPACITY)
         synchronized(lock) {
-            prefs.edit().putFloat(KEY_NEXRAD_OPACITY, clamped).apply()
+            prefs.edit { putFloat(KEY_NEXRAD_OPACITY, clamped) }
             _nexradOpacity.value = clamped
         }
     }
 
     fun setBasemapEnabled(enabled: Boolean) {
         synchronized(lock) {
-            prefs.edit().putBoolean(KEY_BASEMAP_ENABLED, enabled).apply()
+            prefs.edit { putBoolean(KEY_BASEMAP_ENABLED, enabled) }
             _basemapEnabled.value = enabled
         }
     }
@@ -119,7 +125,7 @@ class GeoSweepPreferencesStore(
     fun setBasemapOpacity(opacity: Float) {
         val clamped = clampOpacity(opacity, DEFAULT_BASEMAP_OPACITY)
         synchronized(lock) {
-            prefs.edit().putFloat(KEY_BASEMAP_OPACITY, clamped).apply()
+            prefs.edit { putFloat(KEY_BASEMAP_OPACITY, clamped) }
             _basemapOpacity.value = clamped
         }
     }
@@ -127,7 +133,7 @@ class GeoSweepPreferencesStore(
     fun setActivePlaybackLayerName(name: String) {
         val normalized = normalizePlaybackLayerName(name)
         synchronized(lock) {
-            prefs.edit().putString(KEY_ACTIVE_PLAYBACK_LAYER, normalized).apply()
+            prefs.edit { putString(KEY_ACTIVE_PLAYBACK_LAYER, normalized) }
             _activePlaybackLayerName.value = normalized
         }
     }
@@ -136,11 +142,12 @@ class GeoSweepPreferencesStore(
         val snapshot = ids.toSet()
         synchronized(lock) {
             val disableNexrad = snapshot.isNotEmpty() && _nexradEnabled.value
-            val editor = prefs.edit().putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, snapshot)
-            if (disableNexrad) {
-                editor.putBoolean(KEY_NEXRAD_ENABLED, false)
+            prefs.edit {
+                putStringSet(KEY_ACTIVE_TEMPORAL_OVERLAY_IDS, snapshot)
+                if (disableNexrad) {
+                    putBoolean(KEY_NEXRAD_ENABLED, false)
+                }
             }
-            editor.apply()
             _activeTemporalOverlayIds.value = snapshot
             if (disableNexrad) {
                 _nexradEnabled.value = false
@@ -151,7 +158,7 @@ class GeoSweepPreferencesStore(
     fun setTemporalOverlayOpacity(opacity: Float) {
         val clamped = clampOpacity(opacity, DEFAULT_TEMPORAL_OVERLAY_OPACITY)
         synchronized(lock) {
-            prefs.edit().putFloat(KEY_TEMPORAL_OVERLAY_OPACITY, clamped).apply()
+            prefs.edit { putFloat(KEY_TEMPORAL_OVERLAY_OPACITY, clamped) }
             _temporalOverlayOpacity.value = clamped
         }
     }

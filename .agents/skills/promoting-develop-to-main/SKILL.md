@@ -1,4 +1,4 @@
----
+﻿---
 name: promoting-develop-to-main
 description: >-
   Promotes GeoSweep's develop branch (or an approved integration branch) into protected main
@@ -19,9 +19,9 @@ Promote changes from `develop` into `main` under GeoSweep's GitHub rulesets, can
 
 1. **Squash-only PRs to `main`:** `Protect main` (ID `30951114`; see `docs/operations/release-signing-runbook.md` and `AGENTS.md`) blocks direct pushes, force-pushes, and merge commits (`pull_request`-only admin bypass, linear history, `0` required approvals, stale reviews dismissed, **all review threads resolved**).
 2. **Pre-PR changelog compaction:** Because `main` rejects direct post-merge commits, compact `changelog.d/*.json` (and cut any dated release entry) **on `develop` before merging** so `main` lands clean in a single squash commit.
-3. **Preserve dirty worktrees & staged files:** Check `git status --porcelain` first. If staged or unstaged user edits exist, stop and ask whether to commit, stash, or exclude them — never sweep unrelated staged files into a changelog compaction commit and never pass `--no-verify` / `-n` (blocked by `.claude/hooks/validate-commit-gate.py`).
+3. **Preserve dirty worktrees & staged files:** Check `git status --porcelain` first. If staged or unstaged user edits exist, stop and ask whether to commit, stash, or exclude them â€” never sweep unrelated staged files into a changelog compaction commit and never pass `--no-verify` / `-n` (blocked by `.claude/hooks/validate-commit-gate.py`).
 4. **Explicit confirmation for remote mutations:** Prepare and verify freely, then confirm before executing irreversible or public remote actions (`gh pr create`, `gh pr merge`, `git push --force-with-lease`, `git tag` push) unless the user's prompt explicitly requested that action. Run `git` and `gh` as separate commands (never chain `git ... ; gh ...` on one line) and never pass `--web`.
-5. **Output discipline (no log walls):** Keep checkpoint updates to 1–2 sentences. Do not paste passing command logs or narrate each tool call; summarize outcomes in the final **Promotion Stats Report** table. Stop and ask the user after **two failed verification attempts**.
+5. **Output discipline (no log walls):** Keep checkpoint updates to 1â€“2 sentences. Do not paste passing command logs or narrate each tool call; summarize outcomes in the final **Promotion Stats Report** table. Stop and ask the user after **two failed verification attempts**.
 
 ## Step-by-Step Workflow
 
@@ -54,8 +54,8 @@ Follow `.agents/skills/maintaining-metrics-changelog/SKILL.md` (never hand-edit 
 
   ```powershell
   python .agents/skills/maintaining-metrics-changelog/scripts/changelog_manager.py --suggest-bump
-  python .agents/skills/maintaining-metrics-changelog/scripts/changelog_manager.py --release 1.1.0 --summary "Concise release summary." --dry-run
-  python .agents/skills/maintaining-metrics-changelog/scripts/changelog_manager.py --release 1.1.0 --summary "Concise release summary." --write
+  python .agents/skills/maintaining-metrics-changelog/scripts/changelog_manager.py --release 1.1.1 --summary "Concise release summary." --dry-run
+  python .agents/skills/maintaining-metrics-changelog/scripts/changelog_manager.py --release 1.1.1 --summary "Concise release summary." --write
   python .agents/skills/maintaining-metrics-changelog/scripts/changelog_validate.py --check-drift
   ```
 
@@ -184,8 +184,8 @@ Only when explicitly requested by the user:
    ```powershell
    git checkout main
    git pull --ff-only origin main
-   git tag -a v1.1.0 -m "GeoSweep v1.1.0"
-   git push origin v1.1.0
+   git tag -a v1.1.1 -m "GeoSweep v1.1.1"
+   git push origin v1.1.1
    ```
 
    - `Protect release tags` (ID `30951115`) grants admin `always` bypass; GitHub prints an expected `"Bypassed rule violations"` notice.
@@ -200,13 +200,13 @@ Always finish (whether stopping after preflight/PR prep or completing full merge
 
 | Stage / Metric | Result | Details |
 | :--- | :--- | :--- |
-| **Promotion Target** | `develop` -> `main` | PR `#<N>` (`<url>`) • Mode: `<Preflight / PR Open / Merged / Tagged>` |
+| **Promotion Target** | `develop` -> `main` | PR `#<N>` (`<url>`) â€¢ Mode: `<Preflight / PR Open / Merged / Tagged>` |
 | **Branch Delta** | `<C>` commits | `<F>` files changed (`+<ins>` / `-<del>`), behind `main`: `0` |
-| **Changelog Sync** | `<Pass / Skipped>` | `<K>` fragments compacted • Target: `<Unreleased / vX.Y.Z>` • Drift: `0` |
-| **Local Preflight** | `<Pass / Fail>` | Python: `<T>` tests, `<D>` docs • Ruff/Contracts: `<status>` • Android: `<status>` |
-| **Required CI (`30951114`)** | `<4/4 Pass / Pending>` | Policy/Site `<status>` • Unit/Cov `<pct>%` • Lint/16KB `<status>` • CodeQL `<status>` |
-| **Optional PR Checks** | `<P/T Pass / N/A>` | Quality `<status>` • Visual `<status>` • Instrum `<status>` • Axe A11y `<status>` |
-| **Main & Post-Deploy** | `<SHA / Pending>` | Badge `<status>` • Pages `<status>` • Live Headers `<status>` |
+| **Changelog Sync** | `<Pass / Skipped>` | `<K>` fragments compacted â€¢ Target: `<Unreleased / vX.Y.Z>` â€¢ Drift: `0` |
+| **Local Preflight** | `<Pass / Fail>` | Python: `<T>` tests, `<D>` docs â€¢ Ruff/Contracts: `<status>` â€¢ Android: `<status>` |
+| **Required CI (`30951114`)** | `<4/4 Pass / Pending>` | Policy/Site `<status>` â€¢ Unit/Cov `<pct>%` â€¢ Lint/16KB `<status>` â€¢ CodeQL `<status>` |
+| **Optional PR Checks** | `<P/T Pass / N/A>` | Quality `<status>` â€¢ Visual `<status>` â€¢ Instrum `<status>` â€¢ Axe A11y `<status>` |
+| **Main & Post-Deploy** | `<SHA / Pending>` | Badge `<status>` â€¢ Pages `<status>` â€¢ Live Headers `<status>` |
 | **Develop Realignment** | `<Synced / Pending>` | `develop` -> `<sha>` (`origin/main` tree diff: `0`) |
 | **Signed Release (`30951115`)** | `<vX.Y.Z / N/A>` | `production-release` approval: `<Pending BDMGEO / Published / Not Requested>` |
 ```

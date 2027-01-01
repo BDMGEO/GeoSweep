@@ -44,7 +44,7 @@
         "name": "GeoSweep",
         "alternateName": "GeoSweep Weather Radar",
         "identifier": "app.geosweep",
-        "softwareVersion": "1.0.1",
+        "softwareVersion": "1.1.1",
         "url": "https://geosweep.app/",
         "image": "https://geosweep.app/og-image-1200x630.png",
         "codeRepository": "https://github.com/BDMGEO/GeoSweep",
@@ -183,6 +183,7 @@
         <a href="./docs/">Docs</a>
         <a href="./catalog.html">Feeds</a>
         <a href="./compare.html">Compare</a>
+        <a href="./app/">Web App</a>
         <a href="./beta.html">Install</a>
       </nav>
       <div class="nav-controls">
@@ -206,16 +207,17 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open-Standards Earth Observation &bull; <span class="tnum notranslate" translate="no">v1.0.1</span></div>
+          <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Open-Standards Earth Observation &bull; Browser &amp; Android</div>
           <h1>Live weather radar and storm distance rings—on your phone, home screen, and car dash.</h1>
           <p class="hero-lead">
             Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi great-circle range rings,
-            and zero ad trackers. Built on MapLibre Native, <strong translate="no" class="notranslate">OGC API - Tiles</strong>, and
+            and zero ad trackers. Launch the browser map directly, or use the Android app for widgets and Android Auto. Built on MapLibre, <strong translate="no" class="notranslate">OGC API - Tiles</strong>, and
             <strong translate="no" class="notranslate">OGC API - EDR</strong> so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
           </p>
-          <div class="callout-info mt-md"><strong>Release status:</strong> v1.0.1 remains the latest public download. v1.1.0 is unreleased development; see the <a href="./changelog.html#v1.1.0-unreleased">development changelog</a>.</div>
+          <div class="callout-info mt-md"><strong>Try GeoSweep in your browser.</strong> The browser map runs with no download. Android Auto and widgets need the Android app. <a href="./app/">Open the browser map</a> &middot; <a href="./changelog.html">What&#39;s new</a></div>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./beta.html">Install Guide (v1.0.1)</a>
+            <a class="btn btn-primary" href="./app/">Launch GeoSweep Web App</a>
+            <a class="btn btn-secondary" href="./beta.html">Install Guide (latest signed APK: v1.0.1; v1.1.1 APK pending)</a>
             <a class="btn btn-secondary" href="./docs/ogc-setup.html">Connect an OGC Server</a>
           </div>
           <div class="hero-specs tnum">
@@ -343,6 +345,19 @@
             <p>Export and import your OGC server URLs, layer presets, and unit preferences as portable JSON. Optional API keys and Bearer tokens stay encrypted locally via Android Keystore (AES-GCM).</p>
             <div class="tag-row"><span class="tag">JSON Export</span><span class="tag">Android Keystore AES-GCM</span></div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="browser-app">
+      <div class="container">
+        <div class="section-head">
+          <h2>Open GeoSweep in Your Browser</h2>
+          <p>Use the no-download web app for an interactive radar map, weather layers, distance rings, point identification, and browser-stored offline basemap regions.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./app/">Open the Web App</a>
+          <a class="btn btn-secondary" href="./features.html#browser-app">Compare Browser and Android Features</a>
         </div>
       </div>
     </section>

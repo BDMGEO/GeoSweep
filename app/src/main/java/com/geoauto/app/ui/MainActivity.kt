@@ -1496,6 +1496,7 @@ private fun GeoSweepPhoneRoot(
                         }
                     },
                     onRecenter = {
+                        if (!state.hasGpsFix && !state.hasCachedLocation) return@MainMapHudScreen
                         val nextMode = if (cameraFollowMode == CameraFollowMode.FREE_PAN) {
                             CameraFollowMode.HEADING_UP
                         } else if (cameraFollowMode == CameraFollowMode.HEADING_UP) {

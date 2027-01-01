@@ -18,4 +18,4 @@ This page does not state a current percentage. The badge is generated data and c
 
 Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.
 
-Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are v1.1.0 development and remain unreleased. Runtime evidence and final release verification are pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).
+Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are v1.1.1 changes (signed APK pending). Runtime evidence and final release verification are pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).

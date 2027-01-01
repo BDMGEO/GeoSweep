@@ -143,3 +143,8 @@ See [release signing runbook](operations/release-signing-runbook.md) for upload-
 ## Automation and Coverage
 
 See the [CI/CD guide](../site/docs/ci-cd.html) for workflow triggers, release checks, and artifacts. The [testing and coverage guide](../site/docs/coverage-and-testing.html) covers the combined report and badge. Run both debug test variants and `:core:test` before `:jacocoMergedReport` (which merges `:core:jacocoTestReport`, `:app:jacocoPlayDebugReport`, and `:app:jacocoSideloadDebugReport` with Robolectric `isIncludeNoLocationClasses = true`). The CI line coverage threshold is the greater of 80% and the previous badge percentage minus one percentage point. Hardware checks remain separate in the [manual checklist](manual-steps.md).
+
+## Browser app (site/app/)
+
+The v1.1.1 browser app is static and needs no Android toolchain. Serve site/ with the steps in [GitHub Pages website](components/github-pages-website.md#run-the-website-locally) and open /app/. Geolocation and Web Crypto require a secure context (https:// or http://localhost). Unit tests for the browser modules live in 	ools/tests/webapp/*.test.mjs and run with Node (
+ode --test tools/tests/webapp). Also run python tools/checks/validate_site.py and python tools/checks/check_contrast.py. See the [browser app reference](components/browser-app.md). Browser runtime verification is tracked in QA-33 and remains pending.

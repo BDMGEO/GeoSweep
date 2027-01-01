@@ -1,6 +1,8 @@
 package com.geoauto.app.data.network
 
+import android.annotation.SuppressLint
 import android.content.Context
+import androidx.core.content.edit
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
@@ -72,6 +74,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
     /**
      * Removes the credential for [origin]. Returns true if an entry existed.
      */
+    @SuppressLint("UseKtx")
     fun removeCredentials(origin: String): Boolean {
         val canonicalOrigin = canonicalizeOrigin(origin)
         synchronized(STORAGE_LOCK) {
@@ -104,7 +107,11 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
             } catch (error: Exception) {
                 if (isUnrecoverableKeystoreError(error) || error is IllegalArgumentException) {
                     cachedSecretKey = null
-                    runCatching { preferences.edit().remove(key).commit() }
+                    runCatching {
+                        preferences.edit(commit = true) {
+                            remove(key)
+                        }
+                    }
                     runCatching {
                         android.util.Log.w(
                             "OgcCredentialProvider",
@@ -121,6 +128,7 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
         }
     }
 
+    @SuppressLint("UseKtx")
     private fun store(origin: String, headerName: String, headerValue: String) {
         validateHeaderName(headerName)
         require(headerValue.isNotBlank()) { "Credential value must not be blank" }

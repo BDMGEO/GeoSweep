@@ -1,6 +1,7 @@
 package com.geoauto.app.map
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.compose.ui.graphics.Color
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
@@ -50,7 +51,9 @@ class SharedPreferencesRadarPaletteStorage(
     override fun getString(key: String): String? = prefs.getString(key, null)
 
     override fun putString(key: String, value: String) {
-        prefs.edit().putString(key, value).apply()
+        prefs.edit {
+            putString(key, value)
+        }
     }
 
     private companion object {

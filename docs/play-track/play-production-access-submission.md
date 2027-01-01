@@ -2,7 +2,7 @@
 
 > **Status: Optional / Deferred (Play Track Not Active).** Public GeoSweep v1.0 distribution is sideload-only via signed GitHub Releases; keep this pack as reference for any future `play` flavor submission.
 
-Preparation pack for the Google Play Console **Apply for production** questionnaire after completing the 14-day / 12-tester closed test for **GeoSweep** (`app.geosweep`, drafted at `1.0.0` baseline; current code in `app/build.gradle.kts` is `1.0.1`, `targetSdk = 36`).
+Preparation pack for the Google Play Console **Apply for production** questionnaire after completing the 14-day / 12-tester closed test for **GeoSweep** (`app.geosweep`, drafted at `1.0.0` baseline; current code in `app/build.gradle.kts` is `1.1.1`, `targetSdk = 36`).
 
 **Status:** `[PENDING_BETA_EXECUTION]` — Pre-populated with verified codebase architecture facts; complete all `[PENDING_BETA_EXECUTION]` fields using recorded data from [`closed-beta-tracker.md`](closed-beta-tracker.md) and [`tester-feedback-log.md`](tester-feedback-log.md) before submitting in Play Console.
 

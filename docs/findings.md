@@ -444,3 +444,7 @@ override fun onAppWidgetOptionsChanged(
 - **Fix:** Always construct OGC tile and EDR URLs with `OkHttp`'s `HttpUrl.Builder.addQueryParameter(...)` and attach `.header("Accept", "image/png, image/webp")` on raster tile requests.
 
 ---
+
+## v1.1.1 Browser App Scope
+
+The no-download browser app in [site/app/](../site/app/) is a v1.1.1 feature and is separate from the native Android app (the published v1.0.1 APK does not include it). Source presence is verified by repository inspection. Deployment, cross-browser behavior, permission flows, storage persistence, and live provider access are not runtime verified. Browser offline regions cover basemap tiles only; radar and forecasts need a network. See the [browser app reference](components/browser-app.md) and [implementation status](implementation-status.md).

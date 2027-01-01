@@ -1,6 +1,7 @@
 package com.geoauto.app.ui
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -26,7 +27,9 @@ class SharedPreferencesFtueStorage(
         prefs.getBoolean(key, defaultValue)
 
     override fun putBoolean(key: String, value: Boolean) {
-        prefs.edit().putBoolean(key, value).apply()
+        prefs.edit {
+            putBoolean(key, value)
+        }
     }
 }
 

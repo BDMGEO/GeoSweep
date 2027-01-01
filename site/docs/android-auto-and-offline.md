@@ -44,7 +44,7 @@ Debuggable builds permit any car host for Desktop Head Unit (DHU) testing, where
 builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` so only
 verified Android Auto hosts can bind to `GeoCarAppService`.
 
-## Basemap Sources & Recovery (In Development)
+## Basemap Sources & Recovery (v1.1.1, APK pending)
 
 The planned Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is development scope, not a v1.0.1 capability.
 

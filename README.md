@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <strong>Open-standards, source-available weather radar, satellite cloud, and OGC API (Tiles &amp; EDR) viewer for Android phones, Jetpack Glance widgets, and Android Auto.</strong><br />
-  Built on MapLibre Native with offline basemaps, zero ad SDKs, zero analytics SDKs, and on-device GPS.
+  <strong>Open-standards, source-available weather radar, satellite cloud, and OGC API (Tiles &amp; EDR) viewer for Android, Android Auto, and the browser.</strong><br />
+  Use the Android app or open the no-download browser map at <a href="https://geosweep.app/app/">geosweep.app/app</a>.
 </p>
 
 <p align="center">
@@ -79,7 +79,7 @@ Download `geosweep-<version>-sideload-release.apk` and `SHA256SUMS.txt` from [Gi
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS.txt
-apksigner verify --verbose --print-certs geosweep-v1.0.1-sideload-release.apk
+apksigner verify --verbose --print-certs geosweep-<version>-sideload-release.apk
 ```
 
 Confirm that the SHA-256 certificate digest printed by `apksigner` matches the fingerprint published in the release notes and at [`https://geosweep.app/.well-known/assetlinks.json`](https://geosweep.app/.well-known/assetlinks.json).
@@ -96,6 +96,8 @@ Confirm that the SHA-256 certificate digest printed by `apksigner` matches the f
 
 ## Capabilities and Architecture
 
+GeoSweep includes a no-download browser app in the repository at [`site/app/`](site/app/) as part of v1.1.1. It provides an interactive radar map, browser-granted location and heading, range rings, Point Identify, custom OGC services, local drive-track recording, and saved offline basemaps where browser storage permits. Browser offline regions cover basemap tiles; radar and forecasts still need a network connection. Browser storage and permissions are controlled by the browser and are separate from the Android app. Deployment and runtime verification are pending. See the [browser app reference](docs/components/browser-app.md) and [privacy policy](PRIVACY.md).
+
 GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and **Android 11+ (API 30+)** for Android Auto (`minSdk = 26`, `targetSdk = 36`, `compileSdk = 37.2`) as a two-module Gradle project (`:core` pure Kotlin/JVM + `:app` Android):
 
 <p>
@@ -104,7 +106,7 @@ GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and *
   <a href="docs/implementation-status.md"><img alt="Standards: OGC API - Tiles &amp; EDR" src="https://img.shields.io/badge/OGC%20API-Tiles%20%26%20EDR-0369A1" /></a>
 </p>
 
-- **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native `13.8.1` map with live location puck, heading fusion, antimeridian-split spherical great-circle range rings (`1 mi, 2.5 mi, and 5 mi` with metric labels `1.6 km, 4.0 km, and 8.0 km`), `OGC API - Tiles` (`WebMercatorQuad {z}/{y}/{x}`) layers, explicit-only `OGC API - EDR` (`CRS84 POINT(lon lat)`, `f=json` returning `CoverageJSON`) point queries, and 6-hour temporal playback (IEM N0Q 5-minute UTC cadence and `STALE >= 10 min` warning anchored to server HTTP `Date` headers). In v1.1.0 development builds, Identify uses a matching custom collection or NOAA/NWS within the approximate US boundary. Uncovered points show a local setup prompt. See [privacy disclosures](PRIVACY.md) for published v1.0.1 behavior.
+- **Phone HUD (`MainActivity` & Compose sheets):** Edge-to-edge MapLibre Native `13.8.1` map with live location puck, heading fusion, antimeridian-split spherical great-circle range rings (`1 mi, 2.5 mi, and 5 mi` with metric labels `1.6 km, 4.0 km, and 8.0 km`), `OGC API - Tiles` (`WebMercatorQuad {z}/{y}/{x}`) layers, explicit-only `OGC API - EDR` (`CRS84 POINT(lon lat)`, `f=json` returning `CoverageJSON`) point queries, and 6-hour temporal playback (IEM N0Q 5-minute UTC cadence and `STALE >= 10 min` warning anchored to server HTTP `Date` headers). In v1.1.1, Identify uses a matching custom collection or NOAA/NWS within the approximate US boundary. Uncovered points show a local setup prompt. See [privacy disclosures](PRIVACY.md) for published v1.0.1 behavior.
 - **Home-screen widgets (`GeoMapAppWidget`):** Jetpack Glance `1.1.1` responsive widgets (`4x2` and `2x2`) backed by WorkManager snapshots, isolated per-`appWidgetId` viewport state, basemap attribution, and heading/range-ring overlays.
 - **Android Auto (`GeoCarAppService`):** Projected Android for Cars App Library `1.7.0` (`androidx.car.app.category.WEATHER` / `MapWithContentTemplate`) for passive coexistence alongside Google Maps and Waze, with Day/Night MapLibre styles, `CarTimelineStampView`, location/range-ring overlays, and release host allowlist validation.
 - **Radar tile reuse**. Pause to load only the selected scan. Playback prepares at most one upcoming scan. The shared 250 MiB disk cache keeps eligible tiles across normal restarts, subject to service expiry and eviction. [Diagnostics](site/docs/diagnostics-and-recovery.md) separates repeat requests, repeat downloads, disk hits, revalidations, and cooldowns.
@@ -114,8 +116,8 @@ GeoSweep targets **Android 8.0+ (API 26+)** for phone and widget surfaces, and *
 
 See [docs/implementation-status.md](docs/implementation-status.md) for the authoritative boundary between **implemented**, **build/test verified**, and **runtime verified** features.
 
-- **Shipping v1.0.1 scope:** Phone HUD (Night and Daylight), Glance widgets, Android Auto `WEATHER` coexistence, 6-hour IEM N0Q playback (`STALE >= 10 min`), `OGC API - Tiles`, explicit `OGC API - EDR` Point Identify, offline basemaps (`127.0.0.1` loopback), Ed25519-signed catalogs, and Android Keystore AES-GCM credential storage.
-- **v1.1.0 in development** — [Changes since v1.0.1](site/changelog.html) include native Android location, GNSS diagnostics, NOAA/NWS and custom Identify routing, and [PMTiles basemaps](docs/architecture.md#basemap-recovery-and-pmtiles). See [CI/CD](site/docs/ci-cd.html) and [coverage and testing](site/docs/coverage-and-testing.html).
+- **Published Android v1.0.1 scope (baseline carried into v1.1.1):** Phone HUD (Night and Daylight), Glance widgets, Android Auto `WEATHER` coexistence, 6-hour IEM N0Q playback (`STALE >= 10 min`), `OGC API - Tiles`, explicit `OGC API - EDR` Point Identify, offline basemaps (`127.0.0.1` loopback), Ed25519-signed catalogs, and Android Keystore AES-GCM credential storage.
+- **v1.1.1 (Android v1.1.0 work + browser app; signed APK pending)** — Includes native Android location, GNSS diagnostics, NOAA/NWS and custom Identify routing, and [PMTiles basemaps](docs/architecture.md#basemap-recovery-and-pmtiles). The no-download browser app is part of v1.1.1; implementation is in `site/app/`, with deployment/runtime verification pending. See [implementation status](docs/implementation-status.md).
 - **Future roadmap** — `GeoRecipe`, `OGC API - EDR /corridor`, vertical `z`-levels, and native `GeoJSON / OGC API - Features`.
 
 <details>

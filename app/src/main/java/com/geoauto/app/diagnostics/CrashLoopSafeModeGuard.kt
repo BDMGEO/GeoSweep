@@ -1,6 +1,7 @@
 package com.geoauto.app.diagnostics
 
 import android.content.Context
+import androidx.core.content.edit
 
 /** Minimal persistence seam so crash-loop logic stays unit-testable without Android. */
 interface BootHealthStore {
@@ -18,7 +19,9 @@ class SharedPreferencesBootHealthStore(context: Context) : BootHealthStore {
 
     override fun saveFailureTimestamps(timestamps: List<Long>) {
         // commit(): the write must survive an immediate crash.
-        prefs.edit().putString(KEY, timestamps.joinToString(",")).commit()
+        prefs.edit(commit = true) {
+            putString(KEY, timestamps.joinToString(","))
+        }
     }
 
     internal companion object {

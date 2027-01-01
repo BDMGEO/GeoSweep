@@ -8,8 +8,8 @@ and colorblind-safe radar palettes on Android 8.0+ (API 26–36).
 
 Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
 
-Shipping vs. Roadmap Transparency: Every guide distinguishes v1.0.1 shipping capabilities
-from v1.1.0 development and later proposals. v1.1.0 is unreleased. Check the [Capability Matrix](../features.html#capability-matrix)
+Shipping vs. Roadmap Transparency: Every guide distinguishes the shipping v1.0.1 APK capabilities
+from v1.1.1 (signed Android APK pending) and later proposals. Check the [Capability Matrix](../features.html#capability-matrix)
 or [Changelog & Roadmap](../changelog.html) for current release status.
 
 ## User & Operator Guides

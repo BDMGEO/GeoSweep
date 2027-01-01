@@ -2592,20 +2592,20 @@ def _artwork_data_uri(
     candidates = [base_dir / rel_path, Path(rel_path), Path("artwork") / Path(rel_path).name]
     for p in candidates:
         if p.exists():
-            with Image.open(p) as im:
-                im = im.convert("RGB")
+            with Image.open(p) as source:
+                converted = source.convert("RGB")
                 if crop_box and len(crop_box) == 4:
-                    w, h = im.size
+                    w, h = converted.size
                     x0 = max(0, int(round(crop_box[0] * w)))
                     y0 = max(0, int(round(crop_box[1] * h)))
                     x1 = min(w, int(round(crop_box[2] * w)))
                     y1 = min(h, int(round(crop_box[3] * h)))
                     if x1 > x0 and y1 > y0:
-                        im = im.crop((x0, y0, x1, y1))
-                if max(im.size) > max_px:
-                    im.thumbnail((max_px, max_px), Image.Resampling.LANCZOS)
+                        converted = converted.crop((x0, y0, x1, y1))
+                if max(converted.size) > max_px:
+                    converted.thumbnail((max_px, max_px), Image.Resampling.LANCZOS)
                 buf = BytesIO()
-                im.save(buf, format="JPEG", quality=quality, optimize=True)
+                converted.save(buf, format="JPEG", quality=quality, optimize=True)
                 b64 = base64.b64encode(buf.getvalue()).decode("ascii")
                 return f"data:image/jpeg;base64,{b64}"
     return _fallback_artwork_data_uri(rel_path, max_px=max_px, quality=quality)

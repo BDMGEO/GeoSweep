@@ -14,7 +14,7 @@ document linked below.
 | [Emulator quickstart](../START-EMULATOR.md) | Contributors | Repo-root Windows quickstart for `GeoAuto_API_35`, DHU, and VS Code tasks |
 | [Layer rendering performance](performance.md) | Maintainers, QA | `PerfTrace` instrumentation, proposed budgets, and hardware soak protocol |
 | [Remaining manual steps](manual-steps.md) | Maintainers, release/QA | External, signing-key, hosting, and physical-hardware gates (`U-21`–`U-31`) |
-| [QA test matrix](QA_TEST_MATRIX.csv) | QA, maintainers | 30-row phone, widget, offline, and Android Auto matrix (`QA-01`–`QA-28`, incl. `QA-06b`, `QA-19a`/`QA-19b`) |
+| [QA test matrix](QA_TEST_MATRIX.csv) | QA, maintainers | 35-row phone, browser,, widget, offline, and Android Auto matrix (`QA-01`–`QA-33`, incl. `QA-06b`, `QA-19a`/`QA-19b`) |
 
 ## Guides (users, operators, & self-hosters)
 
@@ -32,6 +32,7 @@ document linked below.
 | [Location, heading, and range rings](components/location-heading-range-rings.md) | Sensor fusion, cold-start hydration, geodesic rings, and shared map overlays |
 | [OGC utilities](components/ogc-utilities.md) | `AntimeridianRingSplitter`, `FairUseBackoffInterceptor`, `RotatingGeoJsonlLogger`, and network hardening |
 | [Catalog and CI](components/catalog-and-ci.md) | API 33+ Ed25519 signed catalog presets, release signing config, and GitHub Actions workflows |
+| [Browser app (`site/app/`)](components/browser-app.md) | v1.1.1 no-download browser app: capabilities, browser storage/permission limits, and Android platform boundary |
 | [GitHub Pages website (`site/`)](components/github-pages-website.md) | Static site layout, CSP/token rules, local preview server steps, validation, and deployment |
 
 ## Operations runbooks

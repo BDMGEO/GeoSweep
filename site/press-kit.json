@@ -4,7 +4,7 @@
   "version": "1.0.1",
   "releaseTag": "v1.0.1",
   "releaseArtifact": "geosweep-v1.0.1-sideload-release.apk",
-  "releaseStatus": "Published (GitHub Releases v1.0.1)",
+  "releaseStatus": "v1.1.1 current (browser web app); signed Android v1.1.1 APK pending - [!] Blocked on External Asset; v1.0.1 is the latest published APK (GitHub Releases v1.0.1)",
   "archive": "press-kit.zip",
   "sizeBytes": 4355130,
   "sizeHuman": "4.15 MB",

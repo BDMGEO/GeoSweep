@@ -1,0 +1,50 @@
+#offline-overview {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid var(--hud-line);
+  border-radius: 15px;
+  background: #1e293b;
+}
+#offline-overview .offline-map-preview-frame {
+  display: grid;
+  place-items: center;
+  min-height: 126px;
+  overflow: hidden;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  background: #0f172a;
+}
+#offline-overview .offline-map-preview-canvas:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  object-fit: contain;
+}
+#offline-overview .offline-map-preview-status,
+#offline-overview .offline-storage-metrics p {
+  margin: 0;
+  color: var(--hud-muted);
+  font-size: .82rem;
+}
+#offline-overview .offline-storage-metrics {
+  display: grid;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="day"] #offline-overview {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+:root[data-theme="day"] #offline-overview .offline-map-preview-frame {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+:root[data-theme="day"] #offline-overview :is(.offline-map-preview-status, .offline-storage-metrics p) {
+  color: #334155;
+}
+@media (forced-colors: active) {
+  #offline-overview,
+  #offline-overview .offline-map-preview-frame { border: 1px solid CanvasText; }
+}
