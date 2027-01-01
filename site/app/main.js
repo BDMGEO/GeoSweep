@@ -7,7 +7,7 @@ import { recordEvent, setupDiagnostics, recordFrame } from "./diagnostics.js";
 import { setupOffline } from "./offline-panel.js";
 import { offlineTile, regionStyle } from "./offline.js";
 import { loadCatalog } from "./catalog-repo.js";
-import { layers as bundled, discoverCollections } from "./catalog.js";
+import { layers as bundled } from "./catalog.js";
 import { identify } from "./identify.js";
 import { decodeSettings, encodeSettings } from "./portable-config.js";
 import { rings } from "./rings.js";
@@ -829,47 +829,6 @@ el("apply-config").onclick = async () => {
   pasted.value = file.value = "";
   resetPreview();
   el("config-note").textContent = "Settings applied.";
-};
-
-const search = el("collection-search");
-const discoveryStatus = el("collection-status");
-let collections = [];
-let discovery;
-
-function filterCollections() {
-  const query = search.value.trim().toLowerCase();
-  const matches = collections.filter(item => (item.title + " " + item.id).toLowerCase().includes(query));
-  discoveryStatus.textContent = matches.length + " of " + collections.length + " collections";
-  el("collection-list").replaceChildren(...matches.map(item => {
-    const li = document.createElement("li");
-    const link = document.createElement("a");
-    link.textContent = item.title;
-    link.href = item.href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    li.append(link);
-    return li;
-  }));
-}
-search.oninput = filterCollections;
-el("layer-sheet").addEventListener("close", () => discovery?.abort());
-el("discover").onclick = async () => {
-  discovery = new AbortController();
-  const timeout = setTimeout(() => discovery.abort(), 15000);
-  el("discover").disabled = true;
-  discoveryStatus.textContent = "Loading GeoMet collections...";
-  try {
-    collections = await discoverCollections(discovery.signal);
-    el("filter-collections").hidden = false;
-    filterCollections();
-    search.focus();
-  } catch {
-    discoveryStatus.textContent = "GeoMet index unavailable. Try again later.";
-  } finally {
-    clearTimeout(timeout);
-    discovery = null;
-    el("discover").disabled = false;
-  }
 };
 
 el("simple-play").onclick = () => el("play").click();

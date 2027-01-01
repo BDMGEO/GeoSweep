@@ -1,0 +1,36 @@
+{
+  "$schema": "../.agents/skills/maintaining-metrics-changelog/schemas/fragment.schema.json",
+  "schema_version": "1.0.0",
+  "fragment_id": "20261231-9715a4eb-webapp",
+  "change_id": "chg_9715a4eb7696",
+  "branch": "feature/webapp",
+  "created_at": "2027-01-01T03:24:09Z",
+  "perf_evidence_sha256": null,
+  "entries": [
+    {
+      "id": "chg_9715a4eb7696-01",
+      "section": "Changes",
+      "kac_section": "Changed",
+      "breaking": false,
+      "heading": "Collections Browser Removal",
+      "description": "Remove the GeoMet browser and its supporting code from `site/app/index.html` and `site/app/main.js`.",
+      "locations": [
+        "site/app/index.html",
+        "site/app/main.js"
+      ],
+      "performance": {
+        "status": "na",
+        "na_reason": "interface removal",
+        "metrics": []
+      },
+      "provenance": {
+        "change_id": "chg_9715a4eb7696",
+        "commit_sha": null,
+        "commit_type": "fix",
+        "commit_scope": "webapp",
+        "ref": ""
+      },
+      "recorded_at": "2027-01-01T03:24:04Z"
+    }
+  ]
+}
