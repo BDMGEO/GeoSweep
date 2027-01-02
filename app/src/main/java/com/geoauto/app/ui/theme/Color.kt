@@ -48,8 +48,10 @@ val DaySurfaceElevated = Color(0xFFE2E8F0)
 val DayBorderSubtle = Color(0xFFCBD5E1)
 val DayAccentRadar = Color(0xFF0369A1)
 val DayAccentPrimary = Color(0xFF0369A1)
-val DayStatusLive = Color(0xFF046C4E)
-val DayStatusWarn = Color(0xFF9A3412)
+private const val DAY_LIVE_ARGB = 0xFF065F46
+private const val DAY_WARNING_ARGB = 0xFF9A3412
+val DayStatusLive = Color(DAY_LIVE_ARGB)
+val DayStatusWarn = Color(DAY_WARNING_ARGB)
 val DayStatusError = Color(0xFFB91C1C)
 
 // Color Universal Design (Okabe-Ito) Radar Legend Stops

@@ -1,11 +1,19 @@
 package com.geoauto.app.ui.diagnostics
 
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -13,7 +21,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.location.GnssMonitorState
 import com.geoauto.app.location.GnssSignal
@@ -21,6 +31,7 @@ import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.NightBgCanvas
 
 @Composable
+@Suppress("FunctionNaming", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength", "MagicNumber")
 internal fun GnssSpectrumLens(active: GnssMonitorState.Active, modifier: Modifier = Modifier) {
     val tracks = remember(active.signals) {
         active.signals.filter { it.cn0DbHz.isFinite() && it.cn0DbHz > 0 }.sortedByDescending { it.cn0DbHz }

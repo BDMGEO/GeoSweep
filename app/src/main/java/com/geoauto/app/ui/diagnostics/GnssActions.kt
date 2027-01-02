@@ -7,9 +7,28 @@ import android.location.LocationManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +48,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** A positive allowlist keeps NMEA, device identifiers, and raw location objects out of exports. */
+private const val MAX_LATITUDE = 90.0
+private const val MAX_LONGITUDE = 180.0
+
 internal fun gnssSnapshot(
     active: GnssMonitorState.Active,
     score: Int,
@@ -55,16 +77,20 @@ internal fun gnssSnapshot(
             }
         })
         coordinates?.let { fix ->
-            if (fix.latitude in -90.0..90.0 && fix.longitude in -180.0..180.0) {
+            if (fix.latitude in -MAX_LATITUDE..MAX_LATITUDE && fix.longitude in -MAX_LONGITUDE..MAX_LONGITUDE) {
                 put("latitude", fix.latitude)
                 put("longitude", fix.longitude)
             }
         }
     }
-    return DiagnosticsLogger.sanitizeSensitiveText(json.toString(2))
+    return DiagnosticsLogger.sanitizeSensitiveText(json.toString(JSON_INDENT_SPACES))
 }
 
 @Composable
+@Suppress(
+    "FunctionNaming", "LongParameterList", "LongMethod", "CyclomaticComplexMethod",
+    "MaxLineLength", "MagicNumber",
+)
 internal fun GnssActions(
     active: GnssMonitorState.Active,
     live: LocationState.Live?,
@@ -130,7 +156,10 @@ internal fun GnssActions(
                 trailingIcon = { Checkbox(coordinates, onCheckedChange = null) },
                 onClick = { coordinates = !coordinates },
             )
-            DropdownMenuItem(text = { Text(if (coordinates) "Export JSON With Coordinates" else "Export Redacted JSON") },
+            DropdownMenuItem(
+                text = {
+                    Text(if (coordinates) "Export JSON With Coordinates" else "Export Redacted JSON")
+                },
                 onClick = {
                     expanded = false
                     pending = snapshot()
@@ -139,15 +168,24 @@ internal fun GnssActions(
                         feedback = "No document picker available."
                     }
                 })
-            DropdownMenuItem(text = { Text("View NMEA") }, onClick = { expanded = false; showNmea = true })
-            if (Build.VERSION.SDK_INT >= 31 && diagnostics.capabilities.rawMeasurements) {
+            DropdownMenuItem(
+                text = { Text("View NMEA") },
+                onClick = { expanded = false; showNmea = true },
+            )
+            if (Build.VERSION.SDK_INT >= ANDROID_S_RAW_GNSS_API && diagnostics.capabilities.rawMeasurements) {
                 DropdownMenuItem(text = { Text("Continuous Phase · Higher Power") },
                     trailingIcon = { Checkbox(fullTracking, onCheckedChange = null) },
                     onClick = { expanded = false; onTrackingChange(!fullTracking) })
             }
-            DropdownMenuItem(text = { Text("Calmer Motion") }, trailingIcon = { Checkbox(calmer, onCheckedChange = null) },
-                onClick = { setCalmer(!calmer) })
-            DropdownMenuItem(text = { Text("Clear Aiding Data…") }, onClick = { expanded = false; confirmReset = true })
+            DropdownMenuItem(
+                text = { Text("Calmer Motion") },
+                trailingIcon = { Checkbox(calmer, onCheckedChange = null) },
+                onClick = { setCalmer(!calmer) },
+            )
+            DropdownMenuItem(
+                text = { Text("Clear Aiding Data…") },
+                onClick = { expanded = false; confirmReset = true },
+            )
         }
     }
     feedback?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -172,3 +210,6 @@ internal fun GnssActions(
         },
     )
 }
+
+private const val JSON_INDENT_SPACES = 2
+private const val ANDROID_S_RAW_GNSS_API = 31

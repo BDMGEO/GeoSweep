@@ -68,6 +68,7 @@ data class GnssIntegrityTelemetry(
 )
 
 /** Small deterministic integrity calculations; no coordinates are retained or exported here. */
+@Suppress("TooManyFunctions")
 object GnssIntegrity {
     private const val RF_MIN_SAMPLES = 3
     private const val RF_AGC_TRANSIENT_DB = 3.0
@@ -81,6 +82,8 @@ object GnssIntegrity {
      * Compares the newest RF sample with the median of the preceding window. AGC movement
      * alone is normal receiver gain control; it is surfaced only alongside a material C/N0 drop.
      */
+    private const val MILLIS_PER_SECOND = 1_000.0
+
     fun rfTransient(samples: List<GnssRfSample>): Pair<Double, Float>? {
         val usable = samples.filter { it.meanAgcDb?.isFinite() == true && it.meanCn0DbHz?.isFinite() == true }
             .sortedBy { it.elapsedRealtimeMs }
@@ -91,14 +94,19 @@ object GnssIntegrity {
         val cn0Baseline = median(baseline.mapNotNull { it.meanCn0DbHz?.toDouble() })
         val agcDelta = current.meanAgcDb!! - agcBaseline
         val cn0Delta = current.meanCn0DbHz!! - cn0Baseline.toFloat()
-        return if (abs(agcDelta) >= RF_AGC_TRANSIENT_DB && cn0Delta <= -RF_CN0_DROP_DB_HZ) agcDelta to cn0Delta else null
+        return if (abs(agcDelta) >= RF_AGC_TRANSIENT_DB && cn0Delta <= -RF_CN0_DROP_DB_HZ) {
+            agcDelta to cn0Delta
+        } else {
+            null
+        }
     }
 
     /** Bias change after subtracting the prior reported drift over the elapsed interval. */
+    @Suppress("ReturnCount")
     fun clockOffsetResidualNs(previous: GnssClockSample?, current: GnssClockSample): Double? {
         val oldBias = previous?.biasNs?.takeIf { it.isFinite() } ?: return null
         val newBias = current.biasNs?.takeIf { it.isFinite() } ?: return null
-        val elapsedSeconds = (current.elapsedRealtimeMs - previous.elapsedRealtimeMs) / 1000.0
+        val elapsedSeconds = (current.elapsedRealtimeMs - previous.elapsedRealtimeMs) / MILLIS_PER_SECOND
         if (elapsedSeconds <= 0.0) return null
         val drift = previous.driftNsPerSecond?.takeIf { it.isFinite() } ?: 0.0
         return (newBias - oldBias) - drift * elapsedSeconds
@@ -108,6 +116,7 @@ object GnssIntegrity {
      * Calculates GNSS-derived UTC offset from Android wall time. Full bias and leap seconds
      * are required because without either the GNSS epoch cannot be placed on the UTC timeline.
      */
+    @Suppress("ReturnCount", "MagicNumber")
     fun navigationUtcOffsetMillis(
         timeNanos: Long,
         fullBiasNanos: Long?,
@@ -124,6 +133,7 @@ object GnssIntegrity {
     }
 
     /** Returns the change in GNSS-to-wall offset only when it exceeds the jump threshold. */
+    @Suppress("ReturnCount")
     fun navigationUtcOffsetJumpMillis(previousOffsetMs: Double?, currentOffsetMs: Double?): Double? {
         val previous = previousOffsetMs?.takeIf { it.isFinite() } ?: return null
         val current = currentOffsetMs?.takeIf { it.isFinite() } ?: return null
@@ -132,6 +142,7 @@ object GnssIntegrity {
     }
 
     /** Returns a distance only for distinct, fresh, real GPS and network fixes. */
+    @Suppress("ReturnCount", "CyclomaticComplexMethod")
     fun independentNetworkGpsDistanceMeters(
         gps: IntegrityPositionFix?,
         network: IntegrityPositionFix?,
@@ -145,7 +156,9 @@ object GnssIntegrity {
         if (networkProvider != "network") return null
         if (!gps.isFresh(nowElapsedRealtimeMs) || !network.isFresh(nowElapsedRealtimeMs)) return null
         if (!gps.coordinatesValid() || !network.coordinatesValid()) return null
-        if (gps.elapsedRealtimeMs == network.elapsedRealtimeMs && gps.latitudeDeg == network.latitudeDeg && gps.longitudeDeg == network.longitudeDeg) return null
+        val sameFix = gps.elapsedRealtimeMs == network.elapsedRealtimeMs &&
+            gps.latitudeDeg == network.latitudeDeg && gps.longitudeDeg == network.longitudeDeg
+        if (sameFix) return null
         return haversineMeters(gps.latitudeDeg, gps.longitudeDeg, network.latitudeDeg, network.longitudeDeg)
     }
 
@@ -179,6 +192,7 @@ object GnssIntegrity {
     }
 
     /** Combines independent measurements. Mock fixes suppress discrepancy/integrity alerts. */
+    @Suppress("LongParameterList", "MaxLineLength")
     fun evaluate(
         rfHistory: List<GnssRfSample> = emptyList(),
         previousClock: GnssClockSample? = null,
@@ -238,10 +252,13 @@ object GnssIntegrity {
         )
     }
 
+    @Suppress("MagicNumber", "MaxLineLength")
     private fun IntegrityPositionFix.isFresh(now: Long) = elapsedRealtimeMs <= now && now - elapsedRealtimeMs <= MAX_FIX_AGE_MS
+    @Suppress("MagicNumber") // Latitude and longitude limits in degrees.
     private fun IntegrityPositionFix.coordinatesValid() = latitudeDeg.isFinite() && longitudeDeg.isFinite() &&
         latitudeDeg in -90.0..90.0 && longitudeDeg in -180.0..180.0
 
+    @Suppress("MagicNumber", "MaxLineLength")
     private fun networkGpsDisagreementThresholdMeters(gps: IntegrityPositionFix?, network: IntegrityPositionFix?): Double {
         val uncertainty = listOfNotNull(gps?.accuracyMeters, network?.accuracyMeters)
             .filter { it.isFinite() && it >= 0f }
@@ -256,6 +273,7 @@ object GnssIntegrity {
         return if (sorted.size % 2 == 0) (sorted[middle - 1] + sorted[middle]) / 2.0 else sorted[middle]
     }
 
+    @Suppress("MagicNumber")
     private fun haversineMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val latDelta = Math.toRadians(lat2 - lat1)
         val lonDelta = Math.toRadians(lon2 - lon1)

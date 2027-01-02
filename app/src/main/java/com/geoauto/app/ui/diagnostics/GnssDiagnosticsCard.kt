@@ -1,5 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
+// Compose uses PascalCase and inline dimensions for the gauge and responsive grid.
+@file:Suppress("FunctionNaming", "MagicNumber")
+
 package com.geoauto.app.ui.diagnostics
 
 import android.content.Intent
@@ -10,12 +13,42 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,19 +60,36 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.geoauto.app.R
 import com.geoauto.app.data.LocationState
 import com.geoauto.app.data.LocationSessionState
-import com.geoauto.app.location.*
+import com.geoauto.app.location.GnssConstellation
+import com.geoauto.app.location.GnssDiagnosticsMath
+import com.geoauto.app.location.GnssDiagnosticsState
+import com.geoauto.app.location.GnssMonitorState
 import com.geoauto.app.ui.theme.GeoSweepThemeTokens
 import com.geoauto.app.ui.theme.LocalCalmerMotion
 import java.util.Locale
 
 @Composable
+private fun providerLabel(activeProvider: String?) = when (activeProvider?.lowercase(Locale.ROOT)) {
+        "fused" -> "FUSED (Platform)"
+        "gps" -> "GPS (GNSS)"
+        "network" -> "Network (Platform)"
+        null -> stringResource(R.string.gnss_provider_none)
+        else -> activeProvider.uppercase(Locale.ROOT)
+    }
+
+@Composable
+@Suppress("LongParameterList")
 fun GnssDiagnosticsCard(
     state: GnssMonitorState,
     activeProvider: String?,
@@ -52,19 +102,14 @@ fun GnssDiagnosticsCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val provider = when (activeProvider?.lowercase(Locale.ROOT)) {
-        "fused" -> "FUSED (Platform)"
-        "gps" -> "GPS (GNSS)"
-        "network" -> "Network (Platform)"
-        null -> stringResource(R.string.gnss_provider_none)
-        else -> activeProvider.uppercase(Locale.ROOT)
-    }
+    val provider = providerLabel(activeProvider)
     Surface(
         modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
         color = scheme.surface, border = BorderStroke(1.dp, scheme.outline),
     ) {
         Column(
-            Modifier.background(Brush.verticalGradient(listOf(scheme.primary.copy(alpha = .09f), scheme.surface), endY = 650f))
+            Modifier.background(Brush.verticalGradient(
+                listOf(scheme.primary.copy(alpha = .09f), scheme.surface), endY = 650f))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -96,7 +141,8 @@ fun GnssDiagnosticsCard(
                     val precise = state == GnssMonitorState.FinePermissionRequired
                     TextButton(onClick = {
                         val intent = if (precise) Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null)) else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                            Uri.fromParts("package", context.packageName, null))
+                        else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
                         runCatching { context.startActivity(intent) }
                     }) { Text(if (precise) "Enable Precise Location" else "Location Settings") }
                 }
@@ -105,9 +151,47 @@ fun GnssDiagnosticsCard(
     }
 }
 
-private fun Number.fixed(digits: Int = 1) = String.format(Locale.ROOT, "%.${digits}f", toDouble())
+@Composable
+private fun MetricGrid(metrics: List<GnssMetric>) {
+    BoxWithConstraints {
+        val columns = when {
+            maxWidth >= 680.dp * LocalDensity.current.fontScale -> 4
+            maxWidth >= 250.dp * LocalDensity.current.fontScale.coerceAtMost(1.25f) -> 2
+            else -> 1
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            metrics.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { MetricPod(it, Modifier.weight(1f).fillMaxHeight()) }
+                }
+            }
+        }
+    }
+}
 
 @Composable
+private fun ScoreFormula(score: Int) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("LOCK SCORE FORMULA  ·  $score/100", style = MaterialTheme.typography.labelSmall)
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf("Precision" to 35, "C/N₀" to 30, "Geometry" to 20, "Diversity" to 15).forEach { (name, value) ->
+                    Column(Modifier.padding(end = 6.dp)) {
+                        Text(name, style = MaterialTheme.typography.bodySmall)
+                        Text("$value%", style = MaterialTheme.typography.labelLarge, fontFamily = FontFamily.Monospace)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@Suppress("LongParameterList")
 private fun ActiveDashboard(
     active: GnssMonitorState.Active,
     accuracy: Float?,
@@ -126,97 +210,26 @@ private fun ActiveDashboard(
     }
     val signal = active.meanUsedCn0DbHz?.takeIf { it.isFinite() && it > 0 }
     val hasLock = summary.uniqueUsedSvs >= 4
-    val environment = when {
-        mock -> "Mock / External"
-        !hasLock -> if (live?.provider == "network") "Network Fallback" else "Acquiring"
-        hdop != null && hdop >= 3 -> "Weak Geometry"
-        signal == null -> "Signal Unknown"
-        signal >= 35 -> "Strong Signal"
-        signal >= 25 -> "Possible Obstruction"
-        else -> "Weak Signal"
-    }
-    val title = when {
-        hasLock && radius == null && !mock -> "Waiting for Accuracy"
-        mock -> "Mock Fix"
-        !hasLock -> "No GNSS Lock"
-        score >= 85 -> "Precision Lock"
-        score >= 70 -> "Good Lock"
-        score >= 50 -> "Fair Lock"
-        else -> "Degraded Lock"
-    }
-    val guidance = when {
-        mock -> "Android reports a simulated or external location source."
-        !hasLock && live?.provider == "network" -> "Showing an approximate network position."
-        !hasLock -> "Waiting for enough satellites. A platform fix can still be available."
-        radius == null -> "Waiting for a position with an accuracy estimate."
-        radius <= 3 -> "Within a few metres. Actual error can be larger."
-        radius <= 12 -> "Street-level estimate. Glass or cover can weaken reception."
-        radius <= 30 -> "Block-level estimate. Try a clearer view of the sky."
-        else -> "Approximate position. Check again under open sky."
-    }
+    val environment = gnssEnvironment(mock, hasLock, live, hdop, signal)
+    val title = lockTitle(hasLock, radius, mock, score)
+    val guidance = positionGuidance(mock, hasLock, live, radius)
     LockHero(score, title, environment, guidance, mock || !hasLock)
-    val ttff = active.ttffMillis?.let { "${(it / 1000f).fixed()} s" } ?: if (hasLock) "Warm Lock" else "Acquiring"
-    val acquisition = when {
-        active.ttffMillis == null -> active.sessionStartedAtMs?.let {
-            "Session ${(active.updatedAtRealtimeMs - it).coerceAtLeast(0L) / 1000}s"
-        }
-        active.ttffMillis < 5000 -> "Hot"
-        active.ttffMillis <= 25000 -> "Warm"
-        else -> "Cold"
-    }
-    val geometry = hdop?.let { "HDOP ${it.fixed(2)}" + if (radius != null && it > 0) " · UERE ≈ ${(radius / it).fixed()} m" else "" }
-    val metrics = listOf(
-        Pod("Accuracy (68%)", radius?.let { "±${it.fixed()} m" } ?: "—",
-            GnssDiagnosticsMath.accuracy95Meters(radius)?.let { "95% radius ≈ ${it.fixed()} m" }),
-        Pod("Mean C/N₀", signal?.let { "${it.fixed()} dB-Hz" } ?: "—",
-            signal?.let { when { it >= 35 -> "Strong (≥35)"; it >= 25 -> "Intermediate (25–35)"; else -> "Weak (<25)" } }),
-        Pod("Active Channels", "${active.usedInFixTotal} / ${active.visibleTotal}",
-            "${summary.uniqueUsedSvs} / ${summary.uniqueVisibleSvs} unique SVs"),
-        Pod("Time to First Fix", ttff, listOfNotNull(acquisition, geometry).joinToString(" · ").ifEmpty { "Waiting for geometry" }),
-    )
-    BoxWithConstraints {
-        val columns = when {
-            maxWidth >= 680.dp * LocalDensity.current.fontScale -> 4
-            maxWidth >= 250.dp * LocalDensity.current.fontScale.coerceAtMost(1.25f) -> 2
-            else -> 1
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            metrics.chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    row.forEach { MetricPod(it, Modifier.weight(1f).fillMaxHeight()) }
-                }
-            }
-        }
-    }
+    MetricGrid(gnssMetricValues(active, radius, signal, hdop, summary))
     Explainers(active, hasLock, radius)
     LensDeck(active, diagnostics, session)
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape = RoundedCornerShape(16.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("LOCK SCORE FORMULA  ·  $score/100", style = MaterialTheme.typography.labelSmall)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("Precision" to 35, "C/N₀" to 30, "Geometry" to 20, "Diversity" to 15).forEach { (name, value) ->
-                    Column(Modifier.padding(end = 6.dp)) {
-                        Text(name, style = MaterialTheme.typography.bodySmall)
-                        Text("$value%", style = MaterialTheme.typography.labelLarge, fontFamily = FontFamily.Monospace)
-                    }
-                }
-            }
-        }
-    }
+    ScoreFormula(score)
     GnssActions(active, live, diagnostics, score, radius, hdop, fullTracking, onTrackingChange)
 }
 
-private data class Pod(val label: String, val value: String, val detail: String?)
 
 @Composable
-private fun MetricPod(pod: Pod, modifier: Modifier) {
+private fun MetricPod(pod: GnssMetric, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier.semantics(mergeDescendants = true) {}, shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerHigh) {
+    Surface(modifier.semantics(mergeDescendants = true) {},
+        shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerHigh) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(pod.label.uppercase(Locale.ROOT), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Text(pod.label.uppercase(Locale.ROOT), style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant)
             Text(pod.value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
             pod.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
@@ -225,6 +238,7 @@ private fun MetricPod(pod: Pod, modifier: Modifier) {
 }
 
 @Composable
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 private fun LockHero(score: Int, title: String, condition: String, guidance: String, alert: Boolean) {
     val colors = GeoSweepThemeTokens.colors
     val scheme = MaterialTheme.colorScheme
@@ -246,7 +260,8 @@ private fun LockHero(score: Int, title: String, condition: String, guidance: Str
         FlowRow(Modifier.fillMaxWidth().padding(14.dp).semantics(mergeDescendants = true) {},
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(88.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.65f))
-                .align(Alignment.CenterVertically).clearAndSetSemantics { contentDescription = "Lock score $score out of 100" },
+                .align(Alignment.CenterVertically).clearAndSetSemantics {
+                    contentDescription = "Lock score $score out of 100" },
                 contentAlignment = Alignment.Center) {
                 Spacer(Modifier.fillMaxSize(.87f).drawWithCache {
                     val path = Path()
@@ -269,7 +284,8 @@ private fun LockHero(score: Int, title: String, condition: String, guidance: Str
                 })
                 CircularWavyProgressIndicator(
                     progress = { progress }, modifier = Modifier.fillMaxSize(),
-                    color = if (alert) accent else scheme.primary, trackColor = scheme.onSurfaceVariant.copy(alpha = .28f),
+                    color = if (alert) accent else scheme.primary,
+                    trackColor = scheme.onSurfaceVariant.copy(alpha = .28f),
                     amplitude = { if (calm || score >= 85) 0f else .55f }, waveSpeed = if (calm) 0.dp else 8.dp,
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -281,7 +297,8 @@ private fun LockHero(score: Int, title: String, condition: String, guidance: Str
             Column(Modifier.widthIn(min = 144.dp).weight(1f).align(Alignment.CenterVertically),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(condition, Modifier.background(accent.copy(alpha = .07f), RoundedCornerShape(10.dp)).padding(6.dp, 2.dp),
+                Text(condition,
+                    Modifier.background(accent.copy(alpha = .07f), RoundedCornerShape(10.dp)).padding(6.dp, 2.dp),
                     color = accent, style = MaterialTheme.typography.labelMedium)
                 Text(guidance, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
@@ -292,15 +309,22 @@ private fun LockHero(score: Int, title: String, condition: String, guidance: Str
 @Composable
 private fun Explainers(active: GnssMonitorState.Active, locked: Boolean, accuracy: Float?) {
     val explanations = buildMap {
-        active.constellations.firstOrNull { it.constellation == GnssConstellation.BEIDOU && it.usedInFixCount == 0 }?.let {
-            put("Why 0/${it.visibleCount} BeiDou?", "The receiver sees BeiDou signals but left them out of this fix. Signal quality, firmware, or regional policies may affect selection. Android does not report the reason.")
+        active.constellations.firstOrNull {
+            it.constellation == GnssConstellation.BEIDOU && it.usedInFixCount == 0 }?.let {
+            put("Why 0/${it.visibleCount} BeiDou?",
+                "The receiver sees BeiDou signals but left them out of this fix. " +
+                    "Signal quality, firmware, or regional policies may affect selection. " +
+                    "Android does not report the reason.")
         }
         if (active.ttffMillis == null && locked) put("TTFF & Lock",
-            "The receiver already has a lock. Android reports time to first fix once per acquisition, so a late listener can miss it.")
+            "The receiver already has a lock. Android reports time to first fix " +
+                "once per acquisition, so a late listener can miss it.")
         if (active.constellations.any { it.constellation == GnssConstellation.SBAS }) put("SBAS / WAAS",
-            "SBAS satellites broadcast corrections. The used flag describes ranging and cannot tell us whether the receiver applied corrections.")
+            "SBAS satellites broadcast corrections. The used flag describes ranging and cannot tell us " +
+                "whether the receiver applied corrections.")
         if (accuracy != null) put("68% vs 95%",
-            "Android estimates a 68% horizontal radius. The 95% estimate assumes symmetric Gaussian errors. Reflections can increase the actual error.")
+            "Android estimates a 68% horizontal radius. The 95% estimate assumes " +
+                "symmetric Gaussian errors. Reflections can increase the actual error.")
     }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     if (explanations.isEmpty()) return
@@ -314,7 +338,9 @@ private fun Explainers(active: GnssMonitorState.Active, locked: Boolean, accurac
 }
 
 @Composable
-private fun LensDeck(active: GnssMonitorState.Active, diagnostics: GnssDiagnosticsState, session: LocationSessionState) {
+@Suppress("CyclomaticComplexMethod")
+private fun LensDeck(
+    active: GnssMonitorState.Active, diagnostics: GnssDiagnosticsState, session: LocationSessionState) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val labels = listOf("Overview", "Skyplot", "Spectrum", "Lab")
     val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() >= 600.dp }
@@ -331,7 +357,8 @@ private fun LensDeck(active: GnssMonitorState.Active, diagnostics: GnssDiagnosti
                         style = MaterialTheme.typography.labelMedium)
                 }
                 val lab = if (live != null && session.locationTelemetry?.isMock == true) {
-                    diagnostics.copy(integrity = diagnostics.integrity.copy(alerts = emptyList(), alertsSuppressedForMock = true))
+                    diagnostics.copy(integrity = diagnostics.integrity.copy(alerts = emptyList(),
+                        alertsSuppressedForMock = true))
                 } else diagnostics
                 GnssLabLens(active, lab, live, locationTelemetry = session.locationTelemetry)
             }

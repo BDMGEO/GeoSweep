@@ -31,6 +31,7 @@ import com.geoauto.app.location.GnssDiagnosticsMath
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+@Suppress("FunctionNaming", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength", "MagicNumber")
 fun GnssOverviewLens(active: GnssMonitorState.Active, modifier: Modifier = Modifier) {
     val rows = remember(active.signals) {
         active.signals.groupBy { it.constellation }.entries.sortedBy { row ->
@@ -99,18 +100,25 @@ fun GnssOverviewLens(active: GnssMonitorState.Active, modifier: Modifier = Modif
 }
 
 @Composable
+@Suppress("FunctionNaming")
 private fun UsageFractionBar(fraction: Float, color: androidx.compose.ui.graphics.Color) {
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .24f))) {
+    val bar = Modifier.height(6.dp).clip(RoundedCornerShape(3.dp))
+    val used = fraction.coerceIn(0f, 1f)
+    val percent = (used * PERCENT_SCALE).toInt()
+    Box(bar.fillMaxWidth().background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .24f))) {
         Box(
-            Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(color)
-                .semantics { contentDescription = "${(fraction.coerceIn(0f, 1f) * 100).toInt()} percent of signal channels used in fix" },
+            bar.fillMaxWidth(used).background(color)
+                .semantics { contentDescription = "$percent percent of signal channels used in fix" },
         )
     }
 }
 
+private const val PERCENT_SCALE = 100
+
 @Composable
+@Suppress("FunctionNaming")
 private fun BandBadge(text: String) {
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = androidx.compose.foundation.shape.CircleShape) {
         Text(text, Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
     }
 }

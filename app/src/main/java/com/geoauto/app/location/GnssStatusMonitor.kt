@@ -116,12 +116,19 @@ class GnssStatusMonitor(context: Context) {
                         azimuthDeg = status.getAzimuthDegrees(i),
                         used = usedInFix,
                         carrierHz = if (status.hasCarrierFrequencyHz(i)) status.getCarrierFrequencyHz(i) else null,
-                        basebandDbHz = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && status.hasBasebandCn0DbHz(i)) {
+                        basebandDbHz = if (
+                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+                            status.hasBasebandCn0DbHz(i)
+                        ) {
                             status.getBasebandCn0DbHz(i)
                         } else null,
                         hasEphemeris = status.hasEphemerisData(i),
                         hasAlmanac = status.hasAlmanacData(i),
-                        codeType = if (android.os.Build.VERSION.SDK_INT >= 37 && status.hasCodeType(i)) status.getCodeType(i) else null,
+                        codeType = if (android.os.Build.VERSION.SDK_INT >= 37 && status.hasCodeType(i)) {
+                            status.getCodeType(i)
+                        } else {
+                            null
+                        },
                     )
                 }
                 val stats = visible.keys.map { ConstellationStats(it, visible[it] ?: 0, used[it] ?: 0) }

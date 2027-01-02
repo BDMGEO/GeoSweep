@@ -527,6 +527,7 @@ fun DiagnosticsSheetContent(
 
 @Composable
 @OptIn(kotlinx.coroutines.FlowPreview::class)
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 private fun DiagnosticsSheetContentInternal(
     lazyCards: Boolean = false,
     state: DiagnosticsUiState,
@@ -557,7 +558,7 @@ private fun DiagnosticsSheetContentInternal(
     val gnssState = remember(gnssMonitor) {
         gnssMonitor.observeGnssStatus().conflate().transform { state ->
             emit(state)
-            if (state is GnssMonitorState.Active) delay(500L)
+            if (state is GnssMonitorState.Active) delay(DIAGNOSTIC_INTERVAL_MS)
         }
     }.collectAsStateWithLifecycle(GnssMonitorState.Standby)
     val receiver = remember(context) { DiagnosticsGnssMonitor(context) }
@@ -568,7 +569,7 @@ private fun DiagnosticsSheetContentInternal(
     }.collectAsStateWithLifecycle(LocationSessionState())
     var fullTracking by remember { mutableStateOf(false) }
     val diagnostics = remember(context, fullTracking) {
-        receiver.observeDiagnostics(fullTracking).conflate().sample(500L)
+        receiver.observeDiagnostics(fullTracking).conflate().sample(DIAGNOSTIC_INTERVAL_MS)
     }.collectAsStateWithLifecycle(GnssDiagnosticsState())
     val transportDotColor = if (state.isOffline) colors.statusError else colors.statusLive
     val meteringColor = if (state.isUnmetered) colors.statusLive else colors.statusWarn
@@ -629,7 +630,8 @@ private fun DiagnosticsSheetContentInternal(
                 diagnostics = diagnostics.value,
                 fullTracking = fullTracking,
                 onTrackingChange = { fullTracking = it },
-                state = if (gnssMonitor.hasFinePermission()) gnssState.value else GnssMonitorState.FinePermissionRequired,
+                state = if (gnssMonitor.hasFinePermission()) gnssState.value
+                    else GnssMonitorState.FinePermissionRequired,
                 activeProvider = liveLocation?.provider,
                 accuracyMeters = liveLocation?.accuracyMeters,
             )
@@ -761,7 +763,8 @@ private fun DiagnosticsSheetContentInternal(
                             border = BorderStroke(1.dp, colors.borderSubtle),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         ) {
-                            Text(stringResource(R.string.ui_reset_network), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.ui_reset_network),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = onResetCacheCounters,
@@ -772,7 +775,8 @@ private fun DiagnosticsSheetContentInternal(
                             border = BorderStroke(1.dp, colors.borderSubtle),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         ) {
-                            Text(stringResource(R.string.ui_reset_counters), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.ui_reset_counters),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -988,22 +992,27 @@ private fun DiagnosticsSheetContentInternal(
 
 // Heading events can arrive much faster than fixes. Convert each new altitude once while
 // the sheet is started, then merge it with the current heading and a monotonic age tick.
+private const val DIAGNOSTIC_INTERVAL_MS = 500L
+
+private suspend fun DiagnosticsGnssMonitor.convertHeight(session: LocationSessionState) =
+    (session.location as? LocationState.Live)?.let { fix ->
+        val info = session.locationTelemetry
+        val height = info?.altitudeM
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            height == null || info.mslAltitudeM != null
+        ) null else convertLocationAltitude(android.location.Location(fix.provider ?: "gps").apply {
+            latitude = fix.latitude
+            longitude = fix.longitude
+            altitude = height
+            info.verticalAccuracyM?.let { verticalAccuracyMeters = it }
+        })
+    }
+
 private fun kotlinx.coroutines.flow.StateFlow<LocationSessionState>.diagnosticFixes(receiver: DiagnosticsGnssMonitor) =
     combine(
         this,
         distinctUntilChangedBy { it.location to it.locationTelemetry }.map { session ->
-            val fix = session.location as? LocationState.Live
-            val info = session.locationTelemetry
-            val height = info?.altitudeM
-            val converted = if (Build.VERSION.SDK_INT >= 34 && fix != null && info != null && height != null && info.mslAltitudeM == null) {
-                receiver.convertLocationAltitude(android.location.Location(fix.provider ?: "gps").apply {
-                    latitude = fix.latitude
-                    longitude = fix.longitude
-                    altitude = height
-                    info.verticalAccuracyM?.let { verticalAccuracyMeters = it }
-                })
-            } else null
-            session.location to converted
+            session.location to receiver.convertHeight(session)
         },
         flow {
             while (true) {
@@ -1020,7 +1029,7 @@ private fun kotlinx.coroutines.flow.StateFlow<LocationSessionState>.diagnosticFi
             mslAltitudeAccuracyM = info.mslAltitudeAccuracyM ?: converted?.mslAltitudeAccuracyM,
             ageMs = (now - info.fixElapsedMs).coerceAtLeast(0L),
         ))
-    }.conflate().transform { emit(it); delay(500L) }
+    }.conflate().transform { emit(it); delay(DIAGNOSTIC_INTERVAL_MS) }
 
 private class DiagnosticSection(val key: String, val content: @Composable () -> Unit)
 

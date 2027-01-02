@@ -289,7 +289,7 @@ class LocationSessionManager(
                             ), locationTelemetry = locationTelemetry(location).copy(
                                 cadenceHz = current.locationTelemetry?.fixElapsedMs
                                     ?.takeIf { it > 0 && elapsedMs > it }
-                                    ?.let { 1000.0 / (elapsedMs - it) },
+                                    ?.let { MILLIS_PER_SECOND / (elapsedMs - it) },
                             ))
                         }
                     }
@@ -522,6 +522,7 @@ class LocationSessionManager(
 
     private companion object {
         const val PERSIST_MIN_DISTANCE_METERS = 250.0
+        const val MILLIS_PER_SECOND = 1_000.0
         const val NANOS_PER_MILLI = 1_000_000L
     }
 }

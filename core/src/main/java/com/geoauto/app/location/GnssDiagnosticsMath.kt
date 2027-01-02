@@ -70,6 +70,7 @@ object GnssDiagnosticsMath {
      * Computes ENU, position, clock, and geometric DOP from satellites used in the fix.
      * Returns null for fewer than four distinct satellites or singular/invalid geometry.
      */
+    @Suppress("MagicNumber", "ReturnCount", "CyclomaticComplexMethod")
     fun computeDop(signals: List<GnssSignal>): DopMetrics? {
         val used = signals.asSequence()
             .filter { it.used && it.constellation.isNotBlank() && it.svid > 0 }
@@ -110,14 +111,18 @@ object GnssDiagnosticsMath {
         return DopMetrics(east, north, up, hdop, up, pdop, tdop, sqrt((e + n + u + t).coerceAtLeast(0.0)))
     }
 
+    private const val TAIL_95 = 0.05
+    private const val CONFIDENCE_68 = 0.68
+
     /** Rayleigh radial 95th-percentile radius from Android's 68th-percentile accuracy radius. */
     fun accuracy95Meters(accuracy68Meters: Float?): Float? {
         val radius = accuracy68Meters?.takeIf { it.isFinite() && it >= 0f } ?: return null
-        val factor = sqrt(ln(0.05) / ln(1.0 - 0.68))
+        val factor = sqrt(ln(TAIL_95) / ln(1.0 - CONFIDENCE_68))
         return (radius * factor).toFloat()
     }
 
     /** Transparent 0..100 scorer: precision 35%, RF 30%, geometry 20%, diversity 15%. */
+    @Suppress("MagicNumber", "LongParameterList", "ComplexCondition", "MaxLineLength")
     fun computeLockQualityScore(
         accuracy68Meters: Float?,
         meanCn0DbHz: Float,
@@ -171,6 +176,7 @@ object GnssDiagnosticsMath {
     }
 
     /** Maps commonly assigned SBAS PRNs to their regional service. */
+    @Suppress("MagicNumber")
     fun classifySbasPrn(svid: Int): SbasSystem = when (svid) {
         131, 133, 135, 138 -> SbasSystem.WAAS
         120, 123, 126, 136 -> SbasSystem.EGNOS
@@ -179,6 +185,7 @@ object GnssDiagnosticsMath {
         else -> SbasSystem.UNKNOWN
     }
 
+    @Suppress("MagicNumber", "ReturnCount")
     private fun invert(matrix: Array<DoubleArray>): Array<DoubleArray>? {
         val size = matrix.size
         val work = Array(size) { row -> DoubleArray(size * 2) { col ->

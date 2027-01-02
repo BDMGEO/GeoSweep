@@ -91,9 +91,10 @@ data class LocationTelemetry(
     val mslAltitudeAccuracyM: Float?,
 )
 
+@Suppress("MagicNumber", "CyclomaticComplexMethod", "MaxLineLength")
 fun locationTelemetry(location: android.location.Location): LocationTelemetry {
     val altitude = location.altitude.takeIf { location.hasAltitude() && it.isFinite() }
-    val msl = if (Build.VERSION.SDK_INT >= 34 && location.hasMslAltitude()) {
+    val msl = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && location.hasMslAltitude()) {
         location.mslAltitudeMeters.takeIf { it.isFinite() }
     } else null
     return LocationTelemetry(
@@ -102,21 +103,22 @@ fun locationTelemetry(location: android.location.Location): LocationTelemetry {
         altitudeM = altitude,
         mslAltitudeM = msl,
         geoidSeparationM = if (altitude != null && msl != null) altitude - msl else null,
-        verticalAccuracyM = if (Build.VERSION.SDK_INT >= 26 && location.hasVerticalAccuracy()) {
+        verticalAccuracyM = if (location.hasVerticalAccuracy()) {
             location.verticalAccuracyMeters.takeIf { it.isFinite() }
         } else null,
         fixElapsedMs = location.elapsedRealtimeNanos / 1_000_000L,
         ageMs = (android.os.SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos)
             .coerceAtLeast(0L) / 1_000_000L,
         speedMps = location.speed.takeIf { location.hasSpeed() && it.isFinite() },
-        speedAccuracyMps = if (Build.VERSION.SDK_INT >= 26 && location.hasSpeedAccuracy()) {
+        speedAccuracyMps = if (location.hasSpeedAccuracy()) {
             location.speedAccuracyMetersPerSecond.takeIf { it.isFinite() }
         } else null,
         bearingDeg = location.bearing.takeIf { location.hasBearing() && it.isFinite() },
-        bearingAccuracyDeg = if (Build.VERSION.SDK_INT >= 26 && location.hasBearingAccuracy()) {
+        bearingAccuracyDeg = if (location.hasBearingAccuracy()) {
             location.bearingAccuracyDegrees.takeIf { it.isFinite() }
         } else null,
-        mslAltitudeAccuracyM = if (Build.VERSION.SDK_INT >= 34 && location.hasMslAltitudeAccuracy()) {
+        mslAltitudeAccuracyM = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            location.hasMslAltitudeAccuracy()) {
             location.mslAltitudeAccuracyMeters.takeIf { it.isFinite() }
         } else null,
     )
@@ -126,8 +128,13 @@ fun locationTelemetry(location: android.location.Location): LocationTelemetry {
 class DiagnosticsGnssMonitor(context: Context) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    private val altitudeConverter by lazy { if (Build.VERSION.SDK_INT >= 34) android.location.altitude.AltitudeConverter() else null }
+    private val altitudeConverter by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            android.location.altitude.AltitudeConverter()
+        } else null
+    }
     @SuppressLint("MissingPermission")
+    @Suppress("MagicNumber", "ReturnCount", "MaxLineLength")
     private fun independentFix(provider: String): IntegrityPositionFix? {
         val location = runCatching { manager.getLastKnownLocation(provider) }.getOrNull() ?: return null
         val elapsed = location.elapsedRealtimeNanos / 1_000_000L
@@ -139,15 +146,18 @@ class DiagnosticsGnssMonitor(context: Context) {
         )
     }
 
-    suspend fun convertLocationAltitude(location: android.location.Location): LocationTelemetry = withContext(Dispatchers.IO) {
-        val converted = android.location.Location(location)
-        if (Build.VERSION.SDK_INT >= 34 && converted.hasAltitude() && !converted.hasMslAltitude()) {
-            runCatching { altitudeConverter?.addMslAltitudeToLocation(appContext, converted) }
+    suspend fun convertLocationAltitude(location: android.location.Location): LocationTelemetry =
+        withContext(Dispatchers.IO) {
+            val converted = android.location.Location(location)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                && converted.hasAltitude() && !converted.hasMslAltitude()) {
+                runCatching { altitudeConverter?.addMslAltitudeToLocation(appContext, converted) }
+            }
+            locationTelemetry(converted)
         }
-        locationTelemetry(converted)
-    }
 
     @SuppressLint("MissingPermission")
+    @Suppress("MagicNumber", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength")
     fun observeDiagnostics(fullTracking: Boolean = false): Flow<GnssDiagnosticsState> = callbackFlow {
         if (ContextCompat.checkSelfPermission(
                 appContext, Manifest.permission.ACCESS_FINE_LOCATION,
@@ -177,6 +187,8 @@ class DiagnosticsGnssMonitor(context: Context) {
 
         if (capabilities.rawMeasurements || Build.VERSION.SDK_INT < 31) {
             val callback = object : GnssMeasurementsEvent.Callback() {
+                @Suppress("MagicNumber", "LongMethod", "MaxLineLength", "DEPRECATION")
+                @SuppressLint("Deprecated")
                 override fun onGnssMeasurementsReceived(eventArgs: GnssMeasurementsEvent) {
                     val measurements = eventArgs.measurements
                     val counts = linkedMapOf<String, Int>()
@@ -331,6 +343,7 @@ class DiagnosticsGnssMonitor(context: Context) {
         }
     }
 
+    @Suppress("ReturnCount", "MagicNumber", "MaxLineLength", "DEPRECATION")
     private fun readCapabilities(): GnssCapabilitySummary {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return GnssCapabilitySummary()
         val caps = runCatching { manager.gnssCapabilities }.getOrNull() ?: return GnssCapabilitySummary()
@@ -338,18 +351,19 @@ class DiagnosticsGnssMonitor(context: Context) {
             rawMeasurements = if (Build.VERSION.SDK_INT >= 31) caps.hasMeasurements() else true,
             navigationMessages = Build.VERSION.SDK_INT >= 31 && caps.hasNavigationMessages(),
             antennaInfo = if (Build.VERSION.SDK_INT >= 31) caps.hasAntennaInfo() else caps.hasGnssAntennaInfo(),
-            satelliteBlocklist = if (Build.VERSION.SDK_INT >= 34) caps.hasSatelliteBlocklist() else false,
-            correlationVectors = Build.VERSION.SDK_INT >= 34 && caps.hasMeasurementCorrelationVectors(),
-            measurementCorrections = Build.VERSION.SDK_INT >= 34 && caps.hasMeasurementCorrections(),
-            satellitePvt = Build.VERSION.SDK_INT >= 34 && caps.hasSatellitePvt(),
-            lowPowerMode = Build.VERSION.SDK_INT >= 34 && caps.hasLowPowerMode(),
-            accumulatedDeltaRangeCapability = if (Build.VERSION.SDK_INT >= 34) caps.hasAccumulatedDeltaRange() else null,
-            signalTypes = if (Build.VERSION.SDK_INT >= 34) caps.gnssSignalTypes.map { it.toString() } else emptyList(),
+            satelliteBlocklist = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) caps.hasSatelliteBlocklist() else false,
+            correlationVectors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && caps.hasMeasurementCorrelationVectors(),
+            measurementCorrections = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && caps.hasMeasurementCorrections(),
+            satellitePvt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && caps.hasSatellitePvt(),
+            lowPowerMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && caps.hasLowPowerMode(),
+            accumulatedDeltaRangeCapability = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) caps.hasAccumulatedDeltaRange() else null,
+            signalTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) caps.gnssSignalTypes.map { it.toString() } else emptyList(),
             engineRestartAfterPowerModeChange = Build.VERSION.SDK_INT >= 37 && caps.hasGnssEngineRestartAfterPowerModeChange(),
         )
     }
 }
 
+@Suppress("MagicNumber")
 private fun parseNmeaSummary(message: String): NmeaSummary? {
     val fields = message.trim().substringBefore('*').split(',')
     val type = fields.firstOrNull().orEmpty().takeLast(3).takeIf { it.isNotBlank() } ?: return null
@@ -364,6 +378,7 @@ private fun parseNmeaSummary(message: String): NmeaSummary? {
 }
 
 /** Keeps sentence diagnostics while removing fields that can encode a precise position. */
+@Suppress("MagicNumber")
 internal fun sanitizeNmeaCoordinates(message: String): String {
     val sentence = message.trim()
     val fields = sentence.substringBefore('*').split(',').toMutableList()

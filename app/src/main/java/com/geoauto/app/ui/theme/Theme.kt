@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 
 internal val LocalCalmerMotion = staticCompositionLocalOf { false }
@@ -71,7 +72,7 @@ fun GeoSweepTheme(
         LocalCalmerMotion provides calmer,
         LocalSetCalmerMotion provides { enabled ->
             calmer = enabled
-            preferences.edit().putBoolean("calmer", enabled).apply()
+            preferences.edit { putBoolean("calmer", enabled) }
         },
     ) {
         MaterialExpressiveTheme(

@@ -26,6 +26,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+@Suppress("FunctionNaming", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength", "MagicNumber")
 fun GnssLabLens(
     active: GnssMonitorState.Active,
     diagnostics: GnssDiagnosticsState,
@@ -179,6 +180,7 @@ fun GnssLabLens(
 }
 
 @Composable
+@Suppress("FunctionNaming")
 private fun LabSection(title: String, subtitle: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
@@ -188,6 +190,7 @@ private fun LabSection(title: String, subtitle: String, content: @Composable () 
 }
 
 @Composable
+@Suppress("FunctionNaming")
 private fun LabMetric(label: String, value: String) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
         Column(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -198,6 +201,7 @@ private fun LabMetric(label: String, value: String) {
 }
 
 @Composable
+@Suppress("FunctionNaming", "MaxLineLength", "MagicNumber")
 private fun Capability(label: String, supported: Boolean) {
     Column(Modifier.semantics { contentDescription = "$label ${if (supported) "supported" else "not reported"}" }) {
         Text(if (supported) "●" else "○", color = if (supported) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
@@ -205,4 +209,5 @@ private fun Capability(label: String, supported: Boolean) {
     }
 }
 
+@Suppress("MaxLineLength")
 private fun fmt(value: Double) = if (value.isFinite()) String.format(Locale.ROOT, "%.2f", value) else "—"

@@ -209,6 +209,29 @@ class GnssStatusMonitorCoverageTest {
         }
     }
 
+    @Test
+    fun sharedSessionTrackerGuardsStartAndResetsTtffOnStop() {
+        val tracker = GnssSessionTracker(app)
+        assertFalse(tracker.start())
+        assertNull(GnssSessionTtff.startedAtMs)
+
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        val shadow = Shadows.shadowOf(locationManager)
+        shadow.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        assertTrue(tracker.start())
+        assertTrue(GnssSessionTtff.startedAtMs != null)
+        assertFalse(tracker.start())
+
+        shadow.simulateGnssStatusFirstFix(815)
+        ShadowLooper.idleMainLooper()
+        assertEquals(815, GnssSessionTtff.currentMillis)
+
+        tracker.stop()
+        assertNull(GnssSessionTtff.currentMillis)
+        assertNull(GnssSessionTtff.startedAtMs)
+        tracker.stop()
+    }
+
     private data class SatelliteSpec(
         val constellation: Int,
         val svid: Int,

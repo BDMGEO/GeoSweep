@@ -20,11 +20,21 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.geoauto.app.location.GnssSignal
 import com.geoauto.app.data.LocationState
+import com.geoauto.app.data.LocationSessionState
 import org.json.JSONObject
 import androidx.compose.ui.test.onNodeWithText
 import com.geoauto.app.location.ConstellationStats
 import com.geoauto.app.location.GnssConstellation
 import com.geoauto.app.location.GnssMonitorState
+import com.geoauto.app.location.GnssDiagnosticsState
+import com.geoauto.app.location.GnssCapabilitySummary
+import com.geoauto.app.location.GnssMeasurementSummary
+import com.geoauto.app.location.NmeaSummary
+import com.geoauto.app.location.GnssIntegrityTelemetry
+import com.geoauto.app.location.GnssIntegrityAlert
+import com.geoauto.app.location.GnssIntegrityAlertKind
+import com.geoauto.app.location.GnssIntegritySeverity
+import com.geoauto.app.location.LocationTelemetry
 import com.geoauto.app.ui.theme.GeoSweepTheme
 import com.geoauto.app.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
@@ -212,5 +222,100 @@ class GnssDiagnosticsCardCoverageTest {
         assertEquals(fix.latitude, precise.getDouble("latitude"), 0.0)
         assertEquals(fix.longitude, precise.getDouble("longitude"), 0.0)
         assertEquals(false, precise.toString().contains("secret-provider"))
+    }
+
+    @Test
+    fun snapshotActionsExposePrivacyNmeaResetAndTrackingChoices() {
+        var tracking by mutableStateOf(false)
+        val trackingChanges = mutableListOf<Boolean>()
+        val live = LocationState.Live(40.123456, -105.987654, provider = "private-provider")
+        val diagnostics = com.geoauto.app.location.GnssDiagnosticsState(
+            capabilities = com.geoauto.app.location.GnssCapabilitySummary(rawMeasurements = true),
+            latestNmea = "Waiting for a receiver sentence.",
+        )
+        composeRule.setContent {
+            GeoSweepTheme(ThemeMode.DAYLIGHT) {
+                GnssDiagnosticsCard(
+                    active, "gps", 10f,
+                    Modifier.verticalScroll(rememberScrollState()),
+                    diagnostics = diagnostics,
+                    session = LocationSessionState(location = live),
+                    fullTracking = tracking,
+                    onTrackingChange = { tracking = it; trackingChanges += it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("GNSS snapshot options").performScrollTo().performClick()
+        composeRule.onNodeWithText("Include Coordinates Once").performScrollTo().performClick()
+        // The checkbox keeps the menu open for JSON export. Dismiss it before copying.
+        composeRule.onNodeWithContentDescription("GNSS snapshot options").performClick()
+        composeRule.onNodeWithText("Copy With Coordinates").performScrollTo().performClick()
+        composeRule.onNodeWithText("Snapshot copied.").assertExists()
+        composeRule.onNodeWithText("Copy Redacted Snapshot").assertExists()
+
+        composeRule.onNodeWithContentDescription("GNSS snapshot options").performScrollTo().performClick()
+        composeRule.onNodeWithText("View NMEA").performScrollTo().performClick()
+        composeRule.onNodeWithText("Live NMEA", substring = true).assertExists()
+        composeRule.onNodeWithText("Close").performClick()
+
+        composeRule.onNodeWithContentDescription("GNSS snapshot options").performScrollTo().performClick()
+        composeRule.onNodeWithText("Clear Aiding Data", substring = true).performScrollTo().performClick()
+        composeRule.onNodeWithText("Clear GNSS Aiding Data?").assertExists()
+        composeRule.onNodeWithText("Request Reset").performClick()
+        composeRule.onNodeWithText("Reset requested. Receiver support varies.").assertExists()
+
+        composeRule.onNodeWithContentDescription("GNSS snapshot options").performScrollTo().performClick()
+        composeRule.onNodeWithText("Continuous Phase", substring = true).performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(listOf(true), trackingChanges) }
+    }
+
+    @Test
+    fun labLensRendersRawMeasurementsIntegrityNmeaAndLocationDetails() {
+        val diagnostics = GnssDiagnosticsState(
+            capabilities = GnssCapabilitySummary(
+                rawMeasurements = true, navigationMessages = true, antennaInfo = true,
+                satelliteBlocklist = true, correlationVectors = true, measurementCorrections = true,
+                satellitePvt = true, lowPowerMode = true, signalTypes = listOf("GPS L1", "Galileo E5a"),
+            ),
+            measurement = GnssMeasurementSummary(
+                satelliteCount = 2, constellationCounts = mapOf("GPS" to 1, "GALILEO" to 1),
+                meanCn0DbHz = 31f, meanBasebandCn0DbHz = 28f,
+                carrierFrequenciesHz = listOf(1_575_420_000f, 1_176_450_000f),
+                clockBiasNs = 2.5, clockDriftNsPerSecond = 0.5, clockTimeNanos = 123L,
+                clockFullBiasNanos = -100L, clockLeapSeconds = 18, clockBiasUncertaintyNs = 1.5,
+                clockDiscontinuityCount = 2, multipathSatellites = setOf("GPS" to 5),
+                cycleSlips = 1, resets = 2, halfCyclesResolved = 1, interSignalBiasNs = 0.25,
+                agcDb = listOf(-5.0, -10.0), receivedAtRealtimeMs = 10L,
+            ),
+            nmea = NmeaSummary("GGA", fixQuality = 4, fixMode = 3, satellitesUsed = 8,
+                hdop = 0.8, pdop = 1.2, vdop = 0.9, altitudeM = 1_600.0, geoidSeparationM = 50.0),
+            integrity = GnssIntegrityTelemetry(
+                alerts = listOf(GnssIntegrityAlert(GnssIntegrityAlertKind.MULTIPATH,
+                    GnssIntegritySeverity.WARNING, "Multipath indicator", "Receiver marked a reflected signal.")),
+                agcDeltaDb = 1.2, cn0DeltaDbHz = -2f, clockResidualNs = 3.0,
+                navigationTimeOffsetMs = 18.0, navigationTimeOffsetDeltaMs = 1.0,
+                networkGpsDistanceMeters = 42.0, adrValidCount = 2, phaseValidCount = 1,
+                multipathCount = 1, measurementCount = 2,
+            ),
+        )
+        val live = LocationState.Live(40.0, -105.0, provider = "gps", accuracyMeters = 4f,
+            fixTimestampMs = 1_700_000_000_000L)
+        val telemetry = LocationTelemetry("gps", false, 1_650.0, 1_600.0, 50.0, 3f,
+            2_000L, 123_000L, cadenceHz = 1.0, speedMps = 4f, speedAccuracyMps = 0.5f,
+            bearingDeg = 90f, bearingAccuracyDeg = 2f, mslAltitudeAccuracyM = 4f)
+
+        composeRule.setContent {
+            GeoSweepTheme(ThemeMode.DAYLIGHT) {
+                GnssLabLens(active, diagnostics, live, Modifier.verticalScroll(rememberScrollState()), telemetry)
+            }
+        }
+        listOf(
+            "Satellite geometry", "HDOP", "Raw GNSS", "Receiver signals: GPS L1, Galileo E5a", "Raw channels",
+            "Carrier bands", "Cycle slips", "Multipath flags",
+            "WARNING · Multipath indicator", "Provider", "Fix age", "WGS84 h", "NMEA MSL", "RTK fixed",
+        ).forEach { composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        composeRule.onNodeWithContentDescription("Automatic gain control average", substring = true)
+            .performScrollTo().assertIsDisplayed()
     }
 }
