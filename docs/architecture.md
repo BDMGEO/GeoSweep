@@ -23,7 +23,7 @@ The main packages are:
 | `ogc/` | Antimeridian ring splitter, HTTP 429/503 fair-use backoff (`BackoffCooldownState`), rotating `.geojsonl` writer |
 | `offline/` | Layer policy/configuration, offline region management (`127.0.0.1` loopback, `filesDir/basemaps` vs `cacheDir/ogc_tiles`, `StatFs` guard, API 34+ `OfflineDownloadJobService` + battery-friendly `OfflineDownloadWorker`), style composition |
 | `temporal/` | Configurable rolling NEXRAD timeline (up to 6 hours), bounded `SlidingRasterFramePool`, persistent 6-hour frame index (`TemporalFrameCacheIndex` / `FileTemporalFrameCacheIndex`), `TemporalCachePruneWorker`, per-slice telemetry (`TimeSliceHealthTracker` / `TimeSliceTelemetryInterceptor` / `TimeSliceTileUrlMatcher`), and `StaleDataPolicy` (`>= 10 min` anchored to HTTP `Date`) |
-| `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion |
+| `map/`, `location/` | Map overlays, CUD colorblind radar palette, dashed/haloed range rings, identify crosshair overlay, `ConusCoverageGuard`, heading fusion, platform location source, shared GNSS session, and receiver diagnostics |
 | `car/` | Android Auto `WEATHER` service (`GeoCarAppService`, `GeoCarSession`, `GeoWeatherCarScreen` using `MapWithContentTemplate`, `GeoCarMapRendererBridge`, `ParkedPhoneSetupScreen`, `CarMotionPlaybackGate` + `CarPlaybackPolicy` dual-flavor `play`/`sideload` gate, `RenderSurfaceArbiter`), 30 fps / thermal-throttled `CarMapRenderer`, glanceable `>= 24sp` `CarTimelineStampView` |
 | `widget/` | Per-`appWidgetId` isolated Glance UI (full-bleed canvas, top header with interactive `LIVE`/`PAUSED`/`LOADING...`/`Offline` status pill, no bottom control bar), `GeoWidgetConfigActivity` (`APPWIDGET_CONFIGURE`, `reconfigurable`), independent range-ring and blue-dot overlay rendering (`WidgetLocationOverlayRenderer`), `WidgetSnapshotWorker` (`NetworkType.UNMETERED` + battery-not-low + Power Saver check for periodic sync; `NetworkType.CONNECTED` for interactive refreshes; exponential backoff) |
 | `ui/` | Phone activity (`MainActivity`), `MainViewModel` (`SavedStateHandle`), `GeoSweepNavHost`/`GeoSweepRoutes`, `GeoSweepTheme` Night/Daylight tokens (`tnum` numerals), HUD primitives (`HudGlassCard`, `LiveStatusPill`, `SlimZoomPill`, `SegmentedOptionRow`, `HudQuickSettingsPopup`, `NexradHistorySelector`), `MainMapHudScreen`, `MapHudEdgeStateOverlays` (`SignalLossChip`, `CudDbzLegendCard`), single-line feed status system (`HudFeedAlertModels`, `HudFeedAlertResolver`, `SingleLineFeedStatusPill`, `FeedStatusBottomSheet`, `HudFeedStatusHost`), `OgcPointIdentifySheet` (`EdrTelemetryMapper`), `OgcLayerManagerSheet`, `CustomOgcServerScreen` (external QR scanner intent via `com.google.zxing.client.android.SCAN` + paste fallback; no `CAMERA` permission), `OfflineBasemapsScreen`, `GeoSweepFtueOverlay`, `DiagnosticsSheet`, `SafeModeRecoveryScreen`, `SettingsAboutScreen`, `DeepLinkParser` |
@@ -34,8 +34,10 @@ instance work and serializes snapshot publication and cleanup; a failed overlay 
 is marked incomplete.
 
 The widget and location/heading/range-ring features are integrated in this
-single app source tree. Their maintained component guides link to the canonical
-files; standalone handoff copies are not part of the Gradle project.
+single app source tree. The [location, heading, and range rings reference](components/location-heading-range-rings.md)
+documents the Android provider and lease model, heading fusion, GNSS dashboard
+and integrity calculations, export behavior, and spherical ring geometry.
+Standalone handoff copies are not part of the Gradle project.
 
 ## Shared services and state
 

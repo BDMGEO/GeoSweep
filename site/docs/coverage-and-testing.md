@@ -25,3 +25,9 @@ For browser changes, review the mobile catalog layout, keyboard navigation, and 
 Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.
 
 At v1.1.1 (commit `348f8af`), CI reports 88.99% merged line coverage (23,404 / 26,299 lines) and 76.03% branch coverage. Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are included in the published release. Physical-device, head-unit, and cross-browser runtime evidence remains pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).
+
+## Android location and GNSS testing
+
+The [four-view dashboard](./diagnostics-and-recovery.html#gnss) has automated checks for calculated readings and layouts. On an API 36 emulator, accessibility tests passed with simulated readings at 1.5× and 2× font scale, including a run with TalkBack enabled. The tests inspect accessibility labels and controls. Spoken feedback still needs a listening check.
+
+Physical receiver accuracy, loss and recovery in tunnels, behavior on devices without Play services, and battery impact remain open in [QA-31](https://github.com/BDMGEO/GeoSweep/blob/develop/docs/manual-steps.md#qa-31-location-and-gnss).

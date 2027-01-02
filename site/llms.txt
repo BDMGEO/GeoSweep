@@ -36,7 +36,7 @@ Maintained by Bradley D. Macpherson (`BDMGEO`, ORCID `0009-0007-5638-8269`). The
 - [Auto & Offline](https://geosweep.app/docs/android-auto-and-offline.md)
 - [Widget & HUD](https://geosweep.app/docs/widget-and-hud.md)
 - [Self-Hosting](https://geosweep.app/docs/self-hosting.md)
-- [Diagnostics](https://geosweep.app/docs/diagnostics-and-recovery.md)
+- [Android location and GNSS diagnostics, network recovery, and Safe Mode](https://geosweep.app/docs/diagnostics-and-recovery.md)
 - [Portable Config](https://geosweep.app/docs/portable-config.md)
 - [Science & Accuracy](https://geosweep.app/docs/science-and-accuracy.md)
 - [CI/CD & Release Pipeline](https://geosweep.app/docs/ci-cd.md)

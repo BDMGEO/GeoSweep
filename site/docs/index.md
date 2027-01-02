@@ -43,7 +43,7 @@ Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Til
 
 ### [Diagnostics, Backoff & Safe Mode](./diagnostics-and-recovery.html)
 
-Automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.
+Use the [Android location and GNSS guide](./diagnostics-and-recovery.html#gnss) to troubleshoot a drifting position. This page also covers the automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.
 
 ### [Portable Config & Keystore Auth](./portable-config.html)
 

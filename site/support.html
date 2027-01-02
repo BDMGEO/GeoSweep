@@ -114,7 +114,7 @@
     <section id="log-inspector" class="container pt-0">
       <article class="card" aria-labelledby="log-inspector-title">
         <h2 id="log-inspector-title" class="mt-0">Verify &amp; Scrub Diagnostic Log (100% Local in Browser)</h2>
-        <p>Paste your exported <span translate="no" class="notranslate">GeoSweep</span> diagnostic log below to scrub API keys, Bearer tokens, IP addresses, emails, and <code class="tnum notranslate" translate="no">POINT(lon lat)</code> coordinates locally in browser memory before emailing support or opening a GitHub Issue.</p>
+        <p>Paste your exported HTTP diagnostic log below to scrub API keys, Bearer tokens, IP addresses, emails, and <code class="tnum notranslate" translate="no">POINT(lon lat)</code> coordinates locally in browser memory before emailing support or opening a GitHub Issue. GNSS snapshot JSON is a separate export; its default omits coordinates, but the Android snapshot has a one-time coordinate option. Review any file before sharing it.</p>
         <noscript>
           <p class="notice-box">Automated in-browser log scrubbing requires JavaScript. Before posting diagnostics manually, remove any <code translate="no" class="notranslate">Authorization</code> headers, <code translate="no" class="notranslate">X-API-Key</code> values, URL tokens, IP addresses, email addresses, and GPS coordinates.</p>
         </noscript>
@@ -136,6 +136,11 @@
         </div>
 
         <div class="grid-3">
+          <article class="card" id="gnss">
+            <h3>GNSS Dashboard &amp; Location</h3>
+            <p>Allow foreground fine location and turn on the device's GPS/location setting for live GNSS diagnostics. Approximate location can support map positioning, but GNSS diagnostics require fine permission. Open Diagnostics while the app is in use; the dashboard reads receiver data locally. Its default snapshot omits coordinates and NMEA. Choose <strong>Include Coordinates Once</strong> only when you want the next copied or saved snapshot to contain the current fix.</p>
+            <p>If satellite status or measurements are blank, check location permission, the device location setting, sky visibility, and whether the receiver exposes raw measurements; Android hardware capabilities vary. <strong>Clear Aiding Data</strong> asks the receiver to discard assistance for all apps, and may make the next fix slower. See <a href="./docs/diagnostics-and-recovery.html#gnss">GNSS dashboard troubleshooting</a>.</p>
+          </article>
           <article class="card">
             <h3>Android Auto Launcher Visibility</h3>
             <p>

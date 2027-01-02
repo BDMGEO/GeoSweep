@@ -35,6 +35,12 @@ The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / 
 
 - Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; v1.1.2 uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
 
+## Location Services & Heading
+
+Android location updates are shared by active map, widget, and related consumers; the app uses platform location updates and a fused heading that combines compass orientation while stationary with course over ground while moving. Location permission and device settings control access. A seeded last-known position may appear before a live fix, so a displayed position alone does not establish current GNSS lock.
+
+The [GNSS dashboard](./diagnostics-and-recovery.html#gnss) explains receiver status, accuracy, and its four diagnostic lenses. Heading and position quality depend on the handset, receiver, sky view, and surrounding obstructions.
+
 ## Colorblind-Safe (CUD) Radar Palette & Accessibility
 
 Standard green-yellow-red NEXRAD reflectivity ramps can collapse for red-green color vision deficiency.

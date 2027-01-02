@@ -158,7 +158,7 @@
         "name": "Does GeoSweep track my location, and can it work offline?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device and sent only to OGC or tile servers you explicitly configure or query via Point Identify, with optional drive track logging (.geojsonl) disabled by default in Settings & About. Offline basemaps and static OGC reference layers are cached by viewport and zoom range before driving."
+          "text": "GeoSweep includes zero advertising or analytics SDKs. GeoSweep processes location on the device. Tile requests can reveal the displayed area, and Point Identify sends the selected point to the queried service. Android GNSS snapshots omit coordinates by default. You can include them for one copy or export. Optional drive track logging (.geojsonl) is disabled by default in Settings & About. Offline basemaps and static OGC reference layers are cached by viewport and zoom range before driving."
         }
       },
       {
@@ -340,6 +340,7 @@
           <article class="card">
             <h3>Network, Backoff, &amp; Cache Diagnostics</h3>
             <p>Inspect active transport (<span class="tnum">5G</span>, Wi-Fi, VPN / Tailscale, Offline), HTTP latency, session data usage, fair-use HTTP 429/503 cooldowns, and opt-in <code class="tnum notranslate" translate="no">.geojsonl</code> drive track logs (off by default).</p>
+            <p>Map dot drifting? Check the provider, fix age, and satellite signal in <a href="./docs/diagnostics-and-recovery.html#gnss">Android location diagnostics</a>.</p>
             <div class="tag-row"><span class="tag">Tailscale Ready</span><span class="tag">Hit-Rate Telemetry</span></div>
           </article>
           <article class="card">
@@ -634,7 +635,7 @@ GET https://your-ogc-server.example/collections/surface_obs/position?coords=POIN
           </details>
           <details class="faq-item">
             <summary>Does GeoSweep track my location, and can it work offline?</summary>
-            <p><span translate="no" class="notranslate">GeoSweep</span> includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to OGC or tile servers you configure or query via Point Identify. Optional <code class="tnum notranslate" translate="no">.geojsonl</code> drive track logging is off by default in <strong>Settings &amp; About</strong> and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.</p>
+            <p><span translate="no" class="notranslate">GeoSweep</span> includes zero advertising or analytics SDKs. GeoSweep processes location on the device. Tile requests can reveal the displayed area, and Point Identify sends the selected point to the queried service. Android GNSS snapshots omit coordinates by default. You can include them for one copy or export. Optional <code class="tnum notranslate" translate="no">.geojsonl</code> drive track logging is off by default in <strong>Settings &amp; About</strong> and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.</p>
           </details>
           <details class="faq-item">
             <summary>How is GeoSweep different from RadarScope, MyRadar, Weather &amp; Radar, or QField?</summary>

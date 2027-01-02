@@ -201,6 +201,12 @@ Release checks include both flavor unit tests, release lint, bundle and APK buil
 
 At v1.1.1 (commit `348f8af`), CI reports 88.99% merged line coverage (23,404 / 26,299 lines) and 76.03% branch coverage. Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are included in the published release. Physical-device, head-unit, and cross-browser runtime evidence remains pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).
 
+## Android location and GNSS testing
+
+The [four-view dashboard](./diagnostics-and-recovery.html#gnss) has automated checks for calculated readings and layouts. On an API 36 emulator, accessibility tests passed with simulated readings at 1.5× and 2× font scale, including a run with TalkBack enabled. The tests inspect accessibility labels and controls. Spoken feedback still needs a listening check.
+
+Physical receiver accuracy, loss and recovery in tunnels, behavior on devices without Play services, and battery impact remain open in [QA-31](https://github.com/BDMGEO/GeoSweep/blob/develop/docs/manual-steps.md#qa-31-location-and-gnss).
+
 
 ---
 Source: https://geosweep.app/docs/diagnostics-and-recovery.html
@@ -211,6 +217,60 @@ Resilience & Field Debugging
 
 GeoSweep ships zero third-party crash trackers. Instead, it gives operators local-first field diagnostics,
 strict upstream rate-limit backoff, cryptographic catalog verification, and an automatic 3-strike Safe Mode screen.
+
+## GNSS Dashboard & Location Services
+
+While stationary, open Diagnostics from the Android map quick menu and scroll to GNSS & location engine. Look for Overview, Skyplot, Spectrum, and Lab. These four views are in development build `6ef750e`. Earlier APKs may show only satellite counts. The [browser app](./browser-app.html) uses browser geolocation and has no access to these receiver controls.
+
+The card needs Android Precise location permission, a GPS provider, and Location enabled. If permission is missing, use Enable Precise Location to open app settings. If Location is off, use Location Settings. Allowing only approximate location does not enable raw GNSS diagnostics. A missing provider, disabled Location, or failed Android callback is reported separately from an active receiver that is still acquiring. A platform or network position may remain available even when the card reports no GNSS lock.
+
+### Read the Dashboard
+
+- Lock score and state — A 0–100 composite weights reported position precision at 35%, mean used-channel C/N₀ at 30%, geometry at 20%, and constellation diversity at 15%. Labels such as Precision, Good, Fair, and Degraded are dashboard summaries without accuracy certification. A mock or external fix is labeled separately, and four distinct satellites are required for the dashboard's lock indicator.
+
+- Accuracy (68%) — The horizontal radius Android reports for an estimated 68% confidence. The optional 95% radius assumes symmetric Gaussian errors. Multipath and other non-Gaussian errors can exceed it.
+
+- Mean C/N₀ — Mean carrier-to-noise density for channels Android marks used in the fix, in dB-Hz. It describes received signal strength. Position error also depends on geometry and the surroundings.
+
+- Active Channels — Android signal channels used versus visible. A satellite can have more than one signal channel, so channel totals can exceed unique satellite (SV) counts.
+
+- Time to First Fix — Receiver-reported acquisition time when available. A warm lock or an absent value can mean the listener joined after acquisition. It is not a measured start-to-fix result for the current screen visit.
+
+### Four Dashboard Views
+
+- Overview — Groups visible and used satellites by constellation and signal band. Expand a constellation to inspect individual SV identifiers, strongest channel C/N₀, band, and ephemeris availability. “Visible” does not mean the receiver used that signal to solve the current fix.
+
+- Skyplot — Plots satellites with usable elevation and azimuth on a polar sky view. The center represents near-zenith and the perimeter near-horizon. Optional Heading Up rotation uses fused device heading when available. Tap a point for details. Geometry figures require at least four distinct used satellites with usable positions.
+
+- Spectrum — Ranks signal channels by C/N₀. Dashed guides mark 40, 30, and 25 dB-Hz. An outlined bar indicates a secondary band, a tick shows baseband C/N₀ when reported, and dim bars are tracking-only signals. Tap a bar to pin its details. These receiver measurements vary by handset and Android version.
+
+- Lab — Shows DOP geometry, reported receiver capabilities and raw measurement summaries, integrity indicators, platform fix details, and coordinate-sanitized NMEA summaries. “Not reported” means Android or the receiver did not expose that capability. It is not a failure finding.
+
+### Controls, Power, and Data
+
+- Copy Redacted Snapshot — Copies a compact summary with lock score, signal and constellation counts, TTFF, accuracy, and HDOP. Use the adjacent menu to export JSON. Coordinates are excluded by default.
+
+- Include Coordinates Once — Opts the next copy or JSON export into the current live latitude and longitude, when available, then turns itself off even if you cancel the save dialog. Review the content before sharing. A location-bearing snapshot can identify where it was taken.
+
+- Calmer Motion — Reduces animation and flattens the gauge waves. This preference persists across sessions.
+
+- View NMEA — Opens the current sentence for inspection. The display sanitizes coordinate-bearing fields. It can be blank until a sentence arrives. This is different from the structured NMEA summary in Lab.
+
+- Continuous Phase · Higher Power — On Android 12+ and only when raw measurements are reported as supported, requests full GNSS measurement tracking while Diagnostics is open. Leave it off unless continuous phase detail is needed. It can increase receiver and battery use. Closing diagnostics ends these on-demand raw measurement and NMEA registrations.
+
+- Clear Aiding Data — Requests Android's GPS provider to discard satellite assistance for all apps. Confirm only when needed. The next fix may take longer, and device support varies. Acceptance alone cannot confirm the receiver completed a reset.
+
+### Troubleshoot a Missing or Weak Fix
+
+1. Confirm Precise location is allowed for GeoSweep and Android Location is on.
+
+2. Move outdoors with a broad view of the sky, keep the app open, and allow time for acquisition. Buildings, vehicle roofs, coated glass, and nearby reflectors can weaken or distort signals.
+
+3. Check whether satellites are visible but not used, whether geometry is weak, and whether the live provider is a network fallback. Use the accuracy radius and age in Lab together. A network position can still be available without satellite lock.
+
+4. If diagnostics remain unavailable, compare the device's reported capability list and test with another supported receiver or handset. Android vendor firmware controls which measurements and fields are exposed.
+
+DOP, multipath flags, clock comparisons, AGC changes, and integrity alerts are observational indicators. They cannot prove spoofing, jamming, interference, or a correct position, and an empty alert list is not an integrity certification. Do not use the dashboard for aviation, emergency response, or other life-safety decisions. See [GNSS Measurements & Accuracy](./science-and-accuracy.html#gnss-methods) for interpretation and [Location Services & Heading](./widget-and-hud.html#location-services) for how location and heading serve the map and widgets.
 
 ## 1. 3-Strike Safe-Mode Recovery Guard
 
@@ -404,7 +464,7 @@ Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Til
 
 ### [Diagnostics, Backoff & Safe Mode](./diagnostics-and-recovery.html)
 
-Automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.
+Use the [Android location and GNSS guide](./diagnostics-and-recovery.html#gnss) to troubleshoot a drifting position. This page also covers the automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.
 
 ### [Portable Config & Keystore Auth](./portable-config.html)
 
@@ -689,6 +749,14 @@ and switches the HUD pill from `LIVE` to amber `STALE` whenever the newest frame
 Planar Web Mercator (`EPSG:3857`) circles inflate distance errors by `sec(latitude)`—at 45° N, a naive pixel circle is over 40% off in real-world miles.
 `RangeRingGeometryBuilder` computes 72-vertex spherical great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, using a spherical Earth model; no global error bound against the WGS84 ellipsoid is claimed) at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `1.6 km, 4.0 km, and 8.0 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
 
+## GNSS Measurements & Accuracy
+
+The Android diagnostics dashboard reports Android's horizontal 68% accuracy radius. Its displayed 95% radius is a Rayleigh radial conversion based on symmetric Gaussian error assumptions; reflections, obstruction, receiver filtering, and other non-Gaussian conditions can make actual error larger. The estimate is not a bound or guarantee.
+
+HDOP describes horizontal satellite geometry, while VDOP, PDOP, TDOP, and GDOP describe other geometry combinations. DOP values scale with the assumed ranging error and do not independently state position accuracy. The dashboard's lock score is a weighted operational summary of precision, signal, geometry, and constellation diversity, not a survey grade or integrity certification.
+
+Android-reported C/N₀ is signal strength per unit bandwidth, not accuracy. Satellite channels can represent multiple bands for one SV. Receiver capability reporting, raw measurements, NMEA, antenna details, and clock or multipath indicators vary with hardware, firmware, API level, and current fix. See the [GNSS dashboard operator guide](./diagnostics-and-recovery.html#gnss) for lens details, controls, privacy, power, and troubleshooting.
+
 
 ---
 Source: https://geosweep.app/docs/self-hosting.html
@@ -827,6 +895,12 @@ The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / 
 
 - Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; v1.1.2 uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
 
+## Location Services & Heading
+
+Android location updates are shared by active map, widget, and related consumers; the app uses platform location updates and a fused heading that combines compass orientation while stationary with course over ground while moving. Location permission and device settings control access. A seeded last-known position may appear before a live fix, so a displayed position alone does not establish current GNSS lock.
+
+The [GNSS dashboard](./diagnostics-and-recovery.html#gnss) explains receiver status, accuracy, and its four diagnostic lenses. Heading and position quality depend on the handset, receiver, sky view, and surrounding obstructions.
+
 ## Colorblind-Safe (CUD) Radar Palette & Accessibility
 
 Standard green-yellow-red NEXRAD reflectivity ramps can collapse for red-green color vision deficiency.
@@ -928,6 +1002,8 @@ OfflineManagerMetered Guard
 ### Network, Backoff, & Cache Diagnostics
 
 Inspect active transport (5G, Wi-Fi, VPN / Tailscale, Offline), HTTP latency, session data usage, fair-use HTTP 429/503 cooldowns, and opt-in `.geojsonl` drive track logs (off by default).
+
+Map dot drifting? Check the provider, fix age, and satellite signal in [Android location diagnostics](./docs/diagnostics-and-recovery.html#gnss).
 Tailscale ReadyHit-Rate Telemetry
 
 ### Portable Config & Encrypted Auth
@@ -1044,7 +1120,7 @@ GeoSweep connects to OGC API - Tiles endpoints using `WebMercatorQuad` (`{z}/{y}
 
 Does GeoSweep track my location, and can it work offline?
 
-GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to OGC or tile servers you configure or query via Point Identify. Optional `.geojsonl` drive track logging is off by default in Settings & About and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.
+GeoSweep includes zero advertising or analytics SDKs. GeoSweep processes location on the device. Tile requests can reveal the displayed area, and Point Identify sends the selected point to the queried service. Android GNSS snapshots omit coordinates by default. You can include them for one copy or export. Optional `.geojsonl` drive track logging is off by default in Settings & About and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.
 
 How is GeoSweep different from RadarScope, MyRadar, Weather & Radar, or QField?
 
@@ -1222,7 +1298,7 @@ Separates current browser capabilities and the published Android release (v1.1.2
 | Glance Home-Screen WidgetSizeMode.Responsive | v1.0 Supported | Full-bleed radar snapshot (`110×110`–`250×220 dp`) with per-widget `appWidgetId` state isolation, interactive `LIVE / PAUSED / Offline / LOADING... / STALE` status pill, preview-map setup activity, offline fallback, and tap-to-open map launch. |
 | Android Auto CoexistenceWEATHER / MapWithContentTemplate | v1.0 Supported | Dual-flavor source architecture (`sideload` distributed via GitHub Releases; `play` source-only), `CarMotionPlaybackGateTest`, `CarAccessibilityTest`, Coolwalk `stableArea` insets, Day/Night basemaps, and release host allowlist pass unit/lint checks; undergoing real-vehicle DHU and field validation. |
 | Safe Mode, 429 Backoff, .geojsonl & Keystore AES-GCM | v1.0 Supported | 3-strike crash recovery, per-host `Retry-After` cooldowns, opt-in local drive tracks in Settings & About, and Keystore-encrypted credentials excluded from cloud backups. |
-| Native Platform Location & GNSS Diagnostics | v1.1.2 (published) | Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Physical-device and battery behavior still need runtime validation. |
+| Native Platform Location & GNSS Diagnostics | v1.1.2 (published) | Android reports the location provider, satellites by constellation, mean signal strength, and time to first fix. The [development dashboard](./docs/diagnostics-and-recovery.html#gnss) adds Overview, Skyplot, Spectrum, and Lab. Physical receiver and battery checks are pending. |
 | NOAA/NWS-Only Default Point Identify | v1.1.2 (published) | Android uses NOAA/NWS within supported US areas. Elsewhere, select a custom OGC API - EDR collection or the app displays a local setup prompt. The v1.0.1 Open-Meteo fallback was removed. |
 | Basemap Sources & Recovery | v1.1.2 (published) | OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0–5, then a simple canvas. Offline Maps remains separate and does not download PMTiles. |
 | PMTiles Direct Archive Reader | v1.1.2 (published) | Pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0–5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based. |
@@ -1473,13 +1549,15 @@ Effective Date: January 1, 2027 • Canonical Privacy URL: [https://geosweep.app
 
 GeoSweep ("the App", package ID `app.geosweep`) is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. GeoSweep is designed to keep your location and configuration under your control—with zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles.
 
-Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates are used locally for map positioning. Point coordinates are sent to OGC API - Environmental Data Retrieval (EDR) endpoints only on an explicit Point Identify request. Tile requests may reveal the viewed map area.
+Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. Foreground location is permission-gated and used locally for the map. A point leaves the device when you explicitly run Identify or separately choose to include coordinates in one GNSS snapshot. Tile requests may reveal the viewed map area and IP address to their provider.
 
 Version scope: Android v1.1.2 uses NOAA/NWS as the default Identify provider within its supported area. The v1.0.1 APK used Open-Meteo as a fallback; that behavior is historical and is not the v1.1.2 default. Release-specific behavior is listed in the [changelog](./changelog.html#v1.1.2). The browser web app is available at [/app/](./app/), with offline basemap data stored in browser storage rather than Android app storage.
 
 ## 1. Information the App Accesses
 
-- Precise & Approximate Location (GPS): Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, and 5 mi), and—only on an explicit user Identify tap or explicit opt-in—query your configured OGC API - EDR endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration sends the selected point directly to NOAA/NWS (`api.weather.gov`) for US coordinates and to Open-Meteo in the published v1.0.1 app (`api.open-meteo.com`, rounded to 0.01° grid precision) for coordinates outside an approximate US coverage boundary, or when NOAA/NWS returns HTTP 404, 5xx, or empty results. An HTTP 429 or offline error from the initial NOAA/NWS request does not trigger fallback. Border points may be classified incorrectly. The v1.0.1 catalog can select Open-Meteo directly for the current session. In v1.1.2, Open-Meteo is not part of the default provider catalog or routing. Point responses are marked `no-store` and bypass the local disk cache. Provider request logs are subject to their respective retention policies.
+- Location Permission: Android foreground fine and coarse location permission supports live positioning; you may grant approximate location or deny access. Map browsing and radar playback remain available without permission, while live location and GNSS diagnostics require fine location. GeoSweep does not request background location. A recent fix may be cached locally for map startup and is not sent to GeoSweep-operated servers.
+
+- Explicit Coordinate Sharing: Point Identify sends the selected point to the provider used for that request. The provider receives the coordinates and request metadata, including your IP address. Basemap, radar, and satellite tile requests go directly to configured providers and can disclose requested map areas and IP addresses. Provider request retention follows each operator's policy.
 
 - Device Sensors (Rotation Vector / Compass): Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.
 
@@ -1487,7 +1565,9 @@ Version scope: Android v1.1.2 uses NOAA/NWS as the default Identify provider wit
 
 - Sanitized Portable Config Export: When you export configuration via Settings & About or Android's Storage Access Framework, the generated `PortableConfig` JSON strips stored credentials, authorization headers, and URL query parameters or fragments. Exported data is written only to your clipboard or the destination you explicitly choose.
 
-- Diagnostics & Optional Drive Track Logging: In-app HTTP and OGC API - EDR diagnostics stay in volatile memory unless you explicitly choose Export Redacted Log in Diagnostics. Optional local `.geojsonl` drive-track logging is off by default; if you opt in from Settings & About → Local Drive-Track Logging, track files are written only to app-private storage on your device, can be exported or erased at any time in-app via Delete All Tracks, and are excluded from Android cloud and device-transfer backups (`backup_rules.xml` and `data_extraction_rules.xml`) alongside encrypted credentials and OGC configuration stores.
+- Diagnostics & Exports: HTTP diagnostics are metadata-only, held in a bounded in-memory buffer, and do not retain headers or response bodies. The redacted log is copied to your clipboard or shared through Android only when you request export; you control any later sharing. Redaction removes credentials, URL paths and query values, user paths, and WKT point coordinates, but review exports before sharing. Optional `.geojsonl` drive-track logging is off by default; opted-in files remain in app-private storage and can be deleted using Delete All Tracks.
+
+- GNSS Dashboard: While Diagnostics is open, fine location is granted, and GPS is enabled, GeoSweep may register satellite-status, raw-measurement, and NMEA callbacks. Signal and receiver data are processed for the on-device dashboard; this display does not upload them. The default GNSS snapshot uses an allowlist of summary fields and omits raw NMEA and coordinates. Include Coordinates Once adds the current fix to the next clipboard copy or JSON export. The NMEA view withholds coordinate fields. Clear Aiding Data asks the device receiver to discard satellite assistance for all apps; support varies and the next fix may take longer. See [GNSS dashboard details and troubleshooting](./docs/diagnostics-and-recovery.html#gnss).
 
 - QR Configuration Import (No Camera Permission): GeoSweep does not declare or request `android.permission.CAMERA`. If you tap the QR scan button on Custom OGC Server, GeoSweep attempts to launch an installed external QR scanner app (with a manual paste fallback). GeoSweep never accesses, captures, stores, or transmits camera frames or photos.
 
@@ -1497,7 +1577,7 @@ Summary of GeoSweep mobile app data handling and encryption
 
 | Data Type | Collected (Sent Off-Device) | Shared (Brokers / Ads) | Encrypted in Transit | Optional | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| Precise Location | Yes — ephemeral; sent off-device only on explicit user Identify tap or opt-in (automatic background driving EDR polling is disabled by default; optional local `.geojsonl` drive tracks are off by default) | No (sent directly to NOAA/NWS, Open-Meteo in the published v1.0.1 app, rounded to 0.01°, or selected OGC/tile providers when requested; zero ad or analytics brokers) | Yes (HTTPS TLS; `cleartextTrafficPermitted="false"` for external hosts) | Yes (non-blocking denied-GPS fallback) | App functionality: map centering, heading fusion, 1 mi, 2.5 mi, and 5 mi range rings, and user-triggered OGC API - EDR queries |
+| Location and GNSS | Yes — foreground fix is local; GNSS snapshot coordinate inclusion is a separate one-time choice | No (Identify points go to the selected provider; tile requests reveal requested areas; no ad or analytics brokers) | Yes (HTTPS TLS for supported external requests) | Yes (location permission and coordinate export are optional) | Map positioning, on-device GNSS diagnostics, and user-requested Identify |
 | Personal Info / Contacts / Photos | No | No | N/A | N/A | Not accessed |
 | Analytics / Advertising IDs | No | No | N/A | N/A | Zero ad, analytics, or tracking SDKs included |
 
@@ -1509,7 +1589,7 @@ GeoSweep does not operate cloud user accounts or store location history on GeoSw
 
 When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy. In the published v1.0.1 app, Open-Meteo was an Identify fallback; it is not part of v1.1.2 default routing. The v1.1.2 default Identify routing uses NOAA/NWS for supported US points; requests to configured services remain subject to their own policies.
 
-In the Android v1.1.2 app, the optional fallback style and remote PMTiles host receive direct resource requests that can disclose the viewed area and browser/device IP address to the host. Imported PMTiles archives are kept in app-private storage excluded from Android backup; changing archive sources removes the previous private copy. GNSS satellite counts and signal measurements are displayed locally in Diagnostics and are not sent by that display.
+Android tile and imagery resources are fetched directly from their configured providers, which receive request metadata, including the device IP address and requested map area. GNSS status and measurements are processed locally while the Diagnostics dashboard is active. Snapshot exports are user-initiated; coordinates are omitted unless you choose Include Coordinates Once.
 
 ## 5. Browser App Privacy
 
