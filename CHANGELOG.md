@@ -9,8 +9,16 @@ This changelog follows structured Fixes, Changes, and Improvements sections insp
 
 ## [Unreleased]
 
+## [1.1.2] - 2027-01-01
+
+Add Android location diagnostics with four GNSS views, session timing, and redacted snapshots. Separate Android job IDs for offline maps and scheduled work, improve localized labels, and keep catalog filters visible on narrow screens. Update Android libraries and pin the upstream Pillow fix in development tools.
+
 ### Fixes
 
+- **Release verification**: Align the published release history and APK checks in `README.md`, `CHANGELOG.json`, and `site/beta.html` with GitHub Releases. Performance: N/A (documentation only). (`d9da81b`)
+- **Mobile catalog overflow**: Wrap feed filters in `site/styles.css`. Performance: N/A (responsive layout fix). (`c20fe8c`)
+- **Android lint**: Address 106 findings in `app/`, including overlapping job IDs, locale handling, resource usage, logging and trace cleanup. Performance: N/A (correctness and lint compliance). (`e44794e`)
+- **Pillow advisory**: Pin the upstream fix for CVE-2026-137940 by commit and archive digest in `requirements-dev.txt`. Performance: N/A (development dependency security fix). (`e44794e`)
 - **Daylight HUD**: Restore the established Live green in `Color.kt` so the accessible status badge matches the trusted reference image. Performance: N/A (color token). (`f6c8322`)
 - **Android lint**: Remove redundant API 26 checks in `DiagnosticsGnssMonitor.kt` and use the preferences edit extension in `Theme.kt`. Performance: N/A (API cleanup). (`f6c8322`)
 - **Sharing guidance**: Document one-time coordinate consent in `PRIVACY.md`. Performance: N/A (privacy documentation). (`4fbb6aa`)
@@ -18,6 +26,11 @@ This changelog follows structured Fixes, Changes, and Improvements sections insp
 
 ### Changes
 
+- **Browser guidance**: Update the operator guides, navigation, policy disclosures, and generated mirrors under `site/`. Record remaining external checks in `docs/implementation-status.md`. Performance: N/A (static content and metadata only). (`d9da81b`)
+- **Hermetic review coverage**: Add browser and Android tests in `tests/e2e` and `app/src/test`. Performance: N/A (test coverage). (`c20fe8c`)
+- **API contracts**: Add provider and consumer checks in `contracts`. Performance: N/A (contract testing). (`c20fe8c`)
+- **Parallel review jobs**: Run independent checks and publish galleries in `.github/workflows`. Performance: N/A (CI orchestration). (`c20fe8c`)
+- **Dependency catalog**: Centralize Android versions in `gradle/libs.versions.toml` and refresh release inventories, notices and compatibility tests. Performance: N/A (dependency maintenance). (`e44794e`)
 - **Dashboard structure**: Separate displayed metrics in `GnssMetric.kt`, isolate height conversion in `DiagnosticsSheet.kt` and name signal bands in `GnssLensCommon.kt`. Scope Detekt exceptions to UI and protocol conventions. Performance: N/A (presentation refactor). (`f6c8322`)
 - **Phone guide**: Explain location providers and all four receiver views in `docs/guides/gnss-and-location.md` and the website guides. Performance: N/A (documentation only). (`4fbb6aa`)
 - **Receiver diagnostics**: Add lock scoring, skyplot, spectrum and Lab views in `GnssDiagnosticsCard.kt`. Scope raw measurement and NMEA listeners to the active diagnostics sheet in `DiagnosticsSheet.kt`. Performance: N/A (new telemetry has no equivalent baseline). (`6ef750e`)
@@ -28,25 +41,6 @@ This changelog follows structured Fixes, Changes, and Improvements sections insp
 - **Regression coverage**: Exercise receiver callbacks, session timing, Lab readings and snapshot actions in `DiagnosticsGnssMonitorTest.kt`, `GnssStatusMonitorCoverageTest.kt` and `GnssDiagnosticsCardCoverageTest.kt`. Performance: N/A (tests only). (`f6c8322`)
 - **Field testing**: Separate emulator results from hardware checks in `docs/manual-steps.md` and the QA matrix. Performance: N/A (test instructions). (`4fbb6aa`)
 - **Accessibility**: Exercise large text and skyplot accessibility actions in `GnssDashboardAccessibilityTest.kt` on Android 16. Performance: N/A (instrumentation coverage). (`6ef750e`)
-
-## [1.1.2] - 2027-01-01
-
-Separate Android job IDs for offline maps and scheduled work, improve localized labels, and keep catalog filters visible on narrow screens. Update Android libraries and pin the upstream Pillow fix in development tools.
-
-### Fixes
-
-- **Release verification**: Align the published release history and APK checks in `README.md`, `CHANGELOG.json`, and `site/beta.html` with GitHub Releases. Performance: N/A (documentation only). (`d9da81b`)
-- **Mobile catalog overflow**: Wrap feed filters in `site/styles.css`. Performance: N/A (responsive layout fix). (`c20fe8c`)
-- **Android lint**: Address 106 findings in `app/`, including overlapping job IDs, locale handling, resource usage, logging and trace cleanup. Performance: N/A (correctness and lint compliance). (`e44794e`)
-- **Pillow advisory**: Pin the upstream fix for CVE-2026-137940 by commit and archive digest in `requirements-dev.txt`. Performance: N/A (development dependency security fix). (`e44794e`)
-
-### Changes
-
-- **Browser guidance**: Update the operator guides, navigation, policy disclosures, and generated mirrors under `site/`. Record remaining external checks in `docs/implementation-status.md`. Performance: N/A (static content and metadata only). (`d9da81b`)
-- **Hermetic review coverage**: Add browser and Android tests in `tests/e2e` and `app/src/test`. Performance: N/A (test coverage). (`c20fe8c`)
-- **API contracts**: Add provider and consumer checks in `contracts`. Performance: N/A (contract testing). (`c20fe8c`)
-- **Parallel review jobs**: Run independent checks and publish galleries in `.github/workflows`. Performance: N/A (CI orchestration). (`c20fe8c`)
-- **Dependency catalog**: Centralize Android versions in `gradle/libs.versions.toml` and refresh release inventories, notices and compatibility tests. Performance: N/A (dependency maintenance). (`e44794e`)
 
 ## [1.1.1] - 2027-01-01
 

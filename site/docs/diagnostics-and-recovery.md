@@ -7,7 +7,7 @@ strict upstream rate-limit backoff, cryptographic catalog verification, and an a
 
 ## GNSS Dashboard & Location Services
 
-While stationary, open Diagnostics from the Android map quick menu and scroll to GNSS & location engine. Look for Overview, Skyplot, Spectrum, and Lab. These four views are in development build `6ef750e`. Earlier APKs may show only satellite counts. The [browser app](./browser-app.html) uses browser geolocation and has no access to these receiver controls.
+While stationary, open Diagnostics from the Android map quick menu and scroll to GNSS & location engine. Look for Overview, Skyplot, Spectrum, and Lab. These four views are part of the Android v1.1.2 update. Earlier APKs may show only satellite counts. The [browser app](./browser-app.html) uses browser geolocation and has no access to these receiver controls.
 
 The card needs Android Precise location permission, a GPS provider, and Location enabled. If permission is missing, use Enable Precise Location to open app settings. If Location is off, use Location Settings. Allowing only approximate location does not enable raw GNSS diagnostics. A missing provider, disabled Location, or failed Android callback is reported separately from an active receiver that is still acquiring. A platform or network position may remain available even when the card reports no GNSS lock.
 

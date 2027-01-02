@@ -9,279 +9,7 @@
     "tag_prefix": "v"
   },
   "unreleased": {
-    "entries": [
-      {
-        "id": "chg_44753b46e019-01",
-        "section": "Fixes",
-        "kac_section": "Fixed",
-        "breaking": false,
-        "heading": "Daylight HUD",
-        "description": "Restore the established Live green in `Color.kt` so the accessible status badge matches the trusted reference image.",
-        "locations": [
-          "Color.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "color token",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_44753b46e019",
-          "commit_sha": "f6c8322bb0e6",
-          "commit_type": "fix",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-02T04:27:01Z"
-      },
-      {
-        "id": "chg_44753b46e019-02",
-        "section": "Fixes",
-        "kac_section": "Fixed",
-        "breaking": false,
-        "heading": "Android lint",
-        "description": "Remove redundant API 26 checks in `DiagnosticsGnssMonitor.kt` and use the preferences edit extension in `Theme.kt`.",
-        "locations": [
-          "DiagnosticsGnssMonitor.kt",
-          "Theme.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "API cleanup",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_44753b46e019",
-          "commit_sha": "f6c8322bb0e6",
-          "commit_type": "fix",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-02T04:27:01Z"
-      },
-      {
-        "id": "chg_44753b46e019-03",
-        "section": "Changes",
-        "kac_section": "Changed",
-        "breaking": false,
-        "heading": "Dashboard structure",
-        "description": "Separate displayed metrics in `GnssMetric.kt`, isolate height conversion in `DiagnosticsSheet.kt` and name signal bands in `GnssLensCommon.kt`. Scope Detekt exceptions to UI and protocol conventions.",
-        "locations": [
-          "GnssMetric.kt",
-          "DiagnosticsSheet.kt",
-          "GnssLensCommon.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "presentation refactor",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_44753b46e019",
-          "commit_sha": "f6c8322bb0e6",
-          "commit_type": "fix",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-02T04:27:01Z"
-      },
-      {
-        "id": "chg_44753b46e019-04",
-        "section": "Improvements",
-        "kac_section": "Changed",
-        "breaking": false,
-        "heading": "Regression coverage",
-        "description": "Exercise receiver callbacks, session timing, Lab readings and snapshot actions in `DiagnosticsGnssMonitorTest.kt`, `GnssStatusMonitorCoverageTest.kt` and `GnssDiagnosticsCardCoverageTest.kt`.",
-        "locations": [
-          "DiagnosticsGnssMonitorTest.kt",
-          "GnssStatusMonitorCoverageTest.kt",
-          "GnssDiagnosticsCardCoverageTest.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "tests only",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_44753b46e019",
-          "commit_sha": "f6c8322bb0e6",
-          "commit_type": "fix",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-02T04:27:01Z"
-      },
-      {
-        "id": "chg_67f9caba601b-01",
-        "section": "Fixes",
-        "kac_section": "Fixed",
-        "breaking": false,
-        "heading": "Sharing guidance",
-        "description": "Document one-time coordinate consent in `PRIVACY.md`.",
-        "locations": [
-          "PRIVACY.md"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "privacy documentation",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_67f9caba601b",
-          "commit_sha": "4fbb6aa9d89b",
-          "commit_type": "docs",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-02T04:14:35Z"
-      },
-      {
-        "id": "chg_67f9caba601b-02",
-        "section": "Changes",
-        "kac_section": "Changed",
-        "breaking": false,
-        "heading": "Phone guide",
-        "description": "Explain location providers and all four receiver views in `docs/guides/gnss-and-location.md` and the website guides.",
-        "locations": [
-          "docs/guides/gnss-and-location.md"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "documentation only",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_67f9caba601b",
-          "commit_sha": "4fbb6aa9d89b",
-          "commit_type": "docs",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-02T04:14:35Z"
-      },
-      {
-        "id": "chg_67f9caba601b-03",
-        "section": "Improvements",
-        "kac_section": "Changed",
-        "breaking": false,
-        "heading": "Field testing",
-        "description": "Separate emulator results from hardware checks in `docs/manual-steps.md` and the QA matrix.",
-        "locations": [
-          "docs/manual-steps.md"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "test instructions",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_67f9caba601b",
-          "commit_sha": "4fbb6aa9d89b",
-          "commit_type": "docs",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-02T04:14:35Z"
-      },
-      {
-        "id": "chg_b1dea3ff7ac5-01",
-        "section": "Fixes",
-        "kac_section": "Fixed",
-        "breaking": false,
-        "heading": "Satellite counts",
-        "description": "Distinguish spacecraft from frequency channels in `GnssDiagnosticsMath.kt` and retain session time to first fix in `GnssStatusMonitor.kt` when Diagnostics opens after acquisition.",
-        "locations": [
-          "GnssDiagnosticsMath.kt",
-          "GnssStatusMonitor.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "correctness change",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_b1dea3ff7ac5",
-          "commit_sha": "6ef750e3108a",
-          "commit_type": "feat",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-01T23:57:14Z"
-      },
-      {
-        "id": "chg_b1dea3ff7ac5-02",
-        "section": "Changes",
-        "kac_section": "Added",
-        "breaking": false,
-        "heading": "Receiver diagnostics",
-        "description": "Add lock scoring, skyplot, spectrum and Lab views in `GnssDiagnosticsCard.kt`. Scope raw measurement and NMEA listeners to the active diagnostics sheet in `DiagnosticsSheet.kt`.",
-        "locations": [
-          "GnssDiagnosticsCard.kt",
-          "DiagnosticsSheet.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "new telemetry has no equivalent baseline",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_b1dea3ff7ac5",
-          "commit_sha": "6ef750e3108a",
-          "commit_type": "feat",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-01T23:57:14Z"
-      },
-      {
-        "id": "chg_b1dea3ff7ac5-03",
-        "section": "Changes",
-        "kac_section": "Added",
-        "breaking": false,
-        "heading": "Snapshot privacy",
-        "description": "Exclude coordinates by default from clipboard and JSON snapshots in `GnssActions.kt` and limit coordinate consent to one export.",
-        "locations": [
-          "GnssActions.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "user-initiated export",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_b1dea3ff7ac5",
-          "commit_sha": "6ef750e3108a",
-          "commit_type": "feat",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-01T23:57:14Z"
-      },
-      {
-        "id": "chg_b1dea3ff7ac5-04",
-        "section": "Improvements",
-        "kac_section": "Changed",
-        "breaking": false,
-        "heading": "Accessibility",
-        "description": "Exercise large text and skyplot accessibility actions in `GnssDashboardAccessibilityTest.kt` on Android 16.",
-        "locations": [
-          "GnssDashboardAccessibilityTest.kt"
-        ],
-        "performance": {
-          "status": "na",
-          "na_reason": "instrumentation coverage",
-          "metrics": []
-        },
-        "provenance": {
-          "change_id": "chg_b1dea3ff7ac5",
-          "commit_sha": "6ef750e3108a",
-          "commit_type": "feat",
-          "commit_scope": "gnss",
-          "ref": ""
-        },
-        "recorded_at": "2027-01-01T23:57:14Z"
-      }
-    ]
+    "entries": []
   },
   "releases": [
     {
@@ -508,9 +236,280 @@
             "ref": ""
           },
           "recorded_at": "2027-01-01T18:47:56Z"
+        },
+        {
+          "id": "chg_44753b46e019-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Daylight HUD",
+          "description": "Restore the established Live green in `Color.kt` so the accessible status badge matches the trusted reference image.",
+          "locations": [
+            "Color.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "color token",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_44753b46e019",
+            "commit_sha": "f6c8322bb0e6",
+            "commit_type": "fix",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-02T04:27:01Z"
+        },
+        {
+          "id": "chg_44753b46e019-02",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Android lint",
+          "description": "Remove redundant API 26 checks in `DiagnosticsGnssMonitor.kt` and use the preferences edit extension in `Theme.kt`.",
+          "locations": [
+            "DiagnosticsGnssMonitor.kt",
+            "Theme.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "API cleanup",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_44753b46e019",
+            "commit_sha": "f6c8322bb0e6",
+            "commit_type": "fix",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-02T04:27:01Z"
+        },
+        {
+          "id": "chg_44753b46e019-03",
+          "section": "Changes",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Dashboard structure",
+          "description": "Separate displayed metrics in `GnssMetric.kt`, isolate height conversion in `DiagnosticsSheet.kt` and name signal bands in `GnssLensCommon.kt`. Scope Detekt exceptions to UI and protocol conventions.",
+          "locations": [
+            "GnssMetric.kt",
+            "DiagnosticsSheet.kt",
+            "GnssLensCommon.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "presentation refactor",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_44753b46e019",
+            "commit_sha": "f6c8322bb0e6",
+            "commit_type": "fix",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-02T04:27:01Z"
+        },
+        {
+          "id": "chg_44753b46e019-04",
+          "section": "Improvements",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Regression coverage",
+          "description": "Exercise receiver callbacks, session timing, Lab readings and snapshot actions in `DiagnosticsGnssMonitorTest.kt`, `GnssStatusMonitorCoverageTest.kt` and `GnssDiagnosticsCardCoverageTest.kt`.",
+          "locations": [
+            "DiagnosticsGnssMonitorTest.kt",
+            "GnssStatusMonitorCoverageTest.kt",
+            "GnssDiagnosticsCardCoverageTest.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "tests only",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_44753b46e019",
+            "commit_sha": "f6c8322bb0e6",
+            "commit_type": "fix",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-02T04:27:01Z"
+        },
+        {
+          "id": "chg_67f9caba601b-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Sharing guidance",
+          "description": "Document one-time coordinate consent in `PRIVACY.md`.",
+          "locations": [
+            "PRIVACY.md"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "privacy documentation",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_67f9caba601b",
+            "commit_sha": "4fbb6aa9d89b",
+            "commit_type": "docs",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-02T04:14:35Z"
+        },
+        {
+          "id": "chg_67f9caba601b-02",
+          "section": "Changes",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Phone guide",
+          "description": "Explain location providers and all four receiver views in `docs/guides/gnss-and-location.md` and the website guides.",
+          "locations": [
+            "docs/guides/gnss-and-location.md"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "documentation only",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_67f9caba601b",
+            "commit_sha": "4fbb6aa9d89b",
+            "commit_type": "docs",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-02T04:14:35Z"
+        },
+        {
+          "id": "chg_67f9caba601b-03",
+          "section": "Improvements",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Field testing",
+          "description": "Separate emulator results from hardware checks in `docs/manual-steps.md` and the QA matrix.",
+          "locations": [
+            "docs/manual-steps.md"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "test instructions",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_67f9caba601b",
+            "commit_sha": "4fbb6aa9d89b",
+            "commit_type": "docs",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-02T04:14:35Z"
+        },
+        {
+          "id": "chg_b1dea3ff7ac5-01",
+          "section": "Fixes",
+          "kac_section": "Fixed",
+          "breaking": false,
+          "heading": "Satellite counts",
+          "description": "Distinguish spacecraft from frequency channels in `GnssDiagnosticsMath.kt` and retain session time to first fix in `GnssStatusMonitor.kt` when Diagnostics opens after acquisition.",
+          "locations": [
+            "GnssDiagnosticsMath.kt",
+            "GnssStatusMonitor.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "correctness change",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_b1dea3ff7ac5",
+            "commit_sha": "6ef750e3108a",
+            "commit_type": "feat",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-01T23:57:14Z"
+        },
+        {
+          "id": "chg_b1dea3ff7ac5-02",
+          "section": "Changes",
+          "kac_section": "Added",
+          "breaking": false,
+          "heading": "Receiver diagnostics",
+          "description": "Add lock scoring, skyplot, spectrum and Lab views in `GnssDiagnosticsCard.kt`. Scope raw measurement and NMEA listeners to the active diagnostics sheet in `DiagnosticsSheet.kt`.",
+          "locations": [
+            "GnssDiagnosticsCard.kt",
+            "DiagnosticsSheet.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "new telemetry has no equivalent baseline",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_b1dea3ff7ac5",
+            "commit_sha": "6ef750e3108a",
+            "commit_type": "feat",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-01T23:57:14Z"
+        },
+        {
+          "id": "chg_b1dea3ff7ac5-03",
+          "section": "Changes",
+          "kac_section": "Added",
+          "breaking": false,
+          "heading": "Snapshot privacy",
+          "description": "Exclude coordinates by default from clipboard and JSON snapshots in `GnssActions.kt` and limit coordinate consent to one export.",
+          "locations": [
+            "GnssActions.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "user-initiated export",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_b1dea3ff7ac5",
+            "commit_sha": "6ef750e3108a",
+            "commit_type": "feat",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-01T23:57:14Z"
+        },
+        {
+          "id": "chg_b1dea3ff7ac5-04",
+          "section": "Improvements",
+          "kac_section": "Changed",
+          "breaking": false,
+          "heading": "Accessibility",
+          "description": "Exercise large text and skyplot accessibility actions in `GnssDashboardAccessibilityTest.kt` on Android 16.",
+          "locations": [
+            "GnssDashboardAccessibilityTest.kt"
+          ],
+          "performance": {
+            "status": "na",
+            "na_reason": "instrumentation coverage",
+            "metrics": []
+          },
+          "provenance": {
+            "change_id": "chg_b1dea3ff7ac5",
+            "commit_sha": "6ef750e3108a",
+            "commit_type": "feat",
+            "commit_scope": "gnss",
+            "ref": ""
+          },
+          "recorded_at": "2027-01-01T23:57:14Z"
         }
       ],
-      "summary": "Separate Android job IDs for offline maps and scheduled work, improve localized labels, and keep catalog filters visible on narrow screens. Update Android libraries and pin the upstream Pillow fix in development tools.",
+      "summary": "Add Android location diagnostics with four GNSS views, session timing, and redacted snapshots. Separate Android job IDs for offline maps and scheduled work, improve localized labels, and keep catalog filters visible on narrow screens. Update Android libraries and pin the upstream Pillow fix in development tools.",
       "compare_url": "https://github.com/BDMGEO/GeoSweep/compare/v1.1.1...v1.1.2"
     },
     {

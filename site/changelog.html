@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Changelog &amp; Public Roadmap — GeoSweep</title>
-  <meta name="description" content="GeoSweep v1.1.2 separates offline map jobs from widget refreshes, improves localized labels, and keeps catalog filters visible on small screens." />
+  <meta name="description" content="GeoSweep v1.1.2 adds Android GNSS diagnostics and private snapshot controls, separates offline jobs, and improves localized labels and mobile catalog filters." />
   <link rel="canonical" href="https://geosweep.app/changelog.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/changelog.html" />
   <meta name="theme-color" content="#090F1A" />
@@ -17,7 +17,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta property="og:description" content="GeoSweep v1.1.2 separates offline map jobs from widget refreshes, improves localized labels, and keeps catalog filters visible on small screens." />
+  <meta property="og:description" content="GeoSweep v1.1.2 adds Android GNSS diagnostics and private snapshot controls, separates offline jobs, and improves localized labels and mobile catalog filters." />
   <meta property="og:url" content="https://geosweep.app/changelog.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -25,7 +25,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog &amp; Public Roadmap — GeoSweep" />
-  <meta name="twitter:description" content="GeoSweep v1.1.2 separates offline map jobs from widget refreshes, improves localized labels, and keeps catalog filters visible on small screens." />
+  <meta name="twitter:description" content="GeoSweep v1.1.2 adds Android GNSS diagnostics and private snapshot controls, separates offline jobs, and improves localized labels and mobile catalog filters." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="./styles.css" />
@@ -91,11 +91,14 @@
 
         <article id="v1.1.2" class="changelog-entry">
           <div class="changelog-header">
-            <h3>v1.1.2 &mdash; Offline Maps, Localized Labels &amp; Mobile Catalog</h3>
+            <h3>v1.1.2 &mdash; GNSS Diagnostics, Offline Maps &amp; Mobile Catalog</h3>
             <span class="status-pill badge-verified">Latest Release &bull; Jan 1, 2027</span>
           </div>
           <p>Android now gives offline map downloads and scheduled work separate job ID ranges. A widget refresh and an offline download can no longer replace each other by using the same ID.</p>
           <ul>
+            <li><strong>Location and GNSS.</strong> Open <a href="./docs/diagnostics-and-recovery.html#gnss">Diagnostics</a> on the Android phone to check the location provider, accuracy, and time to first fix. Overview, Skyplot, Spectrum, and Lab distinguish satellites from individual signal channels and show which signals contributed to the fix.</li>
+            <li><strong>Privacy and accessibility.</strong> Clipboard and JSON snapshots omit coordinates by default. You can include them for one action. The dashboard supports larger text, accessible satellite selection, and Calmer Motion.</li>
+            <li><strong>Daylight HUD.</strong> The Live badge keeps its established high-contrast green.</li>
             <li><strong>Phone and Android Auto.</strong> Time labels follow the device locale. Alert counts use singular and plural forms, and the car timeline label follows the reading direction.</li>
             <li><strong>Browser.</strong> Filters on the <a href="./catalog.html">catalog page</a> wrap onto new lines on narrow screens.</li>
             <li><strong>Android libraries.</strong> MapLibre Native 13.9.0, Car App Library 1.8.0, Glance 1.2.0, and DataStore 1.3.0 are listed in the <a href="./notices.html">dependency notices</a>.</li>

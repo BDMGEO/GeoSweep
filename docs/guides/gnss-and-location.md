@@ -2,7 +2,7 @@
 
 Use this guide when the map dot drifts, the heading arrow points the wrong way, or the receiver sees satellites without using them. Check the phone while stationary.
 
-The Android build from [commit 6ef750e](https://github.com/BDMGEO/GeoSweep/commit/6ef750e3108acd92dc9ab1e331799e4b9d6b91cb) includes **Overview**, **Skyplot**, **Spectrum**, and **Lab**. If you see only a list of satellite counts, your build has the earlier summary. The [browser app](../components/browser-app.md) uses browser geolocation. The native instrument panel is available on the Android phone, outside the widget and Android Auto displays.
+The v1.1.2 Android dashboard introduced in [commit 6ef750e](https://github.com/BDMGEO/GeoSweep/commit/6ef750e3108acd92dc9ab1e331799e4b9d6b91cb) includes **Overview**, **Skyplot**, **Spectrum**, and **Lab**. If you see only a list of satellite counts, your build has the earlier summary. The [browser app](../components/browser-app.md) uses browser geolocation. The native instrument panel is available on the Android phone, outside the widget and Android Auto displays.
 
 ## Get a Reading
 
