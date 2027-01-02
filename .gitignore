@@ -46,5 +46,6 @@ __pycache__/
 .perf-evidence/
 .mypy_cache/
 node_modules/
+.tmp/
 
 all/*
