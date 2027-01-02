@@ -9,6 +9,26 @@ This changelog follows structured Fixes, Changes, and Improvements sections insp
 
 ## [Unreleased]
 
+### Fixes
+
+- **Daylight HUD**: Restore the established Live green in `Color.kt` so the accessible status badge matches the trusted reference image. Performance: N/A (color token). (`f6c8322`)
+- **Android lint**: Remove redundant API 26 checks in `DiagnosticsGnssMonitor.kt` and use the preferences edit extension in `Theme.kt`. Performance: N/A (API cleanup). (`f6c8322`)
+- **Sharing guidance**: Document one-time coordinate consent in `PRIVACY.md`. Performance: N/A (privacy documentation). (`4fbb6aa`)
+- **Satellite counts**: Distinguish spacecraft from frequency channels in `GnssDiagnosticsMath.kt` and retain session time to first fix in `GnssStatusMonitor.kt` when Diagnostics opens after acquisition. Performance: N/A (correctness change). (`6ef750e`)
+
+### Changes
+
+- **Dashboard structure**: Separate displayed metrics in `GnssMetric.kt`, isolate height conversion in `DiagnosticsSheet.kt` and name signal bands in `GnssLensCommon.kt`. Scope Detekt exceptions to UI and protocol conventions. Performance: N/A (presentation refactor). (`f6c8322`)
+- **Phone guide**: Explain location providers and all four receiver views in `docs/guides/gnss-and-location.md` and the website guides. Performance: N/A (documentation only). (`4fbb6aa`)
+- **Receiver diagnostics**: Add lock scoring, skyplot, spectrum and Lab views in `GnssDiagnosticsCard.kt`. Scope raw measurement and NMEA listeners to the active diagnostics sheet in `DiagnosticsSheet.kt`. Performance: N/A (new telemetry has no equivalent baseline). (`6ef750e`)
+- **Snapshot privacy**: Exclude coordinates by default from clipboard and JSON snapshots in `GnssActions.kt` and limit coordinate consent to one export. Performance: N/A (user-initiated export). (`6ef750e`)
+
+### Improvements
+
+- **Regression coverage**: Exercise receiver callbacks, session timing, Lab readings and snapshot actions in `DiagnosticsGnssMonitorTest.kt`, `GnssStatusMonitorCoverageTest.kt` and `GnssDiagnosticsCardCoverageTest.kt`. Performance: N/A (tests only). (`f6c8322`)
+- **Field testing**: Separate emulator results from hardware checks in `docs/manual-steps.md` and the QA matrix. Performance: N/A (test instructions). (`4fbb6aa`)
+- **Accessibility**: Exercise large text and skyplot accessibility actions in `GnssDashboardAccessibilityTest.kt` on Android 16. Performance: N/A (instrumentation coverage). (`6ef750e`)
+
 ## [1.1.2] - 2027-01-01
 
 Separate Android job IDs for offline maps and scheduled work, improve localized labels, and keep catalog filters visible on narrow screens. Update Android libraries and pin the upstream Pillow fix in development tools.
