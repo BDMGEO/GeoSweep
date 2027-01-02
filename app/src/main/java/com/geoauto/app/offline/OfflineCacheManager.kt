@@ -2,7 +2,6 @@ package com.geoauto.app.offline
 
 import android.content.Context
 import android.os.StatFs
-import android.util.Log
 import com.geoauto.app.diagnostics.DiagnosticsLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -37,6 +36,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import timber.log.Timber
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.ceil
@@ -207,14 +207,14 @@ class OfflineCacheManager(
                     }
                 } catch (cleanupError: Exception) {
                     deleteStyleFile = false
-                    Log.w(TAG, "Could not remove unscheduled offline region ${region.id}", cleanupError)
+                    Timber.tag(TAG).w(cleanupError, "Could not remove unscheduled offline region %s", region.id)
                 }
             }
             if (deleteStyleFile) withContext(NonCancellable + Dispatchers.IO) { styleFile.delete() }
             val sanitized = DiagnosticsLogger.sanitizeSensitiveText(
                 error.message ?: error.javaClass.simpleName
             )
-            Log.e(TAG, "Could not create offline region: $sanitized")
+            Timber.tag(TAG).e("Could not create offline region: %s", sanitized)
             _lastError.value = describeFailure(error, "Offline region could not be created")
             throw error
         }
@@ -230,7 +230,7 @@ class OfflineCacheManager(
         val sanitized = DiagnosticsLogger.sanitizeSensitiveText(
             error.message ?: error.javaClass.simpleName
         )
-        Log.e(TAG, "Could not list saved offline regions: $sanitized")
+        Timber.tag(TAG).e("Could not list saved offline regions: %s", sanitized)
         val description = describeFailure(error, "Saved offline regions could not be loaded")
         _lastError.value = description
         throw IllegalStateException(description, error)
@@ -587,7 +587,7 @@ class OfflineCacheManager(
                 override fun onError(error: String) {
                     val description = error.takeIf { it.isNotBlank() }
                         ?: "MapLibre returned no details while listing offline regions."
-                    Log.e(TAG, description)
+                    Timber.tag(TAG).e(description)
                     if (continuation.isActive) continuation.resumeWithException(IllegalStateException(description))
                 }
             })
@@ -616,7 +616,7 @@ class OfflineCacheManager(
                 override fun onError(error: String) {
                     val description = error.takeIf { it.isNotBlank() }
                         ?: "MapLibre returned no details while creating the offline region."
-                    Log.e(TAG, description)
+                    Timber.tag(TAG).e(description)
                     if (continuation.isActive) continuation.resumeWithException(IllegalStateException(description))
                 }
             }

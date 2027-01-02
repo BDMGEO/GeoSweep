@@ -8,8 +8,8 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.location.GnssStatusCompat
-import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Executor
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -136,6 +136,16 @@ class GnssStatusMonitorCoverageTest {
             assertEquals(420, active.ttffMillis)
             assertEquals(35f, active.meanUsedCn0DbHz!!, 0.01f)
             assertEquals(SystemClock.elapsedRealtime(), active.updatedAtRealtimeMs)
+            assertEquals(10, active.signals.size)
+            assertEquals("GPS", active.signals.first().constellation)
+            assertEquals(1, active.signals.first().svid)
+            assertEquals(30f, active.signals.first().cn0DbHz, 0.01f)
+            assertEquals(45f, active.signals.first().elevationDeg, 0.01f)
+            assertEquals(180f, active.signals.first().azimuthDeg, 0.01f)
+            assertTrue(active.signals.first().used)
+            assertNull(active.signals.first().carrierHz)
+            assertTrue(active.signals.first().hasEphemeris)
+            assertTrue(active.signals.first().hasAlmanac)
             assertEquals(
                 listOf(
                     ConstellationStats(GnssConstellation.GPS, visibleCount = 3, usedInFixCount = 3),
@@ -174,6 +184,52 @@ class GnssStatusMonitorCoverageTest {
         shadowLocationManager.simulateGnssStatusStarted()
         ShadowLooper.idleMainLooper()
         assertTrue(emitted.tryReceive().isFailure)
+    }
+
+    @Test
+    fun statusObserverUsesTtffCapturedBySharedForegroundSession() = runBlocking {
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        val shadow = Shadows.shadowOf(locationManager)
+        shadow.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        GnssSessionTtff.record(735)
+        val states = Channel<GnssMonitorState>(Channel.UNLIMITED)
+        val job = launch { GnssStatusMonitor(app).observeGnssStatus().collect { states.trySend(it) } }
+        try {
+            withTimeout(2_000L) { states.receive() }
+            shadow.simulateGnssStatus(buildGnssStatus(
+                SatelliteSpec(GnssStatus.CONSTELLATION_GPS, 1, 32f, true),
+            ))
+            ShadowLooper.idleMainLooper()
+            val active = withTimeout(2_000L) { states.receive() } as GnssMonitorState.Active
+            assertEquals(735, active.ttffMillis)
+        } finally {
+            job.cancel()
+            job.join()
+            GnssSessionTtff.reset()
+        }
+    }
+
+    @Test
+    fun sharedSessionTrackerGuardsStartAndResetsTtffOnStop() {
+        val tracker = GnssSessionTracker(app)
+        assertFalse(tracker.start())
+        assertNull(GnssSessionTtff.startedAtMs)
+
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        val shadow = Shadows.shadowOf(locationManager)
+        shadow.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        assertTrue(tracker.start())
+        assertTrue(GnssSessionTtff.startedAtMs != null)
+        assertFalse(tracker.start())
+
+        shadow.simulateGnssStatusFirstFix(815)
+        ShadowLooper.idleMainLooper()
+        assertEquals(815, GnssSessionTtff.currentMillis)
+
+        tracker.stop()
+        assertNull(GnssSessionTtff.currentMillis)
+        assertNull(GnssSessionTtff.startedAtMs)
+        tracker.stop()
     }
 
     private data class SatelliteSpec(

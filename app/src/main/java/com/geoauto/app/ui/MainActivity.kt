@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -482,7 +484,8 @@ private fun GeoSweepPhoneRoot(
     var temporalPlaybackController by remember {
         mutableStateOf<TemporalPlaybackController?>(null)
     }
-    val initialCameraPosition = remember(context) {
+    val resources = LocalResources.current
+    val initialCameraPosition = remember(context, resources) {
         val initLat = widgetTarget?.latitude
             ?: deepLinkTarget?.latitude
             ?: savedCameraLat?.takeIf { state.hasGpsFix }
@@ -495,9 +498,9 @@ private fun GeoSweepPhoneRoot(
             ?: deepLinkTarget?.zoom
             ?: savedCameraZoom?.takeIf { widgetTarget == null && deepLinkTarget?.latitude == null }
             ?: ringsFitZoomForMetrics(
-                widthPixels = context.resources.displayMetrics.widthPixels,
-                heightPixels = context.resources.displayMetrics.heightPixels,
-                density = context.resources.displayMetrics.density,
+                widthPixels = resources.displayMetrics.widthPixels,
+                heightPixels = resources.displayMetrics.heightPixels,
+                density = resources.displayMetrics.density,
                 latitude = initLat,
                 unitSystem = unitSystem,
             )
@@ -584,7 +587,7 @@ private fun GeoSweepPhoneRoot(
     var appliedTemporalOverlayIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var isCheckingEndpoints by remember { mutableStateOf(false) }
     var endpointCheckMessage by remember(state.ogcBaseUrl) { mutableStateOf<String?>(null) }
-    var currentZoom by remember { mutableStateOf(initialCameraPosition.zoom) }
+    var currentZoom by remember { mutableDoubleStateOf(initialCameraPosition.zoom) }
     var cameraProjectionTick by remember { mutableLongStateOf(0L) }
     var rateLimitRetrySeconds by remember { mutableStateOf<Int?>(null) }
 
@@ -2312,9 +2315,9 @@ private fun GeoSweepPhoneRoot(
 
 private fun formatLocalHourMinute(context: Context, instant: Instant): String {
     val formatter = if (DateFormat.is24HourFormat(context)) {
-        LOCAL_24H_FORMATTER
+        DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
     } else {
-        LOCAL_12H_FORMATTER
+        DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
     }
     return formatter.withZone(ZoneId.systemDefault()).format(instant)
 }
@@ -2379,11 +2382,6 @@ internal fun formatTimelineOffset(offsetMinutes: Long): String {
 internal fun isEdrRetryableError(summary: String): Boolean =
     summary.startsWith("EDR Error", ignoreCase = true) ||
         summary.contains("EDR timeout", ignoreCase = true)
-
-private val LOCAL_12H_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-private val LOCAL_24H_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
 
 private const val HUD_HORIZONTAL_CHROME_DP = 128f
 private const val HUD_VERTICAL_CHROME_DP = 220f

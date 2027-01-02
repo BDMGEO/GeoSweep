@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob: https://mesonet.agron.iastate.edu https://tiles.openfreemap.org; connect-src 'self' https://cloudflareinsights.com https://tiles.openfreemap.org https://mesonet.agron.iastate.edu https://api.weather.gov https://api.weather.gc.ca; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Android Auto &amp; Offline Maps — GeoSweep Docs</title>
-  <meta name="description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.7.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
+  <meta name="description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.8.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
   <link rel="canonical" href="https://geosweep.app/docs/android-auto-and-offline.html" />
   <link rel="alternate" hreflang="en" href="https://geosweep.app/docs/android-auto-and-offline.html" />
   <link rel="alternate" type="text/markdown" href="./android-auto-and-offline.md" />
@@ -18,7 +18,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="GeoSweep" />
   <meta property="og:title" content="Android Auto &amp; Offline Maps — GeoSweep Docs" />
-  <meta property="og:description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.7.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
+  <meta property="og:description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.8.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
   <meta property="og:url" content="https://geosweep.app/docs/android-auto-and-offline.html" />
   <meta property="og:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta property="og:image:width" content="1200" />
@@ -26,7 +26,7 @@
   <meta property="og:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Android Auto &amp; Offline Maps — GeoSweep Docs" />
-  <meta name="twitter:description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.7.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
+  <meta name="twitter:description" content="How GeoSweep coexists passively on Android Auto via Android for Cars App Library 1.8.0, handles Coolwalk stableArea insets and park-gated playback, and enforces offline layer caching policies." />
   <meta name="twitter:image" content="https://geosweep.app/og-image-1200x630.png" />
   <meta name="twitter:image:alt" content="GeoSweep supercell radar sweep emblem next to the GeoSweep title and a live six-hour Earth observation timeline." />
   <link rel="stylesheet" href="../styles.css" />
@@ -61,7 +61,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Android Auto Coexistence & Offline Caching",
-    "description": "Passive Android Auto coexistence (Car App Library 1.7.0), Coolwalk split-screen insets, park-gated playback, and numeric loopback offline MapLibre caching.",
+    "description": "Passive Android Auto coexistence (Car App Library 1.8.0), Coolwalk split-screen insets, park-gated playback, and numeric loopback offline MapLibre caching.",
     "url": "https://geosweep.app/docs/android-auto-and-offline.html",
     "author": {
       "@type": "Organization",
@@ -158,7 +158,7 @@
           <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span>In-Vehicle &amp; Offline Architecture</div>
           <h1>Android Auto Coexistence &amp; Offline Caching</h1>
           <p class="hero-lead">
-            Design details for <span translate="no" class="notranslate">GeoSweep</span>'s projected Android Auto experience on Android for Cars App Library 1.7.0,
+            Design details for <span translate="no" class="notranslate">GeoSweep</span>'s projected Android Auto experience on Android for Cars App Library 1.8.0,
             Coolwalk split-screen viewport padding, park-gated playback, Day/Night basemap switching, and offline
             basemap caching rules.
           </p>
@@ -167,7 +167,7 @@
             <h2>Passive Android Auto Coexistence (<span class="tnum notranslate" translate="no">WEATHER</span> &amp; <span class="tnum notranslate" translate="no">MapWithContentTemplate</span>)</h2>
             <p>
               <code class="tnum notranslate" translate="no">GeoCarAppService</code> and <code class="tnum notranslate" translate="no">GeoWeatherCarScreen</code> project a
-              MapLibre Native 13.8.1 map surface onto the vehicle head unit via <code class="tnum notranslate" translate="no">CarMapRenderer</code> and a dedicated <code class="tnum notranslate" translate="no">VirtualDisplay</code>
+              MapLibre Native 13.9.0 map surface onto the vehicle head unit via <code class="tnum notranslate" translate="no">CarMapRenderer</code> and a dedicated <code class="tnum notranslate" translate="no">VirtualDisplay</code>
               under <code class="tnum notranslate" translate="no">androidx.car.app.category.WEATHER</code> (<code class="tnum notranslate" translate="no">MapWithContentTemplate</code>, <code class="tnum notranslate" translate="no">minCarApiLevel = 7</code>):
             </p>
             <ul>
@@ -227,14 +227,14 @@
           </section>
 
           <section id="basemap-sources">
-            <h2>Basemap Sources &amp; Recovery (v1.1.1)</h2>
-            <p>The <strong>Settings &rarr; Basemap Sources</strong> flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.1 Android release, not the historical v1.0.1 release.</p>
+            <h2>Basemap Sources &amp; Recovery (v1.1.2)</h2>
+            <p>The <strong>Settings &rarr; Basemap Sources</strong> flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.2 Android release, not the historical v1.0.1 release.</p>
             <ul>
               <li><strong>Pinned PMTiles:</strong> accept PMTiles v3 raster archives, or vector archives whose <code>vector_layers</code> contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to <code class="tnum">256 MiB</code>. Importing another file replaces the previous private copy; require <code class="tnum">150 MiB</code> free space before transfer.</li>
               <li><strong>Recovery order:</strong> OpenFreeMap, an optional user-provided HTTPS style fallback on the same origin as the selected source, a completed offline pack matching the current view, the bundled Natural Earth PMTiles archive for zoom <code class="tnum">0&ndash;5</code>, then a simple canvas map. A local fallback map does not provide fresh radar imagery.</li>
               <li><strong>Offline Maps stays separate:</strong> it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre <code>OfflineManager</code>; imported and remotely ranged PMTiles are a separate pinned source.</li>
             </ul>
-            <p>These source choices and recovery behavior are included in published v1.1.1. Physical-device/runtime validation remains a separate evidence item. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> for evidence levels.</p>
+            <p>These source choices and recovery behavior are included in published v1.1.2. Physical-device/runtime validation remains a separate evidence item. See <a href="./ci-cd.html">CI/CD &amp; Release Pipeline</a> for evidence levels.</p>
           </section>
 
           <section id="offline-policy">

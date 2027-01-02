@@ -1,6 +1,6 @@
 # Browser App
 
-GeoSweep's browser app is implemented in `site/app/` as a static JavaScript web app using the vendored MapLibre GL JS runtime. It is part of v1.1.1 and opens directly in a browser without installing or downloading an Android package. The app is deployed at [https://geosweep.app/app/](https://geosweep.app/app/). Cross-browser compatibility, permission flows, persistence, and runtime behavior remain pending QA (QA-33).
+GeoSweep's browser app is implemented in `site/app/` as a static JavaScript web app using the vendored MapLibre GL JS runtime. It is part of v1.1.2 and opens directly in a browser without installing or downloading an Android package. The app is deployed at [https://geosweep.app/app/](https://geosweep.app/app/). Cross-browser compatibility, permission flows, persistence, and runtime behavior remain pending QA (QA-33).
 
 ## Browser Capabilities
 

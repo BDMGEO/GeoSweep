@@ -2,13 +2,39 @@ name: Upstream Endpoint Health Check
 
 on:
   schedule:
-    - cron: '0 13 * * 1'
+    - cron: '17 5 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  agency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - agency: NWS
+            url: https://api.weather.gov/points/39.0707,-75.5602
+          - agency: IEM
+            url: https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/6/18/24.png
+    name: Dover feed / ${{ matrix.agency }}
+    steps:
+      - name: Check the response format used by the app
+        env:
+          ENDPOINT: ${{ matrix.url }}
+          AGENCY: ${{ matrix.agency }}
+        run: |
+          curl -fsSL --proto '=https' --max-time 25 --max-filesize 1048576 \
+            -A 'GeoSweep endpoint check (https://geosweep.app/support.html)' "$ENDPOINT" -o response
+          if [[ "$AGENCY" == NWS ]]; then
+            jq -e '.properties.forecast | startswith("https://api.weather.gov/")' response
+          else
+            test "$(od -An -tx1 -N8 response | tr -d ' ')" = 89504e470d0a1a0a
+          fi
+
   health:
     permissions:
       contents: read

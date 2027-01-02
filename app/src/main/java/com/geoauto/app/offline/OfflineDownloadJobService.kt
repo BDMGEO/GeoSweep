@@ -13,13 +13,13 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
+import timber.log.Timber
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -117,7 +117,7 @@ object OfflineDownloadScheduler {
             )
             true
         } catch (error: Exception) {
-            Log.w(TAG, "Unable to enqueue offline download work for region $regionId", error)
+            Timber.tag(TAG).w(error, "Unable to enqueue offline download work for region %s", regionId)
             false
         }
     }
@@ -179,7 +179,7 @@ object OfflineDownloadScheduler {
             )
             scheduler.schedule(jobInfo) == JobScheduler.RESULT_SUCCESS
         } catch (error: Exception) {
-            Log.w(TAG, "Unable to schedule offline download job for region $regionId", error)
+            Timber.tag(TAG).w(error, "Unable to schedule offline download job for region %s", regionId)
             false
         }
     }
@@ -319,7 +319,7 @@ class OfflineDownloadJobService : JobService() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.w(TAG, "Offline download job failed for region $regionId", error)
+                Timber.tag(TAG).w(error, "Offline download job failed for region %s", regionId)
                 if (regionId > 0L && AppServicesContainer.isInitialized) {
                     runCatching {
                         withContext(Dispatchers.Main.immediate) {
@@ -520,7 +520,7 @@ class OfflineDownloadWorker(
             }
             throw cancelled
         } catch (error: Exception) {
-            Log.w(TAG, "Offline download worker failed for region $regionId", error)
+            Timber.tag(TAG).w(error, "Offline download worker failed for region %s", regionId)
             if (regionId > 0L && AppServicesContainer.isInitialized) {
                 runCatching {
                     withContext(Dispatchers.Main.immediate) {

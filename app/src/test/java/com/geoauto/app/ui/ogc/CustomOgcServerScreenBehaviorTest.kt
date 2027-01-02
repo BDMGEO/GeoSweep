@@ -609,7 +609,7 @@ class CustomOgcServerScreenBehaviorTest {
         composeRule.onNodeWithText("Import").performClick()
         composeRule.waitForIdle()
         assertEquals(1, importedConfigs.size)
-        composeRule.onNodeWithText("Imported 1 endpoint(s) and 1 preset(s).")
+        composeRule.onNodeWithText("Endpoints imported: 1 · Presets imported: 1")
             .performScrollTo()
             .assertIsDisplayed()
 
@@ -836,7 +836,7 @@ class CustomOgcServerScreenBehaviorTest {
         composeRule.onNodeWithContentDescription("Scan QR configuration").performClick()
         composeRule.waitForIdle()
         assertEquals(1, importedConfigs.size)
-        composeRule.onNodeWithText("Imported 0 endpoint(s) and 1 preset(s).")
+        composeRule.onNodeWithText("Endpoints imported: 0 · Presets imported: 1")
             .performScrollTo()
             .assertIsDisplayed()
 

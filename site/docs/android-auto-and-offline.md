@@ -2,14 +2,14 @@ In-Vehicle & Offline Architecture
 
 # Android Auto Coexistence & Offline Caching
 
-Design details for GeoSweep's projected Android Auto experience on Android for Cars App Library 1.7.0,
+Design details for GeoSweep's projected Android Auto experience on Android for Cars App Library 1.8.0,
 Coolwalk split-screen viewport padding, park-gated playback, Day/Night basemap switching, and offline
 basemap caching rules.
 
 ## Passive Android Auto Coexistence (WEATHER & MapWithContentTemplate)
 
 `GeoCarAppService` and `GeoWeatherCarScreen` project a
-MapLibre Native 13.8.1 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
+MapLibre Native 13.9.0 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
 under `androidx.car.app.category.WEATHER` (`MapWithContentTemplate`, `minCarApiLevel = 7`):
 
 - No navigation focus takeover: GeoSweep intentionally never claims active turn-by-turn navigation ownership, so active routes in Google Maps or Waze continue uninterrupted when you glance at live radar.
@@ -44,9 +44,9 @@ Debuggable builds permit any car host for Desktop Head Unit (DHU) testing, where
 builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` so only
 verified Android Auto hosts can bind to `GeoCarAppService`.
 
-## Basemap Sources & Recovery (v1.1.1)
+## Basemap Sources & Recovery (v1.1.2)
 
-The Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.1 Android release, not the historical v1.0.1 release.
+The Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.2 Android release, not the historical v1.0.1 release.
 
 - Pinned PMTiles: accept PMTiles v3 raster archives, or vector archives whose `vector_layers` contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to `256 MiB`. Importing another file replaces the previous private copy; require `150 MiB` free space before transfer.
 
@@ -54,7 +54,7 @@ The Settings → Basemap Sources flow keeps OpenFreeMap as the normal online sou
 
 - Offline Maps stays separate: it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre `OfflineManager`; imported and remotely ranged PMTiles are a separate pinned source.
 
-These source choices and recovery behavior are included in published v1.1.1. Physical-device/runtime validation remains a separate evidence item. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
+These source choices and recovery behavior are included in published v1.1.2. Physical-device/runtime validation remains a separate evidence item. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
 
 ## Offline Basemaps & Static Layer Caching Policy
 

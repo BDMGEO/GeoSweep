@@ -25,6 +25,7 @@ import java.security.UnrecoverableKeyException
 import javax.crypto.AEADBadTagException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import timber.log.Timber
 
 /**
  * Stores one credential per HTTPS origin, encrypted with an Android Keystore AES key.
@@ -113,9 +114,8 @@ class AndroidKeystoreOgcCredentialProvider internal constructor(
                         }
                     }
                     runCatching {
-                        android.util.Log.w(
-                            "OgcCredentialProvider",
-                            "Purged unreadable OGC credential (${error::class.java.simpleName})"
+                        Timber.tag("OgcCredentialProvider").w(
+                            "Purged unreadable OGC credential (%s)", error::class.java.simpleName
                         )
                     }
                     return

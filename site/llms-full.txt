@@ -8,14 +8,14 @@ In-Vehicle & Offline Architecture
 
 # Android Auto Coexistence & Offline Caching
 
-Design details for GeoSweep's projected Android Auto experience on Android for Cars App Library 1.7.0,
+Design details for GeoSweep's projected Android Auto experience on Android for Cars App Library 1.8.0,
 Coolwalk split-screen viewport padding, park-gated playback, Day/Night basemap switching, and offline
 basemap caching rules.
 
 ## Passive Android Auto Coexistence (WEATHER & MapWithContentTemplate)
 
 `GeoCarAppService` and `GeoWeatherCarScreen` project a
-MapLibre Native 13.8.1 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
+MapLibre Native 13.9.0 map surface onto the vehicle head unit via `CarMapRenderer` and a dedicated `VirtualDisplay`
 under `androidx.car.app.category.WEATHER` (`MapWithContentTemplate`, `minCarApiLevel = 7`):
 
 - No navigation focus takeover: GeoSweep intentionally never claims active turn-by-turn navigation ownership, so active routes in Google Maps or Waze continue uninterrupted when you glance at live radar.
@@ -50,9 +50,9 @@ Debuggable builds permit any car host for Desktop Head Unit (DHU) testing, where
 builds enforce `androidx.car.app.R.array.hosts_allowlist_sample` so only
 verified Android Auto hosts can bind to `GeoCarAppService`.
 
-## Basemap Sources & Recovery (v1.1.1)
+## Basemap Sources & Recovery (v1.1.2)
 
-The Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.1 Android release, not the historical v1.0.1 release.
+The Settings → Basemap Sources flow keeps OpenFreeMap as the normal online source and lets a user pin an optional source for recovery. This is included in the published v1.1.2 Android release, not the historical v1.0.1 release.
 
 - Pinned PMTiles: accept PMTiles v3 raster archives, or vector archives whose `vector_layers` contain basic line, point, and fill geometry. Labels are not supported by this source path. A source can use verified HTTPS byte ranges or one imported app-private file up to `256 MiB`. Importing another file replaces the previous private copy; require `150 MiB` free space before transfer.
 
@@ -60,7 +60,7 @@ The Settings → Basemap Sources flow keeps OpenFreeMap as the normal online sou
 
 - Offline Maps stays separate: it manages OpenFreeMap regions independently. It does not download PMTiles with MapLibre `OfflineManager`; imported and remotely ranged PMTiles are a separate pinned source.
 
-These source choices and recovery behavior are included in published v1.1.1. Physical-device/runtime validation remains a separate evidence item. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
+These source choices and recovery behavior are included in published v1.1.2. Physical-device/runtime validation remains a separate evidence item. See [CI/CD & Release Pipeline](./ci-cd.html) for evidence levels.
 
 ## Offline Basemaps & Static Layer Caching Policy
 
@@ -93,7 +93,7 @@ Source: https://geosweep.app/docs/browser-app.html
 
 # GeoSweep Browser App
 
-Use the interactive map at [geosweep.app/app/](../app/) in a modern browser, without downloading an APK. The browser app is deployed and available now. The current signed Android release is v1.1.1.
+Use the interactive map at [geosweep.app/app/](../app/) in a modern browser, without downloading an APK. The browser app is deployed and available now. The current signed Android release is v1.1.2.
 Browser app: Saved maps, preferences, credentials, and tracks belong to this browser's site storage. They do not sync with the Android app.
 
 ## Open The Map
@@ -151,15 +151,21 @@ How repository automation validates source, builds Android artifacts, measures t
 
 When Android is selected, CI runs core and both flavor unit tests, merges JaCoCo coverage (including Robolectric-loaded classes), enforces the configured 80% floor and one-percentage-point regression guard, and uploads reports and badge artifacts for seven days. The lint and release job verifies `dependencyGuard` and `runtimeIntegrity`, runs full `lintPlayRelease` and `lintSideloadRelease` with SARIF upload, builds debug and unsigned release artifacts, and checks 16 KB ELF alignment and the 64 MiB APK budget. A successful main-branch job publishes the generated badge to `badges`.
 
+## Pull Request Checks in v1.1.2
+
+Changes flow from `develop` to `main` through a pull request. Browser checks run separate Chromium smoke, accessibility, and visual jobs. The Android visual job captures Compose HUD screens and checks accessibility semantics. The contract workflow checks API responses against controlled examples.
+
+Review the screenshot galleries and test reports for the commit under review. A passing contract test does not measure live feed availability.
+
 ## Site Deployment
 
 `deploy-pages.yml` validates site content, contrast, and generated corpus before deploying `site/` to GitHub Pages. A successful run reports deployment completion for that commit; it does not certify third-party service availability.
 
 ## Release & Specialist Workflows
 
-The release workflow triggers on `v*.*.*` tags and manual dispatch; it verifies that the tag matches `versionName`, checks `runtimeIntegrity`, runs core and both flavor unit tests, full `lintPlayRelease` and `lintSideloadRelease`, builds the Play bundle and signed release APKs, and verifies APK metadata, signatures, and 16 KB ELF alignment. Separate manual workflows cover instrumentation, nightly, performance, and visual checks; CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
+The release workflow triggers on `v*.*.*` tags and manual dispatch; it verifies that the tag matches `versionName`, checks `runtimeIntegrity`, runs core and both flavor unit tests, full `lintPlayRelease` and `lintSideloadRelease`, builds the Play bundle and signed release APKs, and verifies APK metadata, signatures, and 16 KB ELF alignment. Separate workflows cover instrumentation, nightly, performance, and visual checks. CodeQL analyzes code. Runtime evidence must come from the relevant run and environment.
 
-Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.1.0 was published and then superseded by v1.1.1. The signed v1.1.1 APK is the current public Android release; the browser app is live at [geosweep.app/app/](../app/). GitHub marks v1.1.1 immutable: its tag and assets are locked, while release title/body metadata can still be edited. Verify release APKs with the published checksum and `apksigner` certificate digest.
+Implemented describes code in a commit. Build/test verified describes a named passed run. Runtime verified requires recorded device, head-unit, or live-service exercise. These labels are not interchangeable. v1.1.0 was published and then superseded by v1.1.1. The current Android release is [v1.1.2](../changelog.html#v1.1.2). The browser app is live at [geosweep.app/app/](../app/). GitHub marks v1.1.1 immutable: its tag and assets are locked, while release title/body metadata can still be edited. Verify release APKs with the published checksum and `apksigner` certificate digest.
 
 See [Coverage & Testing](./coverage-and-testing.html), [Install & Releases](../beta.html), and [Changelog & Roadmap](../changelog.html).
 
@@ -183,11 +189,23 @@ Android CI runs `:core:test`, `:app:testPlayDebugUnitTest`, `:app:testSideloadDe
 
 This page does not state a current percentage. The badge is generated data and can change with each run.
 
+## v1.1.2 Regression Checks
+
+The Android tests check that WorkManager job IDs stay below the offline download range, that widget settings remain separate, and that the HUD displays localized counts. Both Android release lint reports returned zero findings after remediation of 106 alerts.
+
+For browser changes, review the mobile catalog layout, keyboard navigation, and screenshots. Confirm location permission, offline storage, and live map requests separately on each supported browser.
+
 ## Build & Runtime Boundaries
 
 Release checks include both flavor unit tests, release lint, bundle and APK builds, and sideload APK assembly. Static builds do not demonstrate installation, GNSS, vehicle projection, or live service behavior. Runtime work requires matching devices, head-unit hosts, credentials, and live endpoints; consult the QA matrix and record the environment and result.
 
 At v1.1.1 (commit `348f8af`), CI reports 88.99% merged line coverage (23,404 / 26,299 lines) and 76.03% branch coverage. Native location/GNSS diagnostics, NOAA-only default Identify routing, basemap recovery changes, and PMTiles are included in the published release. Physical-device, head-unit, and cross-browser runtime evidence remains pending. See [CI/CD & Release Pipeline](./ci-cd.html) and the [capability matrix](../features.html#capability-matrix).
+
+## Android location and GNSS testing
+
+The [four-view dashboard](./diagnostics-and-recovery.html#gnss) has automated checks for calculated readings and layouts. On an API 36 emulator, accessibility tests passed with simulated readings at 1.5× and 2× font scale, including a run with TalkBack enabled. The tests inspect accessibility labels and controls. Spoken feedback still needs a listening check.
+
+Physical receiver accuracy, loss and recovery in tunnels, behavior on devices without Play services, and battery impact remain open in [QA-31](https://github.com/BDMGEO/GeoSweep/blob/develop/docs/manual-steps.md#qa-31-location-and-gnss).
 
 
 ---
@@ -199,6 +217,60 @@ Resilience & Field Debugging
 
 GeoSweep ships zero third-party crash trackers. Instead, it gives operators local-first field diagnostics,
 strict upstream rate-limit backoff, cryptographic catalog verification, and an automatic 3-strike Safe Mode screen.
+
+## GNSS Dashboard & Location Services
+
+While stationary, open Diagnostics from the Android map quick menu and scroll to GNSS & location engine. Look for Overview, Skyplot, Spectrum, and Lab. These four views are part of the Android v1.1.2 update. Earlier APKs may show only satellite counts. The [browser app](./browser-app.html) uses browser geolocation and has no access to these receiver controls.
+
+The card needs Android Precise location permission, a GPS provider, and Location enabled. If permission is missing, use Enable Precise Location to open app settings. If Location is off, use Location Settings. Allowing only approximate location does not enable raw GNSS diagnostics. A missing provider, disabled Location, or failed Android callback is reported separately from an active receiver that is still acquiring. A platform or network position may remain available even when the card reports no GNSS lock.
+
+### Read the Dashboard
+
+- Lock score and state — A 0–100 composite weights reported position precision at 35%, mean used-channel C/N₀ at 30%, geometry at 20%, and constellation diversity at 15%. Labels such as Precision, Good, Fair, and Degraded are dashboard summaries without accuracy certification. A mock or external fix is labeled separately, and four distinct satellites are required for the dashboard's lock indicator.
+
+- Accuracy (68%) — The horizontal radius Android reports for an estimated 68% confidence. The optional 95% radius assumes symmetric Gaussian errors. Multipath and other non-Gaussian errors can exceed it.
+
+- Mean C/N₀ — Mean carrier-to-noise density for channels Android marks used in the fix, in dB-Hz. It describes received signal strength. Position error also depends on geometry and the surroundings.
+
+- Active Channels — Android signal channels used versus visible. A satellite can have more than one signal channel, so channel totals can exceed unique satellite (SV) counts.
+
+- Time to First Fix — Receiver-reported acquisition time when available. A warm lock or an absent value can mean the listener joined after acquisition. It is not a measured start-to-fix result for the current screen visit.
+
+### Four Dashboard Views
+
+- Overview — Groups visible and used satellites by constellation and signal band. Expand a constellation to inspect individual SV identifiers, strongest channel C/N₀, band, and ephemeris availability. “Visible” does not mean the receiver used that signal to solve the current fix.
+
+- Skyplot — Plots satellites with usable elevation and azimuth on a polar sky view. The center represents near-zenith and the perimeter near-horizon. Optional Heading Up rotation uses fused device heading when available. Tap a point for details. Geometry figures require at least four distinct used satellites with usable positions.
+
+- Spectrum — Ranks signal channels by C/N₀. Dashed guides mark 40, 30, and 25 dB-Hz. An outlined bar indicates a secondary band, a tick shows baseband C/N₀ when reported, and dim bars are tracking-only signals. Tap a bar to pin its details. These receiver measurements vary by handset and Android version.
+
+- Lab — Shows DOP geometry, reported receiver capabilities and raw measurement summaries, integrity indicators, platform fix details, and coordinate-sanitized NMEA summaries. “Not reported” means Android or the receiver did not expose that capability. It is not a failure finding.
+
+### Controls, Power, and Data
+
+- Copy Redacted Snapshot — Copies a compact summary with lock score, signal and constellation counts, TTFF, accuracy, and HDOP. Use the adjacent menu to export JSON. Coordinates are excluded by default.
+
+- Include Coordinates Once — Opts the next copy or JSON export into the current live latitude and longitude, when available, then turns itself off even if you cancel the save dialog. Review the content before sharing. A location-bearing snapshot can identify where it was taken.
+
+- Calmer Motion — Reduces animation and flattens the gauge waves. This preference persists across sessions.
+
+- View NMEA — Opens the current sentence for inspection. The display sanitizes coordinate-bearing fields. It can be blank until a sentence arrives. This is different from the structured NMEA summary in Lab.
+
+- Continuous Phase · Higher Power — On Android 12+ and only when raw measurements are reported as supported, requests full GNSS measurement tracking while Diagnostics is open. Leave it off unless continuous phase detail is needed. It can increase receiver and battery use. Closing diagnostics ends these on-demand raw measurement and NMEA registrations.
+
+- Clear Aiding Data — Requests Android's GPS provider to discard satellite assistance for all apps. Confirm only when needed. The next fix may take longer, and device support varies. Acceptance alone cannot confirm the receiver completed a reset.
+
+### Troubleshoot a Missing or Weak Fix
+
+1. Confirm Precise location is allowed for GeoSweep and Android Location is on.
+
+2. Move outdoors with a broad view of the sky, keep the app open, and allow time for acquisition. Buildings, vehicle roofs, coated glass, and nearby reflectors can weaken or distort signals.
+
+3. Check whether satellites are visible but not used, whether geometry is weak, and whether the live provider is a network fallback. Use the accuracy radius and age in Lab together. A network position can still be available without satellite lock.
+
+4. If diagnostics remain unavailable, compare the device's reported capability list and test with another supported receiver or handset. Android vendor firmware controls which measurements and fields are exposed.
+
+DOP, multipath flags, clock comparisons, AGC changes, and integrity alerts are observational indicators. They cannot prove spoofing, jamming, interference, or a correct position, and an empty alert list is not an integrity certification. Do not use the dashboard for aviation, emergency response, or other life-safety decisions. See [GNSS Measurements & Accuracy](./science-and-accuracy.html#gnss-methods) for interpretation and [Location Services & Heading](./widget-and-hud.html#location-services) for how location and heading serve the map and widgets.
 
 ## 1. 3-Strike Safe-Mode Recovery Guard
 
@@ -268,7 +340,7 @@ Point Identify runs only on explicit user action—when you tap the map in Ident
 or press Identify on Android Auto. Automatic background
 or driving EDR polling is disabled by default to preserve privacy and minimize cellular traffic.
 
-In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The v1.1.1 policy removes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes are included in the published v1.1.1 release.
+In the published v1.0.1 app, default Identify routes supported US points to NOAA / NWS and uses Open-Meteo for points outside the approximate US boundary or selected NOAA / NWS failures. This describes v1.0.1 behavior only. The v1.1.2 policy excludes Open-Meteo from default routing: NOAA / NWS is queried only for points within its supported boundary; outside it, GeoSweep returns a local unsupported-region result unless the user has selected a custom OGC API - EDR collection. Custom failures do not silently route to another provider. These policy changes are included in the published v1.1.2 release.
 Point responses use `Cache-Control: no-store`. Users can configure a regional agency or self-hosted `pygeoapi` OGC API - EDR server in Custom OGC Server.
 
 `OgcCoordinateFormatter.formatCrs84Point(lon, lat)` validates finite bounds
@@ -339,7 +411,7 @@ and bounded single-line `CarToast` readouts via `GeoWeatherCarScreen` and `GeoCa
 
 ## Current Scope & Roadmap Boundaries
 
-Planned for v1.1+ (not in v1.0.1 or v1.1.1): Heading-projected OGC API - EDR `LINESTRING`
+Planned for v1.1+ (not in v1.0.1 or v1.1.2): Heading-projected OGC API - EDR `LINESTRING`
 corridor queries and interactive vertical `z`-level pressure and altitude selectors remain
 roadmap items tracked on the [Public Roadmap](../changelog.html#roadmap).
 
@@ -357,7 +429,7 @@ and colorblind-safe radar palettes on Android 8.0+ (API 26–36), plus the no-do
 
 Interactive `Ctrl/Cmd+K` documentation search requires JavaScript; all operator guides and policy references are linked directly below and in the sidebar navigation.
 
-Shipping vs. Roadmap Transparency: GeoSweep v1.1.1 is the published Android release, and the browser web app is deployed at [geosweep.app/app/](../app/). Guides distinguish those current surfaces from later proposals. Check the [Capability Matrix](../features.html#capability-matrix)
+Shipping vs. Roadmap Transparency: GeoSweep v1.1.2 is the published Android release, and the browser web app is deployed at [geosweep.app/app/](../app/). Guides distinguish those current surfaces from later proposals. Check the [Capability Matrix](../features.html#capability-matrix)
 or [Changelog & Roadmap](../changelog.html) for current release status.
 
 ## User & Operator Guides
@@ -380,7 +452,7 @@ On-demand MapLibre Native `RasterLayer` opacity swaps, IEM N0Q WMS-T 5-minute UT
 
 ### [Android Auto & Offline Maps](./android-auto-and-offline.html)
 
-Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.7.0), dual `play` and `sideload` speed gating, Coolwalk `stableArea` insets, release host allowlists, and `OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY` rules.
+Passive `WEATHER` coexistence (`MapWithContentTemplate`, Car App Library 1.8.0), dual `play` and `sideload` speed gating, Coolwalk `stableArea` insets, release host allowlists, and `OFFLINE_CACHEABLE` vs. `REALTIME_NETWORK_ONLY` rules.
 
 ### [Widget, Range Rings & HUD](./widget-and-hud.html)
 
@@ -392,7 +464,7 @@ Step-by-step Docker Compose recipe for hosting your own `pygeoapi` OGC API - Til
 
 ### [Diagnostics, Backoff & Safe Mode](./diagnostics-and-recovery.html)
 
-Automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.
+Use the [Android location and GNSS guide](./diagnostics-and-recovery.html#gnss) to troubleshoot a drifting position. This page also covers the automatic 3-strike Safe-Mode Recovery guard, HTTP 429 and 503 per-host fair-use cooldowns, Ed25519 catalog verification, and redacted diagnostics exports.
 
 ### [Portable Config & Keystore Auth](./portable-config.html)
 
@@ -424,7 +496,7 @@ Origin-scoped credential injection, Ed25519 catalog verification, scoped network
 
 ### [Open-Source Notices](../notices.html)
 
-License disclosures for MapLibre Native 13.8.1 (BSD-2-Clause), Jetpack Compose, Car App Library 1.7.0, Glance 1.1.1, and OkHttp 5.5.1.
+License disclosures for MapLibre Native 13.9.0 (BSD-2-Clause), Jetpack Compose, Car App Library 1.8.0, Glance 1.2.0, and OkHttp 5.5.1.
 
 
 ---
@@ -579,7 +651,7 @@ Temporal Playback Architecture
 # 6-Hour Radar Playback in MapLibre Native
 
 Technical guide to GeoSweep's `TemporalPlaybackController`, on-demand
-MapLibre Native 13.8.1 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
+MapLibre Native 13.9.0 `RasterLayer` opacity swaps, Iowa Environmental Mesonet
 (IEM) N0Q WMS-T frame alignment, 2012+ historical archive windows, and server-anchored `STALE`
 feed-lag detection.
 
@@ -676,6 +748,14 @@ and switches the HUD pill from `LIVE` to amber `STALE` whenever the newest frame
 
 Planar Web Mercator (`EPSG:3857`) circles inflate distance errors by `sec(latitude)`—at 45° N, a naive pixel circle is over 40% off in real-world miles.
 `RangeRingGeometryBuilder` computes 72-vertex spherical great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, using a spherical Earth model; no global error bound against the WGS84 ellipsoid is claimed) at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `1.6 km, 4.0 km, and 8.0 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
+
+## GNSS Measurements & Accuracy
+
+The Android diagnostics dashboard reports Android's horizontal 68% accuracy radius. Its displayed 95% radius is a Rayleigh radial conversion based on symmetric Gaussian error assumptions; reflections, obstruction, receiver filtering, and other non-Gaussian conditions can make actual error larger. The estimate is not a bound or guarantee.
+
+HDOP describes horizontal satellite geometry, while VDOP, PDOP, TDOP, and GDOP describe other geometry combinations. DOP values scale with the assumed ranging error and do not independently state position accuracy. The dashboard's lock score is a weighted operational summary of precision, signal, geometry, and constellation diversity, not a survey grade or integrity certification.
+
+Android-reported C/N₀ is signal strength per unit bandwidth, not accuracy. Satellite channels can represent multiple bands for one SV. Receiver capability reporting, raw measurements, NMEA, antenna details, and clock or multipath indicators vary with hardware, firmware, API level, and current fix. See the [GNSS dashboard operator guide](./diagnostics-and-recovery.html#gnss) for lens details, controls, privacy, power, and troubleshooting.
 
 
 ---
@@ -787,7 +867,7 @@ radar palette, and 3-strike Safe Mode recovery work together for glanceable situ
 
 ## Responsive Jetpack Glance Widgets (`SizeMode.Responsive`)
 
-Built on Jetpack Glance `1.1.1` and WorkManager `2.12.0`,
+Built on Jetpack Glance `1.2.0` and WorkManager `2.12.0`,
 GeoSweep's home-screen widget renders a full-bleed radar canvas across four responsive size buckets
 (`110×110`, `180×110`, `250×110`, and `250×220 dp`) with the bottom control bar removed across all sizes:
 
@@ -813,7 +893,13 @@ The top ribbon displays the GeoSweep icon and an interactive `LIVE` / `STALE` / 
 
 - Stationary-to-driving heading fusion: Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground with dual-threshold hysteresis (`2.2 / 1.2 m/s`, `α = 0.25` angular smoothing).
 
-- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; v1.1.1 uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
+- Cold-start location seeding: Hydrates your last valid fix from backup-excluded app-private storage (`geosweep_last_location.xml`, persisted on moves `≥ 250 m`) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used `FusedLocationProviderClient.lastLocation`; v1.1.2 uses `PlatformLocationSource`)—keeping `hasGpsFix` false so seeded coordinates never overwrite a live fix or trigger automatic OGC API - EDR queries or drive-track writes.
+
+## Location Services & Heading
+
+Android location updates are shared by active map, widget, and related consumers; the app uses platform location updates and a fused heading that combines compass orientation while stationary with course over ground while moving. Location permission and device settings control access. A seeded last-known position may appear before a live fix, so a displayed position alone does not establish current GNSS lock.
+
+The [GNSS dashboard](./diagnostics-and-recovery.html#gnss) explains receiver status, accuracy, and its four diagnostic lenses. Heading and position quality depend on the handset, receiver, sky view, and surrounding obstructions.
 
 ## Colorblind-Safe (CUD) Radar Palette & Accessibility
 
@@ -859,10 +945,10 @@ Track approaching storms with 6-hour radar playback, true 1 mi, 2.5 mi, and 5 mi
 and zero ad trackers. Launch the browser map directly, or use the Android app for widgets and Android Auto. Built on MapLibre, OGC API - Tiles, and
 OGC API - EDR so you can stream public NOAA/NWS, ECCC, and agency feeds or your own self-hosted server.
 
-Try GeoSweep in your browser. The browser map runs with no download. Android Auto and widgets need the Android app. [Open the browser map](./app/) · [What's new](./changelog.html)
+Try GeoSweep in your browser. The browser map runs with no download. Android Auto and widgets need the Android app. [Open the browser map](./app/) · [What's new in v1.1.2](./changelog.html#v1.1.2)
 
 [Launch GeoSweep Web App](./app/)
-[Install Guide (latest signed APK: v1.1.1)](./beta.html)
+[Install Guide (latest signed APK: v1.1.2)](./beta.html)
 [Connect an OGC Server](./docs/ogc-setup.html)
 
 Android 8.0+ (API 26–36)
@@ -870,7 +956,7 @@ Android Auto Coexistence
 Zero Ad SDKs
 
 Phone • Portrait & Landscape
-MapLibre Native 13.8.1
+MapLibre Native 13.9.0
 
 Navigation Focus
 Google Maps • 0.8 mi
@@ -916,6 +1002,8 @@ OfflineManagerMetered Guard
 ### Network, Backoff, & Cache Diagnostics
 
 Inspect active transport (5G, Wi-Fi, VPN / Tailscale, Offline), HTTP latency, session data usage, fair-use HTTP 429/503 cooldowns, and opt-in `.geojsonl` drive track logs (off by default).
+
+Map dot drifting? Check the provider, fix age, and satellite signal in [Android location diagnostics](./docs/diagnostics-and-recovery.html#gnss).
 Tailscale ReadyHit-Rate Telemetry
 
 ### Portable Config & Encrypted Auth
@@ -936,15 +1024,15 @@ Your OGC layers, location puck, and range rings stay synchronized across your ph
 
 ### Android Smartphone
 
-Full Jetpack Compose and MapLibre Native 13.8.1 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.
+Full Jetpack Compose and MapLibre Native 13.9.0 experience with edge-to-edge Material 3 layouts, OGC Layer Manager, colorblind-safe palettes, and Safe Mode startup recovery.
 
 ### Android Auto Dashboard
 
-Passive `WEATHER` viewer (`MapWithContentTemplate`, Android for Cars App Library 1.7.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual `play`/`sideload` radar playback gating.
+Passive `WEATHER` viewer (`MapWithContentTemplate`, Android for Cars App Library 1.8.0) that coexists alongside Google Maps and Waze without cancelling active turn-by-turn routes, with Coolwalk split-screen insets, Day/Night maps, and dual `play`/`sideload` radar playback gating.
 
 ### Responsive Glance Widget
 
-Pin a Jetpack Glance 1.1.1 radar widget (`SizeMode.Responsive`, 110×110 to 250×220 dp) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, an interactive `LIVE / PAUSED / Offline / LOADING... / STALE` status pill, preview-map configuration, and tap-to-open map launch.
+Pin a Jetpack Glance 1.2.0 radar widget (`SizeMode.Responsive`, 110×110 to 250×220 dp) on your home screen with per-widget state isolation, offscreen tile compositing, geodesic rings, an interactive `LIVE / PAUSED / Offline / LOADING... / STALE` status pill, preview-map configuration, and tap-to-open map launch.
 
 ### Coolwalk Split-Screen Coexistence
 
@@ -1032,7 +1120,7 @@ GeoSweep connects to OGC API - Tiles endpoints using `WebMercatorQuad` (`{z}/{y}
 
 Does GeoSweep track my location, and can it work offline?
 
-GeoSweep includes zero advertising or analytics SDKs. GPS coordinates are processed on-device for centering, heading fusion, and 1 mi, 2.5 mi, and 5 mi range rings, and sent only to OGC or tile servers you configure or query via Point Identify. Optional `.geojsonl` drive track logging is off by default in Settings & About and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.
+GeoSweep includes zero advertising or analytics SDKs. GeoSweep processes location on the device. Tile requests can reveal the displayed area, and Point Identify sends the selected point to the queried service. Android GNSS snapshots omit coordinates by default. You can include them for one copy or export. Optional `.geojsonl` drive track logging is off by default in Settings & About and excluded from cloud backups. Offline basemap caching stores selected viewports on-device for cellular dead zones.
 
 How is GeoSweep different from RadarScope, MyRadar, Weather & Radar, or QField?
 
@@ -1057,7 +1145,7 @@ Protocol & Capability Matrix
 
 ## Browser Web App, No Download
 
-The browser web app (v1.1.1) is available at [/app/](./app/) in a supported browser with no installation. It includes interactive radar and weather layers, map positioning, range rings, point identification, diagnostics, and offline basemap regions stored by the browser. Browser storage can be cleared by the browser or device, and live radar and forecasts need a network connection.
+The browser web app (v1.1.2) is available at [/app/](./app/) in a supported browser with no installation. It includes interactive radar and weather layers, map positioning, range rings, point identification, diagnostics, and offline basemap regions stored by the browser. Browser storage can be cleared by the browser or device, and live radar and forecasts need a network connection.
 
 ### Radar and Map Tools
 
@@ -1077,7 +1165,7 @@ Shared repository state in `LiveGeoRepository` and `AppServicesContainer` drives
 
 ### Smartphone Compose HUD
 
-Built with Jetpack Compose, Material 3 (`GeoSweepTheme`), and edge-to-edge MapLibre Native 13.8.1 rendering.
+Built with Jetpack Compose, Material 3 (`GeoSweepTheme`), and edge-to-edge MapLibre Native 13.9.0 rendering.
 Supports Portrait and Landscape layouts, Colorblind-Safe (CUD) radar palettes, bounded expandable EDR `CoverageJSON`
 summaries, and sheets for OGC Layers, Offline Basemaps, Network & Cache Diagnostics, and Settings & About.
 
@@ -1087,21 +1175,21 @@ Night & Daylight
 
 ### Android Auto Dashboard
 
-Implemented with Android for Cars App Library 1.7.0 under `androidx.car.app.category.WEATHER` via `GeoCarAppService`, `GeoWeatherCarScreen` (`MapWithContentTemplate`), and `CarMapRenderer`.
+Implemented with Android for Cars App Library 1.8.0 under `androidx.car.app.category.WEATHER` via `GeoCarAppService`, `GeoWeatherCarScreen` (`MapWithContentTemplate`), and `CarMapRenderer`.
 Coexists passively alongside Google Maps and Waze without cancelling active turn-by-turn routes, adapts to Coolwalk
 `stableArea` insets and Day/Night headlight modes, enforces dual `play`/`sideload` radar playback gating (`CarMotionPlaybackGate`), and applies a release host allowlist.
 
-Car App 1.7.0
+Car App 1.8.0
 WEATHER / MapWithContentTemplate
 Play / Sideload Gating
 
 ### Responsive Jetpack Glance Widget
 
-Built on Jetpack Glance 1.1.1, WorkManager 2.12.0, and DataStore 1.1.1 with per-widget `appWidgetId` state isolation.
+Built on Jetpack Glance 1.2.0, WorkManager 2.12.0, and DataStore 1.3.0 with per-widget `appWidgetId` state isolation.
 Adapts across `SizeMode.Responsive` buckets (`110×110`, `180×110`, `250×110`, and `250×220 dp`), composites bounded tiles offscreen,
 overlays range rings and blue dot, provides an interactive top-right `LIVE / PAUSED / Offline / LOADING... / STALE` status pill, and deep-links into the matching map viewport on tap.
 
-Glance 1.1.1
+Glance 1.2.0
 SizeMode.Responsive
 Offline Fallback
 
@@ -1198,7 +1286,7 @@ ETag caching and a 512 KiB cap, failing closed to the bundled schema-v2 catalog 
 
 ## Protocol & Capability Matrix
 
-Separates current browser capabilities and the published Android release (v1.1.1) from later proposals. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
+Separates current browser capabilities and the published Android release (v1.1.2) from later proposals. For detailed build history, see the [Changelog & Roadmap](./changelog.html).
 
 | Protocol / Capability | Release Track | Details & Operational Scope |
 | --- | --- | --- |
@@ -1210,13 +1298,13 @@ Separates current browser capabilities and the published Android release (v1.1.1
 | Glance Home-Screen WidgetSizeMode.Responsive | v1.0 Supported | Full-bleed radar snapshot (`110×110`–`250×220 dp`) with per-widget `appWidgetId` state isolation, interactive `LIVE / PAUSED / Offline / LOADING... / STALE` status pill, preview-map setup activity, offline fallback, and tap-to-open map launch. |
 | Android Auto CoexistenceWEATHER / MapWithContentTemplate | v1.0 Supported | Dual-flavor source architecture (`sideload` distributed via GitHub Releases; `play` source-only), `CarMotionPlaybackGateTest`, `CarAccessibilityTest`, Coolwalk `stableArea` insets, Day/Night basemaps, and release host allowlist pass unit/lint checks; undergoing real-vehicle DHU and field validation. |
 | Safe Mode, 429 Backoff, .geojsonl & Keystore AES-GCM | v1.0 Supported | 3-strike crash recovery, per-host `Retry-After` cooldowns, opt-in local drive tracks in Settings & About, and Keystore-encrypted credentials excluded from cloud backups. |
-| Native Platform Location & GNSS Diagnostics | v1.1.1 (published) | Platform location provider and on-demand GNSS diagnostics for satellite counts by constellation, mean signal strength, and time to first fix. Physical-device and battery behavior still need runtime validation. |
-| NOAA/NWS-Only Default Point Identify | v1.1.1 (published) | Android uses NOAA/NWS within supported US areas. Elsewhere, select a custom OGC API - EDR collection or the app displays a local setup prompt. The v1.0.1 Open-Meteo fallback was removed. |
-| Basemap Sources & Recovery | v1.1.1 (published) | OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0–5, then a simple canvas. Offline Maps remains separate and does not download PMTiles. |
-| PMTiles Direct Archive Reader | v1.1.1 (published) | Pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0–5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based. |
-| GeoJSON / OGC API - Features Ingestion | Future Proposal (not in v1.1.1) | Planned user-imported vector overlays and local hazard polygon geofencing. |
-| STAC API, COG / TiTiler & FlatGeobuf | Future Proposal (not in v1.1.1) | Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers. |
-| GeoRecipe Deep Links & EDR Corridor / 4D | Future Proposal (not in v1.1.1) | Planned shareable multi-layer recipe links, heading-projected `LINESTRING` corridor queries, and vertical `z`-level selectors. |
+| Native Platform Location & GNSS Diagnostics | v1.1.2 (published) | Android reports the location provider, satellites by constellation, mean signal strength, and time to first fix. The [v1.1.2 dashboard](./docs/diagnostics-and-recovery.html#gnss) adds Overview, Skyplot, Spectrum, and Lab. Physical receiver and battery checks are pending. |
+| NOAA/NWS-Only Default Point Identify | v1.1.2 (published) | Android uses NOAA/NWS within supported US areas. Elsewhere, select a custom OGC API - EDR collection or the app displays a local setup prompt. The v1.0.1 Open-Meteo fallback was removed. |
+| Basemap Sources & Recovery | v1.1.2 (published) | OpenFreeMap, pinned PMTiles, same-origin HTTPS style fallback, matching completed offline pack, bundled Natural Earth z0–5, then a simple canvas. Offline Maps remains separate and does not download PMTiles. |
+| PMTiles Direct Archive Reader | v1.1.2 (published) | Pin a PMTiles v3 raster or basic vector source from verified HTTPS ranges or one private import (256 MiB cap, 150 MiB free-space guard), with Natural Earth z0–5 and staged map recovery. PMTiles are not downloaded through OfflineManager; Offline Maps regions remain OpenFreeMap-based. |
+| GeoJSON / OGC API - Features Ingestion | Future Proposal (not in v1.1.2) | Planned user-imported vector overlays and local hazard polygon geofencing. |
+| STAC API, COG / TiTiler & FlatGeobuf | Future Proposal (not in v1.1.2) | Planned catalog discovery, HTTP Range COG tiles, and streaming vector layers. |
+| GeoRecipe Deep Links & EDR Corridor / 4D | Future Proposal (not in v1.1.2) | Planned shareable multi-layer recipe links, heading-projected `LINESTRING` corridor queries, and vertical `z`-level selectors. |
 
 
 ---
@@ -1274,9 +1362,9 @@ NOAA GOES-East • IEM
 
 ### NOAA / NWS Point Telemetry
 
-v1.1.1 Default
+v1.1.2 Default
 
-Android v1.1.1 uses NOAA/NWS for default Point Identify within supported US regions. Elsewhere, select a custom OGC API - EDR collection. The legacy Open-Meteo fallback applied to v1.0.1 only.
+Android v1.1.2 uses NOAA/NWS for default Point Identify within supported US regions. Elsewhere, select a custom OGC API - EDR collection. The legacy Open-Meteo fallback applied to v1.0.1 only.
 
 ```text
 https://api.weather.gov/points/{lat},{lon}
@@ -1346,22 +1434,22 @@ required attribution string, and fair-use rate limits.
 ---
 Source: https://geosweep.app/beta.html
 
-GitHub Releases Sideload • v1.1.1 Available
+GitHub Releases Sideload • v1.1.2 Available
 
 # Install GeoSweep for Android & Android Auto
 
 Try GeoSweep in your browser. The browser map runs with no download. Android Auto and widgets need the Android app. [Open the browser map](./app/) · [What's new](./changelog.html)
 
-GeoSweep v1.1.1 is distributed exclusively as signed APK releases via GitHub Releases (`sideload` flavor,
+GeoSweep v1.1.2 is distributed exclusively as signed APK releases via GitHub Releases (`sideload` flavor,
 continuous 6-hour radar playback) with SHA-256 checksum verification, zero ad SDKs, and zero account sign-up walls.
 GeoSweep is not listed on Google Play or the Apple App Store, and there is no iOS build.
 
-[Download v1.1.1 APK (GitHub Releases)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1)
+[Download v1.1.2 APK (GitHub Releases)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.2)
 Verify SHA-256 & apksigner
 [Report an Issue](https://github.com/BDMGEO/GeoSweep/issues/new/choose)
 [View Release Notes](./changelog.html)
 
-GeoSweep v1.1.1 is available: Download the signed Android APK from GitHub Releases and use the release checksums and signing-certificate details to verify it. See the [v1.1.1 changelog](./changelog.html#v1.1.1).
+GeoSweep v1.1.2 is available: Download the signed Android APK from GitHub Releases and use the release checksums and signing-certificate details to verify it. See the [v1.1.2 changelog](./changelog.html#v1.1.2).
 
 Testing Outside CONUS? US NEXRAD (IEM N0Q) covers North America; international testers can validate GOES-East IR, ECCC MSC GeoMet, and self-hosted `pygeoapi` endpoints in the [Public Feeds Directory](./catalog.html).
 
@@ -1371,11 +1459,11 @@ Android Auto: Android 11+ (API 30+)
 
 ## How to Install via GitHub Releases in 4 Steps
 
-Download `geosweep-v1.1.1-sideload-release.apk` and `SHA256SUMS.txt` directly from GitHub Releases, verify the signature, and enable Android Auto Unknown sources.
+Download `geosweep-v1.1.2-sideload-release.apk` and `SHA256SUMS.txt` directly from GitHub Releases, verify the signature, and enable Android Auto Unknown sources.
 
 1.
 Download APK & Checksums
-Fetch `geosweep-v1.1.1-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.1.1)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.1).
+Fetch `geosweep-v1.1.2-sideload-release.apk` and `SHA256SUMS.txt` from [GitHub Releases (v1.1.2)](https://github.com/BDMGEO/GeoSweep/releases/tag/v1.1.2).
 
 2.
 Verify Checksum & Signature
@@ -1395,7 +1483,7 @@ If you encounter a feed error, layout clip, or head-unit issue, open Diagnostics
 
 - Android 8.0 Oreo (`API 26`) or newer; targets Android 16 (`API 36`).
 
-- OpenGL ES 3.0+ GPU for MapLibre Native 13.8.1 vector and raster rendering.
+- OpenGL ES 3.0+ GPU for MapLibre Native 13.9.0 vector and raster rendering.
 
 - 16 KB ELF page-aligned native libraries for modern ARM64 devices.
 
@@ -1417,7 +1505,7 @@ Scan to open `https://geosweep.app/` on your Android device.
 
 ## Source Build Flavors: `sideload` (Distributed) vs. `play` (Source-Only)
 
-Both Gradle flavors share the same MapLibre Native 13.8.1 engine and passive Android Auto `WEATHER` coexistence, differing only in motion-gated radar animation. Only the `sideload` APK is distributed via GitHub Releases.
+Both Gradle flavors share the same MapLibre Native 13.9.0 engine and passive Android Auto `WEATHER` coexistence, differing only in motion-gated radar animation. Only the `sideload` APK is distributed via GitHub Releases.
 
 Comparison of GeoSweep sideload and play Gradle build flavors
 
@@ -1440,14 +1528,14 @@ Before installing a GitHub Release APK, compare its SHA-256 checksum against the
 sha256sum -c --ignore-missing SHA256SUMS.txt
 
 # Inspect signing certificate SHA-256 via apksigner (Android SDK Build-Tools)
-apksigner verify --verbose --print-certs geosweep-v1.1.1-sideload-release.apk
+apksigner verify --verbose --print-certs geosweep-v1.1.2-sideload-release.apk
 
 # Expected signer certificate SHA-256 (CN=Bradley Macpherson, OU=Android, O=GeoSweep)
 # 996598e84aaea449787cf3a13f824e8dcfc98c3837b75819f25937f25397b1c7
 # 99:65:98:E8:4A:AE:A4:49:78:7C:F3:A1:3F:82:4E:8D:CF:C9:8C:38:37:B7:58:19:F2:59:37:F2:53:97:B1:C7
 ```
 
-Android Developer Verification (2026–2027 Sideloading): As of January 1, 2027, GeoSweep's `app.geosweep` registration status is unconfirmed. The v1.1.1 APK signing certificate SHA-256 is `99:65:98:E8:4A:AE:A4:49:78:7C:F3:A1:3F:82:4E:8D:CF:C9:8C:38:37:B7:58:19:F2:59:37:F2:53:97:B1:C7`, matching the live [assetlinks.json](./.well-known/assetlinks.json) fingerprint. APK availability does not confirm developer registration; check Google's current enrollment requirements before installing in an enforced region.
+Android Developer Verification (2026–2027 Sideloading): As of January 1, 2027, GeoSweep's `app.geosweep` registration status is unconfirmed. The expected APK signing certificate SHA-256 is `99:65:98:E8:4A:AE:A4:49:78:7C:F3:A1:3F:82:4E:8D:CF:C9:8C:38:37:B7:58:19:F2:59:37:F2:53:97:B1:C7`, matching the live [assetlinks.json](./.well-known/assetlinks.json) fingerprint. APK availability does not confirm developer registration; check Google's current enrollment requirements before installing in an enforced region.
 
 Driving Safety Reminder: Always install, configure OGC servers, and download offline basemaps while parked. Never interact with your smartphone while driving.
 
@@ -1461,13 +1549,15 @@ Effective Date: January 1, 2027 • Canonical Privacy URL: [https://geosweep.app
 
 GeoSweep ("the App", package ID `app.geosweep`) is built for real-time Earth observation, weather radar, and open geospatial telemetry across Android 8.0+ (API 26+), home-screen widgets, and Android Auto. GeoSweep is designed to keep your location and configuration under your control—with zero third-party advertising SDKs, zero analytics SDKs, no location data brokers, and no user tracking profiles.
 
-Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. GPS coordinates are used locally for map positioning. Point coordinates are sent to OGC API - Environmental Data Retrieval (EDR) endpoints only on an explicit Point Identify request. Tile requests may reveal the viewed map area.
+Local-First Summary: GeoSweep operates no user accounts and collects no telemetry on GeoSweep-operated servers. Foreground location is permission-gated and used locally for the map. A point leaves the device when you explicitly run Identify or separately choose to include coordinates in one GNSS snapshot. Tile requests may reveal the viewed map area and IP address to their provider.
 
-Version scope: v1.1.1 is the current release. The v1.1.1 Android release is available on GitHub Releases; v1.1.1 uses NOAA/NWS as the default Identify provider within its supported area. The v1.0.1 APK used Open-Meteo as a fallback; that behavior is historical and is not the v1.1.1 default. Release-specific behavior is listed in the [changelog](./changelog.html#v1.1.1). The browser web app is available at [/app/](./app/), with offline basemap data stored in browser storage rather than Android app storage.
+Version scope: Android v1.1.2 uses NOAA/NWS as the default Identify provider within its supported area. The v1.0.1 APK used Open-Meteo as a fallback; that behavior is historical and is not the v1.1.2 default. Release-specific behavior is listed in the [changelog](./changelog.html#v1.1.2). The browser web app is available at [/app/](./app/), with offline basemap data stored in browser storage rather than Android app storage.
 
 ## 1. Information the App Accesses
 
-- Precise & Approximate Location (GPS): Used on-device to center the map, fuse your directional heading arrow, draw concentric geodesic range rings (1 mi, 2.5 mi, and 5 mi), and—only on an explicit user Identify tap or explicit opt-in—query your configured OGC API - EDR endpoint at `POINT(lon lat)` in `CRS84`. The last valid fix is cached locally in app-private storage (`geosweep_last_location.xml`, excluded from Android cloud and device-transfer backups) solely so the map opens near your area on relaunch without flashing a fallback coordinate. Denied-GPS fallback keeps map browsing and radar playback usable without granting location permission. Your coordinates are never sold. On an explicit Identify request, the default app configuration sends the selected point directly to NOAA/NWS (`api.weather.gov`) for US coordinates and to Open-Meteo in the published v1.0.1 app (`api.open-meteo.com`, rounded to 0.01° grid precision) for coordinates outside an approximate US coverage boundary, or when NOAA/NWS returns HTTP 404, 5xx, or empty results. An HTTP 429 or offline error from the initial NOAA/NWS request does not trigger fallback. Border points may be classified incorrectly. The v1.0.1 catalog can select Open-Meteo directly for the current session. In v1.1.1, Open-Meteo is not part of the default provider catalog or routing. Point responses are marked `no-store` and bypass the local disk cache. Provider request logs are subject to their respective retention policies.
+- Location Permission: Android foreground fine and coarse location permission supports live positioning; you may grant approximate location or deny access. Map browsing and radar playback remain available without permission, while live location and GNSS diagnostics require fine location. GeoSweep does not request background location. A recent fix may be cached locally for map startup and is not sent to GeoSweep-operated servers.
+
+- Explicit Coordinate Sharing: Point Identify sends the selected point to the provider used for that request. The provider receives the coordinates and request metadata, including your IP address. Basemap, radar, and satellite tile requests go directly to configured providers and can disclose requested map areas and IP addresses. Provider request retention follows each operator's policy.
 
 - Device Sensors (Rotation Vector / Compass): Read locally on-device to orient the directional heading arrow while stationary. Sensor readings never leave your device.
 
@@ -1475,7 +1565,9 @@ Version scope: v1.1.1 is the current release. The v1.1.1 Android release is avai
 
 - Sanitized Portable Config Export: When you export configuration via Settings & About or Android's Storage Access Framework, the generated `PortableConfig` JSON strips stored credentials, authorization headers, and URL query parameters or fragments. Exported data is written only to your clipboard or the destination you explicitly choose.
 
-- Diagnostics & Optional Drive Track Logging: In-app HTTP and OGC API - EDR diagnostics stay in volatile memory unless you explicitly choose Export Redacted Log in Diagnostics. Optional local `.geojsonl` drive-track logging is off by default; if you opt in from Settings & About → Local Drive-Track Logging, track files are written only to app-private storage on your device, can be exported or erased at any time in-app via Delete All Tracks, and are excluded from Android cloud and device-transfer backups (`backup_rules.xml` and `data_extraction_rules.xml`) alongside encrypted credentials and OGC configuration stores.
+- Diagnostics & Exports: HTTP diagnostics are metadata-only, held in a bounded in-memory buffer, and do not retain headers or response bodies. The redacted log is copied to your clipboard or shared through Android only when you request export; you control any later sharing. Redaction removes credentials, URL paths and query values, user paths, and WKT point coordinates, but review exports before sharing. Optional `.geojsonl` drive-track logging is off by default; opted-in files remain in app-private storage and can be deleted using Delete All Tracks.
+
+- GNSS Dashboard: While Diagnostics is open, fine location is granted, and GPS is enabled, GeoSweep may register satellite-status, raw-measurement, and NMEA callbacks. Signal and receiver data are processed for the on-device dashboard; this display does not upload them. The default GNSS snapshot uses an allowlist of summary fields and omits raw NMEA and coordinates. Include Coordinates Once adds the current fix to the next clipboard copy or JSON export. The NMEA view withholds coordinate fields. Clear Aiding Data asks the device receiver to discard satellite assistance for all apps; support varies and the next fix may take longer. See [GNSS dashboard details and troubleshooting](./docs/diagnostics-and-recovery.html#gnss).
 
 - QR Configuration Import (No Camera Permission): GeoSweep does not declare or request `android.permission.CAMERA`. If you tap the QR scan button on Custom OGC Server, GeoSweep attempts to launch an installed external QR scanner app (with a manual paste fallback). GeoSweep never accesses, captures, stores, or transmits camera frames or photos.
 
@@ -1485,7 +1577,7 @@ Summary of GeoSweep mobile app data handling and encryption
 
 | Data Type | Collected (Sent Off-Device) | Shared (Brokers / Ads) | Encrypted in Transit | Optional | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| Precise Location | Yes — ephemeral; sent off-device only on explicit user Identify tap or opt-in (automatic background driving EDR polling is disabled by default; optional local `.geojsonl` drive tracks are off by default) | No (sent directly to NOAA/NWS, Open-Meteo in the published v1.0.1 app, rounded to 0.01°, or selected OGC/tile providers when requested; zero ad or analytics brokers) | Yes (HTTPS TLS; `cleartextTrafficPermitted="false"` for external hosts) | Yes (non-blocking denied-GPS fallback) | App functionality: map centering, heading fusion, 1 mi, 2.5 mi, and 5 mi range rings, and user-triggered OGC API - EDR queries |
+| Location and GNSS | Yes — foreground fix is local; GNSS snapshot coordinate inclusion is a separate one-time choice | No (Identify points go to the selected provider; tile requests reveal requested areas; no ad or analytics brokers) | Yes (HTTPS TLS for supported external requests) | Yes (location permission and coordinate export are optional) | Map positioning, on-device GNSS diagnostics, and user-requested Identify |
 | Personal Info / Contacts / Photos | No | No | N/A | N/A | Not accessed |
 | Analytics / Advertising IDs | No | No | N/A | N/A | Zero ad, analytics, or tracking SDKs included |
 
@@ -1495,9 +1587,9 @@ GeoSweep does not operate cloud user accounts or store location history on GeoSw
 
 ## 4. Third-Party & User-Configured Servers
 
-When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy. In the published v1.0.1 app, Open-Meteo was an Identify fallback; it is not part of v1.1.1 default routing. The v1.1.1 default Identify routing uses NOAA/NWS for supported US points; requests to configured services remain subject to their own policies.
+When GeoSweep fetches basemap tiles, weather radar, satellite products, or OGC API - EDR telemetry from public providers (such as OpenFreeMap, OpenStreetMap contributors, NOAA/NWS, ECCC MSC GeoMet, or Iowa Environmental Mesonet) or self-hosted servers you configure (such as `pygeoapi`), those direct HTTP requests are governed by the respective server operator's privacy policy. In the published v1.0.1 app, Open-Meteo was an Identify fallback; it is not part of v1.1.2 default routing. The v1.1.2 default Identify routing uses NOAA/NWS for supported US points; requests to configured services remain subject to their own policies.
 
-In the Android v1.1.1 app, the optional fallback style and remote PMTiles host receive direct resource requests that can disclose the viewed area and browser/device IP address to the host. Imported PMTiles archives are kept in app-private storage excluded from Android backup; changing archive sources removes the previous private copy. GNSS satellite counts and signal measurements are displayed locally in Diagnostics and are not sent by that display.
+Android tile and imagery resources are fetched directly from their configured providers, which receive request metadata, including the device IP address and requested map area. GNSS status and measurements are processed locally while the Diagnostics dashboard is active. Snapshot exports are user-initiated; coordinates are omitted unless you choose Include Coordinates Once.
 
 ## 5. Browser App Privacy
 
@@ -1529,7 +1621,7 @@ GeoSweep includes a native Android app and a browser web app at [/app/](./app/).
 
 | Surface | Baseline | Security Boundary |
 | --- | --- | --- |
-| Native Android app | v1.1.1 is actively maintained. Upgrade v1.0.x and v1.1.0 to v1.1.1. Android 8.0+ (API 26+); target API 36 | Android permissions, app sandbox, and Android Keystore |
+| Native Android app | v1.1.2 is actively maintained. Upgrade earlier versions to v1.1.2. Android 8.0+ (API 26+); target API 36 | Android permissions, app sandbox, and Android Keystore |
 | Android Auto | Android 11+ (API 30+) host | Android for Cars host allowlist in non-debuggable release builds |
 | Browser web app | Modern desktop and mobile browsers over HTTPS | Browser permissions, Web Crypto, browser storage, and CORS |
 
@@ -1577,10 +1669,10 @@ GitHub marks v1.0.1, v1.1.0, and v1.1.1 as immutable, locking their tags and bin
 
 ```text
 sha256sum -c --ignore-missing SHA256SUMS.txt
-apksigner verify --print-certs geosweep-v1.1.1-sideload-release.apk
+apksigner verify --print-certs geosweep-v1.1.2-sideload-release.apk
 ```
 
-On Windows PowerShell, run `Get-FileHash .\geosweep-v1.1.1-sideload-release.apk -Algorithm SHA256` and compare it with the matching release checksum entry. If the selected release has no checksum or signing-certificate fingerprint, its verification record is incomplete; do not infer either value from another release.
+On Windows PowerShell, run `Get-FileHash .\geosweep-v1.1.2-sideload-release.apk -Algorithm SHA256` and compare it with the matching release checksum entry. If the selected release has no checksum or signing-certificate fingerprint, its verification record is incomplete; do not infer either value from another release.
 
 ## 8. Responsible Vulnerability Disclosure
 
@@ -1618,7 +1710,7 @@ Important Safety Notice: Never interact with your smartphone while driving. Weat
 
 Independent Application & Non-Affiliation Disclaimer: GeoSweep is an independent geospatial visualization app and is not affiliated with, endorsed by, or an official app of NOAA, the National Weather Service (NWS), NASA, OpenStreetMap, or any government agency.
 
-Version scope: v1.1.1 is the current release (browser web app plus Android update). The v1.1.1 Android release is available through GitHub Releases, and the browser web app is available at [/app/](./app/). These terms apply to both. Check [Install & Releases](./beta.html) for the current APK and the [changelog](./changelog.html#v1.1.1) for what changed.
+Version scope: The v1.1.2 Android release is available through GitHub Releases, and the browser web app is available at [/app/](./app/). These terms apply to both. Check [Install & Releases](./beta.html) for the current APK and the [changelog](./changelog.html#v1.1.2) for what changed.
 
 ## 1. Driving Safety
 
@@ -1662,25 +1754,25 @@ Notice Scope: Individual third-party open-source library licenses listed below a
 
 | Library / Component | Artifact & Version | License / Terms | Purpose in GeoSweep |
 | --- | --- | --- | --- |
-| MapLibre Native for Android | `org.maplibre.gl:android-sdk:13.8.1` | BSD-2-Clause | Native OpenGL map rendering, vector/raster tile layers, geodesic GeoJSON overlays, 16 KB page alignment, and offline region caching. |
-| AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle | Compose BOM `2026.12.00`, `activity-compose:1.9.3`, `lifecycle-runtime-ktx:2.8.7`, `lifecycle-viewmodel-compose:2.8.7` | Apache License 2.0 | Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets. |
-| Android for Cars App Library | `androidx.car.app:app:1.7.0`, `androidx.car.app:app-projected:1.7.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category, `MapWithContentTemplate`, `SurfaceCallback`, Coolwalk insets, and `ActionStrip` integration. |
-| Jetpack Glance | `androidx.glance:glance-appwidget:1.1.1`, `androidx.glance:glance-material3:1.1.1` | Apache License 2.0 | Responsive Android home-screen `AppWidget` (`SizeMode.Responsive`, `110×110` to `250×220 dp`). |
-| AndroidX WorkManager & DataStore Preferences | `androidx.work:work-runtime-ktx:2.12.0`, `androidx.datastore:datastore-preferences:1.1.1` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
+| MapLibre Native for Android | `org.maplibre.gl:android-sdk:13.9.0` | BSD-2-Clause | Native OpenGL map rendering, vector/raster tile layers, geodesic GeoJSON overlays, 16 KB page alignment, and offline region caching. |
+| AndroidX Jetpack Compose / Material 3 / Activity / Lifecycle | Compose BOM `2026.12.00`, `activity-compose:1.13.1`, `lifecycle-runtime-ktx:2.11.1`, `lifecycle-viewmodel-compose:2.11.1` | Apache License 2.0 | Phone HUD, Material 3 theming, 6-hour timeline Canvas scrubber, and responsive edge-to-edge sheets. |
+| Android for Cars App Library | `androidx.car.app:app:1.8.0`, `androidx.car.app:app-projected:1.8.0` | Apache License 2.0 | Projected Android Auto `WEATHER` category, `MapWithContentTemplate`, `SurfaceCallback`, Coolwalk insets, and `ActionStrip` integration. |
+| Jetpack Glance | `androidx.glance:glance-appwidget:1.2.0` | Apache License 2.0 | Responsive Android home-screen `AppWidget` (`SizeMode.Responsive`, `110×110` to `250×220 dp`). |
+| AndroidX WorkManager & DataStore Preferences | `androidx.work:work-runtime-ktx:2.12.0`, `androidx.datastore:datastore-preferences:1.3.0` | Apache License 2.0 | Background widget snapshot scheduling and local configuration persistence. |
 | Google Play Services Location (v1.0.1 only) | `com.google.android.gms:play-services-location:21.4.0` | Google Play Services / Android SDK Terms | Fused location provider client for on-device GPS coordinates, course-over-ground, and speed. |
 | OkHttp | `com.squareup.okhttp3:okhttp:5.5.1` | Apache License 2.0 | Shared HTTP/2 client, tile disk cache, latency telemetry, per-host rate-limit backoff, and origin-scoped credential interceptors. |
-| Okio | `com.squareup.okio:okio-jvm:3.6.0` | Apache License 2.0 | Buffered I/O for networking and storage. |
+| Okio | `com.squareup.okio:okio-jvm:3.18.1` | Apache License 2.0 | Buffered I/O for networking and storage. |
 | Gson | `com.google.code.gson:gson:2.10.1` | Apache License 2.0 | JSON serialization used by MapLibre. |
 | MapLibre Turf and GeoJSON | `org.maplibre.gl:android-sdk-turf:6.0.1`, `org.maplibre.gl:android-sdk-geojson:6.0.1` | Apache License 2.0 | Geometry calculations and data models. |
 | MapLibre Android Gestures | `org.maplibre.gl:maplibre-android-gestures:0.0.3` | BSD | Map gesture recognition. |
 | Guava | `com.google.guava:guava:31.1-android`, `com.google.guava:failureaccess:1.0.1` | Apache License 2.0 | Collection utilities and asynchronous task support. |
-| Timber | `com.jakewharton.timber:timber:5.0.1` | Apache License 2.0 | Logging support for dependencies. |
+| Timber | `com.jakewharton.timber:timber:5.0.1` | Apache License 2.0 | Debug logging for GeoSweep and its dependencies. |
 | Java annotations | `com.google.code.findbugs:jsr305:3.0.2`, `com.google.errorprone:error_prone_annotations:2.11.0`, `com.google.j2objc:j2objc-annotations:1.3`, `org.jspecify:jspecify:1.0.0` | Apache License 2.0 | Static analysis and nullability annotations. |
 | Checker Framework qualifiers | `org.checkerframework:checker-qual:3.12.0` | MIT | Type annotations used by dependencies. |
 | Kotlin Coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0` | Apache License 2.0 | Structured concurrency for tile fetching, OGC API - EDR queries, and 6-hour playback. |
 | Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` | Apache License 2.0 | Kotlin standard runtime compiled into `sideloadReleaseRuntimeClasspath` (no third-party QR or analytics SDKs). |
 
-Release scope: The notices cover the v1.1.1 Android release and browser web app. The bundled low-zoom boundaries archive uses Natural Earth data; the attribution is listed below. Browser runtime dependencies are listed separately.
+Release scope: The notices cover the v1.1.2 Android release and browser web app. The bundled low-zoom boundaries archive uses Natural Earth data; the attribution is listed below. Browser runtime dependencies are listed separately.
 
 QR configuration import: Android may delegate scanning to an installed external app through the `com.google.zxing.client.android.SCAN` intent, with manual paste as fallback. GeoSweep bundles no camera or QR scanning SDK and does not request camera permission.
 

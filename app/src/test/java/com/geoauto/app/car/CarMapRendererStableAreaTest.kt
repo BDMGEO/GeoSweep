@@ -30,6 +30,22 @@ class CarMapRendererStableAreaTest {
     }
 
     @Test
+    fun coolwalkSplitStableAreaKeepsProjectedMapInsideHostContentBounds() {
+        val insets = calculateStableInsets(
+            width = 1280,
+            height = 720,
+            stableLeft = 48,
+            stableTop = 60,
+            stableRight = 640,
+            stableBottom = 52,
+        )
+
+        assertEquals(StableInsets(48, 60, 640, 52), insets)
+        assertTrue(insets.left + insets.right < 1280)
+        assertTrue(insets.top + insets.bottom < 720)
+    }
+
+    @Test
     fun conflictingInsetsRemainWithinSurface() {
         assertEquals(
             StableInsets(500, 300, 500, 400),

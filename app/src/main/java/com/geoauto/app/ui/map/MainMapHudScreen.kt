@@ -215,6 +215,7 @@ data class MainMapHudUiState(
 )
 
 @Composable
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 fun MainMapHudScreen(
     state: MainMapHudUiState,
     onOpenLayers: () -> Unit,
@@ -226,9 +227,9 @@ fun MainMapHudScreen(
     onTogglePlayback: () -> Unit,
     onScrubTimeline: (Float) -> Unit,
     onScrubFinished: () -> Unit,
+    modifier: Modifier = Modifier,
     onRetryFeed: () -> Unit = {},
     onDismissFeedAlertKeys: (Set<String>) -> Unit = {},
-    modifier: Modifier = Modifier,
     isDarkTheme: Boolean = true,
     onOpenOfflineBasemaps: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},

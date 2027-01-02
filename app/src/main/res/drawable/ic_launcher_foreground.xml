@@ -24,7 +24,7 @@
      opposite the supercell so both elements read cleanly without muddying.
   5. Pairing: Pair with res/drawable/ic_launcher_background.xml (radial navy
      gradient #162A4A -> #090F1A) and res/drawable/ic_launcher_monochrome.xml
-     inside res/mipmap-anydpi-v26/ic_launcher.xml and ic_launcher_round.xml.
+     inside res/mipmap-anydpi/ic_launcher.xml and ic_launcher_round.xml.
   ==============================================================================
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

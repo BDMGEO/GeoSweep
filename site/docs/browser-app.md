@@ -1,6 +1,6 @@
 # GeoSweep Browser App
 
-Use the interactive map at [geosweep.app/app/](../app/) in a modern browser, without downloading an APK. The browser app is deployed and available now. The current signed Android release is v1.1.1.
+Use the interactive map at [geosweep.app/app/](../app/) in a modern browser, without downloading an APK. The browser app is deployed and available now. The current signed Android release is v1.1.2.
 Browser app: Saved maps, preferences, credentials, and tracks belong to this browser's site storage. They do not sync with the Android app.
 
 ## Open The Map

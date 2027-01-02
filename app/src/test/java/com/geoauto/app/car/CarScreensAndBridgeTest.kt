@@ -96,6 +96,8 @@ class CarScreensAndBridgeTest {
     }
 
     private class FakeAppHost : IAppHost.Stub() {
+        override fun getInterfaceVersion(): Int = IAppHost.VERSION
+
         val toasts = mutableListOf<Pair<String, Int>>()
         var invalidateCount = 0
         val surfaceCallbacks = mutableListOf<ISurfaceCallback?>()
@@ -119,6 +121,8 @@ class CarScreensAndBridgeTest {
     }
 
     private class FakeCarHost(private val appHost: FakeAppHost) : ICarHost.Stub() {
+        override fun getInterfaceVersion(): Int = ICarHost.VERSION
+
         override fun startCarApp(intent: Intent?) = Unit
         override fun getHost(type: String?): IBinder? =
             if (type == CarContext.APP_SERVICE) appHost.asBinder() else null

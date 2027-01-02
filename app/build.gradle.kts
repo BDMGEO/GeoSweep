@@ -4,12 +4,12 @@ import java.util.Properties
 buildscript {
     if (providers.gradleProperty("guardDependencies").orNull == "true") {
         repositories { mavenCentral() }
-        dependencies { classpath("com.dropbox.dependency-guard:dependency-guard:0.5.0") }
+        dependencies { classpath(libs.dependencyGuard) }
     }
     if (providers.gradleProperty("visualTests").orNull == "true") {
         repositories { gradlePluginPortal(); google(); mavenCentral() }
         dependencies {
-            classpath("io.github.takahirom.roborazzi:io.github.takahirom.roborazzi.gradle.plugin:1.84.0")
+            classpath(libs.roborazziPlugin)
         }
     }
 }
@@ -75,9 +75,11 @@ android {
     defaultConfig {
         applicationId = "app.geosweep"
         minSdk = 26
+        // API 36 is required by RepoPolicyContractTest until API 37 compatibility testing.
+        //noinspection OldTargetApi
         targetSdk = 36
-        versionCode = 10101
-        versionName = "1.1.1"
+        versionCode = 10102
+        versionName = "1.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "CATALOG_ED25519_PUBKEY_HEX", "\"$catalogPubKeyHex\"")
     }
@@ -180,45 +182,49 @@ dependencies {
         // Android supplies org.json. Local JVM tests use JSON-java below.
         exclude(group = "org.json", module = "json")
     }
-    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
+    val composeBom = platform(libs.composeBom)
     implementation(composeBom)
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation(libs.composeUi)
+    implementation(libs.material3)
+    implementation(libs.toolingPreview)
+    implementation(libs.activityCompose)
+    implementation(libs.lifecycleRuntime)
+    implementation(libs.lifecycleCompose)
+    implementation(libs.lifecycleViewmodel)
 
     // Home-screen widget
-    implementation("androidx.glance:glance-appwidget:1.1.1")
-    implementation("androidx.work:work-runtime-ktx:2.12.0")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation(libs.glanceWidget)
+    implementation(libs.workRuntime)
+    implementation(libs.datastorePreferences)
 
     // MapLibre Native for Android
-    implementation("org.maplibre.gl:android-sdk:13.8.1")
+    implementation(libs.maplibre)
 
     // Android for Cars App Library (Android Auto)
-    implementation("androidx.car.app:app:1.7.0")
-    implementation("androidx.car.app:app-projected:1.7.0")
+    implementation(libs.carApp)
+    implementation(libs.carProjected)
 
     // Location & Networking
     implementation(libs.okhttp)
+    implementation(libs.timber)
     implementation(libs.coroutines.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)
     testImplementation(libs.coroutines.test)
-    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation(libs.robolectric)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.glanceTesting)
     testImplementation(composeBom)
-    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation(libs.composeTest)
     if (visualTests) {
-        testImplementation("io.github.takahirom.roborazzi:roborazzi:1.84.0")
-        testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.84.0")
+        testImplementation(libs.roborazziCore)
+        testImplementation(libs.roborazziCompose)
     }
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation(libs.androidJunit)
     androidTestImplementation(composeBom)
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation(libs.composeTest)
+    debugImplementation(libs.composeManifest)
 }
 
 // Keep single fork per Test task: suite only runs ~3-5s total, so multi-forking

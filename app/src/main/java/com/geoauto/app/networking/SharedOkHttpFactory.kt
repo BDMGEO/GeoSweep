@@ -10,6 +10,7 @@ import com.geoauto.app.ogc.FairUseBackoffInterceptor
 import com.geoauto.app.temporal.TimeSliceHealthTracker
 import com.geoauto.app.temporal.TimeSliceTelemetryInterceptor
 import com.geoauto.app.temporal.TimeSliceTileUrlMatcher
+import timber.log.Timber
 import okhttp3.Cache
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -142,7 +143,9 @@ object SharedOkHttpFactory {
             } catch (error: Exception) {
                 // Keep the cache; the purge is retried on next process start.
                 runCatching {
-                    android.util.Log.w("SharedOkHttpFactory", "private_response_purge_v1 failed: ${error::class.java.simpleName}")
+                    Timber.tag("SharedOkHttpFactory").w(
+                        "private_response_purge_v1 failed: %s", error::class.java.simpleName,
+                    )
                 }
             }
         }

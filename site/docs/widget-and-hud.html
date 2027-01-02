@@ -165,7 +165,7 @@
           <section id="glance-widgets">
             <h2>Responsive Jetpack Glance Widgets (<code class="tnum notranslate" translate="no">SizeMode.Responsive</code>)</h2>
             <p>
-              Built on Jetpack Glance <code class="tnum">1.1.1</code> and WorkManager <code class="tnum">2.12.0</code>,
+              Built on Jetpack Glance <code class="tnum">1.2.0</code> and WorkManager <code class="tnum">2.12.0</code>,
               <span translate="no" class="notranslate">GeoSweep</span>'s home-screen widget renders a full-bleed radar canvas across four responsive size buckets
               (<code class="tnum">110&times;110</code>, <code class="tnum">180&times;110</code>, <code class="tnum">250&times;110</code>, and <code class="tnum">250&times;220 dp</code>) with the bottom control bar removed across all sizes:
             </p>
@@ -192,8 +192,14 @@
               <li><strong>True geodesic distance:</strong> <code class="tnum notranslate" translate="no">RangeRingGeometryBuilder</code> computes 72-vertex spherical great-circle rings at <code class="tnum">1 mi, 2.5 mi, and 5 mi</code> (or <code class="tnum">1.6 km, 4.0 km, and 8.0 km</code> when Metric units are selected in <strong>Settings &amp; About</strong>).</li>
               <li><strong>&plusmn;180&deg; Antimeridian splitting:</strong> Rings crossing the International Date Line split cleanly into <code class="tnum notranslate" translate="no">MultiLineString</code> segments so lines never stretch horizontally across the world map.</li>
               <li><strong>Stationary-to-driving heading fusion:</strong> Uses magnetometer compass while stationary and smoothly transitions to GPS course-over-ground with dual-threshold hysteresis (<code class="tnum">2.2 / 1.2 m/s</code>, <code class="tnum">&alpha; = 0.25</code> angular smoothing).</li>
-              <li><strong>Cold-start location seeding:</strong> Hydrates your last valid fix from backup-excluded app-private storage (<code class="tnum notranslate" translate="no">geosweep_last_location.xml</code>, persisted on moves <code class="tnum">&ge; 250 m</code>) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used <code class="tnum notranslate" translate="no">FusedLocationProviderClient.lastLocation</code>; v1.1.1 uses <code class="tnum notranslate" translate="no">PlatformLocationSource</code>)—keeping <code class="tnum notranslate" translate="no">hasGpsFix</code> false so seeded coordinates never overwrite a live fix or trigger automatic <strong>OGC API - EDR</strong> queries or drive-track writes.</li>
+              <li><strong>Cold-start location seeding:</strong> Hydrates your last valid fix from backup-excluded app-private storage (<code class="tnum notranslate" translate="no">geosweep_last_location.xml</code>, persisted on moves <code class="tnum">&ge; 250 m</code>) and seeds from the platform last-known location before the first live GNSS callback (v1.0.1 used <code class="tnum notranslate" translate="no">FusedLocationProviderClient.lastLocation</code>; v1.1.2 uses <code class="tnum notranslate" translate="no">PlatformLocationSource</code>)—keeping <code class="tnum notranslate" translate="no">hasGpsFix</code> false so seeded coordinates never overwrite a live fix or trigger automatic <strong>OGC API - EDR</strong> queries or drive-track writes.</li>
             </ul>
+          </section>
+
+          <section id="location-services">
+            <h2>Location Services &amp; Heading</h2>
+            <p>Android location updates are shared by active map, widget, and related consumers; the app uses platform location updates and a fused heading that combines compass orientation while stationary with course over ground while moving. Location permission and device settings control access. A seeded last-known position may appear before a live fix, so a displayed position alone does not establish current GNSS lock.</p>
+            <p>The <a href="./diagnostics-and-recovery.html#gnss">GNSS dashboard</a> explains receiver status, accuracy, and its four diagnostic lenses. Heading and position quality depend on the handset, receiver, sky view, and surrounding obstructions.</p>
           </section>
 
           <section id="cud-palette">

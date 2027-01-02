@@ -20,3 +20,11 @@ and switches the HUD pill from `LIVE` to amber `STALE` whenever the newest frame
 
 Planar Web Mercator (`EPSG:3857`) circles inflate distance errors by `sec(latitude)`—at 45° N, a naive pixel circle is over 40% off in real-world miles.
 `RangeRingGeometryBuilder` computes 72-vertex spherical great-circle rings on a spherical-Earth model (R = 6,371,008.8 m, using a spherical Earth model; no global error bound against the WGS84 ellipsoid is claimed) at 1 mi, 2.5 mi, and 5 mi (`1,609.344 m/mi`, or `1.6 km, 4.0 km, and 8.0 km` in Metric mode) and runs every polyline through `AntimeridianRingSplitter` so rings crossing the `±180°` International Date Line render as clean `MultiLineString` segments.
+
+## GNSS Measurements & Accuracy
+
+The Android diagnostics dashboard reports Android's horizontal 68% accuracy radius. Its displayed 95% radius is a Rayleigh radial conversion based on symmetric Gaussian error assumptions; reflections, obstruction, receiver filtering, and other non-Gaussian conditions can make actual error larger. The estimate is not a bound or guarantee.
+
+HDOP describes horizontal satellite geometry, while VDOP, PDOP, TDOP, and GDOP describe other geometry combinations. DOP values scale with the assumed ranging error and do not independently state position accuracy. The dashboard's lock score is a weighted operational summary of precision, signal, geometry, and constellation diversity, not a survey grade or integrity certification.
+
+Android-reported C/N₀ is signal strength per unit bandwidth, not accuracy. Satellite channels can represent multiple bands for one SV. Receiver capability reporting, raw measurements, NMEA, antenna details, and clock or multipath indicators vary with hardware, firmware, API level, and current fix. See the [GNSS dashboard operator guide](./diagnostics-and-recovery.html#gnss) for lens details, controls, privacy, power, and troubleshooting.

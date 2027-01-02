@@ -22,6 +22,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import timber.log.Timber
 import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
@@ -36,8 +37,11 @@ class LocationSessionManagerCoverageTest {
 
     private val createdManagers = mutableListOf<LocationSessionManager>()
 
+    private val logTree = Timber.DebugTree()
+
     @Before
     fun setUp() {
+        Timber.plant(logTree)
         ShadowLog.clear()
         Shadows.shadowOf(app).denyPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -49,6 +53,7 @@ class LocationSessionManagerCoverageTest {
 
     @After
     fun tearDown() {
+        Timber.uproot(logTree)
         createdManagers.forEach { it.resetForTests() }
         createdManagers.clear()
         ShadowLog.clear()

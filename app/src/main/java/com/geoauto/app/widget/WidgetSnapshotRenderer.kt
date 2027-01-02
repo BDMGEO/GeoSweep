@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.core.graphics.createBitmap
 import android.graphics.RectF
 import com.geoauto.app.AppServicesContainer
 import com.geoauto.app.data.isValidGeoCoordinate
@@ -253,7 +254,7 @@ object WidgetSnapshotRenderer {
                 return@withContext SnapshotRenderResult(outFile, offlineFallback = true)
             }
 
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             canvas.drawColor(Color.BLACK)
             val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {

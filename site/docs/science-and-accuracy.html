@@ -165,6 +165,13 @@
             </p>
           </section>
 
+          <section id="gnss-methods">
+            <h2>GNSS Measurements &amp; Accuracy</h2>
+            <p>The Android diagnostics dashboard reports Android's horizontal 68% accuracy radius. Its displayed 95% radius is a Rayleigh radial conversion based on symmetric Gaussian error assumptions; reflections, obstruction, receiver filtering, and other non-Gaussian conditions can make actual error larger. The estimate is not a bound or guarantee.</p>
+            <p>HDOP describes horizontal satellite geometry, while VDOP, PDOP, TDOP, and GDOP describe other geometry combinations. DOP values scale with the assumed ranging error and do not independently state position accuracy. The dashboard's lock score is a weighted operational summary of precision, signal, geometry, and constellation diversity, not a survey grade or integrity certification.</p>
+            <p>Android-reported C/N₀ is signal strength per unit bandwidth, not accuracy. Satellite channels can represent multiple bands for one SV. Receiver capability reporting, raw measurements, NMEA, antenna details, and clock or multipath indicators vary with hardware, firmware, API level, and current fix. See the <a href="./diagnostics-and-recovery.html#gnss">GNSS dashboard operator guide</a> for lens details, controls, privacy, power, and troubleshooting.</p>
+          </section>
+
           <div class="doc-edit-bar">
             <a href="https://github.com/BDMGEO/GeoSweep/blob/main/site/docs/science-and-accuracy.html">View this page on GitHub</a>
             <span aria-hidden="true">&bull;</span>

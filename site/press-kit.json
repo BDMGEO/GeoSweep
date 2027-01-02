@@ -1,13 +1,13 @@
 {
   "product": "GeoSweep",
   "packageId": "app.geosweep",
-  "version": "1.1.1",
-  "releaseTag": "v1.1.1",
-  "releaseArtifact": "geosweep-v1.1.1-sideload-release.apk",
-  "releaseStatus": "Signed Android v1.1.1 sideload APK on GitHub Releases and live browser web app at https://geosweep.app/app/",
+  "version": "1.1.2",
+  "releaseTag": "v1.1.2",
+  "releaseArtifact": "geosweep-v1.1.2-sideload-release.apk",
+  "releaseStatus": "Signed Android v1.1.2 sideload APK on GitHub Releases and live browser web app at https://geosweep.app/app/",
   "archive": "press-kit.zip",
-  "sizeBytes": 4355130,
+  "sizeBytes": 4355152,
   "sizeHuman": "4.15 MB",
-  "sha256": "488bb481f0eeb9655c902490020aeb7427498a4759607b7f6e735b289e12de85",
-  "updatedUtc": "2026-12-30T01:31:14Z"
+  "sha256": "03aae12e0f475fb1e5bef35d15a001fc27d55a25e98b439ecd344cc942d1b24b",
+  "updatedUtc": "2027-01-01T19:07:15Z"
 }

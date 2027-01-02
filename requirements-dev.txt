@@ -5,7 +5,8 @@ mypy==2.1.0
 cryptography==51.0.0
 matplotlib==3.11.2
 numpy==2.3.5
-pillow==13.0.0
+# CVE-2026-137940. Use the upstream fix until a patched wheel is published.
+pillow @ https://github.com/python-pillow/Pillow/archive/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08.zip#sha256=bf58f4274c3f6e80a33aa2dee3c5211974a3775107c28717bbf1984c8f8436ec
 playwright==1.66.1
 types-geopandas==1.2.1.20261226
 types-jsonschema==4.26.0.20261230

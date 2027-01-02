@@ -27,7 +27,7 @@ Run every quarter (and immediately upon broken-feed reports via `support@geoswee
 | **Build, Unit Tests, & Release Lint** | Every PR & quarterly release | `./gradlew :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest :app:lintVitalPlayRelease` |
 | **Signed Release Bundle (`.aab`)** | Only if Play distribution resumes | `./gradlew :app:clean :app:bundlePlayRelease :app:assemblePlayRelease :app:assembleSideloadRelease` and `jarsigner -verify -verbose -certs` |
 | **16 KB ELF Page Alignment** | Every MapLibre / NDK dependency bump; Play deadline applies only if Play distribution resumes | Extract `base/lib/arm64-v8a/*.so` from `.aab` and inspect `LOAD` & `GNU_RELRO` alignment (`0x4000`) via `llvm-readelf -Wl` |
-| **Target SDK Annual Policy Review** | Q2/Q3 annually for Android platform compatibility; Play deadlines apply only if Play distribution resumes | Confirm `compileSdk` / `targetSdk` (`36`+) meets Google Play annual deadlines (August 31) and Android Auto Car App Library compatibility (`1.7.0`+) |
+| **Target SDK Annual Policy Review** | Q2/Q3 annually for Android platform compatibility; Play deadlines apply only if Play distribution resumes | Confirm `compileSdk` / `targetSdk` (`36`+) meets Google Play annual deadlines (August 31) and Android Auto Car App Library compatibility (`1.8.0`+) |
 | **Security & Backup Hygiene** | Every manifest / storage change | Confirm `network_security_config.xml` has `cleartextTrafficPermitted="false"` externally (`includeSubdomains="false"` on loopback), `ogc_credentials.xml` and `drive_tracks/` are excluded in [`backup_rules.xml`](../../app/src/main/res/xml/backup_rules.xml) and [`data_extraction_rules.xml`](../../app/src/main/res/xml/data_extraction_rules.xml), and no secrets exist in Git |
 
 ---
@@ -63,8 +63,8 @@ If an upstream meteorological feed breaks or a preset needs to be disabled quick
    - Re-sign the catalog and detached `.sig` with `tools/release/sign_ogc_catalog.py` and upload both artifacts over HTTPS (`< 512 KiB`, valid `ETag`).
    - API 33+ clients automatically verify the Ed25519 signature on next refresh; invalid or tampered catalogs fail closed to the bundled `app/src/main/assets/default_ogc_catalog.json`.
 
-## 6. v1.1.1 Maintenance Mode
+## 6. v1.1.2 Maintenance Mode
 
-GeoSweep v1.1.1 (the Android sideload release and browser web app at `https://geosweep.app/app/`) is in maintenance mode. GeoRecipe, OGC API - EDR `/corridor`, vertical z-levels, GeoJSON / OGC API - Features, STAC / COG, and Google Play distribution are deferred without a delivery date. Report vulnerabilities through [private disclosure](../../SECURITY.md).
+GeoSweep v1.1.2 (the Android sideload release and browser web app at `https://geosweep.app/app/`) is in maintenance mode. GeoRecipe, OGC API - EDR `/corridor`, vertical z-levels, GeoJSON / OGC API - Features, STAC / COG, and Google Play distribution are deferred without a delivery date. Report vulnerabilities through [private disclosure](../../SECURITY.md).
 
 Maintenance work is limited to critical security fixes, upstream public-feed corrections (prefer signed remote catalog updates where they are sufficient), documentation corrections, and mandatory platform-registration updates. Preserve the evidence boundary: unit-test or emulator coverage does not establish physical-device, browser, or head-unit behavior.

@@ -292,14 +292,15 @@ private fun ActiveWindowAxisLabels(
  * vertical pixel columns inside a single Compose Canvas (NASA POWER / GitHub status pattern).
  */
 @Composable
+@Suppress("FunctionNaming", "LongParameterList")
 fun HistoryPixelCellStrip(
     slices: List<TimeSliceDiagnostic>,
     selectedIndex: Int,
     activePlaybackIndex: Int,
     colors: TimeSliceHealthColors,
     onSelectSlice: (Int) -> Unit,
-    barHeight: Dp = 32.dp,
     modifier: Modifier = Modifier,
+    barHeight: Dp = 32.dp,
 ) {
     HistoryPixelCellStrip(
         slices = slices,
@@ -317,14 +318,15 @@ fun HistoryPixelCellStrip(
  * indices only inside the Canvas `onDraw` block to avoid recomposing during drags.
  */
 @Composable
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod")
 fun HistoryPixelCellStrip(
     slices: List<TimeSliceDiagnostic>,
     selectedIndexProvider: () -> Int,
     activePlaybackIndexProvider: () -> Int,
     colors: TimeSliceHealthColors,
     onSelectSlice: (Int) -> Unit,
-    barHeight: Dp = 32.dp,
     modifier: Modifier = Modifier,
+    barHeight: Dp = 32.dp,
 ) {
     if (slices.isEmpty()) return
 

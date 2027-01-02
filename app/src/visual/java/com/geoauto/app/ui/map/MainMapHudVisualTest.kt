@@ -28,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
@@ -83,6 +84,18 @@ class MainMapHudVisualTest {
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Following GPS"),
         )
         composeRule.onNodeWithText("MAP PREVIEW").assertIsDisplayed()
+        val zoomBounds = composeRule.onNodeWithContentDescription("Zoom in")
+            .fetchSemanticsNode().boundsInRoot
+        val zoomOutBounds = composeRule.onNodeWithContentDescription("Zoom out")
+            .fetchSemanticsNode().boundsInRoot
+        val timelineBounds = composeRule.onNodeWithContentDescription("Radar timeline scrubber")
+            .fetchSemanticsNode().boundsInRoot
+        val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue(zoomBounds.width > 0f && zoomBounds.height > 0f)
+        assertTrue(timelineBounds.width > 0f && timelineBounds.height > 0f)
+        assertTrue(zoomBounds.left >= rootBounds.left && zoomBounds.right <= rootBounds.right)
+        assertTrue(timelineBounds.left >= rootBounds.left && timelineBounds.right <= rootBounds.right)
+        assertTrue(zoomBounds.bottom <= zoomOutBounds.top || zoomOutBounds.bottom <= zoomBounds.top)
         composeRule.onRoot().captureRoboImage("MainMapHudVisualTest_daylightHud_visualAndAccessibilityRegression.png")
     }
 

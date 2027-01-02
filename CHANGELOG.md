@@ -9,13 +9,38 @@ This changelog follows structured Fixes, Changes, and Improvements sections insp
 
 ## [Unreleased]
 
+## [1.1.2] - 2027-01-01
+
+Add Android location diagnostics with four GNSS views, session timing, and redacted snapshots. Separate Android job IDs for offline maps and scheduled work, improve localized labels, and keep catalog filters visible on narrow screens. Update Android libraries and pin the upstream Pillow fix in development tools.
+
 ### Fixes
 
-- **Release verification**: Align the published release history and APK checks in `README.md`, `CHANGELOG.json`, and `site/beta.html` with GitHub Releases. Performance: N/A (documentation only).
+- **Release verification**: Align the published release history and APK checks in `README.md`, `CHANGELOG.json`, and `site/beta.html` with GitHub Releases. Performance: N/A (documentation only). (`d9da81b`)
+- **Mobile catalog overflow**: Wrap feed filters in `site/styles.css`. Performance: N/A (responsive layout fix). (`c20fe8c`)
+- **Android lint**: Address 106 findings in `app/`, including overlapping job IDs, locale handling, resource usage, logging and trace cleanup. Performance: N/A (correctness and lint compliance). (`e44794e`)
+- **Pillow advisory**: Pin the upstream fix for CVE-2026-137940 by commit and archive digest in `requirements-dev.txt`. Performance: N/A (development dependency security fix). (`e44794e`)
+- **Daylight HUD**: Restore the established Live green in `Color.kt` so the accessible status badge matches the trusted reference image. Performance: N/A (color token). (`f6c8322`)
+- **Android lint**: Remove redundant API 26 checks in `DiagnosticsGnssMonitor.kt` and use the preferences edit extension in `Theme.kt`. Performance: N/A (API cleanup). (`f6c8322`)
+- **Sharing guidance**: Document one-time coordinate consent in `PRIVACY.md`. Performance: N/A (privacy documentation). (`4fbb6aa`)
+- **Satellite counts**: Distinguish spacecraft from frequency channels in `GnssDiagnosticsMath.kt` and retain session time to first fix in `GnssStatusMonitor.kt` when Diagnostics opens after acquisition. Performance: N/A (correctness change). (`6ef750e`)
 
 ### Changes
 
-- **Browser guidance**: Update the operator guides, navigation, policy disclosures, and generated mirrors under `site/`. Record remaining external checks in `docs/implementation-status.md`. Performance: N/A (static content and metadata only).
+- **Browser guidance**: Update the operator guides, navigation, policy disclosures, and generated mirrors under `site/`. Record remaining external checks in `docs/implementation-status.md`. Performance: N/A (static content and metadata only). (`d9da81b`)
+- **Hermetic review coverage**: Add browser and Android tests in `tests/e2e` and `app/src/test`. Performance: N/A (test coverage). (`c20fe8c`)
+- **API contracts**: Add provider and consumer checks in `contracts`. Performance: N/A (contract testing). (`c20fe8c`)
+- **Parallel review jobs**: Run independent checks and publish galleries in `.github/workflows`. Performance: N/A (CI orchestration). (`c20fe8c`)
+- **Dependency catalog**: Centralize Android versions in `gradle/libs.versions.toml` and refresh release inventories, notices and compatibility tests. Performance: N/A (dependency maintenance). (`e44794e`)
+- **Dashboard structure**: Separate displayed metrics in `GnssMetric.kt`, isolate height conversion in `DiagnosticsSheet.kt` and name signal bands in `GnssLensCommon.kt`. Scope Detekt exceptions to UI and protocol conventions. Performance: N/A (presentation refactor). (`f6c8322`)
+- **Phone guide**: Explain location providers and all four receiver views in `docs/guides/gnss-and-location.md` and the website guides. Performance: N/A (documentation only). (`4fbb6aa`)
+- **Receiver diagnostics**: Add lock scoring, skyplot, spectrum and Lab views in `GnssDiagnosticsCard.kt`. Scope raw measurement and NMEA listeners to the active diagnostics sheet in `DiagnosticsSheet.kt`. Performance: N/A (new telemetry has no equivalent baseline). (`6ef750e`)
+- **Snapshot privacy**: Exclude coordinates by default from clipboard and JSON snapshots in `GnssActions.kt` and limit coordinate consent to one export. Performance: N/A (user-initiated export). (`6ef750e`)
+
+### Improvements
+
+- **Regression coverage**: Exercise receiver callbacks, session timing, Lab readings and snapshot actions in `DiagnosticsGnssMonitorTest.kt`, `GnssStatusMonitorCoverageTest.kt` and `GnssDiagnosticsCardCoverageTest.kt`. Performance: N/A (tests only). (`f6c8322`)
+- **Field testing**: Separate emulator results from hardware checks in `docs/manual-steps.md` and the QA matrix. Performance: N/A (test instructions). (`4fbb6aa`)
+- **Accessibility**: Exercise large text and skyplot accessibility actions in `GnssDashboardAccessibilityTest.kt` on Android 16. Performance: N/A (instrumentation coverage). (`6ef750e`)
 
 ## [1.1.1] - 2027-01-01
 
@@ -128,7 +153,8 @@ Initial public signed release of GeoSweep (app.geosweep) for Android 16 (API 36)
 - **API 36 Support, Last-Location Seed, and Widget**: Eliminate cold-start white flash via Night HUD windowBackground, persist last-known location (>= 250 m throttle, backup-excluded) and seed cold starts from lastLocation, enable predictive back and resizeableActivity on MainActivity, add driving-speed hysteresis (2.2 / 1.2 m/s), force LTR scrubber progression under RTL, and wire WidgetResponsiveSizeBucketsAdapter with updatePeriodMillis=0 (`app/src/main/java/com/geoauto/app/data/`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/geoauto/app/widget/`). Performance: N/A (Release summary compiled from git history without perf_compare artifact.). (`af80545`)
 - **16 KB Alignment Verification and Release Automation**: Upgrade the 16 KB ELF verifier for strict PT_LOAD 0x4000 alignment, congruence, PT_GNU_RELRO, and ZIP_STORED APK offsets; standardize sideload release naming (geosweep-v1.0.0-sideload-release.apk and SHA256SUMS.txt); verify tag matches versionName and auto-publish signed GitHub Releases; and upgrade actions/checkout to v6 (`.github/workflows/release.yml`, `tools/`). Performance: N/A (Release verification and CI automation.). (`c97e57b`)
 
-[Unreleased]: https://github.com/BDMGEO/GeoSweep/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/BDMGEO/GeoSweep/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/BDMGEO/GeoSweep/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/BDMGEO/GeoSweep/compare/v1.0.1...v1.1.1
 [1.1.0]: https://github.com/BDMGEO/GeoSweep/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/BDMGEO/GeoSweep/compare/v1.0.0...v1.0.1

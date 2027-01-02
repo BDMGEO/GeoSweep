@@ -1,0 +1,12 @@
+<resources>
+    <string name="gnss_lens_lab_geometry">Satellite geometry</string>
+    <string name="gnss_lens_lab_rf">RF integrity</string>
+    <string name="gnss_lens_lab_location">Location and heading</string>
+    <string name="gnss_lens_lab_integrity">Integrity checks</string>
+    <string name="gnss_lens_lab_no_dop">DOP unavailable · requires at least four satellites with valid geometry</string>
+    <string name="gnss_lens_lab_no_measurements">This device reports standard satellite lock without raw RF measurement logs.</string>
+    <string name="gnss_lens_lab_agc_caution">AGC changes can reflect signal attenuation or interference; this reading alone does not identify jamming.</string>
+    <string name="gnss_lens_lab_no_live_location">No live location fix is available.</string>
+    <string name="gnss_lens_lab_nmea_title">NMEA cross-check</string>
+    <string name="gnss_lens_lab_nmea_privacy">Sentence coordinates are withheld from the screen.</string>
+</resources>

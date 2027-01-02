@@ -1862,6 +1862,7 @@ details.faq-item p {
     align-items: stretch;
     gap: 10px;
   }
+  .feed-filter-bar .ogc-tabs { flex-wrap: wrap; }
   .ogc-tabs {
     display: flex;
     flex: 1 1 auto;

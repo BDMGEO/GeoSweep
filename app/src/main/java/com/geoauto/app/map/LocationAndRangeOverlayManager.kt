@@ -15,6 +15,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.Typeface
+import androidx.core.graphics.toColorInt
+import androidx.core.graphics.createBitmap
 import android.location.Location
 import com.geoauto.app.config.MeasurementSystem
 import org.json.JSONArray
@@ -317,8 +319,8 @@ class LocationAndRangeOverlayManager(
             lastLabelHighContrast != highContrastRings ||
             rings.indices.any { style.getImage("geoauto-ring-label-$it") == null }
         if (needsLabelImageRefresh) {
-            val textColorInt = Color.parseColor(ringColor)
-            val haloColorInt = Color.parseColor(labelHaloColor)
+            val textColorInt = ringColor.toColorInt()
+            val haloColorInt = labelHaloColor.toColorInt()
             rings.forEachIndexed { index, spec ->
                 style.addImage(
                     "geoauto-ring-label-$index",
@@ -518,7 +520,7 @@ class LocationAndRangeOverlayManager(
         textPaint.getTextBounds(text, 0, text.length, bounds)
         val width = (bounds.width() + pad * 2).coerceAtLeast(16)
         val height = (bounds.height() + pad * 2).coerceAtLeast(16)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+        val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
             density = android.util.DisplayMetrics.DENSITY_XHIGH // 320 dpi (2x)
         }
         val canvas = Canvas(bitmap)
@@ -531,7 +533,7 @@ class LocationAndRangeOverlayManager(
 
     private fun createIdentifyCrosshairBitmap(): Bitmap {
         val size = 96
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val center = size / 2f
         val ringRadius = 24f

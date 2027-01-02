@@ -7,6 +7,9 @@ import android.os.SystemClock
 import com.geoauto.app.location.LocationPowerProfile
 import com.geoauto.app.location.PlatformLocationSource
 import com.geoauto.app.location.HeadingSensorFusion
+import com.geoauto.app.location.GnssSessionTracker
+import com.geoauto.app.location.LocationTelemetry
+import com.geoauto.app.location.locationTelemetry
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
+import timber.log.Timber
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -31,6 +35,7 @@ data class LocationSessionState(
     val location: LocationState = LocationState.Fallback(),
     val fusedHeadingDegrees: Float = 0f,
     val headingSource: String = "COMPASS",
+    val locationTelemetry: LocationTelemetry? = null,
 ) {
     val latitude: Double get() = location.latitude
     val longitude: Double get() = location.longitude
@@ -55,10 +60,8 @@ class LocationSessionManager(
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, error ->
         runCatching {
-            android.util.Log.w(
-                "LocationSessionManager",
-                "Uncaught coroutine failure (${error::class.java.simpleName})",
-                error,
+            Timber.tag("LocationSessionManager").w(
+                error, "Uncaught coroutine failure (%s)", error::class.java.simpleName,
             )
         }
     }
@@ -73,6 +76,7 @@ class LocationSessionManager(
 
     private var locationJob: Job? = null
     private var platformSource: PlatformLocationSource? = null
+    private var gnssSessionTracker: GnssSessionTracker? = null
     private var headingSensorFusion: HeadingSensorFusion? = null
     private var headingJob: Job? = null
     private var locationWatchdog: Job? = null
@@ -156,6 +160,7 @@ class LocationSessionManager(
         try {
             val source = PlatformLocationSource(context)
             platformSource = source
+            gnssSessionTracker = GnssSessionTracker(context).also { it.start() }
             val fusion = HeadingSensorFusion(context)
             headingSensorFusion = fusion.also { it.start() }
             headingJob = scope.launch {
@@ -281,6 +286,10 @@ class LocationSessionManager(
                             current.copy(location = live.copy(
                                 accuracyMeters = location.accuracy.takeIf { location.hasAccuracy() && it.isFinite() },
                                 provider = location.provider,
+                            ), locationTelemetry = locationTelemetry(location).copy(
+                                cadenceHz = current.locationTelemetry?.fixElapsedMs
+                                    ?.takeIf { it > 0 && elapsedMs > it }
+                                    ?.let { MILLIS_PER_SECOND / (elapsedMs - it) },
                             ))
                         }
                     }
@@ -319,6 +328,8 @@ class LocationSessionManager(
         locationJob?.cancel()
         locationJob = null
         platformSource = null
+        gnssSessionTracker?.stop()
+        gnssSessionTracker = null
         headingJob?.cancel()
         headingJob = null
         locationWatchdog?.cancel()
@@ -334,7 +345,7 @@ class LocationSessionManager(
                 is LocationState.Cached,
                 is LocationState.Fallback -> loc
             }
-            current.copy(location = nextLocation)
+            current.copy(location = nextLocation, locationTelemetry = null)
         }
     }
 
@@ -511,6 +522,7 @@ class LocationSessionManager(
 
     private companion object {
         const val PERSIST_MIN_DISTANCE_METERS = 250.0
+        const val MILLIS_PER_SECOND = 1_000.0
         const val NANOS_PER_MILLI = 1_000_000L
     }
 }

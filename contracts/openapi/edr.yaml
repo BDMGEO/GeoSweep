@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info:
+  title: GeoSweep EDR Client Contract
+  version: 1.0.0
+  description: >-
+    Minimum OGC API - EDR response shape consumed by GeoSweep. Deployments may
+    add fields; clients must ignore unknown response properties.
+servers:
+  - url: https://edr.geosweep.app
+paths:
+  /collections:
+    get:
+      operationId: listCollections
+      description: Discover EDR collection identifiers supported by the service.
+      parameters:
+        - $ref: '#/components/parameters/Format'
+      responses:
+        '200':
+          description: Collection listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collections'
+  /collections/{collectionId}/position:
+    get:
+      operationId: getPosition
+      description: Retrieve one CRS84 point as a CoverageJSON coverage.
+      parameters:
+        - name: collectionId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+        - name: coords
+          in: query
+          required: true
+          description: CRS84 WKT, longitude before latitude.
+          schema: { type: string, pattern: '^POINT\(-?(180|1?[0-9]{1,2}(\.[0-9]+)?) -?(90|[1-8]?[0-9](\.[0-9]+)?)\)$' }
+        - $ref: '#/components/parameters/Format'
+      responses:
+        '200':
+          description: CoverageJSON point result
+          content:
+            application/prs.coverage+json:
+              schema: { $ref: '#/components/schemas/Coverage' }
+            application/json:
+              schema: { $ref: '#/components/schemas/Coverage' }
+        '400': { description: Invalid query }
+        '404': { description: Collection or point not found }
+components:
+  parameters:
+    Format:
+      name: f
+      in: query
+      required: false
+      description: GeoSweep sends json; CoverageJSON is negotiated with Accept.
+      schema: { type: string, enum: [json] }
+  schemas:
+    Collections:
+      type: object
+      required: [collections]
+      properties:
+        collections:
+          type: array
+          items:
+            type: object
+            required: [id]
+            properties:
+              id: { type: string, minLength: 1 }
+              title: { type: string }
+            additionalProperties: true
+      additionalProperties: true
+    Coverage:
+      type: object
+      required: [type, domain, parameters, ranges]
+      properties:
+        type: { const: Coverage }
+        domain:
+          type: object
+          required: [type, axes]
+          properties:
+            type: { type: string }
+            axes: { type: object, minProperties: 1, additionalProperties: true }
+          additionalProperties: true
+        parameters: { type: object, additionalProperties: true }
+        ranges:
+          type: object
+          minProperties: 1
+          additionalProperties:
+            type: object
+            required: [values]
+            properties:
+              values: { type: array, items: {} }
+            additionalProperties: true
+      additionalProperties: true

@@ -1,7 +1,6 @@
 package com.geoauto.app.widget
 
 import androidx.compose.ui.graphics.Color
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -159,10 +158,7 @@ class WidgetStatusTransitionTest {
     fun settingsPersistence_isolatesPerWidgetAndDeletesCleanly() = runBlocking {
         val dsDir = newTestSubdir("ds_settings")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = scope,
-            produceFile = { File(dsDir, "widget_settings_test.preferences_pb") },
-        )
+        val dataStore = widgetTestDataStore(scope, File(dsDir, "widget_settings_test.preferences_pb"))
         try {
             WidgetViewportStore.saveSettingsInDataStore(
                 dataStore = dataStore,

@@ -29,12 +29,32 @@ These checks require a host, device, external service, or delivered-email eviden
    & "$env:USERPROFILE\miniforge3\envs\geoauto-android\Android\Sdk\extras\google\auto\desktop-head-unit.exe"
    ```
 
-3. Install the signed v1.1.1 sideload APK from GitHub Releases and verify `hosts_allowlist_sample` host validation, `ParkedPhoneSetupScreen` handoff, sideload playback at simulated speeds 0 and 15 m/s (the park gate applies to the deferred Play flavor), Coolwalk `stableArea` clearance, Day/Night switching, rotary focus, 10× reconnects, and 60-minute thermal soak.
+3. Install the signed v1.1.2 sideload APK from GitHub Releases and verify `hosts_allowlist_sample` host validation, `ParkedPhoneSetupScreen` handoff, sideload playback at simulated speeds 0 and 15 m/s (the park gate applies to the deferred Play flavor), Coolwalk `stableArea` clearance, Day/Night switching, rotary focus, 10× reconnects, and 60-minute thermal soak.
 
 ### Physical GNSS, 16 KB API 36 device & field stress tests (`U-22`, `U-23`)
 
-- **16 KB API 36 device/AVD (`U-23`)**: Install the signed v1.1.1 sideload APK from GitHub Releases on a 16 KB page-size API 36 AVD or physical Pixel and confirm cold launch + MapLibre rendering (`PT_LOAD p_align=0x4000` is already statically verified).
+- **16 KB API 36 device/AVD (`U-23`)**: Install the signed v1.1.2 sideload APK from GitHub Releases on a 16 KB page-size API 36 AVD or physical Pixel and confirm cold launch + MapLibre rendering (`PT_LOAD p_align=0x4000` is already statically verified).
 - **Physical GNSS, magnetometer, tunnel & VPN handoff (`U-22`)**: Execute [QA_TEST_MATRIX.csv](QA_TEST_MATRIX.csv) (`QA-01`–`QA-28`) on physical Android 11–16 phones (stationarity/driving heading transitions, 3-minute tunnel loss without `(0, 0)` jump, Wi-Fi → 5G → VPN pool eviction, multi-instance launcher widget resizing on Pixel Launcher & One UI, and 10-minute 6h radar VRAM check).
+
+### QA-31 Location and GNSS
+
+Use the [phone guide](guides/gnss-and-location.md) to identify the dashboard build. Record the build, device, Android version, available receiver capabilities and permission tier. Keep exact locations and raw receiver logs out of shared evidence.
+
+For the automated accessibility subset, connect an API 36 test device and run the following from the repository root.
+
+```powershell
+.\gradlew.bat :app:connectedSideloadDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.geoauto.app.ui.diagnostics.GnssDashboardAccessibilityTest"
+```
+
+Repeat with TalkBack enabled. Check focus order and spoken readings manually at 1.5× and 2×. The automated checks use fixtures. Record spoken feedback separately.
+
+**[!] Blocked on External Asset**. Complete the following on physical hardware, including an Android device without Play services. Use a passenger for moving trials.
+
+1. Deny location, grant approximate access, then grant precise access. Check that map browsing remains available, the provider reflects the delivered fix, and satellite details require precise permission. Disable and restore device location. Confirm stale readings never appear current.
+2. Compare open sky and a windshield, then record loss and reacquisition through a tunnel. Check fix age, accuracy, provider changes and heading at rest and in motion. Distinguish the first fix of a session from later recovery.
+3. Compare channel totals with unique satellites in Overview. Select a satellite in Skyplot, change orientation, inspect Spectrum and check Lab on hardware with and without raw measurements. Record unavailable fields separately from measured zeros. Use an authorized mock source to check simulated fixes.
+4. Inspect both clipboard and JSON output locally. Check default coordinate omission, enable **Include Coordinates Once** for one action, then verify the next action is redacted. Repeat after cancelling a file save. Check NMEA position masking. Leave device-wide aiding data intact unless a reset trial is explicitly authorized.
+5. Compare equal-duration sessions with the sheet closed, open, and, where supported, Continuous Phase enabled. Keep brightness, movement and sky view comparable. Record battery use and receiver callbacks. Background the app and close the sheet to check diagnostic listener cleanup independently of active map tracking.
 
 ### Browser, response-header, and email checks (`QA-33`)
 
@@ -55,7 +75,7 @@ Play App Signing enrollment and upload credentials (the Play portion of `U-26`) 
 
 - Purge compiled `app/build/`, `*.dex`, `*.class`, and `*.flat` artifacts from any synced Google Drive folders and quarantine conceptual v1.1 diagrams (`geosweep-protocol-compatibility-matrix`, `geosweep-georecipe-card`, `geosweep-edr-corridor-4d`) outside active release materials.
 
-## v1.1.1 Device and Head-Unit Evidence
+## v1.1.2 Device and Head-Unit Evidence
 
 [!] Blocked on External Asset — Registration confirmation and real host tests need the owner's account and hardware. Record actual versions and outcomes before claiming compatibility. The emulator stub cannot verify projection.
 

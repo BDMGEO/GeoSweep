@@ -33,6 +33,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.geoauto.app.location.DiagnosticsGnssMonitor
+import com.geoauto.app.location.GnssDiagnosticsState
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -193,7 +204,7 @@ fun DiagnosticsSheet(
     }
 
     val traffic by SharedOkHttpFactory.tileTraffic.state.collectAsState()
-    var ephemeralBytes by remember { mutableStateOf(0L) }
+    var ephemeralBytes by remember { mutableLongStateOf(0L) }
     var writes by remember { mutableStateOf("") }
     LaunchedEffect(context, localFeedback) {
         while (true) {
@@ -432,11 +443,13 @@ private fun DiagnosticsSheetInternal(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        sheetMaxWidth = 1000.dp,
         shape = GeoSweepShapes.large,
         containerColor = colors.surfaceGlass.copy(alpha = 0.97f),
         tonalElevation = 0.dp,
     ) {
         DiagnosticsSheetContentInternal(
+            lazyCards = true,
             state = state,
             onClearEphemeralCache = onClearEphemeralCache,
             onExportRedactedLog = onExportRedactedLog,
@@ -513,7 +526,10 @@ fun DiagnosticsSheetContent(
 }
 
 @Composable
+@OptIn(kotlinx.coroutines.FlowPreview::class)
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 private fun DiagnosticsSheetContentInternal(
+    lazyCards: Boolean = false,
     state: DiagnosticsUiState,
     onClearEphemeralCache: () -> Unit,
     onExportRedactedLog: () -> Unit,
@@ -539,18 +555,22 @@ private fun DiagnosticsSheetContentInternal(
     val colors = GeoSweepThemeTokens.colors
     val context = LocalContext.current
     val gnssMonitor = remember(context) { GnssStatusMonitor(context) }
-    var gnssState by remember { mutableStateOf<GnssMonitorState>(GnssMonitorState.Standby) }
-    val locationSessionState by (
-        if (AppServicesContainer.isInitialized) {
-            AppServicesContainer.locationSessionManager.state
-        } else {
-            remember { kotlinx.coroutines.flow.MutableStateFlow(LocationSessionState()) }
+    val gnssState = remember(gnssMonitor) {
+        gnssMonitor.observeGnssStatus().conflate().transform { state ->
+            emit(state)
+            if (state is GnssMonitorState.Active) delay(DIAGNOSTIC_INTERVAL_MS)
         }
-    ).collectAsState()
-    LaunchedEffect(gnssMonitor) {
-        gnssMonitor.observeGnssStatus().collect { gnssState = it }
-    }
-    val liveLocation = locationSessionState.location as? LocationState.Live
+    }.collectAsStateWithLifecycle(GnssMonitorState.Standby)
+    val receiver = remember(context) { DiagnosticsGnssMonitor(context) }
+    val session = remember(receiver) {
+        val source = if (AppServicesContainer.isInitialized) AppServicesContainer.locationSessionManager.state
+        else kotlinx.coroutines.flow.MutableStateFlow(LocationSessionState())
+        source.diagnosticFixes(receiver)
+    }.collectAsStateWithLifecycle(LocationSessionState())
+    var fullTracking by remember { mutableStateOf(false) }
+    val diagnostics = remember(context, fullTracking) {
+        receiver.observeDiagnostics(fullTracking).conflate().sample(DIAGNOSTIC_INTERVAL_MS)
+    }.collectAsStateWithLifecycle(GnssDiagnosticsState())
     val transportDotColor = if (state.isOffline) colors.statusError else colors.statusLive
     val meteringColor = if (state.isUnmetered) colors.statusLive else colors.statusWarn
     val formattedRenderPerfStats = remember(state.renderPerfStats) {
@@ -566,361 +586,370 @@ private fun DiagnosticsSheetContentInternal(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.ui_diagnostics),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = stringResource(R.string.ui_geosweep_network_ogc),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary,
-                )
-            }
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.ui_close_diagnostics),
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-
-        // Card 0: Radar Time-Slice Health (top-level directly above Network & Transport)
-        TimeSliceHealthCard(
-            state = state.timeSliceHealth,
-            onRetrySlice = onRetryTimeSlice,
-            onRetryAllGaps = onRetryAllTimeSliceGaps,
-        )
-
-        GnssDiagnosticsCard(
-            state = if (gnssMonitor.hasFinePermission()) gnssState else GnssMonitorState.FinePermissionRequired,
-            activeProvider = liveLocation?.provider,
-            accuracyMeters = liveLocation?.accuracyMeters,
-        )
-
-        // Card 1: Network & Transport (strictly ONE Unmetered/Metered badge)
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceElevated,
-            border = BorderStroke(1.dp, colors.borderSubtle),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+    val sections = listOfNotNull(
+        DiagnosticSection("header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ui_diagnostics),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.ui_geosweep_network_ogc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.ui_close_diagnostics),
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        },
+        DiagnosticSection("time-slices") {
+            // Card 0: Radar Time-Slice Health (top-level directly above Network & Transport)
+            TimeSliceHealthCard(
+                state = state.timeSliceHealth,
+                onRetrySlice = onRetryTimeSlice,
+                onRetryAllGaps = onRetryAllTimeSliceGaps,
+            )
+        },
+        DiagnosticSection("gnss") {
+            val liveLocation = session.value.location as? LocationState.Live
+            GnssDiagnosticsCard(
+                session = session.value,
+                diagnostics = diagnostics.value,
+                fullTracking = fullTracking,
+                onTrackingChange = { fullTracking = it },
+                state = if (gnssMonitor.hasFinePermission()) gnssState.value
+                    else GnssMonitorState.FinePermissionRequired,
+                activeProvider = liveLocation?.provider,
+                accuracyMeters = liveLocation?.accuracyMeters,
+            )
+        },
+        DiagnosticSection("network") {
+            // Card 1: Network & Transport (strictly ONE Unmetered/Metered badge)
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceElevated,
+                border = BorderStroke(1.dp, colors.borderSubtle),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_network_transport),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                        )
+                        Icon(
+                            imageVector = GeoSweepIcons.NetworkPulse,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(transportDotColor),
+                            )
+                            Text(
+                                text = state.transportLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (state.networkStatus is DiagnosticsNetworkStatus.Connected) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = meteringColor.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, meteringColor.copy(alpha = 0.45f)),
+                            ) {
+                                Text(
+                                    text = if (state.isUnmetered) "Unmetered" else "Metered",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = meteringColor,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Latency: ",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                        Text(
+                            text = state.latencyMs?.let { "$it ms" } ?: "—",
+                            style = GeoSweepMonoStyles.coordinateBadge,
+                            color = if (state.isOffline) colors.textSecondary else colors.statusLive,
+                        )
+                    }
+
+                    HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                    DiagKeyValueRow(
+                        label = stringResource(R.string.ui_requests_failures),
+                        value = "${state.sessionRequests} / ${state.recentFailureCount}",
+                        valueColor = if (state.recentFailureCount > 0) colors.statusWarn else colors.textPrimary,
+                    )
+                    DiagKeyValueRow(
+                        label = stringResource(R.string.ui_session_down_up),
+                        value = "${formatMegabytes(state.sessionBytesDownloaded)} / ${formatMegabytes(state.sessionBytesUploaded)}",
+                        valueColor = colors.textPrimary,
+                    )
+                    DiagKeyValueRow(
+                        label = stringResource(R.string.ui_link_bandwidth),
+                        value = formatBandwidth(state.downstreamKbps, state.upstreamKbps),
+                        valueColor = colors.textPrimary,
+                    )
+                    LiveRecentFailureBanner(
+                        alert = state.recentFailureAlert,
+                        visible = alertDismissState.isFailureVisible(state.recentFailureAlert),
+                        clockEpochMsProvider = clockEpochMsProvider,
+                        onDismiss = onDismissFailureAlert,
+                        onRetry = { onRunEndpointCheck() },
+                        isRetrying = state.isCheckingEndpoints,
+                        variant = DiagnosticsAlertVariant.ACTIONABLE_CARD,
+                        isDarkTheme = isDarkTheme,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onResetNetworkStats,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 40.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, colors.borderSubtle),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(stringResource(R.string.ui_reset_network),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        OutlinedButton(
+                            onClick = onResetCacheCounters,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 40.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, colors.borderSubtle),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(stringResource(R.string.ui_reset_counters),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        },
+        DiagnosticSection("catalog") {
+            // Card 2: OGC Catalog & Backoff
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceElevated,
+                border = BorderStroke(1.dp, colors.borderSubtle),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.ui_network_transport),
+                        text = stringResource(R.string.ui_ogc_catalog_backoff),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary,
                     )
-                    Icon(
-                        imageVector = GeoSweepIcons.NetworkPulse,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(transportDotColor),
+                        Icon(
+                            painter = painterResource(R.drawable.ic_shield_verified),
+                            contentDescription = null,
+                            tint = if (state.catalogVerified) colors.statusLive else colors.statusWarn,
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = state.transportLabel,
-                            style = MaterialTheme.typography.titleMedium,
+                            text = if (state.catalogVerified) {
+                                "Signed Catalog Verified (Ed25519)"
+                            } else {
+                                "Bundled Catalog Active"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
                             color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (state.networkStatus is DiagnosticsNetworkStatus.Connected) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = meteringColor.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, meteringColor.copy(alpha = 0.45f)),
+                    HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                    DiagKeyValueRow(
+                        label = stringResource(R.string.ui_basemap_active),
+                        value = state.activeBasemapLabel,
+                        valueColor = colors.textPrimary,
+                    )
+                    HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
+                    DiagnosticsRateLimitCooldownSection(
+                        activeCooldowns = state.activeCooldownAlerts,
+                        dismissState = alertDismissState,
+                        onDismissCooldown = onDismissCooldownAlert,
+                        onRestoreHiddenCooldowns = onRestoreHiddenCooldowns,
+                        variant = DiagnosticsAlertVariant.ACTIONABLE_CARD,
+                        isDarkTheme = isDarkTheme,
+                    )
+                }
+            }
+        },
+        DiagnosticSection("storage") {
+            // Card 3: Cache & Storage
+            CacheStorageCard(state, onClearEphemeralCache)
+        },
+        DiagnosticSection("layers") {
+            // Card 4: Per-Layer Tile Cache & Hit Rate
+            PerLayerTileCacheCard(
+                layerCacheStats = state.layerCacheStats,
+                onClearAllLayerCaches = onClearAllLayerCaches,
+                onClearLayerCache = onClearLayerCache,
+            )
+        },
+        DiagnosticSection("performance") {
+            // Card 5: Rendering Performance
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surfaceElevated,
+                border = BorderStroke(1.dp, colors.borderSubtle),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_rendering_performance),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                        )
+                        OutlinedButton(
+                            onClick = onResetRenderPerf,
+                            enabled = state.renderPerfStats.isNotEmpty(),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, colors.borderSubtle),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         ) {
-                            Text(
-                                text = if (state.isUnmetered) "Unmetered" else "Metered",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = meteringColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
+                            Text(stringResource(R.string.ui_reset_render_perf), maxLines = 1)
                         }
                     }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Latency: ",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                    Text(
-                        text = state.latencyMs?.let { "$it ms" } ?: "—",
-                        style = GeoSweepMonoStyles.coordinateBadge,
-                        color = if (state.isOffline) colors.textSecondary else colors.statusLive,
-                    )
-                }
-
-                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                DiagKeyValueRow(
-                    label = stringResource(R.string.ui_requests_failures),
-                    value = "${state.sessionRequests} / ${state.recentFailureCount}",
-                    valueColor = if (state.recentFailureCount > 0) colors.statusWarn else colors.textPrimary,
-                )
-                DiagKeyValueRow(
-                    label = stringResource(R.string.ui_session_down_up),
-                    value = "${formatMegabytes(state.sessionBytesDownloaded)} / ${formatMegabytes(state.sessionBytesUploaded)}",
-                    valueColor = colors.textPrimary,
-                )
-                DiagKeyValueRow(
-                    label = stringResource(R.string.ui_link_bandwidth),
-                    value = formatBandwidth(state.downstreamKbps, state.upstreamKbps),
-                    valueColor = colors.textPrimary,
-                )
-                LiveRecentFailureBanner(
-                    alert = state.recentFailureAlert,
-                    visible = alertDismissState.isFailureVisible(state.recentFailureAlert),
-                    clockEpochMsProvider = clockEpochMsProvider,
-                    onDismiss = onDismissFailureAlert,
-                    onRetry = { onRunEndpointCheck() },
-                    isRetrying = state.isCheckingEndpoints,
-                    variant = DiagnosticsAlertVariant.ACTIONABLE_CARD,
-                    isDarkTheme = isDarkTheme,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onResetNetworkStats,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, colors.borderSubtle),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Text(stringResource(R.string.ui_reset_network), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    OutlinedButton(
-                        onClick = onResetCacheCounters,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, colors.borderSubtle),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Text(stringResource(R.string.ui_reset_counters), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-
-        // Card 2: OGC Catalog & Backoff
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceElevated,
-            border = BorderStroke(1.dp, colors.borderSubtle),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.ui_ogc_catalog_backoff),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_shield_verified),
-                        contentDescription = null,
-                        tint = if (state.catalogVerified) colors.statusLive else colors.statusWarn,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = if (state.catalogVerified) {
-                            "Signed Catalog Verified (Ed25519)"
-                        } else {
-                            "Bundled Catalog Active"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textPrimary,
-                    )
-                }
-                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                DiagKeyValueRow(
-                    label = stringResource(R.string.ui_basemap_active),
-                    value = state.activeBasemapLabel,
-                    valueColor = colors.textPrimary,
-                )
-                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                DiagnosticsRateLimitCooldownSection(
-                    activeCooldowns = state.activeCooldownAlerts,
-                    dismissState = alertDismissState,
-                    onDismissCooldown = onDismissCooldownAlert,
-                    onRestoreHiddenCooldowns = onRestoreHiddenCooldowns,
-                    variant = DiagnosticsAlertVariant.ACTIONABLE_CARD,
-                    isDarkTheme = isDarkTheme,
-                )
-            }
-        }
-
-        // Card 3: Cache & Storage
-        CacheStorageCard(state, onClearEphemeralCache)
-
-        // Card 4: Per-Layer Tile Cache & Hit Rate
-        PerLayerTileCacheCard(
-            layerCacheStats = state.layerCacheStats,
-            onClearAllLayerCaches = onClearAllLayerCaches,
-            onClearLayerCache = onClearLayerCache,
-        )
-
-        // Card 5: Rendering Performance
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceElevated,
-            border = BorderStroke(1.dp, colors.borderSubtle),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_rendering_performance),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                    )
-                    OutlinedButton(
-                        onClick = onResetRenderPerf,
-                        enabled = state.renderPerfStats.isNotEmpty(),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, colors.borderSubtle),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Text(stringResource(R.string.ui_reset_render_perf), maxLines = 1)
-                    }
-                }
-                if (formattedRenderPerfStats.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.ui_no_render_samples_yet),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                } else {
-                    formattedRenderPerfStats.forEachIndexed { index, formatted ->
-                        if (index > 0) {
-                            HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = formatted.displayName,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    text = formatted.sampleCountText,
-                                    style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
+                    if (formattedRenderPerfStats.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.ui_no_render_samples_yet),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    } else {
+                        formattedRenderPerfStats.forEachIndexed { index, formatted ->
+                            if (index > 0) {
+                                HorizontalDivider(color = colors.borderSubtle.copy(alpha = 0.6f))
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = formatted.lastText,
-                                    style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Text(
-                                    text = formatted.avgText,
-                                    style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Text(
-                                    text = formatted.maxText,
-                                    style = GeoSweepMonoStyles.coordinateBadge,
-                                    color = if (formatted.isSlowMax) colors.statusWarn else colors.statusLive,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = formatted.displayName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = formatted.sampleCountText,
+                                        style = GeoSweepMonoStyles.coordinateBadge,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = formatted.lastText,
+                                        style = GeoSweepMonoStyles.coordinateBadge,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                    Text(
+                                        text = formatted.avgText,
+                                        style = GeoSweepMonoStyles.coordinateBadge,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                    Text(
+                                        text = formatted.maxText,
+                                        style = GeoSweepMonoStyles.coordinateBadge,
+                                        color = if (formatted.isSlowMax) colors.statusWarn else colors.statusLive,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-
-        if (!state.feedbackMessage.isNullOrBlank()) {
+        },
+        if (!state.feedbackMessage.isNullOrBlank()) DiagnosticSection("feedback") {
             val diagnosticsMessage = remember(state.feedbackMessage) {
                 mapDiagnosticsMessage(
                     rawMessage = state.feedbackMessage,
@@ -931,19 +960,79 @@ private fun DiagnosticsSheetContentInternal(
                 message = diagnosticsMessage,
                 onCopyDetail = onCopyFeedbackDetail,
             )
+        } else null,
+        DiagnosticSection("actions") {
+            // Bottom action row
+            DiagnosticsFooterActions(
+                serviceConfigured = state.serviceConfigured,
+                isChecking = state.isCheckingEndpoints,
+                isExporting = false,
+                onShareRedactedLog = onShareRedactedLog,
+                onRunEndpointCheck = onRunEndpointCheck,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        },
+    )
+    val container = modifier.fillMaxWidth().navigationBarsPadding()
+    val spacing = Arrangement.spacedBy(14.dp)
+    val padding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+    if (lazyCards) {
+        LazyColumn(container, contentPadding = padding, verticalArrangement = spacing) {
+            sections.forEach { section ->
+                item(key = section.key, contentType = section.key) { section.content() }
+            }
         }
-
-        // Bottom action row
-        DiagnosticsFooterActions(
-            serviceConfigured = state.serviceConfigured,
-            isChecking = state.isCheckingEndpoints,
-            isExporting = false,
-            onShareRedactedLog = onShareRedactedLog,
-            onRunEndpointCheck = onRunEndpointCheck,
-            modifier = Modifier.padding(bottom = 16.dp),
-        )
+    } else {
+        // The standalone content API also supports eager rendering for full-sheet previews.
+        Column(container.verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = spacing) {
+            sections.forEach { it.content() }
+        }
     }
 }
+
+// Heading events can arrive much faster than fixes. Convert each new altitude once while
+// the sheet is started, then merge it with the current heading and a monotonic age tick.
+private const val DIAGNOSTIC_INTERVAL_MS = 500L
+
+private suspend fun DiagnosticsGnssMonitor.convertHeight(session: LocationSessionState) =
+    (session.location as? LocationState.Live)?.let { fix ->
+        val info = session.locationTelemetry
+        val height = info?.altitudeM
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            height == null || info.mslAltitudeM != null
+        ) null else convertLocationAltitude(android.location.Location(fix.provider ?: "gps").apply {
+            latitude = fix.latitude
+            longitude = fix.longitude
+            altitude = height
+            info.verticalAccuracyM?.let { verticalAccuracyMeters = it }
+        })
+    }
+
+private fun kotlinx.coroutines.flow.StateFlow<LocationSessionState>.diagnosticFixes(receiver: DiagnosticsGnssMonitor) =
+    combine(
+        this,
+        distinctUntilChangedBy { it.location to it.locationTelemetry }.map { session ->
+            session.location to receiver.convertHeight(session)
+        },
+        flow {
+            while (true) {
+                emit(android.os.SystemClock.elapsedRealtime())
+                delay(1000L)
+            }
+        },
+    ) { session, (location, converted), now ->
+        val info = session.locationTelemetry
+        if (info == null || location != session.location || session.location !is LocationState.Live) session
+        else session.copy(locationTelemetry = info.copy(
+            mslAltitudeM = info.mslAltitudeM ?: converted?.mslAltitudeM,
+            geoidSeparationM = info.geoidSeparationM ?: converted?.geoidSeparationM,
+            mslAltitudeAccuracyM = info.mslAltitudeAccuracyM ?: converted?.mslAltitudeAccuracyM,
+            ageMs = (now - info.fixElapsedMs).coerceAtLeast(0L),
+        ))
+    }.conflate().transform { emit(it); delay(DIAGNOSTIC_INTERVAL_MS) }
+
+private class DiagnosticSection(val key: String, val content: @Composable () -> Unit)
+
 
 private data class FormattedPerfStatLine(
     val displayName: String,

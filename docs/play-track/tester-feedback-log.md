@@ -1,6 +1,6 @@
 # GeoSweep Closed Beta — Tester Feedback & Defect Log
 
-Structured log for tracking all bug reports, UX observations, and fixes shipped during the 14-day closed test for **GeoSweep** (`app.geosweep`, drafted at `1.0.0` baseline; current code in `app/build.gradle.kts` is `1.1.1`, `targetSdk = 36`).
+Structured log for tracking all bug reports, UX observations, and fixes shipped during the 14-day closed test for **GeoSweep** (`app.geosweep`, drafted at `1.0.0` baseline; current code in `app/build.gradle.kts` is `1.1.2`, `targetSdk = 36`).
 
 **Status:** `[PENDING_BETA_EXECUTION]` — Closed beta testing has not yet started. Do not record simulated or fabricated tester outcomes; log real tester observations below once `Closed Beta v1` launches.
 

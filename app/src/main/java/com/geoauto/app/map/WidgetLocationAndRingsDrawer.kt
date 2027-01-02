@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import androidx.core.graphics.withRotation
 import com.geoauto.app.config.MeasurementSystem
 import kotlin.math.PI
 import kotlin.math.asinh
@@ -219,18 +220,17 @@ object WidgetLocationAndRingsDrawer {
 
         canvas.drawCircle(centerPxX, centerPxY, 18f, haloPaint)
 
-        canvas.save()
-        canvas.rotate(headingDegrees, centerPxX, centerPxY)
-        val arrowPath = Path().apply {
-            moveTo(centerPxX, centerPxY - 29f)
-            lineTo(centerPxX + 10.5f, centerPxY - 13f)
-            lineTo(centerPxX, centerPxY - 17f)
-            lineTo(centerPxX - 10.5f, centerPxY - 13f)
-            close()
+        canvas.withRotation(headingDegrees, centerPxX, centerPxY) {
+            val arrowPath = Path().apply {
+                moveTo(centerPxX, centerPxY - 29f)
+                lineTo(centerPxX + 10.5f, centerPxY - 13f)
+                lineTo(centerPxX, centerPxY - 17f)
+                lineTo(centerPxX - 10.5f, centerPxY - 13f)
+                close()
+            }
+            drawPath(arrowPath, arrowStrokePaint)
+            drawPath(arrowPath, dotPaint)
         }
-        canvas.drawPath(arrowPath, arrowStrokePaint)
-        canvas.drawPath(arrowPath, dotPaint)
-        canvas.restore()
 
         canvas.drawCircle(centerPxX, centerPxY, 9f, dotPaint)
         canvas.drawCircle(centerPxX, centerPxY, 9f, dotStrokePaint)

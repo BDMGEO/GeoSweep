@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.geoauto.app.security.KeystoreAesGcmBox
 import kotlinx.coroutines.flow.first
+import timber.log.Timber
 import java.util.Base64
 
 private val Context.ogcMapConfigDataStore by preferencesDataStore(name = "ogc_map_configuration")
@@ -44,9 +45,8 @@ class OgcMapConfigurationStore internal constructor(
         } catch (error: Exception) {
             if (KeystoreAesGcmBox.isUnrecoverableError(error)) {
                 runCatching {
-                    android.util.Log.w(
-                        "OgcMapConfigurationStore",
-                        "Cleared unreadable OGC map configuration (${error::class.java.simpleName})",
+                    Timber.tag("OgcMapConfigurationStore").w(
+                        "Cleared unreadable OGC map configuration (%s)", error::class.java.simpleName,
                     )
                 }
                 synchronized(STORAGE_LOCK) {

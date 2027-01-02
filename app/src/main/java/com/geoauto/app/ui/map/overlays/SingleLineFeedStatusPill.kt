@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -146,7 +147,12 @@ fun SingleLineFeedStatusPill(
     val visualPillHeight = (36f * fontScale.coerceIn(1f, 1.45f)).dp
 
     val pillA11yDescription = if (suppressedCount > 0) {
-        stringResource(R.string.hud_alert_pill_a11y_multiple, alert.fullText, suppressedCount)
+        pluralStringResource(
+            R.plurals.hud_alert_pill_a11y_multiple,
+            suppressedCount,
+            alert.fullText,
+            suppressedCount,
+        )
     } else {
         stringResource(R.string.hud_alert_pill_a11y_single, alert.fullText)
     }

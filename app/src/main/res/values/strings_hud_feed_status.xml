@@ -6,7 +6,10 @@
 
     <!-- Accessibility descriptions -->
     <string name="hud_alert_pill_a11y_single">%1$s. Tap for feed status.</string>
-    <string name="hud_alert_pill_a11y_multiple">%1$s, plus %2$d more active alerts. Tap for feed status.</string>
+    <plurals name="hud_alert_pill_a11y_multiple">
+        <item quantity="one">%1$s, plus %2$d more active alert. Tap for feed status.</item>
+        <item quantity="other">%1$s, plus %2$d more active alerts. Tap for feed status.</item>
+    </plurals>
     <string name="hud_alert_retry_a11y">Retry radar frame</string>
     <string name="hud_alert_dismiss_a11y">Dismiss alert</string>
     <string name="hud_feed_sheet_close_a11y">Close feed status</string>

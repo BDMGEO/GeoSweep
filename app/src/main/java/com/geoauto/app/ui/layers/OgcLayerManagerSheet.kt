@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.core.graphics.toColorInt
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -171,10 +172,12 @@ fun OgcLayerManagerSheet(
 }
 
 @Composable
+@Suppress("FunctionNaming", "LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 fun OgcLayerManagerContent(
     layers: List<MapLayerConfig>,
     nexradEnabled: Boolean,
     nexradOpacity: Float,
+    modifier: Modifier = Modifier,
     basemapTitle: String = "OpenFreeMap",
     basemapSubtitle: String = "Dark Basemap",
     basemapEnabled: Boolean = true,
@@ -200,7 +203,6 @@ fun OgcLayerManagerContent(
     onSelectEdrPreset: ((CatalogEdrEndpoint) -> Unit)? = null,
     onOpenCustomOgcServer: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
     onOpenOfflineBasemaps: (() -> Unit)? = null,
 ) {
     val colors = GeoSweepThemeTokens.colors
@@ -857,7 +859,7 @@ private data class LayerColorBar(
 private fun resolveCatalogColorBar(layer: CatalogLayer): LayerColorBar {
     val legendStops = layer.legend?.stops.orEmpty().mapNotNull { stop ->
         try {
-            Color(android.graphics.Color.parseColor(stop.color))
+            Color(stop.color.toColorInt())
         } catch (_: IllegalArgumentException) {
             null
         }

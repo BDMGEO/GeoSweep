@@ -51,11 +51,21 @@ internal object PerfTrace {
 
     inline fun <T> section(name: String, block: () -> T): T {
         val startNanos = System.nanoTime()
-        val started = begin(name)
+        val started = try {
+            Trace.beginSection(name)
+            true
+        } catch (_: RuntimeException) {
+            false
+        }
         try {
             return block()
         } finally {
-            if (started) end()
+            if (started) {
+                try {
+                    Trace.endSection()
+                } catch (_: RuntimeException) {
+                }
+            }
             record(name, System.nanoTime() - startNanos)
         }
     }
@@ -91,19 +101,4 @@ internal object PerfTrace {
         _stats.value = emptyList()
     }
 
-    @PublishedApi
-    internal fun begin(name: String): Boolean = try {
-        Trace.beginSection(name)
-        true
-    } catch (_: RuntimeException) {
-        false
-    }
-
-    @PublishedApi
-    internal fun end() {
-        try {
-            Trace.endSection()
-        } catch (_: RuntimeException) {
-        }
-    }
 }

@@ -1,14 +1,14 @@
 # GeoSweep Cost & Scaling Runbook
 
-GeoSweep v1.1.1 is in [maintenance mode](maintenance-runbook.md#6-v111-maintenance-mode). Use [implementation status](../implementation-status.md) for verification evidence. The scenarios below are planning estimates, not current invoices or scheduled infrastructure changes.
+GeoSweep v1.1.2 is in [maintenance mode](maintenance-runbook.md#6-v112-maintenance-mode). Use [implementation status](../implementation-status.md) for verification evidence. The scenarios below are planning estimates, not current invoices or scheduled infrastructure changes.
 
 ## 1. Current Capabilities and Deferred Proposals
 
 | Capability | Status | Engineering & Cost Considerations |
 | :--- | :---: | :--- |
-| **OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)`, `f=json`), IEM N0Q 6h playback, Glance Widget, Passive Android Auto** | **Since v1.0** | Providers receive requests directly. Default Android v1.1.1 Identify uses NOAA/NWS within supported US areas. |
-| **Android PMTiles basemaps** | **v1.1.1** | Users can pin a remote archive with HTTPS byte-range support or import one private copy. Remote archive hosting and transfer costs belong to its operator. |
-| **Browser map** | **v1.1.1** | Static files are served from GitHub Pages. Map and weather requests go directly to providers. Saved basemaps use browser storage. |
+| **OGC API - Tiles (`WebMercatorQuad` `{z}/{y}/{x}`), OGC API - EDR (`POINT(lon lat)`, `f=json`), IEM N0Q 6h playback, Glance Widget, Passive Android Auto** | **Since v1.0** | Providers receive requests directly. Default Android v1.1.2 Identify uses NOAA/NWS within supported US areas. |
+| **Android PMTiles basemaps** | **v1.1.2** | Users can pin a remote archive with HTTPS byte-range support or import one private copy. Remote archive hosting and transfer costs belong to its operator. |
+| **Browser map** | **v1.1.2** | Static files are served from GitHub Pages. Map and weather requests go directly to providers. Saved basemaps use browser storage. |
 | **GeoRecipe Shareable Presets (`geosweep://preset`)** | **Deferred** | Requires strict schema versioning, origin/URL validation, credential-parameter stripping, and user import confirmation UI. |
 | **OGC API - EDR `/corridor` & 4D (`z` / `datetime`)** | **Deferred** | Requires compatible upstream EDR provider validation (`LINESTRING(lon lat, ...)`, width units, vertical `z` levels) before enabling in UI. |
 | **Local Hazard Polygon Geofencing & Multi-Layer Sync / Swipe Curtain** | **Deferred** | Requires edge-distance geometry (not nearest-vertex only), antimeridian handling, expiry/staleness checks, and bounded VRAM preloading. |
